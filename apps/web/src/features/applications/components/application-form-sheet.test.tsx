@@ -131,6 +131,27 @@ function renderSheet(app: Application | null = application, onOpenChange = vi.fn
 	return { onOpenChange };
 }
 
+it.each([
+	["America/Halifax", "2026-11-29"],
+	["UTC", "2026-11-30"],
+])("defaults the stage date to today in %s and submits it", async (timeZone, date) => {
+	mocks.timeZone = timeZone;
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+
+	try {
+		renderSheet(null);
+		expect(screen.getByLabelText("Stage date")).toHaveValue(date);
+
+		fireEvent.change(screen.getByLabelText("Company"), { target: { value: "Example" } });
+		fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Engineer" } });
+		fireEvent.click(screen.getByRole("button", { name: "Add to pipeline" }));
+
+		await waitFor(() => expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: date }));
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 it("shows the recorded letter even when locked, without offering other locked letters", async () => {
 	mocks.documents = [
 		{ id: "letter-1", name: "Recorded letter", type: "letter", isLocked: true, application: { id: application.id } },
