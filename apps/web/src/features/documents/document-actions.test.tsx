@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
 	setTags: vi.fn(),
 	trash: vi.fn(),
 	restoreMany: vi.fn(),
+	archive: vi.fn(),
+	archiveMany: vi.fn(),
+	unarchiveMany: vi.fn(),
 	toast: vi.fn(),
 	suggestName: vi.fn(),
 	duplicate: vi.fn(),
@@ -39,6 +42,9 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 				setTags: { mutationOptions: () => ({ mutationFn: api.setTags }) },
 				trash: mutation(api.trash),
 				restoreMany: mutation(api.restoreMany),
+				archive: mutation(api.archive),
+				archiveMany: mutation(api.archiveMany),
+				unarchiveMany: mutation(api.unarchiveMany),
 				rename: mutation(vi.fn()),
 				setLocked: mutation(vi.fn()),
 				restore: mutation(vi.fn()),
@@ -69,6 +75,7 @@ const document = (overrides: Partial<DocumentSummary> = {}): DocumentSummary => 
 	hasPassword: false,
 	slug: "fictional-resume",
 	trashedAt: null,
+	archivedAt: null,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 	editedAt: new Date(),
@@ -131,6 +138,53 @@ it.each([
 	const trashed = api.trash.mock.calls.map(([input]) => input);
 	undo.onClick();
 	await waitFor(() => expect(api.restoreMany.mock.calls.flatMap(([input]) => input.documents)).toEqual(trashed));
+});
+
+// Archive doesn't ask either: its Undo unarchives exactly what went, and the batch archives locked documents too.
+it("unarchives a card from the Archive toast's Undo", async () => {
+	api.archive.mockResolvedValue({ archived: true });
+	api.unarchiveMany.mockResolvedValue({ unarchived: 1 });
+	await renderActions(useDocumentActions).archive(document({ isLocked: true }));
+	expect(api.archive).toHaveBeenCalledWith({ type: "resume", id: "r1" }, expect.anything());
+	const undo = api.toast.mock.lastCall?.[0].actionProps;
+	expect(undo.children).toBe("Undo");
+	undo.onClick();
+	await waitFor(() =>
+		expect(api.unarchiveMany).toHaveBeenCalledWith({ documents: [{ type: "resume", id: "r1" }] }, expect.anything()),
+	);
+});
+
+it("offers no Undo when the document was already archived elsewhere", async () => {
+	api.archive.mockResolvedValue({ archived: false });
+	await renderActions(useDocumentActions).archive(document());
+	const toast = api.toast.mock.lastCall?.[0];
+	expect(toast.description).toContain("was already archived");
+	expect(toast.actionProps).toBeUndefined();
+	expect(api.unarchiveMany).not.toHaveBeenCalled();
+});
+
+it("archives a selection in one batch, and its Undo unarchives only what it archived", async () => {
+	const documents = [document({ isLocked: true }), document({ type: "letter", id: "l1" })];
+	// The server archived only the letter: something else had archived the resume already.
+	api.archiveMany.mockResolvedValue({ archived: 1, documents: [{ type: "letter", id: "l1" }] });
+	api.unarchiveMany.mockResolvedValue({ unarchived: 1 });
+	await renderActions(useBatchActions).archive(documents);
+	expect(api.archiveMany).toHaveBeenCalledWith(
+		{
+			documents: [
+				{ type: "resume", id: "r1" },
+				{ type: "letter", id: "l1" },
+			],
+		},
+		expect.anything(),
+	);
+	const undo = api.toast.mock.lastCall?.[0].actionProps;
+	expect(undo.children).toBe("Undo");
+	undo.onClick();
+	// Undo puts back only what this batch archived.
+	await waitFor(() =>
+		expect(api.unarchiveMany).toHaveBeenCalledWith({ documents: [{ type: "letter", id: "l1" }] }, expect.anything()),
+	);
 });
 
 // Duplicating is undone by renaming or trashing the copy, so it makes the copy at once and offers Rename (D5).

@@ -35,6 +35,7 @@ import { applyResumeStructureChange, resumeEntryTypeSchema } from "@reactive-res
 import { syncResumeDates, upgradeResumeDates } from "@reactive-resume/schema/resume/dates";
 import { generateId } from "@reactive-resume/utils/string";
 import { coverLetterService } from "../cover-letters/service";
+import { isLive } from "../documents/live";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { assertResumeChangeProse } from "./prose";
@@ -145,11 +146,7 @@ export async function loadDocument(userId: string, document: AssistantDocument):
 				.select({ id: schema.resume.id, data: schema.resume.data, updatedAt: schema.resume.updatedAt })
 				.from(schema.resume)
 				.where(
-					and(
-						eq(schema.resume.id, letter.sourceResumeId),
-						eq(schema.resume.userId, userId),
-						isNull(schema.resume.trashedAt),
-					),
+					and(eq(schema.resume.id, letter.sourceResumeId), eq(schema.resume.userId, userId), isLive(schema.resume)),
 				)
 				.then(([row]) => (row ? { ...row, data: parseStoredResumeData(row.data) } : null))
 				.catch(() => null)

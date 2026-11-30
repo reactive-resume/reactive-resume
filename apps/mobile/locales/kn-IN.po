@@ -26,6 +26,13 @@ msgstr "· {0} ಸಮಯ"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” ಅನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” ಅನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರ
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” ಇನ್ನು ಮುಂದೆ ನಿಮ್ಮ ಪ್ರಾಥಮಿಕ ರೆಸ್ಯೂಮ್ ಆಗಿರುವುದಿಲ್ಲ."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, ಸರ್ವರ್‌ನ ಕೀಯೊಂದಿಗೆ"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} ದಿನಗಳು ಬಾಕಿ"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "ಅರ್ಜಿ ಸಲ್ಲಿಸಿ"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "ಇದನ್ನು ಬಳಸುವ ಆ್ಯಪ್‌ಗಳು ತಕ್ಷಣ ಕೆಲಸ ನಿಲ್ಲಿಸುತ್ತವೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗುವುದಿಲ್ಲ; ಅಗತ್ಯವಿದ್ದರೆ ಹೊಸ ಕೀ ರಚಿಸಿ."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "ಅಧ್ಯಯನದ ಪ್ರದೇಶ"
@@ -1464,6 +1500,7 @@ msgstr "{host} ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿಲ್ಲ"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "{0} ಹುದ್ದೆಯ ಆಯ್ಕೆ ಪ್ರಕ್ರಿಯೆ �
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ಗೆ ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಸಂದರ್ಶನದಿಂದ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "ಉದ್ಯೋಗ ಜಾಹೀರಾತಿನ PDF ಲಗತ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -2106,6 +2147,10 @@ msgstr "ಫೈಲ್ ಆಮದು ಮಾಡಲಾಗಲಿಲ್ಲ. ಅದು C
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "ಫೈಲ್ ಆಮದು ಮಾಡಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಫೈಲ್ ಉಳಿದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "ಸಂಪರ್ಕಿತ ಆ್ಯಪ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -2178,6 +2223,10 @@ msgstr "ಕಸದ ಬುಟ್ಟಿಗೆ ಸರಿಸಲಾಗಲಿಲ್ಲ.
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "ದಾಖಲೆಯನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "ಆ ಫೈಲ್ ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -2236,6 +2285,7 @@ msgstr "ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ. ಕಸದ ಬು
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "ದಾಖಲೆ ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ. ಕಸದ ಬುಟ್ಟಿಯಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "ದಾಖಲೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -2347,6 +2397,11 @@ msgstr "ಧ್ವನಿಮುದ್ರಣವನ್ನು ಪಠ್ಯಕ್ಕ�
 msgid "Couldn't turn off the link. Try again."
 msgstr "ಲಿಂಕ್ ಅನ್ನು ಆಫ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಕೋಡ್ ಪರಿಶೀಲಿ
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "ಅನ್ವೇಷಣೆಯು ಸರ್ವರ್ ನಿರ್ವಾಹಕರು ನಿಗದಿಪಡಿಸಿದ ವೆಬ್ ಹುಡುಕಾಟ ಸಂಪರ್ಕ ಬಳಸುತ್ತದೆ."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "ವಿಭಾಗ ಮರೆಮಾಡಿ"
 msgid "Hide the photo"
 msgstr "ಫೋಟೋವನ್ನು ಮರೆಮಾಡಿ"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "ನೇಮಕ ತಂಡ"
@@ -4134,6 +4195,10 @@ msgstr "ಲಾಕ್ ಮಾಡಲಾಗಿದೆ"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "ಲಾಕ್ ಆಗಿದೆ. ರೆಸ್ಯೂಮೆಯ ··· ಮೂಲಕ ಅನ್‌ಲಾಕ್ ಮಾಡಿ."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "ಕಸದ ಬುಟ್ಟಿಗೆ ಸರಿಸಿ"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸಿ"
@@ -6107,6 +6173,7 @@ msgstr "ಫಲಿತಾಂಶ"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "ರೆಸ್ಯೂಮ್‌ಗಳು"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "ಬರೆದ ಹೆಸರು"
 msgid "Typography"
 msgstr "ಮುದ್ರಣಕಲೆ"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "ಮುದ್ರಣಕಲೆ"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

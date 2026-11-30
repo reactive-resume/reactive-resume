@@ -9,7 +9,7 @@ import type {
 } from "@reactive-resume/schema/applications/data";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/client";
-import { and, arrayContains, asc, count, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, arrayContains, asc, count, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -25,6 +25,7 @@ import { requestRunCancellation } from "../agent/cancellation";
 import { prepareRunAt } from "../career/scheduling";
 import { coverLetterService, linkLetterToApplication } from "../cover-letters/service";
 import { writeLetterVersion } from "../cover-letters/versions";
+import { isLive } from "../documents/live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
@@ -281,9 +282,7 @@ export async function recordSentResume(
 		const [resume] = await client
 			.select()
 			.from(schema.resume)
-			.where(
-				and(eq(schema.resume.id, row.resumeId), eq(schema.resume.userId, row.userId), isNull(schema.resume.trashedAt)),
-			)
+			.where(and(eq(schema.resume.id, row.resumeId), eq(schema.resume.userId, row.userId), isLive(schema.resume)))
 			.for("update");
 		if (!resume)
 			throw new ORPCError("NOT_FOUND", { message: "The linked resume is unavailable. Restore it before submitting." });
@@ -308,7 +307,7 @@ export async function recordSentResume(
 				and(
 					eq(schema.coverLetter.id, row.coverLetterId),
 					eq(schema.coverLetter.userId, row.userId),
-					isNull(schema.coverLetter.trashedAt),
+					isLive(schema.coverLetter),
 				),
 			)
 			.for("update");
@@ -320,11 +319,7 @@ export async function recordSentResume(
 				.select()
 				.from(schema.resume)
 				.where(
-					and(
-						eq(schema.resume.id, letter.sourceResumeId),
-						eq(schema.resume.userId, row.userId),
-						isNull(schema.resume.trashedAt),
-					),
+					and(eq(schema.resume.id, letter.sourceResumeId), eq(schema.resume.userId, row.userId), isLive(schema.resume)),
 				)
 				.for("update");
 			if (source) {

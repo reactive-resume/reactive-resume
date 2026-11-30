@@ -13,9 +13,18 @@ import {
 	DocumentPlaceholders,
 	DocumentThumbnail,
 	useOpenDocument,
+	useArchiveDocument,
 	useTrashDocument,
 } from "./shared";
-import { useDocumentActions, downloadDocuments, useDocuments, useTrash, useToday, useDataBackend } from "@/data";
+import {
+	useArchive,
+	useDocumentActions,
+	downloadDocuments,
+	useDocuments,
+	useTrash,
+	useToday,
+	useDataBackend,
+} from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Button,
@@ -46,6 +55,8 @@ function ScopedLibraryScreen() {
 	const query = typeof params.q === "string" ? params.q : "";
 	const documents = useDocuments({ q: query });
 	const trash = useTrash();
+	const archived = useArchive();
+	const archiveDocument = useArchiveDocument();
 	const { now } = useToday();
 	const { backend } = useDataBackend();
 	const open = useOpenDocument();
@@ -202,6 +213,18 @@ function ScopedLibraryScreen() {
 									}}
 								/>
 								<Button
+									label={t`Archive`}
+									onPress={() => {
+										void (async () => {
+											let moved = false;
+											for (const doc of documents.data.filter((item) => selected.includes(item.id)))
+												moved = (await archiveDocument(doc, true)) || moved;
+											if (moved) haptic("light");
+											setSelected([]);
+										})();
+									}}
+								/>
+								<Button
 									label={t`Move to Trash`}
 									onPress={() => {
 										void (async () => {
@@ -222,6 +245,17 @@ function ScopedLibraryScreen() {
 						action={query ? t`Clear filters` : t`New`}
 						onPress={() => (query ? router.replace("/documents") : router.push("/new"))}
 					/>
+				) : null}
+				{/* Outside the list, so Archive stays reachable after the last live document is archived. */}
+				{archived.data?.length ? (
+					<View style={{ paddingHorizontal: 24, paddingTop: 16 }}>
+						<TextLink
+							label={t`Archive · ${archived.data.length}`}
+							icon="archive"
+							color="ink3"
+							onPress={() => router.push("/archive")}
+						/>
+					</View>
 				) : null}
 			</TabScreen>
 			<Dialog

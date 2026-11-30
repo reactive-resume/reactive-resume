@@ -26,6 +26,13 @@ msgstr "· {0} സമയം"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” ട്രാഷിലേക്ക് നീക്കി"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” ട്രാഷിലേക്ക് നീക്കി"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” ഇനി നിങ്ങളുടെ പ്രാഥമിക റെസ്യൂമെ ആയിരിക്കില്ല."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, സെർവറിന്റെ കീ ഉപയോഗിച്�
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} ദിവസം ബാക്കി"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "അപേക്ഷിക്കുക"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "ഇത് ഉപയോഗിക്കുന്ന ആപ്പുകൾ ഉടൻ പ്രവർത്തനം നിർത്തും. ഇത് പഴയപടിയാക്കാനാവില്ല; ആവശ്യമെങ്കിൽ പുതിയ കീ സൃഷ്ടിക്കുക."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "പഠന മേഖല"
@@ -1464,6 +1500,7 @@ msgstr "{host} നെ ബന്ധപ്പെടാനായില്ല"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "{0} തസ്തികയുടെ സ്ഥിതി അറിയിക
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "കലണ്ടറിലേക്ക് ചേർക്കാനായില്ല. അഭിമുഖത്തിൽ നിന്ന് വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "ജോലി പോസ്റ്റിംഗിന്റെ PDF അറ്റാച്ചുചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -2106,6 +2147,10 @@ msgstr "ഫയൽ ഇറക്കുമതി ചെയ്യാനായില�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "ഫയൽ ഇറക്കുമതി ആയില്ല. ഫയൽ സൂക്ഷിച്ചിട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "ബന്ധിപ്പിച്ച ആപ്പുകൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -2178,6 +2223,10 @@ msgstr "ട്രാഷിലേക്ക് മാറ്റാനായില�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "പ്രമാണം ട്രാഷിലേക്ക് നീക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "ആ ഫയൽ തുറക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -2236,6 +2285,7 @@ msgstr "പുനഃസ്ഥാപിക്കാനായില്ല. വീ�
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "രേഖ പുനഃസ്ഥാപിച്ചില്ല. ട്രാഷിൽ വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "പ്രമാണം പുനഃസ്ഥാപിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -2347,6 +2397,11 @@ msgstr "റെക്കോർഡിങ് എഴുത്താക്കാന�
 msgid "Couldn't turn off the link. Try again."
 msgstr "ലിങ്ക് ഓഫ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "നിങ്ങളുടെ ബാക്കപ്പ് കോഡ് സ
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "സെർവർ അഡ്മിൻ ക്രമീകരിച്ച വെബ് തിരയൽ കണക്ഷൻ ഉപയോഗിക്കും."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "വിഭാഗം മറയ്ക്കുക"
 msgid "Hide the photo"
 msgstr "ഫോട്ടോ മറയ്ക്കുക"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "റിക്രൂട്ട് ടീം"
@@ -4134,6 +4195,10 @@ msgstr "പൂട്ടി"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "പൂട്ടിയിരിക്കുന്നു. റെസ്യൂമെയിലെ ··· വഴി തുറക്കുക."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "ട്രാഷിലേക്ക് നീക്കുക"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ട്രാഷിലേക്ക് നീക്കുക"
@@ -6107,6 +6173,7 @@ msgstr "ഫലം"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "റെസ്യൂമെകൾ"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "ടൈപ്പ് ചെയ്ത പേര്"
 msgid "Typography"
 msgstr "ടൈപ്പോഗ്രഫി"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "ടൈപ്പോഗ്രഫി"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

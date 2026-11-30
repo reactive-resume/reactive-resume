@@ -26,6 +26,13 @@ msgstr "· aika {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "\"{0}\" siirrettiin roskakoriin"
 
@@ -33,6 +40,11 @@ msgstr "\"{0}\" siirrettiin roskakoriin"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "”{0}” ei ole enää ensisijainen ansioluettelosi."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, palvelimesi avaimella"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} päivää jäljellä"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "Hakeminen"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Sitä käyttävät sovellukset lakkaavat toimimasta heti. Tätä ei voi kumota; luo tarvittaessa uusi avain."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Opintoalue"
@@ -1464,6 +1500,7 @@ msgstr "Kohteeseen {host} ei saada yhteyttä"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "Voisitteko kertoa, missä vaiheessa tehtävän {0} rekrytointi on? Lähe
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Kalenteriin lisääminen epäonnistui. Yritä uudelleen haastattelun tiedoista."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "Työpaikkailmoituksen PDF:n liittäminen epäonnistui. Yritä uudelleen."
@@ -2106,6 +2147,10 @@ msgstr "Tiedoston tuonti epäonnistui. Tarkista, että se on CSV, ja yritä uude
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Tiedostoa ei voitu tuoda. Tiedostosi säilytetään. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Yhdistettyjen sovellusten lataaminen epäonnistui. Yritä uudelleen."
@@ -2178,6 +2223,10 @@ msgstr "Kohdetta ei voitu siirtää roskakoriin. Yritä uudelleen."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Asiakirjaa ei voitu siirtää roskakoriin. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Tiedostoa ei voitu avata. Yritä uudelleen."
@@ -2236,6 +2285,7 @@ msgstr "Kohdetta ei voitu palauttaa. Avaa roskakori ja yritä uudelleen."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Asiakirjaa ei voitu palauttaa. Yritä uudelleen roskakorissa."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Asiakirjaa ei voitu palauttaa. Yritä uudelleen."
@@ -2347,6 +2397,11 @@ msgstr "Tallennetta ei voitu litteroida. Se säilytetään tällä laitteella."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Linkin käytöstä poisto epäonnistui. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "Varmuuskoodiasi ei voitu vahvistaa. Tarkista koodi ja yritä uudelleen."
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Työpaikkojen etsintä käyttää palvelimen ylläpitäjän määrittämää verkkohakuyhteyttä."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "Piilota osio"
 msgid "Hide the photo"
 msgstr "Piilota valokuva"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "Palkkaava tiimi"
@@ -4134,6 +4195,10 @@ msgstr "Lukittu"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Lukittu. Avaa lukitus ansioluettelon ···-valikosta."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "Siirrä roskakoriin"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Siirrä roskakoriin"
@@ -6107,6 +6173,7 @@ msgstr "Tulos"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "Ansioluettelot"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "Kirjoitettu nimi"
 msgid "Typography"
 msgstr "Typografia"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "Typografia"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

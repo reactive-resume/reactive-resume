@@ -26,6 +26,13 @@ msgstr "· {0} समय"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "\"{0}\" ट्रैश में ले जाया गया"
 
@@ -33,6 +40,11 @@ msgstr "\"{0}\" ट्रैश में ले जाया गया"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” अब आपका प्राथमिक रेज़्यूमे नहीं रहेगा।"
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, आपके सर्वर की कुंजी के स�
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} दिन बाकी"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "आवेदन"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "इसका इस्तेमाल करने वाले ऐप तुरंत काम करना बंद कर देंगे। इसे वापस नहीं किया जा सकता; ज़रूरत हो तो नई कुंजी बनाएँ।"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "अध्ययन का क्षेत्र"
@@ -1464,6 +1500,7 @@ msgstr "{host} से कनेक्ट नहीं हो सका"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "क्या आप {0} पद की स्थिति बता स�
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "आपके कैलेंडर में नहीं जोड़ा जा सका। इंटरव्यू से फिर कोशिश करें।"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "नौकरी पोस्टिंग का PDF संलग्न नहीं हो सका। पुनः प्रयास करें।"
@@ -2106,6 +2147,10 @@ msgstr "फ़ाइल इंपोर्ट नहीं हो सकी। �
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "फ़ाइल आयात नहीं हो सकी। आपकी फ़ाइल सुरक्षित है। फिर कोशिश करें।"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "कनेक्ट किए गए ऐप्लिकेशन लोड नहीं हो सके। फिर कोशिश करें।"
@@ -2178,6 +2223,10 @@ msgstr "ट्रैश में नहीं भेजा जा सका। 
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "दस्तावेज़ को ट्रैश में नहीं ले जाया जा सका। पुनः प्रयास करें।"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "वह फ़ाइल खोली नहीं जा सकी। फिर कोशिश करें।"
@@ -2236,6 +2285,7 @@ msgstr "बहाल नहीं हो सका। फिर कोशिश 
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "दस्तावेज़ बहाल नहीं हो सका। ट्रैश में फिर कोशिश करें।"
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "दस्तावेज़ पुनर्स्थापित नहीं किया जा सका। पुनः प्रयास करें।"
@@ -2347,6 +2397,11 @@ msgstr "रिकॉर्डिंग का टेक्स्ट नहीं
 msgid "Couldn't turn off the link. Try again."
 msgstr "लिंक बंद नहीं किया जा सका। फिर से कोशिश करें।"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "आपका बैकअप कोड सत्यापित नह�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "नई नौकरियों की खोज आपके सर्वर व्यवस्थापक द्वारा तय वेब खोज कनेक्शन उपयोग करती है।"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "सेक्शन छिपाएँ"
 msgid "Hide the photo"
 msgstr "फ़ोटो छिपाएँ"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "नियुक्ति दल"
@@ -4134,6 +4195,10 @@ msgstr "लॉक किया गया"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "लॉक है। रिज़्यूमे के ··· से अनलॉक करें।"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "ट्रैश में भेजें"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ट्रैश में ले जाएं"
@@ -6107,6 +6173,7 @@ msgstr "परिणाम"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "रेज़्यूमे"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "टाइप किया नाम"
 msgid "Typography"
 msgstr "टाइपोग्राफी"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "टाइपोग्राफी"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

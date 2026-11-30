@@ -2,12 +2,13 @@ import type { StorageService } from "../storage";
 import type { PublicResumeDownloadInput } from "./public-download";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { createHash } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { getDefaultFileName } from "@reactive-resume/utils/file";
 import { matchesIfNoneMatch } from "@reactive-resume/utils/http";
+import { isLive } from "../documents/live";
 import { lockUser } from "../documents/ownership";
 import { publicResumeData } from "./access-policy";
 import { authorizePublicResumeDownload } from "./public-download";
@@ -95,7 +96,7 @@ async function renderAndStore(
 			const [live] = await tx
 				.select({ id: schema.resume.id })
 				.from(schema.resume)
-				.where(and(eq(schema.resume.id, resumeId), eq(schema.resume.userId, userId), isNull(schema.resume.trashedAt)))
+				.where(and(eq(schema.resume.id, resumeId), eq(schema.resume.userId, userId), isLive(schema.resume)))
 				.limit(1);
 			if (!live) return;
 			await storage.write({ key, data: bytes, contentType: "application/pdf" });

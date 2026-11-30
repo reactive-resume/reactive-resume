@@ -1,7 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { roleSuggestionsInputSchema } from "@reactive-resume/schema/career";
 import { ORPCError } from "@orpc/client";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -11,6 +11,7 @@ import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
 import { getModel } from "../ai/service";
 import { createAiUsage } from "../ai/usage";
+import { isLive } from "../documents/live";
 import { careerService } from "./service";
 
 const output = roleSuggestionsOutputSchema.shape.suggestions.element.omit({ facts: true }).extend({
@@ -28,9 +29,7 @@ async function context(userId: string, input: Input) {
 		const [row] = await db
 			.select({ id: tables.resume.id, data: tables.resume.data, updatedAt: tables.resume.updatedAt })
 			.from(tables.resume)
-			.where(
-				and(eq(tables.resume.id, input.resumeId), eq(tables.resume.userId, userId), isNull(tables.resume.trashedAt)),
-			);
+			.where(and(eq(tables.resume.id, input.resumeId), eq(tables.resume.userId, userId), isLive(tables.resume)));
 		if (!row) throw new ORPCError("NOT_FOUND");
 		const [blocked] = await db
 			.select({ id: tables.careerFact.id })

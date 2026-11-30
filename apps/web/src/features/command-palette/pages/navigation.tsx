@@ -62,6 +62,15 @@ export function JumpItems() {
 			</CommandItem>
 			<CommandItem
 				disabled={!session}
+				keywords={[t`Archive`, t`Archived`]}
+				value="navigation.archive"
+				onSelect={() => go("/dashboard/archive")}
+			>
+				<Icon name="archive" />
+				<Trans>Archive</Trans>
+			</CommandItem>
+			<CommandItem
+				disabled={!session}
 				keywords={[t`Trash`, t`Deleted`]}
 				value="navigation.trash"
 				onSelect={() => go("/dashboard/trash")}

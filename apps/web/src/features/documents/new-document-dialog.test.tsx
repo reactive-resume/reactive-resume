@@ -85,6 +85,7 @@ it("waits for a newly selected job to load before offering an unlinked copy", as
 			hasPassword: false,
 			slug: "resume",
 			trashedAt: null,
+			archivedAt: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			editedAt: new Date(),

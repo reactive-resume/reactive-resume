@@ -115,7 +115,7 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 	useDocumentRemovalMotion({
 		container: listRef,
 		scope: `${kind}:${offset}`,
-		trashed: true,
+		view: "trash",
 		data: documents.data,
 		fetching: documents.isFetching,
 		failed: documents.isError,

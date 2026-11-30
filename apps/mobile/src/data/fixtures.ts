@@ -169,6 +169,7 @@ function makeState(fixture: Fixture) {
 			recipient: null,
 			application: null,
 			trashedAt: null,
+			archivedAt: null,
 			hasPassword: false,
 		})),
 		...letters.map((row) => ({
@@ -179,6 +180,7 @@ function makeState(fixture: Fixture) {
 			slug: null,
 			tags: [],
 			trashedAt: null,
+			archivedAt: null,
 			editedAt: row.updatedAt,
 			application: null,
 		})),
@@ -547,20 +549,27 @@ export const fakeBackend: Backend = {
 			let value: unknown;
 			const extra = fixtureRead(resource, fields, state);
 			if (extra) return structuredClone(extra.value) as ResourceOutput<K>;
-			if (resource === "resume") value = state.resumes.find((row) => row.id === fields.id);
-			else if (resource === "letter") value = state.letters.find((row) => row.id === fields.id);
+			// Archived documents read as not found until they are unarchived, as on the server.
+			const archived = (type: "resume" | "letter", id: unknown) =>
+				state?.documents.some((row) => row.type === type && row.id === id && row.archivedAt) ?? false;
+			if (resource === "resume")
+				value = archived("resume", fields.id) ? undefined : state.resumes.find((row) => row.id === fields.id);
+			else if (resource === "letter")
+				value = archived("letter", fields.id) ? undefined : state.letters.find((row) => row.id === fields.id);
 			else if (resource === "applications") value = state.applications.filter((row) => !row.trashedAt);
 			else if (resource === "application") value = state.applications.find((row) => row.id === fields.id);
 			else if (resource === "publicResume") {
 				const row = state.resumes.find((row) => row.slug === fields.slug);
-				if (fields.username !== "alex" || !row) throw new Error("Resume not found.");
+				if (fields.username !== "alex" || !row || archived("resume", row.id)) throw new Error("Resume not found.");
 				if (!fixturePublicAccess(row.id))
 					throw Object.assign(new Error("Enter the resume password."), { code: "NEED_PASSWORD" });
 				value = { ...row, name: "" };
 			} else if (resource === "documents")
 				value = state.documents.filter(
 					(row) =>
-						Boolean(row.trashedAt) === Boolean(fields.trashed) &&
+						(fields.trashed
+							? Boolean(row.trashedAt)
+							: !row.trashedAt && Boolean(row.archivedAt) === Boolean(fields.archived)) &&
 						(!fields.type || fields.type === "all" || row.type === fields.type) &&
 						(!fields.q || String(row.name).toLowerCase().includes(String(fields.q).toLowerCase())),
 				);
@@ -614,6 +623,7 @@ export const fakeBackend: Backend = {
 		} else if (operation === "documents.rename" || operation === "documents.setTags") {
 			const row = state.documents.find((row) => row.id === fields.id && row.type === fields.type);
 			if (!row) throw new Error("Fixture document not found.");
+			if (row.archivedAt) throw new Error("This document is archived. Unarchive it first.");
 			Object.assign(row, fields);
 			const document = (fields.type === "letter" ? state.letters : state.resumes).find((item) => item.id === fields.id);
 			if (document) Object.assign(document, fields);
@@ -749,6 +759,9 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		const row = state.resumes.find((row) => row.id === fields.id);
 		if (!row) throw new Error("Fixture resume not found.");
 		if (row.isLocked) throw new Error("Unlock this document before editing.");
+		// As on the server: archived documents take no edits, including a queued one replayed later.
+		if (state.documents.some((item) => item.type === "resume" && item.id === row.id && item.archivedAt))
+			throw new Error("This document is archived. Unarchive it first.");
 		if (
 			fields.expectedUpdatedAt &&
 			new Date(fields.expectedUpdatedAt as Date | string).getTime() !== row.updatedAt.getTime()
@@ -763,6 +776,9 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		const row = state.letters.find((row) => row.id === fields.id);
 		if (!row) throw new Error("Fixture letter not found.");
 		if (row.isLocked) throw new Error("Unlock this document before editing.");
+		// As on the server: archived documents take no edits, including a queued one replayed later.
+		if (state.documents.some((item) => item.type === "letter" && item.id === row.id && item.archivedAt))
+			throw new Error("This document is archived. Unarchive it first.");
 		if (fields.expectedRevision !== undefined && fields.expectedRevision !== row.revision)
 			throw Object.assign(new Error("Letter changed."), { code: "CONFLICT" });
 		// The API takes the links as resumeId and applicationId (the letter stores them as its sources) and the template
@@ -790,6 +806,34 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		for (const listener of listeners) listener();
 		return { deleted, skipped: refs.length - deleted };
 	}
+	if (/^documents\.(un)?archive(Many)?$/.test(operation)) {
+		const archive = !operation.startsWith("documents.un");
+		const refs = (operation.endsWith("Many") ? fields.documents : [fields]) as Row[];
+		const changed: Row[] = [];
+		for (const ref of refs) {
+			const row = state.documents.find((row) => row.id === ref.id && row.type === ref.type);
+			if (!row) {
+				if (!operation.endsWith("Many")) throw new Error("Document not found.");
+				continue;
+			}
+			if (row.trashedAt) {
+				if (archive && !operation.endsWith("Many")) throw new Error("Restore the document from Trash first.");
+				continue;
+			}
+			if (Boolean(row.archivedAt) === archive) continue;
+			row.archivedAt = archive ? now() : null;
+			// As on the server, every actual archive or unarchive moves a letter's revision on; no-ops don't.
+			if (row.type === "letter") {
+				const letter = state.letters.find((item) => item.id === row.id);
+				if (letter) letter.revision += 1;
+			}
+			changed.push({ type: ref.type, id: ref.id });
+		}
+		generation++;
+		for (const listener of listeners) listener();
+		if (!operation.endsWith("Many")) return archive ? { archived: changed.length > 0 } : undefined;
+		return archive ? { archived: changed.length, documents: changed } : { unarchived: changed.length };
+	}
 	if (/^(documents|applications)\.(trash|restore|purge|emptyTrash)$/.test(operation)) {
 		const [kind, action] = operation.split(".");
 		const rows = (kind === "documents" ? state.documents : state.applications) as Row[];
@@ -799,7 +843,7 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 				: rows.filter((row) => row.id === fields.id && (kind !== "documents" || row.type === fields.type));
 		for (const row of targets) {
 			if (row.isLocked) throw new Error("Unlock this document before moving it.");
-			if (action === "trash") row.trashedAt = now();
+			if (action === "trash") Object.assign(row, { trashedAt: now(), archivedAt: null });
 			else if (action === "restore") row.trashedAt = null;
 			else if (row.trashedAt) rows.splice(rows.indexOf(row), 1);
 		}

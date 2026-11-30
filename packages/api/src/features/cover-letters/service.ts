@@ -28,6 +28,7 @@ import {
 } from "../agent/proposal-applications";
 import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { activeApplications } from "../applications/access";
+import { isLive } from "../documents/live";
 import { suggestDuplicateName } from "../documents/naming";
 import { lockUser } from "../documents/ownership";
 import { resumeService } from "../resume/service";
@@ -60,12 +61,21 @@ function toLetter(row: typeof schema.coverLetter.$inferSelect): CoverLetter {
 	return letter.sourceResumeId ? letter : { ...letter, senderLinked: false, designLinked: false };
 }
 
-/** The stored letter, with the copies in `style` as they are. */
+/**
+ * The stored letter, with the copies in `style` as they are. Letters in Trash stay readable for their thumbnails;
+ * archived letters read as not found until they are unarchived.
+ */
 async function getRow(input: OwnedId, reader: DbOrTx = db): Promise<CoverLetter> {
 	const [row] = await reader
 		.select()
 		.from(schema.coverLetter)
-		.where(and(eq(schema.coverLetter.id, input.id), eq(schema.coverLetter.userId, input.userId)));
+		.where(
+			and(
+				eq(schema.coverLetter.id, input.id),
+				eq(schema.coverLetter.userId, input.userId),
+				isNull(schema.coverLetter.archivedAt),
+			),
+		);
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return toLetter(row);
 }
@@ -150,9 +160,7 @@ async function getOwnedLetterBody(userId: string, id: string, reader: DbOrTx) {
 	const [row] = await reader
 		.select({ content: schema.coverLetter.content, aiOperationIds: schema.coverLetter.aiOperationIds })
 		.from(schema.coverLetter)
-		.where(
-			and(eq(schema.coverLetter.id, id), eq(schema.coverLetter.userId, userId), isNull(schema.coverLetter.trashedAt)),
-		);
+		.where(and(eq(schema.coverLetter.id, id), eq(schema.coverLetter.userId, userId), isLive(schema.coverLetter)));
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return row;
 }
@@ -404,11 +412,14 @@ export async function linkLetterToApplication(
 		clearFrom,
 	});
 	await applyReverseAliases(client, input.userId, reverseUpdates);
+	// Detaching is link bookkeeping for the application, not an edit: it reaches an archived letter too.
 	if (changesSource)
 		await updateRevision(
 			{ userId: input.userId, id: input.letterId, expectedRevision: stored.revision },
 			{ sourceApplicationId: nextSource },
 			client,
+			undefined,
+			{ allowArchived: true },
 		);
 }
 
@@ -474,11 +485,12 @@ async function updateRevision(
 	changes: Partial<typeof schema.coverLetter.$inferInsert>,
 	client: DbOrTx = db,
 	guard?: { proposalSafety: "v1" | undefined },
+	options: { allowArchived?: boolean } = {},
 ): Promise<CoverLetter> {
 	if (client === db)
 		return db.transaction(async (tx) => {
 			await lockUser(tx, input.userId);
-			return updateRevision(input, changes, tx, guard);
+			return updateRevision(input, changes, tx, guard, options);
 		});
 	if (guard && changes.content !== undefined)
 		await assertCurrentClientWrite(client, {
@@ -495,11 +507,13 @@ async function updateRevision(
 				eq(schema.coverLetter.userId, input.userId),
 				eq(schema.coverLetter.revision, input.expectedRevision),
 				eq(schema.coverLetter.isLocked, false),
+				// An archive committed after the read still wins: archived letters take no edits.
+				options.allowArchived ? undefined : isNull(schema.coverLetter.archivedAt),
 			),
 		)
 		.returning();
 	if (row) return toLetter(row);
-	await assertUnlocked(input, client);
+	await assertUnlocked(input, client, options);
 	throw letterConflict();
 }
 
@@ -520,19 +534,21 @@ async function refuseOlderClient(input: OwnedId) {
 }
 
 /** Locked letters, like locked resumes, can't be edited or moved to Trash. */
-async function assertUnlocked(input: OwnedId, client: DbOrTx = db) {
+async function assertUnlocked(input: OwnedId, client: DbOrTx = db, options: { allowArchived?: boolean } = {}) {
 	const [row] = await client
-		.select({ isLocked: schema.coverLetter.isLocked })
+		.select({ isLocked: schema.coverLetter.isLocked, archivedAt: schema.coverLetter.archivedAt })
 		.from(schema.coverLetter)
 		.where(and(eq(schema.coverLetter.id, input.id), eq(schema.coverLetter.userId, input.userId)));
 	if (!row) throw new ORPCError("NOT_FOUND");
+	if (row.archivedAt && !options.allowArchived)
+		throw new ORPCError("NOT_FOUND", { message: "This letter is archived. Unarchive it first." });
 	if (row.isLocked) throw new ORPCError("DOCUMENT_LOCKED", { status: 400, message: "Unlock the letter first." });
 }
 
 export const coverLetterService = {
 	getById,
 	list: async (input: CoverLetterListInput & { userId: string }) => {
-		const filters = [eq(schema.coverLetter.userId, input.userId), isNull(schema.coverLetter.trashedAt)];
+		const filters = [eq(schema.coverLetter.userId, input.userId), isLive(schema.coverLetter)];
 		if (input.resumeId) filters.push(eq(schema.coverLetter.sourceResumeId, input.resumeId));
 		if (input.applicationId) filters.push(eq(schema.coverLetter.sourceApplicationId, input.applicationId));
 		if (input.search?.trim())
@@ -766,7 +782,8 @@ export const coverLetterService = {
 	delete: async (input: RevisionInput): Promise<void> => {
 		const rows = await db
 			.update(schema.coverLetter)
-			.set({ trashedAt: new Date(), revision: sql`${schema.coverLetter.revision} + 1` })
+			// Trash takes a letter out of Archive: restoring it brings it back to the library.
+			.set({ trashedAt: new Date(), archivedAt: null, revision: sql`${schema.coverLetter.revision} + 1` })
 			.where(
 				and(
 					eq(schema.coverLetter.id, input.id),

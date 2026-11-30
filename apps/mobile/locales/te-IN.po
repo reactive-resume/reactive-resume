@@ -26,6 +26,13 @@ msgstr "· {0} సమయం"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” ట్రాష్‌కి తరలించబడింది"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” ట్రాష్‌కి తరలించబడింద�
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” ఇకపై మీ ప్రాథమిక రెజ్యూమ్ కాదు."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, మీ సర్వర్ కీతో"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · ఇంకా {days} రోజులు"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "దరఖాస్తు"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "దీన్ని ఉపయోగించే యాప్‌లు వెంటనే పనిచేయడం ఆగిపోతాయి. దీన్ని రద్దు చేయలేరు; అవసరమైతే కొత్త కీని సృష్టించండి."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "అధ్యయనం యొక్క ప్రాంతం"
@@ -1464,6 +1500,7 @@ msgstr "{host} ను చేరుకోలేకపోయింది"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "{0} ఉద్యోగ ఎంపిక ఏ దశలో ఉందో త
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "మీ క్యాలెండర్‌కు జోడించలేకపోయాము. ఇంటర్వ్యూ నుండి మళ్లీ ప్రయత్నించండి."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "ఉద్యోగ ప్రకటన PDFను జోడించడం కుదరలేదు. మళ్లీ ప్రయత్నించండి."
@@ -2106,6 +2147,10 @@ msgstr "ఫైల్‌ను దిగుమతి చేయలేకపోయ�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "ఫైల్ దిగుమతి చేయలేకపోయింది. మీ ఫైల్ భద్రంగా ఉంటుంది. మళ్లీ ప్రయత్నించండి."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "కనెక్ట్ చేసిన యాప్‌లను లోడ్ చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి."
@@ -2178,6 +2223,10 @@ msgstr "చెత్తబుట్టకు తరలించలేకపో�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "పత్రాన్ని ట్రాష్‌కు తరలించడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "ఆ ఫైల్ తెరవలేకపోయింది. మళ్లీ ప్రయత్నించండి."
@@ -2236,6 +2285,7 @@ msgstr "పునరుద్ధరించలేకపోయింది. మ�
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "పత్రం పునరుద్ధరించలేకపోయింది. చెత్తబుట్టలో మళ్లీ ప్రయత్నించండి."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "పత్రాన్ని పునరుద్ధరించడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
@@ -2347,6 +2397,11 @@ msgstr "రికార్డింగ్‌ను లిప్యంతరీ�
 msgid "Couldn't turn off the link. Try again."
 msgstr "లింక్‌ను ఆఫ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "మీ బ్యాకప్ కోడ్‌ను ధృవీకరి
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "సర్వర్ నిర్వాహకుడు అమర్చిన వెబ్ శోధన కనెక్షన్‌ను అన్వేషణ ఉపయోగిస్తుంది."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "విభాగం దాచండి"
 msgid "Hide the photo"
 msgstr "ఫోటోను దాచండి"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "నియామక బృందం"
@@ -4134,6 +4195,10 @@ msgstr "లాక్ చేయబడింది"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "లాక్ అయింది. రెజ్యూమేలోని ··· నుంచి అన్‌లాక్ చేయండి."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "చెత్తబుట్టకు తరలించండి"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ట్రాష్‌కి తరలించండి"
@@ -6107,6 +6173,7 @@ msgstr "ఫలితం"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "రిజ్యూమ్స్"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "టైప్ చేసిన పేరు"
 msgid "Typography"
 msgstr "టైపోగ్రఫీ"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "టైపోగ్రఫీ"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

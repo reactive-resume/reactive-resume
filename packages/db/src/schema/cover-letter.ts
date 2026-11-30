@@ -39,6 +39,8 @@ export const coverLetter = pg.pgTable(
 		isLocked: pg.boolean("is_locked").notNull().default(false),
 		// In Trash since this moment; purged after 30 days.
 		trashedAt: pg.timestamp("trashed_at", { withTimezone: true }),
+		// In Archive since this moment; kept until the user unarchives it.
+		archivedAt: pg.timestamp("archived_at", { withTimezone: true }),
 		revision: pg.integer("revision").notNull().default(1),
 		createdAt: pg.timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: pg

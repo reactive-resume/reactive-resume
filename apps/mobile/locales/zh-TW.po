@@ -26,6 +26,13 @@ msgstr "· {0}時間"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "「{0}」已移至垃圾箱"
 
@@ -33,6 +40,11 @@ msgstr "「{0}」已移至垃圾箱"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "「{0}」將不再是您的主要履歷。"
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}，使用伺服器金鑰"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · 剩餘 {days} 天"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "投遞"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "使用此金鑰的應用程式會立即停止運作。此操作無法復原；如有需要，請建立新金鑰。"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "研究領域"
@@ -1464,6 +1500,7 @@ msgstr "無法連線至 {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "請問 {0} 職缺的招募進展如何？如需更多資料，我很樂�
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "無法新增至行事曆。請從面試詳情中重試。"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "無法附加職缺公告 PDF。請重試。"
@@ -2106,6 +2147,10 @@ msgstr "無法匯入檔案。請確認檔案為 CSV 格式後重試。"
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "無法匯入檔案。你的檔案會保留。請重試。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "無法載入已連接的應用程式。請重試。"
@@ -2178,6 +2223,10 @@ msgstr "無法移至垃圾桶。請重試。"
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "無法將文件移至垃圾箱。請再試一次。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "無法開啟該檔案。請重試。"
@@ -2236,6 +2285,7 @@ msgstr "無法還原。請開啟垃圾桶重試。"
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "無法還原文件。請在垃圾桶中重試。"
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "無法還原文件。請再試一次。"
@@ -2347,6 +2397,11 @@ msgstr "無法轉錄錄音。錄音保留在此裝置上。"
 msgid "Couldn't turn off the link. Try again."
 msgstr "無法停用連結。請再試一次。"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "無法驗證您的備份代碼。請檢查代碼後再試一次。"
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,10 +2734,11 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "職缺探索使用伺服器管理員設定的網頁搜尋連線。"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
-msgstr "解僱"
+msgstr "關閉"
 
 #: src/features/builder/menu/menu-screen.tsx
 msgid "Document"
@@ -3496,6 +3553,10 @@ msgstr "隱藏章節"
 msgid "Hide the photo"
 msgstr "隱藏照片"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "招募團隊"
@@ -4134,6 +4195,10 @@ msgstr "鎖定"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "已鎖定。請從履歷上的 ··· 解除鎖定。"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "移至垃圾桶"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "移至垃圾箱"
@@ -6107,6 +6173,7 @@ msgstr "結果"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "履歷"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "輸入的姓名"
 msgid "Typography"
 msgstr "字體樣式"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "字體樣式"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

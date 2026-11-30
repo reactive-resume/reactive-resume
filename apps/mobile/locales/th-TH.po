@@ -26,6 +26,13 @@ msgstr "· เวลา {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” ย้ายไปที่ถังขยะ"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” ย้ายไปที่ถังขยะ"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” จะไม่ใช่ประวัติย่อหลักของคุณอีกต่อไป"
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host} โดยใช้คีย์ของเซิร์ฟเว�
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · เหลือ {days} วัน"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "สมัคร"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "แอปที่ใช้คีย์นี้จะหยุดทำงานทันที การดำเนินการนี้ย้อนกลับไม่ได้ ให้สร้างคีย์ใหม่หากต้องการ"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "พื้นที่การศึกษา"
@@ -1464,6 +1500,7 @@ msgstr "ติดต่อ {host} ไม่ได้"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "ขอทราบความคืบหน้าของตำแห
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "เพิ่มลงในปฏิทินไม่ได้ ลองอีกครั้งจากหน้าสัมภาษณ์"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "แนบ PDF ประกาศรับสมัครงานไม่ได้ ลองอีกครั้ง"
@@ -2106,6 +2147,10 @@ msgstr "นำเข้าไฟล์ไม่ได้ ตรวจสอบ�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "นำเข้าไฟล์ไม่ได้ ไฟล์ของคุณยังอยู่ ลองอีกครั้ง"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "โหลดแอปที่เชื่อมต่อไม่ได้ ลองอีกครั้ง"
@@ -2178,6 +2223,10 @@ msgstr "ย้ายไปถังขยะไม่ได้ ลองอี�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "ย้ายเอกสารไปที่ถังขยะไม่ได้ ลองอีกครั้ง"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "เปิดไฟล์นั้นไม่ได้ ลองอีกครั้ง"
@@ -2236,6 +2285,7 @@ msgstr "กู้คืนไม่ได้ เปิดถังขยะเ�
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "กู้คืนเอกสารไม่ได้ ลองอีกครั้งในถังขยะ"
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "กู้คืนเอกสารไม่ได้ ลองอีกครั้ง"
@@ -2347,6 +2397,11 @@ msgstr "ถอดเสียงไม่ได้ ไฟล์บันทึ�
 msgid "Couldn't turn off the link. Try again."
 msgstr "ปิดลิงก์ไม่ได้ ลองอีกครั้ง"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "ยืนยันรหัสสำรองของคุณไม่
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "การค้นพบงานใช้การเชื่อมต่อค้นเว็บที่ผู้ดูแลเซิร์ฟเวอร์ตั้งไว้"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "ซ่อนส่วน"
 msgid "Hide the photo"
 msgstr "ซ่อนรูปภาพ"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "ทีมงานรับสมัคร"
@@ -4134,6 +4195,10 @@ msgstr "ล็อคแล้ว"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "ล็อกอยู่ ปลดล็อกผ่าน ··· บนเรซูเม่"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "ย้ายไปถังขยะ"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ย้ายไปที่ถังขยะ"
@@ -6107,6 +6173,7 @@ msgstr "ผลลัพธ์"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "เรซูเม่"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "ชื่อที่พิมพ์"
 msgid "Typography"
 msgstr "แบบอักษร"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "แบบอักษร"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

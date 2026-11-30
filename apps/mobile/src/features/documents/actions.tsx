@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { editedLabel } from "./display";
 import { documentHref, parseDocumentTags } from "./model";
-import { CollectionState, DocumentPlaceholders, useTrashDocument } from "./shared";
+import { CollectionState, DocumentPlaceholders, useArchiveDocument, useTrashDocument } from "./shared";
 import { getAccountScope, useSession } from "@/auth/session";
 import {
 	useAccount,
@@ -59,6 +59,7 @@ function ScopedDocumentActionsScreen() {
 	const { now, applications } = useToday();
 	const actions = useDocumentActions();
 	const trash = useTrashDocument();
+	const archiveDocument = useArchiveDocument();
 	const [more, setMore] = useState(false);
 	const [choosing, setChoosing] = useState<"copy" | "link" | null>(null);
 	const [editing, setEditing] = useState<"name" | "tags" | null>(null);
@@ -347,6 +348,18 @@ function ScopedDocumentActionsScreen() {
 								secondary={t`Select, link, letter, tags, lock`}
 								leading={<IconTile icon="dots-three" />}
 								onPress={() => setMore(true)}
+							/>
+							<ListRow
+								wrapTitle
+								wrapSecondary
+								title={t`Archive`}
+								secondary={t`Hides it and stops sharing until you unarchive it`}
+								leading={<IconTile icon="archive" />}
+								onPress={() => {
+									void archiveDocument(document).then((done) => {
+										if (done) router.back();
+									});
+								}}
 							/>
 							<ListRow
 								wrapTitle

@@ -43,6 +43,7 @@ import { assertApplicationVersion } from "../applications/service";
 import { careerService, requireCareerApplication } from "../career/service";
 import { buildCareerTools, buildCareerInstructions } from "../career/tools";
 import { coverLetterService } from "../cover-letters/service";
+import { isLive } from "../documents/live";
 import { assertDocumentVersion } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { getStorageService, inferContentType } from "../storage/service";
@@ -1180,7 +1181,7 @@ function repointableTo(targetId: string, userId: string) {
 		and ${schema.agentThread.workingResumeId} = ${schema.agentThread.sourceResumeId}
 		and exists (
 			select 1 from ${schema.resume} target, ${schema.resume} source
-			where target.id = ${targetId} and target.user_id = ${userId} and target.trashed_at is null
+			where target.id = ${targetId} and target.user_id = ${userId} and target.trashed_at is null and target.archived_at is null
 				and source.id = ${schema.agentThread.sourceResumeId} and source.user_id = ${userId}
 				and target.id <> source.id and target.data = source.data
 		)`;
@@ -1191,7 +1192,7 @@ async function assertRepointable(thread: typeof schema.agentThread.$inferSelect,
 	const [target] = await db
 		.select({ id: schema.resume.id })
 		.from(schema.resume)
-		.where(and(eq(schema.resume.id, targetId), eq(schema.resume.userId, userId), isNull(schema.resume.trashedAt)));
+		.where(and(eq(schema.resume.id, targetId), eq(schema.resume.userId, userId), isLive(schema.resume)));
 	if (!target) throw new ORPCError("NOT_FOUND", { message: "That resume isn't available." });
 	const [allowed] = await db
 		.select({ id: schema.agentThread.id })

@@ -26,6 +26,13 @@ msgstr "· {0} நேரம்"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” குப்பைக்கு நகர்த்தப்பட்டது"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” குப்பைக்கு நகர்த்தப்ப�
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” இனி உங்கள் முதன்மை ரெஸ்யூமாக இருக்காது."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr ""
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -416,6 +428,10 @@ msgstr "{host}, சேவையகத்தின் விசையுடன்
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · இன்னும் {days} நாட்கள்"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1176,26 @@ msgstr "விண்ணப்பம்"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "இதைப் பயன்படுத்தும் செயலிகள் உடனே வேலை செய்வதை நிறுத்திவிடும். இதை மாற்ற முடியாது; தேவைப்பட்டால் புதிய சாவியை உருவாக்கவும்."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "ஆய்வுப் பகுதி"
@@ -1464,6 +1500,7 @@ msgstr "{host} ஐ அணுக முடியவில்லை"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2049,10 @@ msgstr "{0} பதவியின் தேர்வு நிலையைத்
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "உங்கள் நாள்காட்டியில் சேர்க்க முடியவில்லை. நேர்காணலிலிருந்து மீண்டும் முயலவும்."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "வேலை அறிவிப்பின் PDF-ஐ இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2106,6 +2147,10 @@ msgstr "கோப்பை இறக்குமதி செய்ய முட
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "கோப்பை இறக்குமதி செய்ய முடியவில்லை. உங்கள் கோப்பு பாதுகாக்கப்படும். மீண்டும் முயலவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "இணைக்கப்பட்ட செயலிகளை ஏற்ற முடியவில்லை. மீண்டும் முயலவும்."
@@ -2178,6 +2223,10 @@ msgstr "குப்பைக்கு நகர்த்த முடியவ�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "ஆவணத்தைக் குப்பைக்கு நகர்த்த முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "அந்தக் கோப்பைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்."
@@ -2236,6 +2285,7 @@ msgstr "மீட்டெடுக்க முடியவில்லை. ம
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "ஆவணத்தை மீட்டெடுக்க முடியவில்லை. குப்பையில் மீண்டும் முயலவும்."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "ஆவணத்தை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2347,6 +2397,11 @@ msgstr "பதிவை உரையாக்க முடியவில்ல�
 msgid "Couldn't turn off the link. Try again."
 msgstr "இணைப்பை முடக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2428,7 @@ msgstr "உங்கள் காப்புக் குறியீட்ட�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "சேவையக நிர்வாகி அமைத்த இணையத் தேடல் இணைப்பைக் கண்டறிதல் பயன்படுத்துகிறது."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3553,10 @@ msgstr "பிரிவை மறைக்கவும்"
 msgid "Hide the photo"
 msgstr "புகைப்படத்தை மறை"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "பணியமர்த்தல் குழு"
@@ -4134,6 +4195,10 @@ msgstr "பூட்டப்பட்டது"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "பூட்டப்பட்டுள்ளது. சுயவிவரத்தின் ··· வழியாகத் திறக்கவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4487,7 @@ msgstr "குப்பைக்கு நகர்த்தவும்"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "குப்பைக்கு நகர்த்தவும்"
@@ -6107,6 +6173,7 @@ msgstr "முடிவு"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6218,7 @@ msgstr "வாழ்க்கைக் குறிப்புகள்"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7819,6 +7887,15 @@ msgstr "தட்டச்சு செய்த பெயர்"
 msgid "Typography"
 msgstr "எழுத்துரு வடிவமைப்பு"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7830,6 +7907,7 @@ msgstr "எழுத்துரு வடிவமைப்பு"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

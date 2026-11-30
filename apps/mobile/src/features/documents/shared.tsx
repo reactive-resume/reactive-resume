@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { documentHref, type Document } from "./model";
 import { getAccountScope } from "@/auth/session";
-import { moveToTrash, restore, useAccount, useDataBackend } from "@/data";
+import { archive, moveToTrash, restore, unarchive, useAccount, useDataBackend } from "@/data";
 import { pageRenderer, type PageRenderResult } from "@/render/page-renderer";
 import { AvatarButton, Button, HeroSource, DocThumb, Page, prepareHero, showToast, haptic, Skeleton, Text } from "@/ui";
 
@@ -89,6 +89,46 @@ export function useTrashDocument() {
 			if (getAccountScope() !== scope) return false;
 			haptic("error");
 			showToast({ message: t`Couldn't move the document to Trash. Try again.` });
+			return false;
+		}
+	};
+}
+
+/** Archive at once, locked documents included; the toast offers Undo. */
+export function useArchiveDocument() {
+	const cache = useQueryClient();
+	const { scope } = useDataBackend();
+	return async (document: Document, swipe = false): Promise<boolean> => {
+		if (!scope || getAccountScope() !== scope) return false;
+		const ref = { type: document.type, id: document.id };
+		try {
+			const { archived } = await archive(ref);
+			if (getAccountScope() !== scope) return false;
+			if (!swipe) haptic("light");
+			await cache.invalidateQueries();
+			if (getAccountScope() !== scope) return false;
+			// Already archived elsewhere: nothing of ours to undo.
+			if (!archived) {
+				showToast({ message: t`“${document.name}” was already archived` });
+				return true;
+			}
+			showToast({
+				message: t`“${document.name}” archived`,
+				action: {
+					label: t`Undo`,
+					onPress: () => {
+						if (getAccountScope() !== scope) return;
+						void unarchive(ref)
+							.then(() => cache.invalidateQueries())
+							.catch(() => showToast({ message: t`Couldn't unarchive the document. Try again.` }));
+					},
+				},
+			});
+			return true;
+		} catch {
+			if (getAccountScope() !== scope) return false;
+			haptic("error");
+			showToast({ message: t`Couldn't archive the document. Try again.` });
 			return false;
 		}
 	};

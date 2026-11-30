@@ -2,7 +2,7 @@ import type { DbOrTx } from "@reactive-resume/db/client";
 import type { ApplicationPacket, PacketSelection } from "@reactive-resume/schema/applications/autofill";
 import { createHash, createHmac } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
@@ -15,6 +15,7 @@ import { reviewedAnswers } from "../career/answers";
 import { coverLetterService } from "../cover-letters/service";
 import { writeLetterVersion } from "../cover-letters/versions";
 import { fileResponse, letterExportData } from "../documents/exports";
+import { isLive } from "../documents/live";
 import { lockUser } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
@@ -41,17 +42,12 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 	const [activeResume] = await tx
 		.select({ id: tables.resume.id })
 		.from(tables.resume)
-		.where(
-			and(
-				eq(tables.resume.id, application.resumeId),
-				eq(tables.resume.userId, userId),
-				isNull(tables.resume.trashedAt),
-			),
-		)
+		.where(and(eq(tables.resume.id, application.resumeId), eq(tables.resume.userId, userId), isLive(tables.resume)))
 		.for("share");
 	if (!activeResume)
 		throw new ORPCError("NOT_FOUND", {
-			message: "Selected resume unavailable. Restore it or explicitly select another resume.",
+			message:
+				"Selected resume unavailable. Restore it from Trash or unarchive it, or explicitly select another resume.",
 		});
 	const resume = await resumeService.getById({ id: application.resumeId, userId }, tx);
 	let letter = null;
@@ -68,13 +64,14 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 				and(
 					eq(tables.coverLetter.id, application.coverLetterId),
 					eq(tables.coverLetter.userId, userId),
-					isNull(tables.coverLetter.trashedAt),
+					isLive(tables.coverLetter),
 				),
 			)
 			.for("share");
 		if (!activeLetter)
 			throw new ORPCError("NOT_FOUND", {
-				message: "Selected letter unavailable. Restore it or explicitly change the selection.",
+				message:
+					"Selected letter unavailable. Restore it from Trash or unarchive it, or explicitly change the selection.",
 			});
 		if (activeLetter.sourceResumeId && (activeLetter.senderLinked || activeLetter.designLinked)) {
 			const [source] = await tx
@@ -84,14 +81,14 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 					and(
 						eq(tables.resume.id, activeLetter.sourceResumeId),
 						eq(tables.resume.userId, userId),
-						isNull(tables.resume.trashedAt),
+						isLive(tables.resume),
 					),
 				)
 				.for("share");
 			if (!source)
 				throw new ORPCError("NOT_FOUND", {
 					message:
-						"The letter's linked sender/design resume is unavailable. Restore it or unlink it explicitly before reviewing.",
+						"The letter's linked sender/design resume is unavailable. Restore it from Trash or unarchive it, or unlink it explicitly before reviewing.",
 				});
 		}
 		letter = await coverLetterService.getById({ id: application.coverLetterId, userId }, tx);

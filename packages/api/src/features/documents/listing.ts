@@ -1,10 +1,11 @@
 import type { DocumentFilters, DocumentSummary } from "../../dto/documents";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { SQLWrapper } from "drizzle-orm";
-import { and, arrayContains, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import { application, coverLetter, resume } from "@reactive-resume/db/schema";
 import { coverLetterRecipientText } from "../cover-letters/html";
+import { isLive } from "./live";
 
 type ListInput = DocumentFilters & { userId: string; limit?: number | undefined; offset?: number | undefined };
 
@@ -12,6 +13,13 @@ type ListInput = DocumentFilters & { userId: string; limit?: number | undefined;
 function library(database: DbOrTx, input: ListInput) {
 	// PostgreSQL current_timestamp stays fixed throughout the repeatable-read transaction.
 	const cutoff = sql`current_timestamp - interval '30 days'`;
+	// Trash, Archive or the library. Trashing clears Archive, so the three never overlap.
+	const shelf = (table: typeof resume | typeof coverLetter) =>
+		input.trashed
+			? gte(table.trashedAt, cutoff)
+			: input.archived
+				? and(isNull(table.trashedAt), isNotNull(table.archivedAt))
+				: isLive(table);
 	const resumes = database
 		.select({
 			type: sql<"resume" | "letter">`'resume'`.as("type"),
@@ -24,6 +32,7 @@ function library(database: DbOrTx, input: ListInput) {
 			hasPassword: sql<boolean>`${resume.password} is not null`.as("has_password"),
 			slug: sql<string | null>`${resume.slug}`.as("slug"),
 			trashedAt: resume.trashedAt,
+			archivedAt: resume.archivedAt,
 			createdAt: resume.createdAt,
 			updatedAt: resume.updatedAt,
 			// The migration backfills existing documents from updated_at; coalesce only covers a row that slipped in null.
@@ -43,9 +52,7 @@ function library(database: DbOrTx, input: ListInput) {
 				and(eq(application.userId, input.userId), isNull(application.trashedAt)),
 			),
 		)
-		.where(
-			and(eq(resume.userId, input.userId), input.trashed ? gte(resume.trashedAt, cutoff) : isNull(resume.trashedAt)),
-		);
+		.where(and(eq(resume.userId, input.userId), shelf(resume)));
 	const letters = database
 		.select({
 			type: sql<"resume" | "letter">`'letter'`.as("type"),
@@ -57,6 +64,7 @@ function library(database: DbOrTx, input: ListInput) {
 			hasPassword: sql<boolean>`false`.as("has_password"),
 			slug: sql<string | null>`null`.as("slug"),
 			trashedAt: coverLetter.trashedAt,
+			archivedAt: coverLetter.archivedAt,
 			createdAt: coverLetter.createdAt,
 			updatedAt: coverLetter.updatedAt,
 			editedAt: sql<Date>`coalesce(${coverLetter.editedAt}, ${coverLetter.updatedAt})`
@@ -85,12 +93,7 @@ function library(database: DbOrTx, input: ListInput) {
 				and(eq(application.userId, input.userId), isNull(application.trashedAt)),
 			),
 		)
-		.where(
-			and(
-				eq(coverLetter.userId, input.userId),
-				input.trashed ? gte(coverLetter.trashedAt, cutoff) : isNull(coverLetter.trashedAt),
-			),
-		);
+		.where(and(eq(coverLetter.userId, input.userId), shelf(coverLetter)));
 	return resumes.unionAll(letters).as("documents");
 }
 
@@ -119,7 +122,9 @@ async function readDocuments(database: DbOrTx, input: ListInput) {
 	const order =
 		input.sort === "name"
 			? asc(sql`lower(${rows.name})`)
-			: desc(input.sort === "created" ? rows.createdAt : rows.editedAt);
+			: input.sort === "archived"
+				? sql`${rows.archivedAt} desc nulls last`
+				: desc(input.sort === "created" ? rows.createdAt : rows.editedAt);
 	const query = database.select().from(rows).where(where).orderBy(order, asc(rows.type), asc(rows.id)).$dynamic();
 	const paginated = input.limit !== undefined || input.offset !== undefined;
 	const items = await (paginated ? query.limit(input.limit ?? 20).offset(input.offset ?? 0) : query);
