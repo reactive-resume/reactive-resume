@@ -115,7 +115,7 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 					<button
 						type="button"
 						tabIndex={-1}
-						className="hidden rounded-sm p-0.5 text-ink/70 transition-colors group-hover/chip:inline-flex hover:bg-sunken hover:text-ink focus:outline-none"
+						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-info-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
 								"Screen reader label for button that edits a keyword chip. Variable is the current keyword text.",
@@ -126,12 +126,12 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 							onEdit(index);
 						}}
 					>
-						<Icon name="pencil-simple" size={14} />
+						<Icon name="pencil-simple" size={12} />
 					</button>
 					<button
 						type="button"
 						tabIndex={-1}
-						className="rounded-sm p-0.5 text-ink/70 transition-colors hover:bg-danger/10 hover:text-danger-text focus:outline-none"
+						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-danger-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
 								"Screen reader label for button that removes a keyword chip. Variable is the current keyword text.",
@@ -142,7 +142,7 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 							onRemove(index);
 						}}
 					>
-						<Icon name="x" size={14} />
+						<Icon name="x" size={12} />
 					</button>
 				</div>
 			</Badge>

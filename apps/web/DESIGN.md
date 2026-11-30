@@ -21,6 +21,7 @@ colors:
     accent-text: "#195C2E"
     danger: "#BA3630"
     danger-fill: "#BA3630"
+    danger-vivid: "#CB473F"
     danger-soft: "#FFE7E4"
     danger-text: "#A92321"
     warn: "#D29922"
@@ -30,6 +31,7 @@ colors:
     warn-ink: "#22190A"
     info-soft: "#E0F1FF"
     info-text: "#1D5B92"
+    info-vivid: "#2A75BA"
   dark:
     bg: "#100F0C"
     surface: "#171613"
@@ -48,6 +50,7 @@ colors:
     accent-text: "#8FD89E"
     danger: "#D9544B"
     danger-fill: "#C23F38"
+    danger-vivid: "#D24D45"
     danger-soft: "#47211D"
     danger-text: "#FDA297"
     warn: "#E4B750"
@@ -57,6 +60,7 @@ colors:
     warn-ink: "#22190A"
     info-soft: "#192F46"
     info-text: "#9DC9F7"
+    info-vivid: "#3A84CA"
   paper: "#FFFFFF"
   stages:
     saved: "#908C7F"
@@ -177,7 +181,7 @@ Resume templates retain their Pokémon names, fonts, and palettes. App typograph
 - **Surfaces:** `bg` for the app desk; `surface` for panels and cards; `raised` for menus, dialogs, and inputs; `sunken` for wells, tracks, and the page canvas.
 - **Borders:** `line` for dividers and every element's default border; `line-2` for decorative rules and quiet outlines (secondary buttons, outline badges, dashed empty states, chips); `control-border` for the edges people must find: inputs, checkboxes, radios, code boxes, the chat composer, and the off switch and slider tracks. `control-border` holds 3:1 on every surface in both themes; `line-2` does not, so it is never a control's only edge.
 - **Text:** `ink` for primary text, `ink-2` for secondary text, and `ink-3` for metadata and placeholders. Use no lighter text token, and check contrast on tinted backgrounds.
-- **Signals:** `danger` for errors and irreversible actions; `danger-fill` fills the permanent-delete button; `warn-mark` is for warning marks that must hold 3:1 on `bg`; `warn` for issues to review; `warn-ink` for text on a solid `warn` fill, such as issue-marker numbers; `info-soft` and `info-text` for neutral guidance. Success uses `accent-soft` and `accent-text`.
+- **Signals:** `danger` for errors and irreversible actions; `danger-fill` fills the permanent-delete button; `danger-vivid` is the hover fill on small remove controls such as keyword-chip X buttons; `warn-mark` is for warning marks that must hold 3:1 on `bg`; `warn` for issues to review; `warn-ink` for text on a solid `warn` fill, such as issue-marker numbers; `info-soft` and `info-text` for neutral guidance; `info-vivid` is the hover fill on small edit controls such as the keyword-chip pencil. Success uses `accent-soft` and `accent-text`.
 - **Overlays:** `hover` and `press` are translucent interaction states; `scrim` and `scrim-sheet` dim the background behind layers.
 - **Paper:** `--paper` remains white in both themes. Switching the app theme must not invert documents.
 - **Accent is scarce:** `accent` fills the one primary button of a view, checked controls and the focus ring. Selection uses `accent-soft` with `accent-text`, never the fill. On `accent-soft`, move `ink-3` up to `ink-2`.
