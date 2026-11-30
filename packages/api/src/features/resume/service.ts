@@ -19,6 +19,7 @@ import {
 	lt,
 	ne,
 	notExists,
+	or,
 	sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -120,7 +121,8 @@ const otherPrimary = alias(schema.resume, "other_primary");
 async function claimPrimaryIfNone(tx: DbOrTx, input: { userId: string; resumeId: string }) {
 	try {
 		await tx.transaction(async (savepoint) => {
-			// A primary resume in Trash opens nothing and Share can't show it, so the role passes on.
+			// A primary resume in Trash or Archive opens nothing and Share can't show it, so the role passes on when
+			// another resume claims it. An archived primary that nothing replaces keeps the role for its unarchive.
 			await savepoint
 				.update(schema.resume)
 				.set({ isPrimary: false })
@@ -128,7 +130,7 @@ async function claimPrimaryIfNone(tx: DbOrTx, input: { userId: string; resumeId:
 					and(
 						eq(schema.resume.userId, input.userId),
 						eq(schema.resume.isPrimary, true),
-						isNotNull(schema.resume.trashedAt),
+						or(isNotNull(schema.resume.trashedAt), isNotNull(schema.resume.archivedAt)),
 					),
 				);
 			await savepoint

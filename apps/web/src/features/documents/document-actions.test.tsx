@@ -142,7 +142,7 @@ it.each([
 
 // Archive doesn't ask either: its Undo unarchives exactly what went, and the batch archives locked documents too.
 it("unarchives a card from the Archive toast's Undo", async () => {
-	api.archive.mockResolvedValue(undefined);
+	api.archive.mockResolvedValue({ archived: true });
 	api.unarchiveMany.mockResolvedValue({ unarchived: 1 });
 	await renderActions(useDocumentActions).archive(document({ isLocked: true }));
 	expect(api.archive).toHaveBeenCalledWith({ type: "resume", id: "r1" }, expect.anything());
@@ -152,6 +152,15 @@ it("unarchives a card from the Archive toast's Undo", async () => {
 	await waitFor(() =>
 		expect(api.unarchiveMany).toHaveBeenCalledWith({ documents: [{ type: "resume", id: "r1" }] }, expect.anything()),
 	);
+});
+
+it("offers no Undo when the document was already archived elsewhere", async () => {
+	api.archive.mockResolvedValue({ archived: false });
+	await renderActions(useDocumentActions).archive(document());
+	const toast = api.toast.mock.lastCall?.[0];
+	expect(toast.description).toContain("was already archived");
+	expect(toast.actionProps).toBeUndefined();
+	expect(api.unarchiveMany).not.toHaveBeenCalled();
 });
 
 it("archives a selection in one batch, and its Undo unarchives only what it archived", async () => {

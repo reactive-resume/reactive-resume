@@ -194,7 +194,9 @@ export function useDocumentActions() {
 		/** Undoable, so it doesn't ask first. Locked documents can be archived too. */
 		archive: async (document: DocumentSummary) => {
 			try {
-				await archive.mutateAsync(ref(document));
+				const { archived } = await archive.mutateAsync(ref(document));
+				// Already archived elsewhere: nothing of ours to undo.
+				if (!archived) return toast.add({ description: t`“${isolate(document.name)}” was already archived` });
 				toast.add({
 					description: t`“${isolate(document.name)}” archived`,
 					actionProps: {
@@ -371,11 +373,13 @@ export function useBatchActions() {
 				(document) => !document.isLocked,
 				(document) => trash.mutateAsync({ type: document.type, id: document.id }),
 			);
-			if (done.length === 0)
-				return toast.add({
+			if (done.length === 0) {
+				toast.add({
 					type: "error",
 					description: t`Nothing moved to Trash. Locked documents were skipped.`,
 				});
+				return false;
+			}
 			toast.add({
 				description:
 					done.length === documents.length
@@ -405,6 +409,8 @@ export function useBatchActions() {
 						})(),
 				},
 			});
+			// Partial runs keep the selection for a retry.
+			return done.length === documents.length;
 		},
 
 		/** Undoable, so it doesn't ask first. Locked documents are archived too; the server skips any in Trash. */

@@ -819,7 +819,7 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		}
 		generation++;
 		for (const listener of listeners) listener();
-		if (!operation.endsWith("Many")) return;
+		if (!operation.endsWith("Many")) return archive ? { archived: changed.length > 0 } : undefined;
 		return archive ? { archived: changed.length, documents: changed } : { unarchived: changed.length };
 	}
 	if (/^(documents|applications)\.(trash|restore|purge|emptyTrash)$/.test(operation)) {

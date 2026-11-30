@@ -412,11 +412,14 @@ export async function linkLetterToApplication(
 		clearFrom,
 	});
 	await applyReverseAliases(client, input.userId, reverseUpdates);
+	// Detaching is link bookkeeping for the application, not an edit: it reaches an archived letter too.
 	if (changesSource)
 		await updateRevision(
 			{ userId: input.userId, id: input.letterId, expectedRevision: stored.revision },
 			{ sourceApplicationId: nextSource },
 			client,
+			undefined,
+			{ allowArchived: true },
 		);
 }
 
@@ -482,11 +485,12 @@ async function updateRevision(
 	changes: Partial<typeof schema.coverLetter.$inferInsert>,
 	client: DbOrTx = db,
 	guard?: { proposalSafety: "v1" | undefined },
+	options: { allowArchived?: boolean } = {},
 ): Promise<CoverLetter> {
 	if (client === db)
 		return db.transaction(async (tx) => {
 			await lockUser(tx, input.userId);
-			return updateRevision(input, changes, tx, guard);
+			return updateRevision(input, changes, tx, guard, options);
 		});
 	if (guard && changes.content !== undefined)
 		await assertCurrentClientWrite(client, {
@@ -504,12 +508,12 @@ async function updateRevision(
 				eq(schema.coverLetter.revision, input.expectedRevision),
 				eq(schema.coverLetter.isLocked, false),
 				// An archive committed after the read still wins: archived letters take no edits.
-				isNull(schema.coverLetter.archivedAt),
+				options.allowArchived ? undefined : isNull(schema.coverLetter.archivedAt),
 			),
 		)
 		.returning();
 	if (row) return toLetter(row);
-	await assertUnlocked(input, client);
+	await assertUnlocked(input, client, options);
 	throw letterConflict();
 }
 
@@ -530,12 +534,14 @@ async function refuseOlderClient(input: OwnedId) {
 }
 
 /** Locked letters, like locked resumes, can't be edited or moved to Trash. */
-async function assertUnlocked(input: OwnedId, client: DbOrTx = db) {
+async function assertUnlocked(input: OwnedId, client: DbOrTx = db, options: { allowArchived?: boolean } = {}) {
 	const [row] = await client
 		.select({ isLocked: schema.coverLetter.isLocked, archivedAt: schema.coverLetter.archivedAt })
 		.from(schema.coverLetter)
 		.where(and(eq(schema.coverLetter.id, input.id), eq(schema.coverLetter.userId, input.userId)));
-	if (!row || row.archivedAt) throw new ORPCError("NOT_FOUND");
+	if (!row) throw new ORPCError("NOT_FOUND");
+	if (row.archivedAt && !options.allowArchived)
+		throw new ORPCError("NOT_FOUND", { message: "This letter is archived. Unarchive it first." });
 	if (row.isLocked) throw new ORPCError("DOCUMENT_LOCKED", { status: 400, message: "Unlock the letter first." });
 }
 

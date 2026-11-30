@@ -133,7 +133,10 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 			throw new Error("Unlock this document before editing.");
 		if (action === "archive") {
 			if (row.trashedAt) throw new Error("Restore the document from Trash first.");
-			row.archivedAt ??= now();
+			if (row.archivedAt) return { archived: false };
+			row.archivedAt = now();
+			save(state);
+			return { archived: true };
 		} else if (action === "unarchive") row.archivedAt = null;
 		else if (action === "trash") {
 			row.trashedAt = now();

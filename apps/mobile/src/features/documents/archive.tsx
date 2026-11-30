@@ -6,7 +6,7 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import { CollectionState, DocumentPlaceholders } from "./shared";
 import { getAccountScope } from "@/auth/session";
-import { moveToTrash, unarchive, useArchive, useDataBackend, timeZone, type DocumentRef } from "@/data";
+import { moveToTrash, restore, unarchive, useArchive, useDataBackend, timeZone, type DocumentRef } from "@/data";
 import {
 	Dialog,
 	DocThumb,
@@ -47,7 +47,12 @@ function ScopedArchiveScreen() {
 	);
 
 	/** Runs one change for the current account only; a failure says so and keeps the row. */
-	const act = async (task: () => Promise<unknown>, done: string, failure: string): Promise<boolean> => {
+	const act = async (
+		task: () => Promise<unknown>,
+		done: string,
+		failure: string,
+		undo?: { label: string; onPress: () => void },
+	): Promise<boolean> => {
 		if (busy.current || getAccountScope() !== scope) return false;
 		busy.current = true;
 		try {
@@ -56,7 +61,7 @@ function ScopedArchiveScreen() {
 			haptic("success");
 			setSelection(null);
 			await cache.invalidateQueries();
-			if (getAccountScope() === scope) showToast({ message: done });
+			if (getAccountScope() === scope) showToast({ message: done, ...(undo ? { action: undo } : {}) });
 			return true;
 		} catch {
 			if (getAccountScope() !== scope) return false;
@@ -74,6 +79,16 @@ function ScopedArchiveScreen() {
 			() => moveToTrash(item.ref),
 			t`“${item.name}” moved to Trash`,
 			t`Couldn't move the document to Trash. Unlock it first if it's locked.`,
+			{
+				label: t`Undo`,
+				// Trash took it out of Archive, so Undo brings it back to the library.
+				onPress: () => {
+					if (getAccountScope() !== scope) return;
+					void restore(item.ref)
+						.then(() => cache.invalidateQueries())
+						.catch(() => showToast({ message: t`Couldn't restore the document. Try again.` }));
+				},
+			},
 		);
 
 	return (

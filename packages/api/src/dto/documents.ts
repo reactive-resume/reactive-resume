@@ -135,7 +135,14 @@ export const documentsDto = {
 		output: acceptedRevisionSchema.nullable(),
 	},
 	trash: { input: documentRefSchema, output: z.void() },
-	archive: { input: documentRefSchema, output: z.void() },
+	archive: {
+		input: documentRefSchema,
+		output: z.object({
+			archived: z
+				.boolean()
+				.describe("Whether this request archived it; false when it was already archived. Offer Undo only when true."),
+		}),
+	},
 	unarchive: { input: documentRefSchema, output: z.void() },
 	archiveMany: {
 		input: z.object({ documents: archiveBatchSchema }),

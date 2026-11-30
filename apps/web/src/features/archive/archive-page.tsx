@@ -99,10 +99,7 @@ export function ArchivePage() {
 	};
 	const unarchive = (rows: readonly DocumentSummary[]) => run(() => batch.unarchive(rows));
 	// Undoable from its toast; locked documents are skipped and say so.
-	const trash = (rows: readonly DocumentSummary[]) =>
-		run(async () => {
-			await batch.trash(rows);
-		});
+	const trash = (rows: readonly DocumentSummary[]) => run(() => batch.trash(rows));
 
 	const loaded = Boolean(documents.data);
 	const disabled = busy || documents.isFetching;

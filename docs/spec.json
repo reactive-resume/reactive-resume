@@ -89121,7 +89121,23 @@
 				},
 				"responses": {
 					"200": {
-						"description": "OK"
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"archived": {
+											"type": "boolean",
+											"description": "Whether this request archived it; false when it was already archived. Offer Undo only when true."
+										}
+									},
+									"required": [
+										"archived"
+									]
+								}
+							}
+						}
 					},
 					"default": {
 						"description": "Structured API error. See status and code; do not branch on message text.",

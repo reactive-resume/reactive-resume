@@ -288,7 +288,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, "alice-active"));
 
 		// Locked documents can be archived; documents in Trash can't.
-		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
+		expect(await service.archive({ userId: "alice", type: "resume", id: "alice-active" })).toEqual({ archived: true });
 		await expect(service.archive({ userId: "alice", type: "resume", id: "alice-trashed-1" })).rejects.toThrow(
 			"Restore the document from Trash first.",
 		);
@@ -309,14 +309,37 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			id: "alice-letter",
 		});
 
-		// Another account can't unarchive it, and archiving twice changes nothing.
+		// Another account can't unarchive it, and archiving twice changes nothing and says so.
 		await expect(service.unarchive({ userId: "bob", type: "resume", id: "alice-active" })).rejects.toThrow();
-		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
+		expect(await service.archive({ userId: "alice", type: "resume", id: "alice-active" })).toEqual({
+			archived: false,
+		});
 
 		await service.unarchive({ userId: "alice", type: "resume", id: "alice-active" });
 		// The letter came back to the library above, with the resume now.
 		expect(await ids({ trashed: false, archived: false })).toEqual(["alice-active", "alice-letter"]);
 		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 1, letter: 1, archive: 0 });
+	});
+
+	it("passes the primary role on from an archived primary when another resume is published", async () => {
+		await getDb().update(tables.resume).set({ isPrimary: true }).where(eq(tables.resume.id, "alice-active"));
+		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
+		await getDb()
+			.insert(tables.resume)
+			.values({
+				id: "alice-other",
+				userId: "alice",
+				name: "Other",
+				slug: "other",
+				data: structuredClone(defaultResumeData),
+			});
+		const { resumeService } = await import("../resume/service");
+		await resumeService.update({ id: "alice-other", userId: "alice", isPublic: true });
+		const rows = await getDb()
+			.select({ id: tables.resume.id, isPrimary: tables.resume.isPrimary })
+			.from(tables.resume)
+			.where(eq(tables.resume.userId, "alice"));
+		expect(rows.filter((row) => row.isPrimary).map((row) => row.id)).toEqual(["alice-other"]);
 	});
 
 	it("archives and unarchives selected documents in batches, skipping Trash and other accounts", async () => {

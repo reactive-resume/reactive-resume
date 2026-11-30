@@ -398,7 +398,7 @@ export const documentsService = {
 	archive: async (input: DocumentRef) => {
 		// The state is read under the account lock, in the write's transaction: a Trash committed meanwhile is refused
 		// here instead of leaving a row both trashed and archived.
-		const updatedAt = await db.transaction(async (tx) => {
+		const { archived, updatedAt } = await db.transaction(async (tx) => {
 			await lockUser(tx, input.userId);
 			const [row] =
 				input.type === "resume"
@@ -414,20 +414,20 @@ export const documentsService = {
 							.for("update");
 			if (!row) throw new ORPCError("NOT_FOUND");
 			if (row.trashedAt) throw new ORPCError("BAD_REQUEST", { message: "Restore the document from Trash first." });
-			if (row.archivedAt) return null;
+			if (row.archivedAt) return { archived: false, updatedAt: null };
 			if (input.type === "letter") {
 				await tx
 					.update(schema.coverLetter)
 					.set({ archivedAt: new Date(), revision: sql`${schema.coverLetter.revision} + 1` })
 					.where(owned(input));
-				return null;
+				return { archived: true, updatedAt: null };
 			}
 			const [resume] = await tx
 				.update(schema.resume)
 				.set({ archivedAt: new Date() })
 				.where(owned(input))
 				.returning({ updatedAt: schema.resume.updatedAt });
-			return resume?.updatedAt ?? null;
+			return { archived: true, updatedAt: resume?.updatedAt ?? null };
 		});
 		if (updatedAt)
 			await notifyResumeUpdated({
@@ -437,6 +437,8 @@ export const documentsService = {
 				updatedAt: updatedAt.toISOString(),
 				mutation: "update",
 			});
+		// A no-op (already archived elsewhere) says so, so the client never offers an Undo that isn't its own.
+		return { archived };
 	},
 
 	unarchive: async (input: DocumentRef) => {

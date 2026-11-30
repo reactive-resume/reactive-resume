@@ -75,6 +75,7 @@ vi.mock("drizzle-orm", () => ({
 	isNotNull: (...a: unknown[]) => a,
 	isNull: (...a: unknown[]) => a,
 	notInArray: (...a: unknown[]) => a,
+	or: (...a: unknown[]) => a,
 	sql: Object.assign((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }), {
 		join: (values: unknown[]) => values,
 	}),

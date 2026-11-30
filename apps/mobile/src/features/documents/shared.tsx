@@ -102,11 +102,16 @@ export function useArchiveDocument() {
 		if (!scope || getAccountScope() !== scope) return false;
 		const ref = { type: document.type, id: document.id };
 		try {
-			await archive(ref);
+			const { archived } = await archive(ref);
 			if (getAccountScope() !== scope) return false;
 			if (!swipe) haptic("light");
 			await cache.invalidateQueries();
 			if (getAccountScope() !== scope) return false;
+			// Already archived elsewhere: nothing of ours to undo.
+			if (!archived) {
+				showToast({ message: t`“${document.name}” was already archived` });
+				return true;
+			}
 			showToast({
 				message: t`“${document.name}” archived`,
 				action: {
