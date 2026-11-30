@@ -822,6 +822,11 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 			}
 			if (Boolean(row.archivedAt) === archive) continue;
 			row.archivedAt = archive ? now() : null;
+			// As on the server, every actual archive or unarchive moves a letter's revision on; no-ops don't.
+			if (row.type === "letter") {
+				const letter = state.letters.find((item) => item.id === row.id);
+				if (letter) letter.revision += 1;
+			}
 			changed.push({ type: ref.type, id: ref.id });
 		}
 		generation++;
