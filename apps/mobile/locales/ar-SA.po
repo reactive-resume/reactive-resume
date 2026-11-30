@@ -26,6 +26,13 @@ msgstr "· بتوقيت {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "تم نقل \"{0}\" إلى سلة المهملات"
 
@@ -416,6 +423,10 @@ msgstr "{host}، بمفتاح خادمك"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · تبقى {days} أيام"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1171,26 @@ msgstr "التقديم"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "ستتوقف التطبيقات التي تستخدمه عن العمل فورًا. لا يمكن التراجع عن ذلك؛ أنشئ مفتاحًا جديدًا إن احتجت إليه."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "مجال الدراسة"
@@ -1464,6 +1495,7 @@ msgstr "تعذّر الوصول إلى {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2044,10 @@ msgstr "هل يمكن إخباري بآخر المستجدات بشأن وظيف
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "تعذّرت إضافتها إلى تقويمك. حاول مجددًا من المقابلة."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "تعذّر إرفاق ملف PDF لإعلان الوظيفة. حاول مرة أخرى."
@@ -2106,6 +2142,10 @@ msgstr "تعذّر استيراد الملف. تأكد من أنه ملف CSV و
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "تعذّر استيراد الملف. ملفك محفوظ. أعد المحاولة."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "تعذّر تحميل التطبيقات المتصلة. حاول مجددًا."
@@ -2177,6 +2217,10 @@ msgstr "تعذّر نقله إلى سلة المحذوفات. أعد المحا�
 #: src/features/documents/shared.tsx
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "تعذّر نقل المستند إلى سلة المهملات. حاول مرة أخرى."
+
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
 
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
@@ -2347,6 +2391,11 @@ msgstr "تعذّر تحويل التسجيل إلى نص. هو محفوظ على
 msgid "Couldn't turn off the link. Try again."
 msgstr "تعذّر إيقاف الرابط. حاول مرة أخرى."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2422,7 @@ msgstr "تعذّر التحقق من رمز النسخ الاحتياطي. تح�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2728,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "يستخدم اكتشاف الوظائف اتصال البحث على الويب الذي أعدّه مسؤول الخادم."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3547,10 @@ msgstr "إخفاء القسم"
 msgid "Hide the photo"
 msgstr "إخفاء الصورة"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "فريق التوظيف"
@@ -4134,6 +4189,10 @@ msgstr "مقفل"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "مقفل. افتحه من ··· في السيرة الذاتية."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4481,7 @@ msgstr "نقل إلى سلة المحذوفات"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "نقل إلى سلة المهملات"
@@ -6107,6 +6167,7 @@ msgstr "النتيجة"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6212,7 @@ msgstr "السير الذاتية"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7818,6 +7880,15 @@ msgstr "اسم مكتوب"
 #: src/features/letters/design-screen.tsx
 msgid "Typography"
 msgstr "الطباعة"
+
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
 
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx

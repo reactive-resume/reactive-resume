@@ -49,6 +49,7 @@ const letter = (editedAt: Date): DocumentSummary =>
 		hasPassword: false,
 		slug: null,
 		trashedAt: null,
+		archivedAt: null,
 		createdAt: new Date("2026-10-01T00:00:00.000Z"),
 		updatedAt: editedAt,
 		editedAt,

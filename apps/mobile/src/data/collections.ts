@@ -32,6 +32,8 @@ export function useTrash() {
 	});
 	return { documents, applications, snapshot };
 }
+/** Archived resumes and letters; nothing here expires. */
+export const useArchive = () => useDocuments({ archived: true });
 export function useSearch(query: string, commands: readonly SearchCommand[] = []) {
 	const documents = useDocuments({ q: query.slice(0, 500) });
 	const applications = useApplications();

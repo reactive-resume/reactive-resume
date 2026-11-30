@@ -164,7 +164,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	useDocumentRemovalMotion({
 		container: resultsRef,
 		scope: JSON.stringify([filterKey, displayedOffset, view]),
-		trashed: false,
+		view: "library",
 		data: displayed,
 		fetching: isFetching,
 		failed: isError,
@@ -204,8 +204,12 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		refetch: refetchCounts,
 	} = useQuery(orpc.documents.counts.queryOptions());
 	const trashCount = libraryCounts?.trash ?? 0;
+	const archiveCount = libraryCounts?.archive ?? 0;
 	const hadDocuments = useDocumentHistory(
-		shown.length > 0 || (libraryCounts ? libraryCounts.resume + libraryCounts.letter + libraryCounts.trash > 0 : false),
+		shown.length > 0 ||
+			(libraryCounts
+				? libraryCounts.resume + libraryCounts.letter + libraryCounts.trash + libraryCounts.archive > 0
+				: false),
 	);
 	const firstRun = rowsCurrent && !filtered && offset === 0 && pageData?.total === 0 && !hadDocuments;
 	const tags = displayed?.tags ?? [];
@@ -606,7 +610,9 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 							className="mt-5"
 							title={<Trans>No documents</Trans>}
 							description={
-								trashCount > 0 ? (
+								archiveCount > 0 ? (
+									<Plural value={archiveCount} one="Archive has # document." other="Archive has # documents." />
+								) : trashCount > 0 ? (
 									<Plural value={trashCount} one="Trash has # document." other="Trash has # documents." />
 								) : undefined
 							}
@@ -700,6 +706,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 					</div>
 				)}
 
+				<ArchiveLink />
 				<TrashLink />
 				<PageNavigation
 					offset={displayedOffset}
@@ -834,6 +841,31 @@ function FirstRun({ onFile, trashCount }: FirstRunProps) {
 	);
 }
 
+/** Phones have no sidebar, so Archive is a row at the end of the library while it holds anything, as in the app. */
+function ArchiveLink() {
+	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
+	const archiveCount = counts?.archive ?? 0;
+	if (!archiveCount) return null;
+
+	return (
+		<Link
+			to="/dashboard/archive"
+			className="mb-2 flex h-14 items-center gap-3 rounded-lg border border-line bg-surface px-3.5 transition-colors duration-quick ease-enter active:bg-press sm:hidden"
+		>
+			<Icon name="archive" size={22} className="text-ink-2" />
+			<span className="grid flex-1">
+				<span className="font-medium">
+					<Trans>Archive</Trans>
+				</span>
+				<span className="text-xs text-ink-3">
+					<Plural value={archiveCount} one="# document" other="# documents" />
+				</span>
+			</span>
+			<Icon name="caret-right" size={22} className="text-ink-3" />
+		</Link>
+	);
+}
+
 /** Phones have no sidebar, so Trash is a row at the end of the library while it holds anything, as in the app. */
 function TrashLink() {
 	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
@@ -901,7 +933,7 @@ type DocumentsSelectionBarProps = {
 };
 
 /**
- * One bar acts on the selection (board D4): Tags, Sharing, Lock editing and Move to Trash. The accent stays on New
+ * One bar acts on the selection (board D4): Tags, Sharing, Lock editing, Archive and Move to Trash. The accent stays on New
  * document: these are quiet, and Trash is red text because its toast can undo it.
  */
 function DocumentsSelectionBar({ selection, total, onSelectAll, onClear, onTags }: DocumentsSelectionBarProps) {
@@ -992,6 +1024,15 @@ function DocumentsSelectionBar({ selection, total, onSelectAll, onClear, onTags 
 			>
 				<Icon name={allLocked ? "lock-simple-open" : "lock-simple"} />
 				{allLocked ? <Trans>Unlock editing</Trans> : <Trans>Lock editing</Trans>}
+			</Button>
+			<Button
+				variant="ghost"
+				size="sm"
+				disabled={busy}
+				onClick={() => void run(() => batch.archive(selection), { clear: true })}
+			>
+				<Icon name="archive" />
+				<Trans>Archive</Trans>
 			</Button>
 			<Button
 				variant="danger-text"

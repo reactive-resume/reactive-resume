@@ -26,6 +26,13 @@ msgstr "· čas v {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "„{0}“ presunuté do koša"
 
@@ -416,6 +423,10 @@ msgstr "{host}, s kľúčom servera"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · zostáva {days} dní"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1171,26 @@ msgstr "Prihláška"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Aplikácie, ktoré tento kľúč používajú, okamžite prestanú fungovať. Tento krok sa nedá vrátiť späť; v prípade potreby vytvorte nový kľúč."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Oblasť štúdia"
@@ -1464,6 +1495,7 @@ msgstr "Nedá sa spojiť s {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2044,10 @@ msgstr "Mohli by ste mi oznámiť stav výberového konania na pozíciu {0}? Rá
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Nepodarilo sa pridať do kalendára. Skúste to znova z pohovoru."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "PDF inzerátu sa nepodarilo priložiť. Skúste to znova."
@@ -2106,6 +2142,10 @@ msgstr "Nepodarilo sa importovať súbor. Overte, či je vo formáte CSV, a skú
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Nepodarilo sa importovať súbor. Súbor sa zachová. Skúste to znova."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Nepodarilo sa načítať pripojené aplikácie. Skúste to znova."
@@ -2177,6 +2217,10 @@ msgstr "Nepodarilo sa presunúť do Koša. Skúste to znova."
 #: src/features/documents/shared.tsx
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Dokument sa nepodarilo presunúť do koša. Skúste to znova."
+
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
 
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
@@ -2347,6 +2391,11 @@ msgstr "Nepodarilo sa prepísať nahrávku. Uchováva sa v tomto zariadení."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Odkaz sa nepodarilo vypnúť. Skúste to znova."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2422,7 @@ msgstr "Záložný kód sa nepodarilo overiť. Skontrolujte kód a skúste to zn
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2728,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Objavovanie používa pripojenie na webové vyhľadávanie nastavené správcom servera."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3547,10 @@ msgstr "Skryť sekciu"
 msgid "Hide the photo"
 msgstr "Skryť fotografiu"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "Nájomný tím"
@@ -4134,6 +4189,10 @@ msgstr "Zamknuté"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Zamknuté. Odomknite cez ··· pri životopise."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4481,7 @@ msgstr "Presunúť do Koša"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Presunúť do koša"
@@ -6107,6 +6167,7 @@ msgstr "Výsledok"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6212,7 @@ msgstr "Životopisy"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7818,6 +7880,15 @@ msgstr "Napísané meno"
 #: src/features/letters/design-screen.tsx
 msgid "Typography"
 msgstr "Typografia"
+
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
 
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx

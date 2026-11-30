@@ -63,6 +63,7 @@ const trashed = (index: number): DocumentSummary => ({
 	slug: null,
 	// Newest in Trash first, so the list keeps the order the numbers have.
 	trashedAt: new Date(Date.now() - index * MINUTE),
+	archivedAt: null,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 	editedAt: new Date(),

@@ -7,14 +7,15 @@ import { D1, D2, EASE, EXIT } from "@/libs/motion";
 type RemovalMotionOptions = {
 	container: RefObject<HTMLElement | null>;
 	scope: string;
-	trashed: boolean;
+	/** The collection on screen: the library, Trash or Archive. */
+	view: "library" | "trash" | "archive";
 	data: unknown;
 	fetching: boolean;
 	failed: boolean;
 };
 
 /** Fade confirmed removals before refreshing; unmounting/filtering itself never starts an exit. */
-export function useDocumentRemovalMotion({ container, scope, trashed, data, fetching, failed }: RemovalMotionOptions) {
+export function useDocumentRemovalMotion({ container, scope, view, data, fetching, failed }: RemovalMotionOptions) {
 	const session = useContext(DocumentLibraryContext);
 	const currentScope = useRef<string | null>(scope);
 	const active = useRef(new Map<Animation, { element: HTMLElement; inert: boolean }>());
@@ -46,7 +47,14 @@ export function useDocumentRemovalMotion({ container, scope, trashed, data, fetc
 	const onEffect = useCallback<OnDocumentEffect>(
 		async (effect, documents) => {
 			if (currentScope.current !== scope) return;
-			const removes = trashed ? effect !== "trash" : effect === "trash";
+			// Each collection loses what moves out of it: the library to Trash or Archive, Archive to Trash or back to the
+			// library, Trash back out or for good.
+			const removes =
+				view === "trash"
+					? effect === "restore" || effect === "purge"
+					: view === "archive"
+						? effect === "unarchive" || effect === "trash"
+						: effect === "trash" || effect === "archive";
 			if (!removes) return;
 			if (document.hidden || !container.current) return;
 			const ids = documents && new Set(documents.map((item) => `${item.type}:${item.id}`));
@@ -71,7 +79,7 @@ export function useDocumentRemovalMotion({ container, scope, trashed, data, fetc
 				}),
 			).catch(reset);
 		},
-		[container, scope, trashed, reset],
+		[container, scope, view, reset],
 	);
 	const registerEffect = session?.registerEffect;
 	useLayoutEffect(() => registerEffect?.(onEffect), [registerEffect, onEffect]);

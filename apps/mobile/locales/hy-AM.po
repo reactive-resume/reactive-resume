@@ -26,6 +26,13 @@ msgstr "· {0} ժամանակ"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "«{0}»-ը տեղափոխվեց աղբարկղ"
 
@@ -416,6 +423,10 @@ msgstr "{host}, ձեր սերվերի բանալիով"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · Մնացել է {days} օր"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1171,26 @@ msgstr "Դիմել"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Այն օգտագործող հավելվածները միանգամից դադարում են աշխատել: Սա հնարավոր չէ հետարկել. անհրաժեշտության դեպքում նոր բանալի պատրաստեք:"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Ուսումնասիրության ոլորտ"
@@ -1464,6 +1495,7 @@ msgstr "Չի հաջողվում հասնել {host}-ին"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2044,10 @@ msgstr "Կարո՞ղ եք կիսվել, թե ինչ վիճակում են գոր
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Չհաջողվեց ավելացնել այն ձեր օրացույցում: Կրկին փորձեք հարցազրույցից:"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "Չհաջողվեց կցել աշխատանքի հայտարարության PDF-ը։ Նորից փորձեք։"
@@ -2106,6 +2142,10 @@ msgstr "Չհաջողվեց ներմուծել ֆայլը: Ստուգեք, որ �
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Չհաջողվեց ներմուծել ֆայլը: Ձեր ֆայլը պահվում է: Նորից փորձեք:"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Չհաջողվեց բեռնել միացված հավելվածները: Նորից փորձեք:"
@@ -2177,6 +2217,10 @@ msgstr "Չհաջողվեց այն տեղափոխել աղբարկղ: Նորից 
 #: src/features/documents/shared.tsx
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Չհաջողվեց փաստաթուղթը տեղափոխել աղբարկղ: Նորից փորձեք:"
+
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
 
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
@@ -2347,6 +2391,11 @@ msgstr "Չհաջողվեց տառադարձել ձայնագրությունը: 
 msgid "Couldn't turn off the link. Try again."
 msgstr "Չհաջողվեց անջատել հղումը: Նորից փորձեք:"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2422,7 @@ msgstr "Չհաջողվեց հաստատել ձեր պահուստային կոդ
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2728,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Discovery-ն օգտագործում է ձեր սերվերի ադմինիստրատորի կողմից կազմաձևված վեբ որոնման կապը:"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3547,10 @@ msgstr "Թաքցնել բաժինը"
 msgid "Hide the photo"
 msgstr "Թաքցնել լուսանկարը"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "Աշխատանքի ընդունող թիմ"
@@ -4134,6 +4189,10 @@ msgstr "Կողպված"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Կողպված է։ Ապակողպեք այն ··· ռեզյումեից:"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4481,7 @@ msgstr "Տեղափոխել աղբարկղ"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Տեղափոխել աղբարկղ"
@@ -6107,6 +6167,7 @@ msgstr "Արդյունք"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6212,7 @@ msgstr "Ռեզյումեներ"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7818,6 +7880,15 @@ msgstr "Մուտքագրված անուն"
 #: src/features/letters/design-screen.tsx
 msgid "Typography"
 msgstr "Տիպագրություն"
+
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
 
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx

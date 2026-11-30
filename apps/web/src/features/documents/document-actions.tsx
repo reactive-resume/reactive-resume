@@ -86,6 +86,19 @@ export function useDocumentActions() {
 			onSettled: refresh,
 		}),
 	);
+	const archive = useMutation(
+		orpc.documents.archive.mutationOptions({
+			onSuccess: (_result, document) => onEffect("archive", [document]),
+			onSettled: refresh,
+		}),
+	);
+	const unarchiveMany = useMutation(
+		orpc.documents.unarchiveMany.mutationOptions({
+			onSuccess: (result, input) =>
+				result.unarchived === input.documents.length ? onEffect("unarchive", input.documents) : undefined,
+			onSettled: refresh,
+		}),
+	);
 	const duplicateResume = useMutation(orpc.resume.duplicate.mutationOptions({ onSettled: refresh }));
 	const duplicateLetter = useMutation(orpc.coverLetters.duplicate.mutationOptions({ onSettled: refresh }));
 
@@ -177,6 +190,30 @@ export function useDocumentActions() {
 				toastError(error, t`Couldn't move the document to Trash. Try again.`);
 			}
 		},
+
+		/** Undoable, so it doesn't ask first. Locked documents can be archived too. */
+		archive: async (document: DocumentSummary) => {
+			try {
+				await archive.mutateAsync(ref(document));
+				toast.add({
+					description: t`“${isolate(document.name)}” archived`,
+					actionProps: {
+						children: t`Undo`,
+						onClick: () =>
+							void unarchiveMany
+								.mutateAsync({ documents: [ref(document)] })
+								.then(({ unarchived }) =>
+									unarchived > 0
+										? confirmUndone()
+										: toast.add({ description: t`Nothing to undo: it was already unarchived or moved.` }),
+								)
+								.catch((error: unknown) => toastError(error, t`Couldn't unarchive the document. Try again.`)),
+					},
+				});
+			} catch (error) {
+				toastError(error, t`Couldn't archive the document. Try again.`);
+			}
+		},
 	};
 }
 
@@ -195,6 +232,18 @@ export function useBatchActions() {
 		orpc.documents.restoreMany.mutationOptions({
 			onSuccess: (result, input) =>
 				result.restored === input.documents.length ? onEffect("restore", input.documents) : undefined,
+		}),
+	);
+	const archiveMany = useMutation(
+		orpc.documents.archiveMany.mutationOptions({
+			onSuccess: (result, input) =>
+				result.archived === input.documents.length ? onEffect("archive", input.documents) : undefined,
+		}),
+	);
+	const unarchiveMany = useMutation(
+		orpc.documents.unarchiveMany.mutationOptions({
+			onSuccess: (result, input) =>
+				result.unarchived === input.documents.length ? onEffect("unarchive", input.documents) : undefined,
 		}),
 	);
 	const purgeMany = useMutation(
@@ -230,6 +279,25 @@ export function useBatchActions() {
 	};
 
 	const number = (value: number) => i18n.number(value);
+
+	/** One Archive change in bounded batches; counts what the server changed and keeps the last failure. */
+	const shelve = async <K extends string>(
+		documents: readonly DocumentSummary[],
+		send: (group: Ref[]) => Promise<Record<K, number>>,
+		key: K,
+	) => {
+		let count = 0;
+		let failure: unknown;
+		for (const group of chunks(documents)) {
+			try {
+				count += (await send(group.map(ref)))[key];
+			} catch (error) {
+				failure = error;
+			}
+		}
+		await refresh();
+		return { count, failure };
+	};
 
 	return {
 		setPublic: async (documents: readonly DocumentSummary[], isPublic: boolean) => {
@@ -337,6 +405,55 @@ export function useBatchActions() {
 						})(),
 				},
 			});
+		},
+
+		/** Undoable, so it doesn't ask first. Locked documents are archived too; the server skips any in Trash. */
+		archive: async (documents: readonly DocumentSummary[]) => {
+			const moved = await shelve(documents, (group) => archiveMany.mutateAsync({ documents: group }), "archived");
+			if (moved.count === 0)
+				return moved.failure
+					? toastError(moved.failure, t`Couldn't archive the selected documents. Try again.`)
+					: toast.add({ description: t`Nothing was archived. Refresh to see what remains.` });
+			toast.add({
+				description:
+					moved.count === documents.length
+						? plural(moved.count, { one: "# archived", other: "# archived" })
+						: t`Archived ${ph({ archived: i18n.number(moved.count) })} of ${i18n.number(documents.length)}.`,
+				actionProps: {
+					children: t`Undo`,
+					onClick: () =>
+						void (async () => {
+							const back = await shelve(
+								documents,
+								(group) => unarchiveMany.mutateAsync({ documents: group }),
+								"unarchived",
+							);
+							if (back.count === moved.count) return confirmUndone();
+							if (back.count === 0 && back.failure)
+								return toastError(back.failure, t`Couldn't unarchive them. Try again.`);
+							toast.add({
+								description: t`Unarchived ${ph({ unarchived: i18n.number(back.count) })} of ${i18n.number(moved.count)}.`,
+							});
+						})(),
+				},
+			});
+		},
+
+		/** Unarchive selected loaded documents in batches; the server skips any no longer archived. */
+		unarchive: async (documents: readonly DocumentSummary[]) => {
+			const back = await shelve(documents, (group) => unarchiveMany.mutateAsync({ documents: group }), "unarchived");
+			if (back.count === documents.length)
+				toast.add({
+					description: plural(back.count, { one: "# document unarchived", other: "# documents unarchived" }),
+				});
+			else if (back.count === 0 && back.failure)
+				toastError(back.failure, t`Couldn't unarchive the selected documents. Try again.`);
+			else if (back.count > 0)
+				toast.add({
+					description: t`Unarchived ${ph({ unarchived: i18n.number(back.count) })} of ${i18n.number(documents.length)}. Refresh and retry any that remain in Archive.`,
+				});
+			else toast.add({ description: t`No selected documents were unarchived. Refresh to see what remains.` });
+			return back.count === documents.length && !back.failure;
 		},
 
 		/** Restore selected loaded documents in batches; the server skips any restored or deleted meanwhile. */
@@ -564,7 +681,11 @@ export function DocumentMenuContent({
 				</div>
 			))}
 			<Separator />
-			{/* Undoable from its toast, so it never asks (ruling P2). */}
+			{/* Undoable from their toasts, so neither asks (ruling P2). Archive works on locked documents too. */}
+			<Item onClick={() => void actions.archive(document)}>
+				<Icon name="archive" />
+				<Trans>Archive</Trans>
+			</Item>
 			<Item variant="destructive" disabled={document.isLocked} onClick={() => void actions.trash(document)}>
 				<Icon name="trash" />
 				<Trans>Move to Trash</Trans>

@@ -6,21 +6,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Locale } from "@reactive-resume/utils/locale";
 import { ORPCError } from "@orpc/client";
 import { compare, hash } from "bcryptjs";
-import {
-	and,
-	arrayContains,
-	asc,
-	desc,
-	eq,
-	gte,
-	inArray,
-	isNotNull,
-	isNull,
-	lt,
-	ne,
-	notExists,
-	sql,
-} from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, gte, inArray, isNotNull, lt, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { match } from "ts-pattern";
 import { db } from "@reactive-resume/db/client";
@@ -39,6 +25,7 @@ import {
 } from "../agent/proposal-applications";
 import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { adoptEmbeddedLetters } from "../cover-letters/embedded";
+import { isLive } from "../documents/live";
 import { idInUse, lockUser } from "../documents/ownership";
 import { enqueueStorageCleanup, reportStorageCleanupSummary, runStorageCleanup } from "../storage/cleanup";
 import { grantResumeAccess, hasResumeAccess } from "./access";
@@ -178,7 +165,7 @@ function assertValidPatchPointers(operation: JsonPatchOperation, index: number) 
 const activeResumeConditions = (id: string, userId: string) => [
 	eq(schema.resume.id, id),
 	eq(schema.resume.userId, userId),
-	isNull(schema.resume.trashedAt),
+	isLive(schema.resume),
 ];
 
 /** Matches an active resume (not in Trash) owned by the user. */
@@ -323,7 +310,7 @@ const tags = {
 		const result = await db
 			.select({ tags: schema.resume.tags })
 			.from(schema.resume)
-			.where(and(eq(schema.resume.userId, input.userId), isNull(schema.resume.trashedAt)));
+			.where(and(eq(schema.resume.userId, input.userId), isLive(schema.resume)));
 
 		return [...new Set(result.flatMap((tag) => tag.tags))].sort((a, b) => a.localeCompare(b));
 	},
@@ -648,7 +635,7 @@ export const resumeService = {
 			.where(
 				and(
 					eq(schema.resume.userId, input.userId),
-					isNull(schema.resume.trashedAt),
+					isLive(schema.resume),
 					input.tags.length > 0 ? arrayContains(schema.resume.tags, input.tags) : undefined,
 				),
 			)

@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 type DocumentRef = { type: string; id: string };
 export type OnDocumentEffect = (
-	effect: "trash" | "restore" | "purge",
+	effect: "trash" | "restore" | "purge" | "archive" | "unarchive",
 	documents?: readonly DocumentRef[],
 ) => void | Promise<void>;
 
@@ -17,7 +17,7 @@ type DocumentLibrarySession = {
 export const DocumentLibraryContext = createContext<DocumentLibrarySession | null>(null);
 type DocumentLibraryProviderProps = { children: ReactNode };
 
-/** Lives with the account-keyed dashboard shell, across Documents/Trash navigation. */
+/** Lives with the account-keyed dashboard shell, across Documents/Archive/Trash navigation. */
 export function DocumentLibraryProvider({ children }: DocumentLibraryProviderProps) {
 	const [hadDocuments, setHadDocuments] = useState(false);
 	const effect = useRef<OnDocumentEffect | undefined>(undefined);

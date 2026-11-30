@@ -20,7 +20,7 @@ const requests = vi.hoisted(() => ({
 	purge: vi.fn(),
 	navigate: vi.fn(),
 	newLetter: vi.fn(),
-	counts: vi.fn(async () => ({ resume: 0, letter: 19500, trash: 19500 })),
+	counts: vi.fn(async () => ({ resume: 0, letter: 19500, trash: 19500, archive: 0 })),
 }));
 vi.mock("@/libs/orpc/client", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@/libs/orpc/client")>();
@@ -108,6 +108,7 @@ function page(offset: number, total = 19500): Page {
 			hasPassword: false,
 			slug: null,
 			trashedAt: null,
+			archivedAt: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			editedAt: new Date(),
@@ -471,7 +472,7 @@ it("first run's Choose a file opens the file picker, then imports the chosen fil
 	};
 	const empty = { items: [], total: 0, counts: { resume: 0, letter: 0 }, tags: [], hasPublic: false };
 	client.setQueryData(orpc.documents.page.queryKey({ input }), empty);
-	client.setQueryData(orpc.documents.counts.queryOptions().queryKey, { resume: 0, letter: 0, trash: 0 });
+	client.setQueryData(orpc.documents.counts.queryOptions().queryKey, { resume: 0, letter: 0, trash: 0, archive: 0 });
 	const pick = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
 	render(
 		<I18nProvider i18n={i18n}>
@@ -501,7 +502,7 @@ it.each([0, 1])("recovers the correct empty state after a failed counts request 
 	requests.load.mockReset().mockResolvedValue(page(0, 0));
 	requests.counts
 		.mockRejectedValueOnce(new Error("Counts unavailable"))
-		.mockResolvedValueOnce({ resume: 0, letter: 0, trash });
+		.mockResolvedValueOnce({ resume: 0, letter: 0, trash, archive: 0 });
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
 	const input = {

@@ -195,7 +195,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("document SQL pages
 		const trash = await api.page({ trashed: true });
 		expect(trash.total).toBe(1);
 		expect(trash.items.map((row) => row.id)).toEqual(["trash"]);
-		expect(await api.counts()).toEqual({ resume: 2, letter: 1, trash: 1 });
+		expect(await api.counts()).toEqual({ resume: 2, letter: 1, trash: 1, archive: 0 });
 		expect((await api.page()).tags).toEqual(["design", "shared"]);
 	});
 

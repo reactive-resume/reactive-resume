@@ -39,6 +39,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 		isLocked: "is_locked",
 		password: "password",
 		trashedAt: "trashed_at",
+		archivedAt: "archived_at",
 		updatedAt: "updated_at",
 		createdAt: "created_at",
 	},
@@ -77,6 +78,10 @@ vi.mock("drizzle-orm", () => ({
 	sql: Object.assign((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }), {
 		join: (values: unknown[]) => values,
 	}),
+}));
+// Live means neither in Trash nor in Archive; the marker keeps the flattened where clauses readable.
+vi.mock("../documents/live", () => ({
+	isLive: (table: { trashedAt: string; archivedAt: string }) => [table.trashedAt, table.archivedAt],
 }));
 vi.mock("bcryptjs", () => ({ hash: vi.fn(async () => "hashed-password"), compare: compareMock }));
 vi.mock("./events", () => ({ publishResumeUpdated: publishResumeUpdatedMock }));
@@ -291,7 +296,12 @@ describe("update", () => {
 					resumeId: "r1",
 					name: "Saved",
 				});
-				expect(update.where).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"], ["is_locked", false]]));
+				expect(update.where).toHaveBeenCalledWith(
+					expect.arrayContaining([
+						["trashed_at", "archived_at"],
+						["is_locked", false],
+					]),
+				);
 			}
 		},
 	);
@@ -430,7 +440,7 @@ describe("update", () => {
 		await expect(resumeService.update({ id: "r1", userId: "u1", name: "Updated" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 		expect(update.set).not.toHaveBeenCalled();
 	});
 });
@@ -495,7 +505,12 @@ describe("patch", () => {
 				metadata: expect.objectContaining({ page: expect.objectContaining({ marginX: 14 }) }),
 			}),
 		});
-		expect(update.where).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"], ["is_locked", false]]));
+		expect(update.where).toHaveBeenCalledWith(
+			expect.arrayContaining([
+				["trashed_at", "archived_at"],
+				["is_locked", false],
+			]),
+		);
 	});
 
 	it.each([
@@ -549,7 +564,7 @@ describe("patch", () => {
 				operations: [{ op: "replace", path: "/basics/name", value: "Ada" }],
 			}),
 		).rejects.toMatchObject({ code: "NOT_FOUND" });
-		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 		expect(tx.update).not.toHaveBeenCalled();
 	});
 });
@@ -637,9 +652,9 @@ describe("delete", () => {
 
 		await expect(resumeService.delete({ id: "r1", userId: "u1" })).resolves.toBeUndefined();
 		expect(selectWhere).toHaveBeenCalledTimes(1);
-		expect(selectWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(deleteWhere).toHaveBeenCalledTimes(1);
-		expect(deleteWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(deleteWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(cleanupMock.enqueueStorageCleanup).toHaveBeenCalledWith(expect.anything(), "u1", [
 			"uploads/u1/screenshots/r1",
 			"uploads/u1/pdfs/r1",
@@ -735,7 +750,7 @@ describe.each([
 		const { update, selectWhere } = fieldWrite([]);
 
 		await expect(run()).rejects.toMatchObject({ code: "NOT_FOUND" });
-		expect(selectWhere).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"]]));
+		expect(selectWhere).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at", "archived_at"]]));
 		expect(update.set).not.toHaveBeenCalled();
 	});
 });
@@ -824,7 +839,7 @@ describe("statistics.getById", () => {
 		await expect(resumeService.statistics.getById({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
@@ -836,7 +851,7 @@ describe("statistics.getDailySeries", () => {
 		await expect(resumeService.statistics.getDailySeries({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
@@ -847,7 +862,7 @@ describe("tags.list", () => {
 
 		const result = await resumeService.tags.list({ userId: "u1" });
 		expect(result).toEqual(["tag1", "tag2"]);
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
@@ -859,6 +874,6 @@ describe("getById", () => {
 		await expect(resumeService.getById({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 	});
 });

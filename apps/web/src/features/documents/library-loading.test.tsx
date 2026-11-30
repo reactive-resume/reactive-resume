@@ -47,7 +47,7 @@ it("keeps documents load failures distinct from empty state and retries", async 
 		.mockReset()
 		.mockRejectedValueOnce(new Error("Network unavailable"))
 		.mockResolvedValue({ items: [], total: 0, counts: { resume: 0, letter: 0 }, tags: [], hasPublic: false });
-	loadCounts.mockReset().mockResolvedValue({ resume: 0, letter: 0, trash: 0 });
+	loadCounts.mockReset().mockResolvedValue({ resume: 0, letter: 0, trash: 0, archive: 0 });
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	const view = render(
 		<I18nProvider i18n={i18n}>

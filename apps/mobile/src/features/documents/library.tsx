@@ -13,9 +13,18 @@ import {
 	DocumentPlaceholders,
 	DocumentThumbnail,
 	useOpenDocument,
+	useArchiveDocument,
 	useTrashDocument,
 } from "./shared";
-import { useDocumentActions, downloadDocuments, useDocuments, useTrash, useToday, useDataBackend } from "@/data";
+import {
+	useArchive,
+	useDocumentActions,
+	downloadDocuments,
+	useDocuments,
+	useTrash,
+	useToday,
+	useDataBackend,
+} from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Button,
@@ -46,6 +55,8 @@ function ScopedLibraryScreen() {
 	const query = typeof params.q === "string" ? params.q : "";
 	const documents = useDocuments({ q: query });
 	const trash = useTrash();
+	const archived = useArchive();
+	const archiveDocument = useArchiveDocument();
 	const { now } = useToday();
 	const { backend } = useDataBackend();
 	const open = useOpenDocument();
@@ -168,6 +179,14 @@ function ScopedLibraryScreen() {
 									setSelected([]);
 								}}
 							/>
+							{archived.data?.length ? (
+								<TextLink
+									label={t`Archive · ${archived.data.length}`}
+									icon="archive"
+									color="ink3"
+									onPress={() => router.push("/archive")}
+								/>
+							) : null}
 							<TextLink
 								label={t`Trash · ${trash.documents.data?.length ?? 0}`}
 								icon="trash"
@@ -198,6 +217,18 @@ function ScopedLibraryScreen() {
 											} finally {
 												setBatching(false);
 											}
+										})();
+									}}
+								/>
+								<Button
+									label={t`Archive`}
+									onPress={() => {
+										void (async () => {
+											let moved = false;
+											for (const doc of documents.data.filter((item) => selected.includes(item.id)))
+												moved = (await archiveDocument(doc, true)) || moved;
+											if (moved) haptic("light");
+											setSelected([]);
 										})();
 									}}
 								/>

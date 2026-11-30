@@ -1,8 +1,9 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/client";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as schema from "@reactive-resume/db/schema";
+import { isLive } from "./live";
 
 /**
  * Locks the user's row so one user's writers run one at a time (owner first, before document or application writes)
@@ -52,7 +53,7 @@ export const idInUse = () =>
  */
 export async function isRetriedCreate(tx: DbOrTx, { table, id, userId, request }: CreatedRow) {
 	const [resume] = await tx
-		.select({ userId: schema.resume.userId, trashedAt: schema.resume.trashedAt })
+		.select({ userId: schema.resume.userId, trashedAt: schema.resume.trashedAt, archivedAt: schema.resume.archivedAt })
 		.from(schema.resume)
 		.where(eq(schema.resume.id, id));
 	const [application] = await tx
@@ -75,7 +76,15 @@ export async function isRetriedCreate(tx: DbOrTx, { table, id, userId, request }
 	// A receipted ID was free in both tables when its row was saved, so only that row can hold it.
 	const row = table === "resume" ? resume : table === "application" ? application : artifact;
 	const sameRequest = receipt?.userId === userId && receipt.fingerprint === fingerprintOf(request);
-	if (row && row.userId === userId && sameRequest && !resume?.trashedAt && !application?.trashedAt) return true;
+	if (
+		row &&
+		row.userId === userId &&
+		sameRequest &&
+		!resume?.trashedAt &&
+		!resume?.archivedAt &&
+		!application?.trashedAt
+	)
+		return true;
 	throw idInUse();
 }
 
@@ -102,7 +111,7 @@ export async function assertDocumentVersion(
 	const [current] = await reader
 		.select({ updatedAt: table.updatedAt })
 		.from(table)
-		.where(and(eq(table.id, expected.id), eq(table.userId, userId), isNull(table.trashedAt)))
+		.where(and(eq(table.id, expected.id), eq(table.userId, userId), isLive(table)))
 		.for("share");
 	if (!current) throw new ORPCError("NOT_FOUND");
 	if (current.updatedAt.getTime() !== expected.updatedAt.getTime())

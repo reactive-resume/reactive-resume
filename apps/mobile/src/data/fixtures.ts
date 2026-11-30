@@ -169,6 +169,7 @@ function makeState(fixture: Fixture) {
 			recipient: null,
 			application: null,
 			trashedAt: null,
+			archivedAt: null,
 			hasPassword: false,
 		})),
 		...letters.map((row) => ({
@@ -179,6 +180,7 @@ function makeState(fixture: Fixture) {
 			slug: null,
 			tags: [],
 			trashedAt: null,
+			archivedAt: null,
 			editedAt: row.updatedAt,
 			application: null,
 		})),
@@ -560,7 +562,9 @@ export const fakeBackend: Backend = {
 			} else if (resource === "documents")
 				value = state.documents.filter(
 					(row) =>
-						Boolean(row.trashedAt) === Boolean(fields.trashed) &&
+						(fields.trashed
+							? Boolean(row.trashedAt)
+							: !row.trashedAt && Boolean(row.archivedAt) === Boolean(fields.archived)) &&
 						(!fields.type || fields.type === "all" || row.type === fields.type) &&
 						(!fields.q || String(row.name).toLowerCase().includes(String(fields.q).toLowerCase())),
 				);
@@ -790,6 +794,29 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		for (const listener of listeners) listener();
 		return { deleted, skipped: refs.length - deleted };
 	}
+	if (/^documents\.(un)?archive(Many)?$/.test(operation)) {
+		const archive = !operation.startsWith("documents.un");
+		const refs = (operation.endsWith("Many") ? fields.documents : [fields]) as Row[];
+		let changed = 0;
+		for (const ref of refs) {
+			const row = state.documents.find((row) => row.id === ref.id && row.type === ref.type);
+			if (!row) {
+				if (!operation.endsWith("Many")) throw new Error("Document not found.");
+				continue;
+			}
+			if (row.trashedAt) {
+				if (archive && !operation.endsWith("Many")) throw new Error("Restore the document from Trash first.");
+				continue;
+			}
+			if (Boolean(row.archivedAt) === archive) continue;
+			row.archivedAt = archive ? now() : null;
+			changed++;
+		}
+		generation++;
+		for (const listener of listeners) listener();
+		if (!operation.endsWith("Many")) return;
+		return archive ? { archived: changed } : { unarchived: changed };
+	}
 	if (/^(documents|applications)\.(trash|restore|purge|emptyTrash)$/.test(operation)) {
 		const [kind, action] = operation.split(".");
 		const rows = (kind === "documents" ? state.documents : state.applications) as Row[];
@@ -799,7 +826,7 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 				: rows.filter((row) => row.id === fields.id && (kind !== "documents" || row.type === fields.type));
 		for (const row of targets) {
 			if (row.isLocked) throw new Error("Unlock this document before moving it.");
-			if (action === "trash") row.trashedAt = now();
+			if (action === "trash") Object.assign(row, { trashedAt: now(), archivedAt: null });
 			else if (action === "restore") row.trashedAt = null;
 			else if (row.trashedAt) rows.splice(rows.indexOf(row), 1);
 		}

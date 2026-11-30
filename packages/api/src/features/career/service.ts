@@ -36,6 +36,7 @@ import { findTrackedPosting } from "../applications/duplicates";
 import { syncFollowUp } from "../applications/follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "../applications/lanes";
 import { applicationService, assertApplicationVersion, hasSubmitted, recordSentResume } from "../applications/service";
+import { isLive } from "../documents/live";
 import { assertSharedDocument, idInUse, isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { matchPosting } from "./matching";
@@ -573,7 +574,7 @@ async function resumeForFacts(userId: string, resumeId: string, reader: DbOrTx =
 			updatedAt: tables.resume.updatedAt,
 		})
 		.from(tables.resume)
-		.where(and(eq(tables.resume.id, resumeId), eq(tables.resume.userId, userId), isNull(tables.resume.trashedAt)));
+		.where(and(eq(tables.resume.id, resumeId), eq(tables.resume.userId, userId), isLive(tables.resume)));
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return { ...row, ...resumeFactProposals(parseStoredResumeData(row.data)) };
 }
@@ -996,7 +997,7 @@ export const careerService = {
 						eq(tables.resume.id, application.resumeId),
 						eq(tables.resume.userId, input.userId),
 						// A linked document in Trash isn't shared; the coach reads on as if none were linked.
-						isNull(tables.resume.trashedAt),
+						isLive(tables.resume),
 					),
 				);
 			if (row)
@@ -1032,7 +1033,7 @@ export const careerService = {
 					and(
 						eq(tables.coverLetter.id, application.coverLetterId),
 						eq(tables.coverLetter.userId, input.userId),
-						isNull(tables.coverLetter.trashedAt),
+						isLive(tables.coverLetter),
 					),
 				);
 			if (row)
@@ -1374,13 +1375,7 @@ export const careerService = {
 				const [current] = await tx
 					.select({ id: tables.resume.id, data: tables.resume.data, updatedAt: tables.resume.updatedAt })
 					.from(tables.resume)
-					.where(
-						and(
-							eq(tables.resume.id, selectedResume.id),
-							eq(tables.resume.userId, userId),
-							isNull(tables.resume.trashedAt),
-						),
-					)
+					.where(and(eq(tables.resume.id, selectedResume.id), eq(tables.resume.userId, userId), isLive(tables.resume)))
 					.for("share");
 				if (!isDeepStrictEqual(current, selectedResume))
 					throw new ORPCError("CONFLICT", {

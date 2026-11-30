@@ -45,6 +45,11 @@ msgstr ", met {0}"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr ""
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -201,6 +206,11 @@ msgstr "{0, plural, one {# aansoek bygewerk} other {# aansoeke bygewerk}}"
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# aansoek} other {# aansoeke}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr ""
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -240,6 +250,11 @@ msgstr "{0, plural, one {# dag} other {# dae}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# dokument vir altyd uitgevee} other {# dokumente vir altyd uitgevee}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr ""
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1113,6 +1128,14 @@ msgstr "{answerCount, plural, one {# geskrewe antwoord} other {# geskrewe antwoo
 #: src/features/career/workspace/apply.tsx
 msgid "{answerCount} of {0} written"
 msgstr "{answerCount} van {0} geskryf"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr ""
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3650,9 +3673,48 @@ msgstr "Toepassings wat jy toegelaat het deur aan te meld. Ontkoppeling beëindi
 msgid "Arabic"
 msgstr "Arabies"
 
+#: src/features/archive/archive-page.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
+msgid "Archive"
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr ""
+
+#: src/features/command-palette/pages/navigation.tsx
+msgid "Archived"
+msgstr ""
+
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Geargiveer (maak dit toe)"
+
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -4790,6 +4852,7 @@ msgstr "Kontroleer wat gelees is. Niks word geskep totdat jy Skep CV kies nie."
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Kyk of sagteware jou CV PDF kan lees. Werk heeltemal in jou blaaier, so jou lêer word nooit opgelaai nie."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Gaan jou verbinding na en probeer weer."
@@ -5862,6 +5925,14 @@ msgstr "Kon nie die aansoek byvoeg nie. Probeer weer."
 msgid "Couldn't add the passkey. Try again."
 msgstr "Kon nie die wagwoord byvoeg nie. Probeer weer."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6093,6 +6164,10 @@ msgstr "Kon nie KI-verbindings laai nie. Jou gestoorde verbindings het nie veran
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "Kon nie aansoeke laai nie. Probeer weer."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr ""
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6597,6 +6672,18 @@ msgstr "Kon nie twee-stap verifikasie aanskakel nie. Gaan jou wagwoord na en pro
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "Kon nie die verbinding aan- of afskakel nie. Probeer weer."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "Kon dit nie ongedaan maak nie. Probeer weer."
@@ -6760,11 +6847,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Dekbrief · bewaar soos gestuur"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Dekbrief · laas gewysig {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Dekbrief · geskryf vir {0}"
@@ -12140,6 +12231,7 @@ msgstr "Meer aflaaiformate"
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -12313,6 +12405,7 @@ msgstr "Skuif na die kantkolom"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -13109,6 +13202,10 @@ msgstr "Geen gekose dokumente is uitgevee nie. Verfris om te sien wat oorbly."
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "Geen gekose dokumente is herstel nie. Verfris om te sien wat oorbly."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "Geen vaardigheidsafdeling is gevind nie."
@@ -13568,9 +13665,17 @@ msgstr "Niks om voor te stel nie."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Niks om ongedaan te maak nie: dit is reeds herstel of uitgevee."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr ""
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "Niks is toegepas nie; die wysigings wag steeds."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16665,6 +16770,8 @@ msgid "Resume · kept as sent"
 msgstr "CV · bewaar soos gestuur"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "CV · laas gewysig {0}"
@@ -17876,6 +17983,7 @@ msgstr "Kies"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -17923,6 +18031,10 @@ msgstr "Kies…"
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Gekose dokumente"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21320,6 +21432,7 @@ msgid "Try a sample"
 msgstr "Probeer 'n voorbeeld"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/load-state.tsx
@@ -21594,6 +21707,20 @@ msgstr "Tipografie"
 #: src/libs/locale.ts
 msgid "Ukrainian"
 msgstr "Oekraïens"
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr ""
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

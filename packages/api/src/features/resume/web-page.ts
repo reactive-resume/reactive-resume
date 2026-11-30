@@ -7,6 +7,7 @@ import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { publicResumePath } from "@reactive-resume/resume/sharing";
 import { verifiedDomainColumn } from "../custom-domain/service";
+import { isLive } from "../documents/live";
 import { createPreviewToken, hasResumeAccess, isValidPreviewToken } from "./access";
 import {
 	isOwner,
@@ -186,7 +187,7 @@ const indexableResumeWhere = () =>
 		eq(schema.resume.isPublic, true),
 		eq(schema.resume.showInSearchEngines, true),
 		isNull(schema.resume.password),
-		isNull(schema.resume.trashedAt),
+		isLive(schema.resume),
 		ownerIsNotBanned(),
 		sql`not (${schema.resume.isPrimary} and ${verifiedDomainColumn()} is not null)`,
 	);

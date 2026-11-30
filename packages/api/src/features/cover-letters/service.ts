@@ -8,7 +8,7 @@ import type {
 } from "@reactive-resume/schema/cover-letter/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import { ORPCError } from "@orpc/client";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle, initialCoverLetterLocale } from "@reactive-resume/resume/cover-letter";
@@ -28,6 +28,7 @@ import {
 } from "../agent/proposal-applications";
 import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { activeApplications } from "../applications/access";
+import { isLive } from "../documents/live";
 import { suggestDuplicateName } from "../documents/naming";
 import { lockUser } from "../documents/ownership";
 import { resumeService } from "../resume/service";
@@ -150,9 +151,7 @@ async function getOwnedLetterBody(userId: string, id: string, reader: DbOrTx) {
 	const [row] = await reader
 		.select({ content: schema.coverLetter.content, aiOperationIds: schema.coverLetter.aiOperationIds })
 		.from(schema.coverLetter)
-		.where(
-			and(eq(schema.coverLetter.id, id), eq(schema.coverLetter.userId, userId), isNull(schema.coverLetter.trashedAt)),
-		);
+		.where(and(eq(schema.coverLetter.id, id), eq(schema.coverLetter.userId, userId), isLive(schema.coverLetter)));
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return row;
 }
@@ -532,7 +531,7 @@ async function assertUnlocked(input: OwnedId, client: DbOrTx = db) {
 export const coverLetterService = {
 	getById,
 	list: async (input: CoverLetterListInput & { userId: string }) => {
-		const filters = [eq(schema.coverLetter.userId, input.userId), isNull(schema.coverLetter.trashedAt)];
+		const filters = [eq(schema.coverLetter.userId, input.userId), isLive(schema.coverLetter)];
 		if (input.resumeId) filters.push(eq(schema.coverLetter.sourceResumeId, input.resumeId));
 		if (input.applicationId) filters.push(eq(schema.coverLetter.sourceApplicationId, input.applicationId));
 		if (input.search?.trim())
@@ -766,7 +765,8 @@ export const coverLetterService = {
 	delete: async (input: RevisionInput): Promise<void> => {
 		const rows = await db
 			.update(schema.coverLetter)
-			.set({ trashedAt: new Date(), revision: sql`${schema.coverLetter.revision} + 1` })
+			// Trash takes a letter out of Archive: restoring it brings it back to the library.
+			.set({ trashedAt: new Date(), archivedAt: null, revision: sql`${schema.coverLetter.revision} + 1` })
 			.where(
 				and(
 					eq(schema.coverLetter.id, input.id),

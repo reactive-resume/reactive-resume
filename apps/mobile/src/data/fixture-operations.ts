@@ -94,7 +94,9 @@ export function fixtureRead(resource: string, input: Row, state: FixtureState): 
 				(state.workspaces as Record<string, unknown>)[String(input.applicationId)] ?? structuredClone(EMPTY_WORKSPACE),
 		};
 	if (resource === "documentPage") {
-		const all = rows(state, "documents").filter((row) => Boolean(row.trashedAt) === Boolean(input.trashed));
+		const all = rows(state, "documents").filter((row) =>
+			input.trashed ? Boolean(row.trashedAt) : !row.trashedAt && Boolean(row.archivedAt) === Boolean(input.archived),
+		);
 		const filtered = all.filter(
 			(row) =>
 				(!input.type || input.type === "all" || row.type === input.type) &&

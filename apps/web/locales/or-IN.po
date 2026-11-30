@@ -45,6 +45,11 @@ msgstr ", {0} ସହିତ"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr ""
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -201,6 +206,11 @@ msgstr "{0, plural, one {#ଟି ଆବେଦନ ଅଦ୍ୟତନ ହେଲା
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {#ଟି ଆବେଦନ} other {#ଟି ଆବେଦନ}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr ""
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -240,6 +250,11 @@ msgstr "{0, plural, one {# ଦିନ |} other {# ଦିନ |}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ସବୁଦିନ ପାଇଁ ବିଲୋପ ହେଲା} other {# ଡକ୍ୟୁମେଣ୍ଟ୍ ସବୁଦିନ ପାଇଁ ବିଲୋପ ହେଲା}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr ""
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1113,6 +1128,14 @@ msgstr "{answerCount, plural, one {# ଲିଖିତ ଉତ୍ତର} other {# �
 #: src/features/career/workspace/apply.tsx
 msgid "{answerCount} of {0} written"
 msgstr "{0} ମଧ୍ୟରୁ {answerCount} ଲେଖାଯାଇଛି"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr ""
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3650,9 +3673,48 @@ msgstr "ସାଇନ୍ ଇନ୍ କରି ଆପଣ ଅନୁମତି ଦେ�
 msgid "Arabic"
 msgstr "ଆରବୀ"
 
+#: src/features/archive/archive-page.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
+msgid "Archive"
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr ""
+
+#: src/features/command-palette/pages/navigation.tsx
+msgid "Archived"
+msgstr ""
+
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "ଅଭିଲେଖାଗାର (ଏହାକୁ ବନ୍ଦ କରେ)"
+
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -4790,6 +4852,7 @@ msgstr "କ’ଣ ପଢ଼ାଗଲା ଯାଞ୍ଚ କରନ୍ତୁ। �
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "ସଫ୍ଟୱେର୍ ଆପଣଙ୍କର ରେଜୁମ୍ PDF ପ read ିପାରିବ କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ | ସମ୍ପୁର୍ଣ୍ଣ ଭାବରେ ଆପଣଙ୍କର ବ୍ରାଉଜର୍ ରେ ଚାଲିଥାଏ, ତେଣୁ ଆପଣଙ୍କର ଫାଇଲ୍ କଦାପି ଅପଲୋଡ୍ ହୁଏ ନାହିଁ |"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -5862,6 +5925,14 @@ msgstr "ଆବେଦନ ଯୋଡି ପାରିଲା ନାହିଁ। ପ�
 msgid "Couldn't add the passkey. Try again."
 msgstr "ପାସ୍କି ଯୋଡି ପାରିଲା ନାହିଁ | ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ |"
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6093,6 +6164,10 @@ msgstr "AI ସଂଯୋଗ ଲୋଡ୍ କରିହେଲା ନାହିଁ।
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "ଆବେଦନଗୁଡ଼ିକ ଲୋଡ୍ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr ""
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6597,6 +6672,18 @@ msgstr "ଦୁଇ ସୋପାନ ଯାଞ୍ଚ ଚାଲୁ କରିହେ�
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "ସଂଯୋଗ ଚାଲୁ କିମ୍ବା ବନ୍ଦ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr ""
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "ତାହା ପୂର୍ବବତ୍ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -6760,11 +6847,15 @@ msgid "Cover letter · kept as sent"
 msgstr "କଭର୍ ଚିଠି · ପଠାଯାଇଥିବା ଭାବେ ରଖାଯାଇଛି"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "କଭର୍ ଚିଠି · ଶେଷ ସମ୍ପାଦନ {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "କଭର୍ ଚିଠି · {0} ପାଇଁ ଲେଖାଯାଇଛି"
@@ -12141,6 +12232,7 @@ msgstr "ଅଧିକ ଡାଉନଲୋଡ୍ ଫର୍ମାଟ୍ |"
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -12314,6 +12406,7 @@ msgstr "ସାଇଡବାରକୁ ଘୁଞ୍ଚାନ୍ତୁ"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -13110,6 +13203,10 @@ msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ�
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ୍ଟ୍ ପୁନଃସ୍ଥାପିତ ହେଲା ନାହିଁ। କଣ ରହିଛି ଦେଖିବାକୁ ରିଫ୍ରେସ୍ କରନ୍ତୁ।"
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "କୌଣସି ଦକ୍ଷତା ବିଭାଗ ମିଳିଲା ନାହିଁ।"
@@ -13569,9 +13666,17 @@ msgstr "ପରାମର୍ଶ ଦେବାକୁ କିଛି ନାହିଁ।
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "ପ୍ରତ୍ୟାହାର କରିବାକୁ କିଛି ନାହିଁ: ଏହା ପୂର୍ବରୁ ପୁନଃସ୍ଥାପିତ ବା ବିଲୋପ ହୋଇସାରିଛି।"
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr ""
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "କିଛି ପ୍ରୟୋଗ ହୋଇନାହିଁ; ସମ୍ପାଦନା ଏବେ ବି ଅପେକ୍ଷାରେ।"
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16667,6 +16772,8 @@ msgid "Resume · kept as sent"
 msgstr "ରେଜ୍ୟୁମେ · ପଠାଯାଇଥିବା ଭାବେ ରଖାଯାଇଛି"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "ରେଜ୍ୟୁମେ · ଶେଷ ସମ୍ପାଦନ {0}"
@@ -17878,6 +17985,7 @@ msgstr "ଚୟନ କରନ୍ତୁ"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -17925,6 +18033,10 @@ msgstr "ବାଛନ୍ତୁ…"
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "ଚୟନିତ ଡକ୍ୟୁମେଣ୍ଟ୍"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21322,6 +21434,7 @@ msgid "Try a sample"
 msgstr "ଏକ ନମୁନା ଚେଷ୍ଟା କରନ୍ତୁ |"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/load-state.tsx
@@ -21597,6 +21710,20 @@ msgstr "ଟାଇପୋଗ୍ରାଫି"
 #: src/libs/locale.ts
 msgid "Ukrainian"
 msgstr "ୟୁକ୍ରେନିଆନ୍"
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr ""
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

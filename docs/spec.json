@@ -83020,7 +83020,7 @@
 			"get": {
 				"operationId": "listDocuments",
 				"summary": "List documents",
-				"description": "Returns the user's resumes and saved cover letters (or those in Trash), with server-side type/search/tags/public filtering and edited/name/created ordering. Limit/offset opt into SQL pagination; omit both for the complete legacy array. X-Total-Count reports all filtered matches. Requires authentication.",
+				"description": "Returns the user's resumes and saved cover letters (or those in Trash or Archive), with server-side type/search/tags/public filtering and edited/name/created ordering. Limit/offset opt into SQL pagination; omit both for the complete legacy array. X-Total-Count reports all filtered matches. Requires authentication.",
 				"tags": [
 					"Documents"
 				],
@@ -83030,7 +83030,19 @@
 						"in": "query",
 						"schema": {
 							"type": "boolean",
-							"default": false
+							"default": false,
+							"description": "List Trash instead of the library. Wins over `archived`."
+						},
+						"allowEmptyValue": true,
+						"allowReserved": true
+					},
+					{
+						"name": "archived",
+						"in": "query",
+						"schema": {
+							"type": "boolean",
+							"default": false,
+							"description": "List Archive instead of the library."
 						},
 						"allowEmptyValue": true,
 						"allowReserved": true
@@ -83194,6 +83206,19 @@
 												],
 												"description": "When the document moved to Trash; null while it's live."
 											},
+											"archivedAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "When the document moved to Archive; null unless it's archived. Archive never expires."
+											},
 											"createdAt": {
 												"type": "string",
 												"format": "date-time",
@@ -83273,6 +83298,7 @@
 											"hasPassword",
 											"slug",
 											"trashedAt",
+											"archivedAt",
 											"createdAt",
 											"updatedAt",
 											"editedAt",
@@ -83370,7 +83396,19 @@
 						"in": "query",
 						"schema": {
 							"type": "boolean",
-							"default": false
+							"default": false,
+							"description": "List Trash instead of the library. Wins over `archived`."
+						},
+						"allowEmptyValue": true,
+						"allowReserved": true
+					},
+					{
+						"name": "archived",
+						"in": "query",
+						"schema": {
+							"type": "boolean",
+							"default": false,
+							"description": "List Archive instead of the library."
 						},
 						"allowEmptyValue": true,
 						"allowReserved": true
@@ -83537,6 +83575,19 @@
 														],
 														"description": "When the document moved to Trash; null while it's live."
 													},
+													"archivedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the document moved to Archive; null unless it's archived. Archive never expires."
+													},
 													"createdAt": {
 														"type": "string",
 														"format": "date-time",
@@ -83616,6 +83667,7 @@
 													"hasPassword",
 													"slug",
 													"trashedAt",
+													"archivedAt",
 													"createdAt",
 													"updatedAt",
 													"editedAt",
@@ -83719,7 +83771,7 @@
 			"get": {
 				"operationId": "countDocuments",
 				"summary": "Count documents",
-				"description": "Counts live resumes and letters, and everything in Trash. Requires authentication.",
+				"description": "Counts live resumes and letters, everything in Trash and everything in Archive. Requires authentication.",
 				"tags": [
 					"Documents"
 				],
@@ -83740,12 +83792,17 @@
 										},
 										"trash": {
 											"type": "number"
+										},
+										"archive": {
+											"type": "number",
+											"description": "Documents in Archive, both kinds."
 										}
 									},
 									"required": [
 										"resume",
 										"letter",
-										"trash"
+										"trash",
+										"archive"
 									]
 								}
 							}
@@ -89017,6 +89074,440 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl --request DELETE \"https://rxresu.me/api/openapi/documents/trash\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			}
+		},
+		"/documents/archive": {
+			"post": {
+				"operationId": "archiveDocument",
+				"summary": "Move a document to Archive",
+				"description": "Moves a resume or letter to Archive, where it stays until it is unarchived. An archived document is hidden everywhere but Archive, and a resume in Archive isn't shared. Locked documents can be archived; documents in Trash can't. Requires authentication.",
+				"tags": [
+					"Documents"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"enum": [
+											"resume",
+											"letter"
+										],
+										"type": "string",
+										"description": "resume, or letter (a saved cover letter)."
+									},
+									"id": {
+										"type": "string",
+										"minLength": 1,
+										"description": "The ID of the resume or cover letter."
+									}
+								},
+								"required": [
+									"type",
+									"id"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/documents/archive\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"type\": \"resume\",\n  \"id\": \"<string>\"\n}'"
+					}
+				]
+			}
+		},
+		"/documents/unarchive": {
+			"post": {
+				"operationId": "unarchiveDocument",
+				"summary": "Unarchive a document",
+				"description": "Brings a document back from Archive to the library. A resume's public link works again if it was public. Requires authentication.",
+				"tags": [
+					"Documents"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"enum": [
+											"resume",
+											"letter"
+										],
+										"type": "string",
+										"description": "resume, or letter (a saved cover letter)."
+									},
+									"id": {
+										"type": "string",
+										"minLength": 1,
+										"description": "The ID of the resume or cover letter."
+									}
+								},
+								"required": [
+									"type",
+									"id"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/documents/unarchive\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"type\": \"resume\",\n  \"id\": \"<string>\"\n}'"
+					}
+				]
+			}
+		},
+		"/documents/archive/batch": {
+			"post": {
+				"operationId": "archiveDocuments",
+				"summary": "Archive selected documents",
+				"description": "Moves the selected loaded documents to Archive. Documents in Trash, already archived, deleted or another account's are skipped. Requires authentication.",
+				"tags": [
+					"Documents"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"documents": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 5000,
+										"items": {
+											"type": "object",
+											"properties": {
+												"type": {
+													"enum": [
+														"resume",
+														"letter"
+													],
+													"type": "string",
+													"description": "resume, or letter (a saved cover letter)."
+												},
+												"id": {
+													"type": "string",
+													"minLength": 1,
+													"description": "The ID of the resume or cover letter."
+												}
+											},
+											"required": [
+												"type",
+												"id"
+											]
+										},
+										"description": "The loaded documents the user selected."
+									}
+								},
+								"required": [
+									"documents"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"archived": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"archived"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/documents/archive/batch\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"documents\": [\n    {\n      \"type\": \"resume\",\n      \"id\": \"<string>\"\n    }\n  ]\n}'"
+					}
+				]
+			}
+		},
+		"/documents/unarchive/batch": {
+			"post": {
+				"operationId": "unarchiveDocuments",
+				"summary": "Unarchive selected documents",
+				"description": "Brings the selected loaded documents back from Archive. Documents no longer archived, deleted or another account's are skipped. Requires authentication.",
+				"tags": [
+					"Documents"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"documents": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 5000,
+										"items": {
+											"type": "object",
+											"properties": {
+												"type": {
+													"enum": [
+														"resume",
+														"letter"
+													],
+													"type": "string",
+													"description": "resume, or letter (a saved cover letter)."
+												},
+												"id": {
+													"type": "string",
+													"minLength": 1,
+													"description": "The ID of the resume or cover letter."
+												}
+											},
+											"required": [
+												"type",
+												"id"
+											]
+										},
+										"description": "The loaded documents the user selected."
+									}
+								},
+								"required": [
+									"documents"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"unarchived": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"unarchived"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/documents/unarchive/batch\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"documents\": [\n    {\n      \"type\": \"resume\",\n      \"id\": \"<string>\"\n    }\n  ]\n}'"
 					}
 				]
 			}

@@ -2,11 +2,12 @@ import type { DbOrTx } from "@reactive-resume/db/client";
 import type { SQL } from "drizzle-orm";
 import type { SelectedFields } from "drizzle-orm/pg-core";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
-import { and, desc, eq, exists, gt, inArray, isNull, like, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, inArray, like, ne, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { isValidSlug, MAX_SLUG_LENGTH } from "@reactive-resume/schema/resume/slug";
 import { slugifyStem } from "@reactive-resume/utils/slug";
+import { isLive } from "../documents/live";
 import { ownerIsNotBanned } from "./access-policy";
 
 // After a rename the old address keeps working this long.
@@ -100,7 +101,7 @@ export async function findFreeResumeName(userId: string, name: string, detail?: 
 		.where(
 			and(
 				eq(schema.resume.userId, userId),
-				isNull(schema.resume.trashedAt),
+				isLive(schema.resume),
 				sql`strpos(lower(${schema.resume.name}), lower(${name.slice(0, 94)})) = 1`,
 			),
 		);
@@ -244,7 +245,7 @@ export async function findResume<TColumns extends SelectedFields>(
 				// Usernames are stored lowercase, so `/Jane` opens the same page as `/jane`.
 				"username" in match ? matchesUsername(match.username.toLowerCase()) : eq(schema.resume.id, match.id),
 				"primary" in match ? eq(schema.resume.isPrimary, true) : undefined,
-				isNull(schema.resume.trashedAt),
+				isLive(schema.resume),
 				ownerIsNotBanned(),
 				...extra,
 			),

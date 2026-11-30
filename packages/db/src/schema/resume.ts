@@ -36,6 +36,8 @@ export const resume = pg.pgTable(
 		applicationId: pg.text("application_id").references((): AnyPgColumn => application.id, { onDelete: "set null" }),
 		// In Trash since this moment; purged after 30 days. Trashed resumes are hidden and not shared.
 		trashedAt: pg.timestamp("trashed_at", { withTimezone: true }),
+		// In Archive since this moment; kept until the user unarchives it. Archived resumes are hidden and not shared.
+		archivedAt: pg.timestamp("archived_at", { withTimezone: true }),
 		// A blank resume's name follows its headline until the user renames it.
 		autoName: pg.boolean("auto_name").notNull().default(false),
 		// The address was made by the app and nobody has been sent it: it follows the name until the resume is

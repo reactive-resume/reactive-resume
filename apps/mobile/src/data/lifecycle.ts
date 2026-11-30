@@ -15,6 +15,11 @@ export const deletePermanently = (ref: TrashRef) =>
 	ref.type === "application"
 		? client.applications.purge({ id: ref.id, trashedAt: requireTrashedAt(ref) })
 		: client.documents.purge(ref);
+/** Archive never expires: the document stays hidden and unshared until it is unarchived. Locked documents too. */
+export const archive = (ref: DocumentRef) => client.documents.archive(ref);
+export const unarchive = (ref: DocumentRef) => client.documents.unarchive(ref);
+export const archiveMany = (documents: DocumentRef[]) => client.documents.archiveMany({ documents });
+export const unarchiveMany = (documents: DocumentRef[]) => client.documents.unarchiveMany({ documents });
 export const emptyDocumentTrash = () => client.documents.emptyTrash({});
 export async function emptyApplicationTrash() {
 	const { allApplicationTrash } = await import("./trash");

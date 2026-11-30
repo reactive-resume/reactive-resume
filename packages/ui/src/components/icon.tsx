@@ -1,6 +1,7 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type * as React from "react";
 import {
+	ArchiveIcon,
 	ArrowClockwiseIcon,
 	ArrowCounterClockwiseIcon,
 	ArrowDownIcon,
@@ -222,6 +223,7 @@ import { cn } from "@reactive-resume/utils/style";
 
 /** Every app icon, by its Phosphor name. Add an entry here to use another Phosphor glyph. */
 const icons = {
+	archive: ArchiveIcon,
 	"arrow-clockwise": ArrowClockwiseIcon,
 	"arrow-counter-clockwise": ArrowCounterClockwiseIcon,
 	"arrow-down": ArrowDownIcon,

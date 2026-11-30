@@ -6,6 +6,7 @@ import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { FEEDBACK_MAX_APPLICATIONS, FEEDBACK_MAX_COMMENTS } from "../../dto/feedback";
 import { activeApplications } from "../applications/access";
+import { isLive } from "../documents/live";
 import { ownerIsNotBanned, redactResumeForViewer } from "../resume/access-policy";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { feedbackLinkIdFromToken, feedbackUrl } from "./token";
@@ -74,7 +75,7 @@ async function linkForToken(token: string) {
 		.innerJoin(schema.user, eq(schema.user.id, schema.feedbackLink.userId))
 		.innerJoin(schema.resume, eq(schema.resume.id, schema.feedbackLink.resumeId))
 		// A resume in Trash, or a banned owner, shares nothing, as on the public page.
-		.where(and(eq(schema.feedbackLink.id, id), isNull(schema.resume.trashedAt), ownerIsNotBanned()));
+		.where(and(eq(schema.feedbackLink.id, id), isLive(schema.resume), ownerIsNotBanned()));
 	if (!row) throw new ORPCError("NOT_FOUND");
 	const status = statusOf(row.link);
 	if (status !== "active")
@@ -160,13 +161,7 @@ export const feedbackService = {
 		const [resume] = await db
 			.select({ name: schema.resume.name, data: schema.resume.data })
 			.from(schema.resume)
-			.where(
-				and(
-					eq(schema.resume.id, input.resumeId),
-					eq(schema.resume.userId, input.userId),
-					isNull(schema.resume.trashedAt),
-				),
-			);
+			.where(and(eq(schema.resume.id, input.resumeId), eq(schema.resume.userId, input.userId), isLive(schema.resume)));
 		if (!resume) throw new ORPCError("NOT_FOUND");
 		const applicationIds = [...new Set(input.applicationIds)].slice(0, FEEDBACK_MAX_APPLICATIONS);
 		if (applicationIds.length > 0) {

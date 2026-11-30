@@ -1,6 +1,7 @@
 import type { EditableFields } from "../../dto/application";
 import type { DocumentFilters, DocumentSummary } from "../../dto/documents";
 import type { DbOrTx } from "@reactive-resume/db/client";
+import type { SQL } from "drizzle-orm";
 import { ORPCError } from "@orpc/client";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
@@ -11,6 +12,7 @@ import { coverLetterService } from "../cover-letters/service";
 import { notifyResumeUpdated, resumeService, writeResumeFields } from "../resume/service";
 import { followNameWithSlug } from "../resume/slugs";
 import { listDocumentPage, listDocuments } from "./listing";
+import { isLive } from "./live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "./ownership";
 
 type DocumentType = DocumentSummary["type"];
@@ -99,11 +101,19 @@ async function readState(ref: DocumentRef) {
 	const [row] =
 		ref.type === "resume"
 			? await db
-					.select({ isLocked: schema.resume.isLocked, trashedAt: schema.resume.trashedAt })
+					.select({
+						isLocked: schema.resume.isLocked,
+						trashedAt: schema.resume.trashedAt,
+						archivedAt: schema.resume.archivedAt,
+					})
 					.from(schema.resume)
 					.where(owned(ref))
 			: await db
-					.select({ isLocked: schema.coverLetter.isLocked, trashedAt: schema.coverLetter.trashedAt })
+					.select({
+						isLocked: schema.coverLetter.isLocked,
+						trashedAt: schema.coverLetter.trashedAt,
+						archivedAt: schema.coverLetter.archivedAt,
+					})
 					.from(schema.coverLetter)
 					.where(owned(ref));
 
@@ -201,6 +211,64 @@ async function purgeExpiredTrash(limit = 50) {
 	]);
 }
 
+/**
+ * Applies one Trash or Archive change to the selected loaded documents in one transaction. Only this account's
+ * documents that `pending` still matches are touched; one changed or deleted by another request is skipped instead of
+ * failing the batch. Answers with how many changed.
+ */
+async function shelveMany(
+	input: { userId: string; documents: DocumentSelection[] },
+	set: { trashedAt?: null; archivedAt?: Date | null },
+	pending: (table: typeof schema.resume | typeof schema.coverLetter) => SQL | undefined,
+) {
+	const resumeIds = [...new Set(input.documents.filter(({ type }) => type === "resume").map(({ id }) => id))];
+	const letterIds = [...new Set(input.documents.filter(({ type }) => type === "letter").map(({ id }) => id))];
+	const { resumes, count } = await db.transaction(async (tx) => {
+		await lockUser(tx, input.userId);
+		const resumes: { id: string; updatedAt: Date }[] =
+			resumeIds.length === 0
+				? []
+				: await tx
+						.update(schema.resume)
+						.set(set)
+						.where(
+							and(eq(schema.resume.userId, input.userId), inArray(schema.resume.id, resumeIds), pending(schema.resume)),
+						)
+						.returning({ id: schema.resume.id, updatedAt: schema.resume.updatedAt });
+		const letters =
+			letterIds.length === 0
+				? []
+				: await tx
+						.update(schema.coverLetter)
+						.set({ ...set, revision: sql`${schema.coverLetter.revision} + 1` })
+						.where(
+							and(
+								eq(schema.coverLetter.userId, input.userId),
+								inArray(schema.coverLetter.id, letterIds),
+								pending(schema.coverLetter),
+							),
+						)
+						.returning({ id: schema.coverLetter.id });
+		return { resumes, count: resumes.length + letters.length };
+	});
+	// After commit, one event per changed resume, in batches: a selection can be thousands of documents.
+	const chunkSize = 100;
+	for (let start = 0; start < resumes.length; start += chunkSize) {
+		await Promise.allSettled(
+			resumes.slice(start, start + chunkSize).map((resume) =>
+				notifyResumeUpdated({
+					type: "resume.updated",
+					resumeId: resume.id,
+					userId: input.userId,
+					updatedAt: resume.updatedAt.toISOString(),
+					mutation: "update",
+				}),
+			),
+		);
+	}
+	return count;
+}
+
 export const documentsService = {
 	purgeExpired,
 	purgeExpiredTrash,
@@ -218,39 +286,45 @@ export const documentsService = {
 	page: (input: DocumentFilters & { userId: string; limit: number; offset: number }) => listDocumentPage(input),
 
 	counts: async (input: { userId: string }) => {
-		const [[resumes], [letters], [trashedResumes], [trashedLetters]] = await Promise.all([
-			db
-				.select({ total: count() })
-				.from(schema.resume)
-				.where(and(eq(schema.resume.userId, input.userId), isNull(schema.resume.trashedAt))),
-			db
-				.select({ total: count() })
-				.from(schema.coverLetter)
-				.where(and(eq(schema.coverLetter.userId, input.userId), isNull(schema.coverLetter.trashedAt))),
-			db
-				.select({ total: count() })
-				.from(schema.resume)
-				.where(
-					and(
-						eq(schema.resume.userId, input.userId),
-						gte(schema.resume.trashedAt, new Date(Date.now() - TRASH_RETENTION_MS)),
+		const archived = (table: typeof schema.resume | typeof schema.coverLetter) =>
+			and(eq(table.userId, input.userId), isNull(table.trashedAt), isNotNull(table.archivedAt));
+		const [[resumes], [letters], [trashedResumes], [trashedLetters], [archivedResumes], [archivedLetters]] =
+			await Promise.all([
+				db
+					.select({ total: count() })
+					.from(schema.resume)
+					.where(and(eq(schema.resume.userId, input.userId), isLive(schema.resume))),
+				db
+					.select({ total: count() })
+					.from(schema.coverLetter)
+					.where(and(eq(schema.coverLetter.userId, input.userId), isLive(schema.coverLetter))),
+				db
+					.select({ total: count() })
+					.from(schema.resume)
+					.where(
+						and(
+							eq(schema.resume.userId, input.userId),
+							gte(schema.resume.trashedAt, new Date(Date.now() - TRASH_RETENTION_MS)),
+						),
 					),
-				),
-			db
-				.select({ total: count() })
-				.from(schema.coverLetter)
-				.where(
-					and(
-						eq(schema.coverLetter.userId, input.userId),
-						gte(schema.coverLetter.trashedAt, new Date(Date.now() - TRASH_RETENTION_MS)),
+				db
+					.select({ total: count() })
+					.from(schema.coverLetter)
+					.where(
+						and(
+							eq(schema.coverLetter.userId, input.userId),
+							gte(schema.coverLetter.trashedAt, new Date(Date.now() - TRASH_RETENTION_MS)),
+						),
 					),
-				),
-		]);
+				db.select({ total: count() }).from(schema.resume).where(archived(schema.resume)),
+				db.select({ total: count() }).from(schema.coverLetter).where(archived(schema.coverLetter)),
+			]);
 
 		return {
 			resume: resumes?.total ?? 0,
 			letter: letters?.total ?? 0,
 			trash: (trashedResumes?.total ?? 0) + (trashedLetters?.total ?? 0),
+			archive: (archivedResumes?.total ?? 0) + (archivedLetters?.total ?? 0),
 		};
 	},
 
@@ -309,7 +383,25 @@ export const documentsService = {
 	/** Undoable: Trash hides the document and stops its public link; Restore brings it back intact. */
 	trash: async (input: DocumentRef) => {
 		await assertUnlocked(input);
-		await update(input, { trashedAt: new Date() });
+		// Trash takes a document out of Archive: restoring it brings it back to the library.
+		await update(input, { trashedAt: new Date(), archivedAt: null });
+	},
+
+	/**
+	 * Undoable, and never expires: Archive hides the document and stops its public link until Unarchive. Locked
+	 * documents can be archived; a document in Trash can't.
+	 */
+	archive: async (input: DocumentRef) => {
+		const state = await readState(input);
+		if (state.trashedAt) throw new ORPCError("BAD_REQUEST", { message: "Restore the document from Trash first." });
+		if (state.archivedAt) return;
+		await update(input, { archivedAt: new Date() });
+	},
+
+	unarchive: async (input: DocumentRef) => {
+		const state = await readState(input);
+		if (!state.archivedAt) return;
+		await update(input, { archivedAt: null });
 	},
 
 	restore: (input: DocumentRef) => update(input, { trashedAt: null }),
@@ -318,58 +410,21 @@ export const documentsService = {
 	 * Restores the selected loaded documents in one transaction. Only this account's documents that are still in Trash
 	 * are touched; a document restored or deleted by another request is skipped instead of failing the batch.
 	 */
-	restoreMany: async (input: { userId: string; documents: DocumentSelection[] }) => {
-		const resumeIds = [...new Set(input.documents.filter(({ type }) => type === "resume").map(({ id }) => id))];
-		const letterIds = [...new Set(input.documents.filter(({ type }) => type === "letter").map(({ id }) => id))];
-		const { resumes, count } = await db.transaction(async (tx) => {
-			await lockUser(tx, input.userId);
-			const resumes: { id: string; updatedAt: Date }[] =
-				resumeIds.length === 0
-					? []
-					: await tx
-							.update(schema.resume)
-							.set({ trashedAt: null })
-							.where(
-								and(
-									eq(schema.resume.userId, input.userId),
-									inArray(schema.resume.id, resumeIds),
-									isNotNull(schema.resume.trashedAt),
-								),
-							)
-							.returning({ id: schema.resume.id, updatedAt: schema.resume.updatedAt });
-			const letters =
-				letterIds.length === 0
-					? []
-					: await tx
-							.update(schema.coverLetter)
-							.set({ trashedAt: null, revision: sql`${schema.coverLetter.revision} + 1` })
-							.where(
-								and(
-									eq(schema.coverLetter.userId, input.userId),
-									inArray(schema.coverLetter.id, letterIds),
-									isNotNull(schema.coverLetter.trashedAt),
-								),
-							)
-							.returning({ id: schema.coverLetter.id });
-			return { resumes, count: resumes.length + letters.length };
-		});
-		// After commit, one event per restored resume, in batches: a selection can be thousands of documents.
-		const chunkSize = 100;
-		for (let start = 0; start < resumes.length; start += chunkSize) {
-			await Promise.allSettled(
-				resumes.slice(start, start + chunkSize).map((resume) =>
-					notifyResumeUpdated({
-						type: "resume.updated",
-						resumeId: resume.id,
-						userId: input.userId,
-						updatedAt: resume.updatedAt.toISOString(),
-						mutation: "update",
-					}),
-				),
-			);
-		}
-		return { restored: count };
-	},
+	restoreMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
+		restored: await shelveMany(input, { trashedAt: null }, (table) => isNotNull(table.trashedAt)),
+	}),
+
+	/** Archives the selected loaded documents, locked ones included; anything in Trash or already archived is skipped. */
+	archiveMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
+		archived: await shelveMany(input, { archivedAt: new Date() }, (table) => isLive(table)),
+	}),
+
+	/** Brings the selected loaded documents back from Archive; anything no longer archived is skipped. */
+	unarchiveMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
+		unarchived: await shelveMany(input, { archivedAt: null }, (table) =>
+			and(isNull(table.trashedAt), isNotNull(table.archivedAt)),
+		),
+	}),
 
 	/**
 	 * "Delete permanently" for the selected loaded documents. Only this account's documents still in Trash when the

@@ -26,6 +26,13 @@ msgstr "· ម៉ោង {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr ""
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” បានផ្លាស់ទីទៅធុងសំរាម"
 
@@ -416,6 +423,10 @@ msgstr "{host}, ជាមួយសោម៉ាស៊ីនមេ"
 #: src/features/documents/trash.tsx
 msgid "{kind} · {days} days left"
 msgstr "{kind} · សល់ {days} ថ្ងៃ"
+
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr ""
 
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
@@ -1160,6 +1171,26 @@ msgstr "ដាក់ពាក្យ"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "កម្មវិធីដែលប្រើសោនេះនឹងឈប់ដំណើរការភ្លាមៗ។ មិនអាចត្រឡប់ក្រោយបានទេ។ បង្កើតសោថ្មីប្រសិនបើត្រូវការ។"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr ""
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr ""
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr ""
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "តំបន់សិក្សា"
@@ -1464,6 +1495,7 @@ msgstr "មិនអាចភ្ជាប់ទៅ {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2012,6 +2044,10 @@ msgstr "តើអាចប្រាប់ពីដំណើរការជ្រ
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "មិនអាចបន្ថែមទៅប្រតិទិនបានទេ។ ព្យាយាមម្ដងទៀតពីការសម្ភាសន៍។"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr ""
+
 #: src/features/applications/detail-sheets.tsx
 msgid "Couldn't attach the posting PDF. Try again."
 msgstr "មិនអាចភ្ជាប់ PDF ប្រកាសការងារបានទេ។ ព្យាយាមម្តងទៀត។"
@@ -2106,6 +2142,10 @@ msgstr "មិនអាចនាំចូលឯកសារបានទេ។ �
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "មិនអាចនាំចូលឯកសារបាន។ ឯកសារអ្នកនៅរក្សាទុក។ ព្យាយាមម្តងទៀត។"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr ""
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "មិនអាចផ្ទុកកម្មវិធីដែលបានភ្ជាប់បានទេ។ សូមព្យាយាមម្ដងទៀត។"
@@ -2177,6 +2217,10 @@ msgstr "មិនអាចផ្លាស់ទៅធុងសំរាមបា
 #: src/features/documents/shared.tsx
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "មិនអាចផ្លាស់ទីឯកសារទៅធុងសំរាមបានទេ។ ព្យាយាមម្តងទៀត។"
+
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr ""
 
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
@@ -2347,6 +2391,11 @@ msgstr "មិនអាចបម្លែងសំឡេងថតជាអត្
 msgid "Couldn't turn off the link. Try again."
 msgstr "មិនអាចបិទតំណបានទេ។ ព្យាយាមម្ដងទៀត។"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr ""
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2373,6 +2422,7 @@ msgstr "មិនអាចផ្ទៀងផ្ទាត់កូដបម្រ
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2678,6 +2728,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "ការរកការងារប្រើការតភ្ជាប់ស្វែងរកវេប ដែលអ្នកគ្រប់គ្រងម៉ាស៊ីនមេបានកំណត់។"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3496,6 +3547,10 @@ msgstr "លាក់ផ្នែក"
 msgid "Hide the photo"
 msgstr "លាក់រូបថត"
 
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr ""
+
 #: src/render/letter-words.ts
 msgid "Hiring team"
 msgstr "ក្រុមជួល"
@@ -4134,6 +4189,10 @@ msgstr "ចាក់សោ"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "បានចាក់សោ។ ដោះសោពី ··· នៅលើប្រវត្តិរូប។"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr ""
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4422,6 +4481,7 @@ msgstr "ផ្លាស់ទៅធុងសំរាម"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ផ្លាស់ទីទៅធុងសំរាម"
@@ -6107,6 +6167,7 @@ msgstr "លទ្ធផល"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6151,6 +6212,7 @@ msgstr "ប្រវត្តិរូបសង្ខេប"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -7818,6 +7880,15 @@ msgstr "ឈ្មោះដែលបានវាយ"
 #: src/features/letters/design-screen.tsx
 msgid "Typography"
 msgstr "រចនាប័ទ្ម​អក្សរ"
+
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr ""
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr ""
 
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx

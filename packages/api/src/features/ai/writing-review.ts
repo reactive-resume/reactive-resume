@@ -1,7 +1,8 @@
 import { ORPCError } from "@orpc/server";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import { resume, resumeWritingReview } from "@reactive-resume/db/schema";
+import { isLive } from "../documents/live";
 import { lockUser } from "../documents/ownership";
 import { atsReviewOutputSchema } from "./ats-review";
 import { readAiUsage } from "./usage";
@@ -10,7 +11,7 @@ async function requireReviewResume(userId: string, id: string) {
 	const [owned] = await db
 		.select({ id: resume.id, updatedAt: resume.updatedAt })
 		.from(resume)
-		.where(and(eq(resume.id, id), eq(resume.userId, userId), isNull(resume.trashedAt)));
+		.where(and(eq(resume.id, id), eq(resume.userId, userId), isLive(resume)));
 	if (!owned) throw new ORPCError("NOT_FOUND");
 	return owned;
 }
@@ -40,7 +41,7 @@ export function beginWritingReview(userId: string, resumeId: string) {
 		const [owned] = await tx
 			.select({ id: resume.id, updatedAt: resume.updatedAt })
 			.from(resume)
-			.where(and(eq(resume.id, resumeId), eq(resume.userId, userId), isNull(resume.trashedAt)))
+			.where(and(eq(resume.id, resumeId), eq(resume.userId, userId), isLive(resume)))
 			.for("share");
 		if (!owned) throw new ORPCError("NOT_FOUND");
 		const [request] = await tx
@@ -64,7 +65,7 @@ export async function saveWritingReview(
 		const [owned] = await tx
 			.select({ id: resume.id })
 			.from(resume)
-			.where(and(eq(resume.id, input.resumeId), eq(resume.userId, input.userId), isNull(resume.trashedAt)))
+			.where(and(eq(resume.id, input.resumeId), eq(resume.userId, input.userId), isLive(resume)))
 			.for("share");
 		if (!owned) throw new ORPCError("NOT_FOUND");
 		await tx

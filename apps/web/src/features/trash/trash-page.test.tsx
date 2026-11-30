@@ -71,6 +71,7 @@ const document = (id: string, name: string, type: "resume" | "letter", trashedDa
 		hasPassword: false,
 		slug: null,
 		trashedAt: ago(trashedDaysAgo),
+		archivedAt: null,
 		createdAt: ago(40),
 		updatedAt: ago(trashedDaysAgo),
 		editedAt: ago(trashedDaysAgo + 1),

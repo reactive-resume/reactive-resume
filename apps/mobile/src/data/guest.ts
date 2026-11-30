@@ -35,7 +35,9 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 		]
 			.filter(
 				(row) =>
-					Boolean(row.trashedAt) === Boolean(fields.trashed) &&
+					(fields.trashed
+						? Boolean(row.trashedAt)
+						: !row.trashedAt && Boolean(row.archivedAt) === Boolean(fields.archived)) &&
 					(!fields.type || fields.type === "all" || row.type === fields.type) &&
 					(!fields.q || String(row.name).toLowerCase().includes(String(fields.q).toLowerCase())),
 			)
@@ -49,6 +51,7 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 				slug: row.slug ?? null,
 				isPublic: false,
 				trashedAt: row.trashedAt ?? null,
+				archivedAt: row.archivedAt ?? null,
 			}));
 	if (operation === "resume.getById" || operation === "coverLetters.getById") {
 		if (!row) throw new Error("Document not found.");
@@ -110,11 +113,31 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 		save(state);
 		return;
 	}
+	if (operation === "documents.archiveMany" || operation === "documents.unarchiveMany") {
+		const archive = operation === "documents.archiveMany";
+		let changed = 0;
+		for (const ref of fields.documents as Row[]) {
+			const target = state[ref.type === "letter" ? "letters" : "resumes"].find((row) => row.id === ref.id);
+			if (!target || target.trashedAt || Boolean(target.archivedAt) === archive) continue;
+			target.archivedAt = archive ? now() : null;
+			changed++;
+		}
+		save(state);
+		return archive ? { archived: changed } : { unarchived: changed };
+	}
 	if (operation.startsWith("documents.") && row) {
-		if (row.isLocked && operation !== "documents.setLocked") throw new Error("Unlock this document before editing.");
 		const action = operation.split(".")[1];
-		if (action === "trash") row.trashedAt = now();
-		else if (action === "restore") row.trashedAt = null;
+		// Archive works on locked documents too.
+		if (row.isLocked && operation !== "documents.setLocked" && action !== "archive" && action !== "unarchive")
+			throw new Error("Unlock this document before editing.");
+		if (action === "archive") {
+			if (row.trashedAt) throw new Error("Restore the document from Trash first.");
+			row.archivedAt ??= now();
+		} else if (action === "unarchive") row.archivedAt = null;
+		else if (action === "trash") {
+			row.trashedAt = now();
+			row.archivedAt = null;
+		} else if (action === "restore") row.trashedAt = null;
 		else if (action === "purge" && row.trashedAt) rows.splice(rows.indexOf(row), 1);
 		else if (action === "rename") row.name = fields.name;
 		else if (action === "setTags") row.tags = fields.tags;

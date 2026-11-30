@@ -18,6 +18,12 @@ const documentBatchSchema = z
 	.max(5000)
 	.describe("The loaded documents the user selected, not every document in Trash.");
 
+const archiveBatchSchema = z
+	.array(documentRefSchema)
+	.min(1)
+	.max(5000)
+	.describe("The loaded documents the user selected.");
+
 const documentSchema = z.object({
 	type: documentTypeSchema,
 	id: z.string(),
@@ -32,6 +38,10 @@ const documentSchema = z.object({
 		),
 	slug: z.string().nullable().describe("A resume's public address, /{username}/{slug}; null for letters."),
 	trashedAt: z.date().nullable().describe("When the document moved to Trash; null while it's live."),
+	archivedAt: z
+		.date()
+		.nullable()
+		.describe("When the document moved to Archive; null unless it's archived. Archive never expires."),
 	createdAt: z.date(),
 	updatedAt: z.date().describe("When anything about the document last changed, its details included."),
 	editedAt: z
@@ -59,7 +69,8 @@ const documentSchema = z.object({
 export type DocumentSummary = z.infer<typeof documentSchema>;
 
 const documentFiltersSchema = z.object({
-	trashed: z.boolean().default(false),
+	trashed: z.boolean().default(false).describe("List Trash instead of the library. Wins over `archived`."),
+	archived: z.boolean().default(false).describe("List Archive instead of the library."),
 	type: z.enum(["all", "resume", "letter"]).default("all"),
 	q: z.string().max(500).default(""),
 	tags: z.array(z.string().min(1).max(40)).max(20).default([]),
@@ -90,7 +101,12 @@ export const documentsDto = {
 	},
 	counts: {
 		input: z.void(),
-		output: z.object({ resume: z.number(), letter: z.number(), trash: z.number() }),
+		output: z.object({
+			resume: z.number(),
+			letter: z.number(),
+			trash: z.number(),
+			archive: z.number().describe("Documents in Archive, both kinds."),
+		}),
 	},
 	suggestDuplicateName: { input: documentRefSchema, output: z.string().min(1).max(100) },
 	rename: {
@@ -116,6 +132,16 @@ export const documentsDto = {
 		output: acceptedRevisionSchema.nullable(),
 	},
 	trash: { input: documentRefSchema, output: z.void() },
+	archive: { input: documentRefSchema, output: z.void() },
+	unarchive: { input: documentRefSchema, output: z.void() },
+	archiveMany: {
+		input: z.object({ documents: archiveBatchSchema }),
+		output: z.object({ archived: z.number().int().nonnegative() }),
+	},
+	unarchiveMany: {
+		input: z.object({ documents: archiveBatchSchema }),
+		output: z.object({ unarchived: z.number().int().nonnegative() }),
+	},
 	restore: { input: documentRefSchema, output: z.void() },
 	restoreMany: {
 		input: z.object({ documents: documentBatchSchema }),

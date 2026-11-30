@@ -20,7 +20,7 @@ const route = (
 	description: `${description} Requires authentication.`,
 });
 
-/** Resumes and saved cover letters as one library: list, rename, tag, lock, link, Trash and Copy for a job. */
+/** Resumes and saved cover letters as one library: list, rename, tag, lock, link, Archive, Trash and Copy for a job. */
 export const documentsRouter = {
 	purgeExpired: protectedProcedure
 		.route(
@@ -44,7 +44,7 @@ export const documentsRouter = {
 				"/documents",
 				"listDocuments",
 				"List documents",
-				"Returns the user's resumes and saved cover letters (or those in Trash), with server-side type/search/tags/public filtering and edited/name/created ordering. Limit/offset opt into SQL pagination; omit both for the complete legacy array. X-Total-Count reports all filtered matches.",
+				"Returns the user's resumes and saved cover letters (or those in Trash or Archive), with server-side type/search/tags/public filtering and edited/name/created ordering. Limit/offset opt into SQL pagination; omit both for the complete legacy array. X-Total-Count reports all filtered matches.",
 			),
 		)
 		.input(documentsDto.list.input)
@@ -80,7 +80,7 @@ export const documentsRouter = {
 				"/documents/counts",
 				"countDocuments",
 				"Count documents",
-				"Counts live resumes and letters, and everything in Trash.",
+				"Counts live resumes and letters, everything in Trash and everything in Archive.",
 			),
 		)
 		.input(z.object({}).optional())
@@ -167,6 +167,66 @@ export const documentsRouter = {
 		.use(resumeMutationRateLimit)
 		.output(documentsDto.trash.output)
 		.handler(({ context, input }) => documentsService.trash({ ...input, userId: context.user.id })),
+
+	archive: protectedProcedure
+		.route(
+			route(
+				"POST",
+				"/documents/archive",
+				"archiveDocument",
+				"Move a document to Archive",
+				"Moves a resume or letter to Archive, where it stays until it is unarchived. An archived document is hidden everywhere but Archive, and a resume in Archive isn't shared. Locked documents can be archived; documents in Trash can't.",
+			),
+		)
+		.input(documentsDto.archive.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.archive.output)
+		.handler(({ context, input }) => documentsService.archive({ ...input, userId: context.user.id })),
+
+	unarchive: protectedProcedure
+		.route(
+			route(
+				"POST",
+				"/documents/unarchive",
+				"unarchiveDocument",
+				"Unarchive a document",
+				"Brings a document back from Archive to the library. A resume's public link works again if it was public.",
+			),
+		)
+		.input(documentsDto.unarchive.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.unarchive.output)
+		.handler(({ context, input }) => documentsService.unarchive({ ...input, userId: context.user.id })),
+
+	archiveMany: protectedProcedure
+		.route(
+			route(
+				"POST",
+				"/documents/archive/batch",
+				"archiveDocuments",
+				"Archive selected documents",
+				"Moves the selected loaded documents to Archive. Documents in Trash, already archived, deleted or another account's are skipped.",
+			),
+		)
+		.input(documentsDto.archiveMany.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.archiveMany.output)
+		.handler(({ context, input }) => documentsService.archiveMany({ ...input, userId: context.user.id })),
+
+	unarchiveMany: protectedProcedure
+		.route(
+			route(
+				"POST",
+				"/documents/unarchive/batch",
+				"unarchiveDocuments",
+				"Unarchive selected documents",
+				"Brings the selected loaded documents back from Archive. Documents no longer archived, deleted or another account's are skipped.",
+			),
+		)
+		.input(documentsDto.unarchiveMany.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.unarchiveMany.output)
+		.handler(({ context, input }) => documentsService.unarchiveMany({ ...input, userId: context.user.id })),
 
 	restore: protectedProcedure
 		.route(

@@ -19,7 +19,7 @@ it("settles a confirmed removal even when its exit animation fails", async () =>
 			useDocumentRemovalMotion({
 				container,
 				scope: "library",
-				trashed: false,
+				view: "library",
 				data: null,
 				fetching: true,
 				failed: false,
