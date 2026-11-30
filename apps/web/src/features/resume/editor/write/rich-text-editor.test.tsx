@@ -122,12 +122,14 @@ it("hides the placeholder and counts characters as soon as typing starts", async
 	const view = within(container);
 	const editor = await view.findByRole("textbox", { name: "Description" });
 	expect(view.getByText("Describe your work")).toBeVisible();
+	expect(view.getByText("0 characters")).toBeVisible();
 	await userEvent.click(editor);
+	// happy-dom cannot place the caret from click coordinates. Start inside the empty paragraph.
+	document.getSelection()?.collapse(editor.firstElementChild, 0);
 	await userEvent.keyboard("Hello");
 	expect(editor.textContent).toBe("Hello");
 	expect(view.queryByText("Describe your work")).toBeNull();
-	// happy-dom's click leaves an extra empty paragraph, which Tiptap counts, so only check the count moved off 0.
-	expect(container.textContent).not.toMatch(/\b0 characters/);
+	expect(view.getByText("5 characters")).toBeVisible();
 });
 
 it.each([

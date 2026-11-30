@@ -1,5 +1,5 @@
 diff --git a/ios/SharingModule.swift b/ios/SharingModule.swift
-index eb952f1..72aa39b 100644
+index f7bd1e1..9e2f21b 100644
 --- a/ios/SharingModule.swift
 +++ b/ios/SharingModule.swift
 @@ -60,6 +60,12 @@ public final class SharingModule: Module {
@@ -15,7 +15,7 @@ index eb952f1..72aa39b 100644
      Function("getSharedPayloads") {
        let rawPayloads = try getSharePayloads(appGroupId: appGroupId)
        return rawPayloads.map { ExpoSharePayload(from: $0).toDictionary() }
-@@ -120,15 +126,8 @@ public final class SharingModule: Module {
+@@ -123,15 +129,8 @@ public final class SharingModule: Module {
    }
  
    private func getSharePayloads(appGroupId: String) -> [SharePayload] {
