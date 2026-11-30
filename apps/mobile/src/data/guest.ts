@@ -101,6 +101,8 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 	}
 	if (operation === "resume.update" || operation === "coverLetters.update") {
 		if (!row || row.isLocked) throw new Error("Document is missing or locked.");
+		// As on the server: archived documents take no edits, including a queued one replayed later.
+		if (row.archivedAt) throw new Error("This document is archived. Unarchive it first.");
 		const next: Row = { ...row, ...fields, updatedAt: now(), revision: Number(row.revision ?? 0) + 1 };
 		if (operation.startsWith("resume.")) next.data = resumeDataSchema.parse(next.data);
 		else coverLetterSchema.parse(next);
@@ -131,6 +133,8 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 		// Archive works on locked documents too.
 		if (row.isLocked && operation !== "documents.setLocked" && action !== "archive" && action !== "unarchive")
 			throw new Error("Unlock this document before editing.");
+		if (row.archivedAt && (action === "rename" || action === "setTags"))
+			throw new Error("This document is archived. Unarchive it first.");
 		if (action === "archive") {
 			if (row.trashedAt) throw new Error("Restore the document from Trash first.");
 			if (row.archivedAt) return { archived: false };

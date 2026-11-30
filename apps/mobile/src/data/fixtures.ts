@@ -623,6 +623,7 @@ export const fakeBackend: Backend = {
 		} else if (operation === "documents.rename" || operation === "documents.setTags") {
 			const row = state.documents.find((row) => row.id === fields.id && row.type === fields.type);
 			if (!row) throw new Error("Fixture document not found.");
+			if (row.archivedAt) throw new Error("This document is archived. Unarchive it first.");
 			Object.assign(row, fields);
 			const document = (fields.type === "letter" ? state.letters : state.resumes).find((item) => item.id === fields.id);
 			if (document) Object.assign(document, fields);
@@ -758,6 +759,9 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		const row = state.resumes.find((row) => row.id === fields.id);
 		if (!row) throw new Error("Fixture resume not found.");
 		if (row.isLocked) throw new Error("Unlock this document before editing.");
+		// As on the server: archived documents take no edits, including a queued one replayed later.
+		if (state.documents.some((item) => item.type === "resume" && item.id === row.id && item.archivedAt))
+			throw new Error("This document is archived. Unarchive it first.");
 		if (
 			fields.expectedUpdatedAt &&
 			new Date(fields.expectedUpdatedAt as Date | string).getTime() !== row.updatedAt.getTime()
@@ -772,6 +776,9 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 		const row = state.letters.find((row) => row.id === fields.id);
 		if (!row) throw new Error("Fixture letter not found.");
 		if (row.isLocked) throw new Error("Unlock this document before editing.");
+		// As on the server: archived documents take no edits, including a queued one replayed later.
+		if (state.documents.some((item) => item.type === "letter" && item.id === row.id && item.archivedAt))
+			throw new Error("This document is archived. Unarchive it first.");
 		if (fields.expectedRevision !== undefined && fields.expectedRevision !== row.revision)
 			throw Object.assign(new Error("Letter changed."), { code: "CONFLICT" });
 		// The API takes the links as resumeId and applicationId (the letter stores them as its sources) and the template

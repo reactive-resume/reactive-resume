@@ -304,6 +304,13 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		await service.archive({ userId: "alice", type: "letter", id: "alice-letter" });
 		const { coverLetterService } = await import("../cover-letters/service");
 		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).rejects.toThrow();
+		// Archived documents take no renames or tags until they're unarchived.
+		await expect(
+			service.rename({ userId: "alice", type: "letter", id: "alice-letter", name: "Renamed" }),
+		).rejects.toThrow("This document is archived. Unarchive it first.");
+		await expect(service.setTags({ userId: "alice", type: "letter", id: "alice-letter", tags: ["x"] })).rejects.toThrow(
+			"This document is archived. Unarchive it first.",
+		);
 		await service.unarchive({ userId: "alice", type: "letter", id: "alice-letter" });
 		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).resolves.toMatchObject({
 			id: "alice-letter",

@@ -60,8 +60,19 @@ const owned = ({ type, id, userId }: DocumentRef) =>
 type ResumeChanges = Partial<typeof schema.resume.$inferInsert>;
 type LetterChanges = Partial<typeof schema.coverLetter.$inferInsert>;
 
-/** The same change to either table; `letter` differs only where the columns do (the linked application). */
-async function update(ref: DocumentRef, resume: ResumeChanges, letter: LetterChanges = resume as LetterChanges) {
+const archivedDocument = () =>
+	new ORPCError("NOT_FOUND", { message: "This document is archived. Unarchive it first." });
+
+/**
+ * The same change to either table; `letter` differs only where the columns do (the linked application). With
+ * `unarchivedOnly`, an archive committed after the caller's check still wins: the write finds no row.
+ */
+async function update(
+	ref: DocumentRef,
+	resume: ResumeChanges,
+	letter: LetterChanges = resume as LetterChanges,
+	{ unarchivedOnly = false } = {},
+) {
 	const updatedAt = await db.transaction(async (tx) => {
 		await lockUser(tx, ref.userId);
 		if (resume.applicationId) await assertOwnedApplication(ref.userId, resume.applicationId, tx);
@@ -72,18 +83,18 @@ async function update(ref: DocumentRef, resume: ResumeChanges, letter: LetterCha
 			const [row] = await tx
 				.update(schema.resume)
 				.set(resume)
-				.where(owned(ref))
+				.where(and(owned(ref), unarchivedOnly ? isNull(schema.resume.archivedAt) : undefined))
 				.returning({ updatedAt: schema.resume.updatedAt });
-			if (!row) throw new ORPCError("NOT_FOUND");
+			if (!row) throw unarchivedOnly ? archivedDocument() : new ORPCError("NOT_FOUND");
 			return row.updatedAt;
 		}
 		const rows = await tx
 			.update(schema.coverLetter)
 			// Letters carry a revision for their editor's optimistic saves; any change moves it on.
 			.set({ ...letter, revision: sql`${schema.coverLetter.revision} + 1` })
-			.where(owned(ref))
+			.where(and(owned(ref), unarchivedOnly ? isNull(schema.coverLetter.archivedAt) : undefined))
 			.returning({ id: schema.coverLetter.id });
-		if (rows.length === 0) throw new ORPCError("NOT_FOUND");
+		if (rows.length === 0) throw unarchivedOnly ? archivedDocument() : new ORPCError("NOT_FOUND");
 		return null;
 	});
 	// After commit, like every other resume write: an open editor reads the resume again and builds on this revision.
@@ -124,6 +135,13 @@ async function readState(ref: DocumentRef) {
 async function assertUnlocked(ref: DocumentRef) {
 	const state = await readState(ref);
 	if (state.isLocked) throw locked(ref.type);
+	return state;
+}
+
+/** Unlocked and not archived: what renaming and tagging need. Archived documents take no edits until unarchived. */
+async function assertEditable(ref: DocumentRef) {
+	const state = await assertUnlocked(ref);
+	if (state.archivedAt) throw archivedDocument();
 	return state;
 }
 
@@ -334,13 +352,14 @@ export const documentsService = {
 
 	/** A name typed by hand ends a blank resume's automatic naming. Locked documents keep their details. */
 	rename: async (input: DocumentRef & { name: string }) => {
-		await assertUnlocked(input);
-		await update(input, { name: input.name, autoName: false }, { name: input.name });
+		await assertEditable(input);
+		await update(input, { name: input.name, autoName: false }, { name: input.name }, { unarchivedOnly: true });
 	},
 
 	setTags: async (input: DocumentRef & { tags: string[] }) => {
-		await assertUnlocked(input);
-		await update(input, { tags: [...new Set(input.tags)] });
+		await assertEditable(input);
+		const tags = { tags: [...new Set(input.tags)] };
+		await update(input, tags, tags, { unarchivedOnly: true });
 	},
 
 	setLocked: async (input: DocumentRef & { isLocked: boolean }) => {
