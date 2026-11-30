@@ -48,7 +48,7 @@ msgstr "“{0}”"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "“{0}” pārvietots uz arhīvu"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "“{0}” atbloķēts"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "“{0}” jau bija arhīvā"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, zero {# pieteikumi} one {# pieteikums} other {# pieteikumi}}
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, zero {Arhivēti # dokumenti} one {Arhivēts # dokuments} other {Arhivēti # dokumenti}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {# dokuments neatgriezeniski dzēsts} other {# dokumenti
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, zero {No arhīva atjaunoti # dokumenti} one {No arhīva atjaunots # dokuments} other {No arhīva atjaunoti # dokumenti}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "Uzrakstītas {answerCount} no {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, zero {# dokumentu} one {# dokuments} other {# dokumenti}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, zero {Arhīvā ir # dokumentu.} one {Arhīvā ir # dokuments.} other {Arhīvā ir # dokumenti.}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "Arābu"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arhīvs"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "Arhivējiet CV vai motivācijas vēstuli, lai to noliktu malā, neizdzēšot. Dokuments paliks šeit, līdz to atjaunosiet no arhīva."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "Arhīvs ir tukšs"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arhivētie"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "Arhivēts (to aizver)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "Arhivēts {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "Arhivēti {archived} no {0}."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "Arhivētie dokumenti ir paslēpti un vairs netiek kopīgoti. Tie paliks šeit, līdz tos atjaunosiet no arhīva."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "Arhivēts šodien"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "Nevarēja pievienot ieejas atslēgu. Mēģiniet vēlreiz."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "Neizdevās arhivēt dokumentu. Mēģiniet vēlreiz."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "Neizdevās arhivēt atlasītos dokumentus. Mēģiniet vēlreiz."
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "Nevarēja ielādēt pieteikumus. Mēģiniet vēlreiz."
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "Neizdevās ielādēt arhīvu"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "Neizdevās ieslēgt vai izslēgt savienojumu. Mēģiniet vēlreiz."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "Neizdevās atjaunot dokumentu no arhīva. Mēģiniet vēlreiz."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "Neizdevās atjaunot atlasītos dokumentus no arhīva. Mēģiniet vēlreiz."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "Neizdevās tos atjaunot no arhīva. Mēģiniet vēlreiz."
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "Neviens no atlasītajiem dokumentiem netika atjaunots. Atsvaidziniet, la
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "No arhīva netika atjaunots neviens atlasītais dokuments. Atsvaidziniet lapu, lai redzētu, kuri dokumenti palikuši."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "Nav ko atsaukt: tas jau bija atjaunots vai izdzēsts."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "Nav ko atsaukt: dokuments jau ir atjaunots no arhīva vai pārvietots."
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "Nekas netika piemērots; labojumi joprojām gaida."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "Neviens dokuments netika arhivēts. Atsvaidziniet lapu, lai redzētu, kuri dokumenti palikuši."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "Atlasītie dokumenti"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "Atlasīts arhīvā"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "Ukraiņu"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "Atjaunot no arhīva"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "No arhīva atjaunoti {unarchived} no {0} dokumentiem."
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "No arhīva atjaunoti {unarchived} no {0} dokumentiem. Atsvaidziniet lapu un vēlreiz mēģiniet atjaunot arhīvā palikušos dokumentus."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

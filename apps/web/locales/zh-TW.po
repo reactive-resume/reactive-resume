@@ -48,7 +48,7 @@ msgstr "「{0}」"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "已封存「{0}」"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "「{0}」已解鎖"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "「{0}」已在封存區"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, other {# 筆應徵}}"
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, other {已封存 # 份文件}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, other {已永久刪除 # 份文件}}"
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, other {已解除封存 # 份文件}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "已撰寫 {answerCount} / {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, other {# 份文件}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, other {封存區有 # 份文件。}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "阿拉伯文"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "封存"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "如果想保留履歷或求職信而不刪除，可以將它封存。解除封存前，它會一直留在這裡。"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "封存區沒有文件"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "已封存"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "已存檔（關閉）"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "封存於 {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "已封存 {0} 份文件中的 {archived} 份。"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "封存的文件會隱藏並停止分享。解除封存前，這些文件會一直留在這裡。"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "今天封存"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "無法新增密鑰。再試一次。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "無法封存這份文件。請再試一次。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "無法封存選取的文件。請再試一次。"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "無法載入應徵紀錄。請重試。"
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "無法載入封存區"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "無法開啟或關閉連線。請再試一次。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "無法解除封存這份文件。請再試一次。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "無法解除封存選取的文件。請再試一次。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "無法解除封存。請再試一次。"
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "選取的文件都沒有被還原。請重新整理以查看剩餘的文
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "選取的文件都未解除封存。請重新整理以查看剩餘的文件。"
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "沒有可復原的項目：它已被還原或刪除。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "文件已解除封存或移動，無法復原。"
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "沒有套用任何內容；修改仍在等待中。"
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "沒有封存任何文件。請重新整理以查看剩餘的文件。"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "所選文件"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "已在封存區選取"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "烏克蘭語"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "解除封存"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "已解除封存 {0} 份文件中的 {unarchived} 份。"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "已解除封存 {0} 份文件中的 {unarchived} 份。請重新整理後，再試著解除封存其餘文件。"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

@@ -48,7 +48,7 @@ msgstr "« {0} »"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "« {0} » a été archivé"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "« {0} » déverrouillé"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "« {0} » était déjà archivé"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, one {# candidature} other {# candidatures}}"
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, one {# document archivé} other {# documents archivés}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {# document supprimé définitivement} other {# document
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, one {# document désarchivé} other {# documents désarchivés}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "{answerCount} sur {0} rédigées"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {# document} other {# documents}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {Les archives contiennent # document.} other {Les archives contiennent # documents.}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "Arabe"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Archives"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "Archivez un CV ou une lettre de motivation pour les mettre de côté sans les supprimer. Ils restent ici jusqu’à ce que vous les désarchiviez."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "Les archives sont vides"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Archivé"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "Archivé (le ferme)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "Archivé le {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "{archived} document(s) archivé(s) sur {0}."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "Les documents archivés sont masqués et ne sont pas partagés. Ils restent ici jusqu’à ce que vous les désarchiviez."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "Archivé aujourd’hui"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "Impossible d'ajouter le mot de passe. Essayer à nouveau."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "Impossible d’archiver le document. Réessayez."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "Impossible d’archiver les documents sélectionnés. Réessayez."
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "Impossible de charger les candidatures. Réessayez."
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "Impossible de charger les archives"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "Impossible d'activer ou de désactiver la connexion. Réessayez."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "Impossible de désarchiver le document. Réessayez."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "Impossible de désarchiver les documents sélectionnés. Réessayez."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "Impossible de désarchiver ces documents. Réessayez."
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "Aucun document sélectionné n'a été restauré. Actualisez pour voir c
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "Aucun document sélectionné n’a été désarchivé. Actualisez la page pour voir les documents restants."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "Rien à annuler : c'était déjà restauré ou supprimé."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "Rien à annuler : le document a déjà été désarchivé ou déplacé."
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "Rien n'a été appliqué ; les modifications sont toujours en attente."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "Aucun document n’a été archivé. Actualisez la page pour voir les documents restants."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "Documents sélectionnés"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "Sélectionnés dans les archives"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "Ukrainien"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "Désarchiver"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "{unarchived} document(s) désarchivé(s) sur {0}."
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "{unarchived} document(s) désarchivé(s) sur {0}. Actualisez la page et réessayez avec les documents toujours dans les archives."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

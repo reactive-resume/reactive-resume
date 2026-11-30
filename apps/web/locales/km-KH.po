@@ -48,7 +48,7 @@ msgstr "“{0}”"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "បានទុក «{0}» ក្នុងបណ្ណសារ"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "បានដោះសោ “{0}”"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "«{0}» មាននៅក្នុងបណ្ណសាររួចហើយ"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, other {ពាក្យសុំ #}}"
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, other {បានទុកឯកសារ # ក្នុងបណ្ណសារ}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {ឯកសារ # ត្រូវបានលុបជ�
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, other {បានយកឯកសារ # ចេញពីបណ្ណសារ}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "បានសរសេរ {answerCount} នៃ {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, other {ឯកសារ #}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, other {មានឯកសារ # ក្នុងបណ្ណសារ។}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "Arabic"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "បណ្ណសារ"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "ទុកប្រវត្តិរូបសង្ខេប ឬលិខិតអមក្នុងបណ្ណសារ ដើម្បីរក្សាទុកដោយមិនចាំបាច់លុប។ ឯកសារនឹងនៅទីនេះរហូតដល់អ្នកយកវាចេញពីបណ្ណសារ។"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "មិនមានឯកសារក្នុងបណ្ណសារ"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "ក្នុងបណ្ណសារ"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "ទុកក្នុងប័ណ្ណសារ (បិទវា)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "ទុកក្នុងបណ្ណសារនៅ {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "បានទុកឯកសារ {archived} ក្នុងចំណោម {0} ក្នុងបណ្ណសារ។"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "ឯកសារក្នុងបណ្ណសារត្រូវបានលាក់ ហើយឈប់ចែករំលែក។ ឯកសារទាំងនេះនឹងនៅទីនេះរហូតដល់អ្នកយកវាចេញពីបណ្ណសារ។"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "ទុកក្នុងបណ្ណសារថ្ងៃនេះ"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "មិនអាចបន្ថែមលេខសម្ងាត់បា
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "មិនអាចទុកឯកសារក្នុងបណ្ណសារបានទេ។ សូមព្យាយាមម្តងទៀត។"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "មិនអាចទុកឯកសារដែលបានជ្រើសក្នុងបណ្ណសារបានទេ។ សូមព្យាយាមម្តងទៀត។"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "មិនអាចផ្ទុកពាក្យសុំបានទេ
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "មិនអាចផ្ទុកបណ្ណសារបានទេ"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "មិនអាចបើក ឬបិទការតភ្ជាប់�
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "មិនអាចយកឯកសារចេញពីបណ្ណសារបានទេ។ សូមព្យាយាមម្តងទៀត។"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "មិនអាចយកឯកសារដែលបានជ្រើសចេញពីបណ្ណសារបានទេ។ សូមព្យាយាមម្តងទៀត។"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "មិនអាចយកឯកសារទាំងនេះចេញពីបណ្ណសារបានទេ។ សូមព្យាយាមម្តងទៀត។"
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "គ្មានឯកសារដែលបានជ្រើសណាម
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "គ្មានឯកសារណាមួយដែលបានជ្រើសត្រូវបានយកចេញពីបណ្ណសារទេ។ ផ្ទុកឡើងវិញដើម្បីមើលឯកសារដែលនៅសល់។"
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "គ្មានអ្វីត្រូវមិនធ្វើវិញ
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "មិនអាចមិនធ្វើវិញបានទេ ព្រោះឯកសារត្រូវបានយកចេញពីបណ្ណសារ ឬផ្លាស់ទីរួចហើយ។"
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "គ្មានអ្វីត្រូវបានអនុវត្ត
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "គ្មានឯកសារណាមួយត្រូវបានទុកក្នុងបណ្ណសារទេ។ ផ្ទុកឡើងវិញដើម្បីមើលឯកសារដែលនៅសល់។"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "ឯកសារដែលបានជ្រើសរើស"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "បានជ្រើសក្នុងបណ្ណសារ"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "Ukrainian"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "យកចេញពីបណ្ណសារ"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "បានយកឯកសារ {unarchived} ក្នុងចំណោម {0} ចេញពីបណ្ណសារ។"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "បានយកឯកសារ {unarchived} ក្នុងចំណោម {0} ចេញពីបណ្ណសារ។ ផ្ទុកឡើងវិញ ហើយព្យាយាមម្តងទៀតជាមួយឯកសារដែលនៅសល់ក្នុងបណ្ណសារ។"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

@@ -48,7 +48,7 @@ msgstr "„{0}“"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "„{0}“ perkeltas į archyvą"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "„{0}“ atrakintas"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "„{0}“ jau buvo archyve"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, one {# paraiška} few {# paraiškos} many {# paraiškos} oth
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, one {Į archyvą perkeltas # dokumentas} few {Į archyvą perkelti # dokumentai} many {Į archyvą perkelta # dokumento} other {Į archyvą perkelta # dokumentų}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {# dokumentas ištrintas visam laikui} few {# dokumentai
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, one {Iš archyvo atkurtas # dokumentas} few {Iš archyvo atkurti # dokumentai} many {Iš archyvo atkurta # dokumento} other {Iš archyvo atkurta # dokumentų}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "Parašyta {answerCount} iš {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {# dokumentas} few {# dokumentai} many {# dokumento} other {# dokumentų}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {Archyve yra # dokumentas.} few {Archyve yra # dokumentai.} many {Archyve yra # dokumento.} other {Archyve yra # dokumentų.}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "Arabų"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Archyvas"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "Perkelkite gyvenimo aprašymą arba motyvacinį laišką į archyvą, jei norite jį atidėti neištrindami. Jis liks čia, kol atkursite jį iš archyvo."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "Archyvas tuščias"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Archyvuoti dokumentai"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "Archyvuota (uždaroma)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "Archyvuota {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "Į archyvą perkelta {archived} iš {0}."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "Archyvuoti dokumentai paslėpti ir nebebendrinami. Jie liks čia, kol atkursite juos iš archyvo."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "Archyvuota šiandien"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "Nepavyko pridėti slaptažodžio. Bandykite dar kartą."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "Nepavyko perkelti dokumento į archyvą. Bandykite dar kartą."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "Nepavyko perkelti pasirinktų dokumentų į archyvą. Bandykite dar kartą."
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "Nepavyko įkelti paraiškų. Bandykite dar kartą."
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "Nepavyko įkelti archyvo"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "Nepavyko įjungti ar išjungti ryšio. Bandykite dar kartą."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "Nepavyko atkurti dokumento iš archyvo. Bandykite dar kartą."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "Nepavyko atkurti pasirinktų dokumentų iš archyvo. Bandykite dar kartą."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "Nepavyko jų atkurti iš archyvo. Bandykite dar kartą."
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "Pasirinkti dokumentai nebuvo atkurti. Atnaujinkite, kad pamatytumėte, k
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "Nė vienas pasirinktas dokumentas neatkurtas iš archyvo. Atnaujinkite puslapį, kad pamatytumėte, kurie dokumentai liko."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "Nėra ko atšaukti: jau buvo atkurta arba ištrinta."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "Nėra ko atšaukti: dokumentas jau atkurtas iš archyvo arba perkeltas."
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "Niekas nepritaikyta; pakeitimai vis dar laukia."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "Nė vienas dokumentas neperkeltas į archyvą. Atnaujinkite puslapį, kad pamatytumėte, kurie dokumentai liko."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "Pasirinkti dokumentai"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "Pasirinkta archyve"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "Ukrainiečių"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "Atkurti iš archyvo"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "Iš archyvo atkurta {unarchived} iš {0} dokumentų."
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "Iš archyvo atkurta {unarchived} iš {0} dokumentų. Atnaujinkite puslapį ir dar kartą bandykite atkurti archyve likusius dokumentus."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

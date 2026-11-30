@@ -48,7 +48,7 @@ msgstr "“{0}”"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "تمت أرشفة «{0}»"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "تم فتح قفل “{0}”"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "«{0}» مؤرشف بالفعل"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, zero {لا طلبات} one {طلب واحد} two {طلبان
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, zero {لم تتم أرشفة أي مستند} one {تمت أرشفة مستند واحد} two {تمت أرشفة مستندين} few {تمت أرشفة # مستندات} many {تمت أرشفة # مستندًا} other {تمت أرشفة # مستند}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {حُذف مستند واحد نهائيًا} two {حُ�
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, zero {لم تتم إزالة أي مستند من الأرشيف} one {تمت إزالة مستند واحد من الأرشيف} two {تمت إزالة مستندين من الأرشيف} few {تمت إزالة # مستندات من الأرشيف} many {تمت إزالة # مستندًا من الأرشيف} other {تمت إزالة # مستند من الأرشيف}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "كُتب {answerCount} من {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, zero {لا مستندات} one {مستند واحد} two {مستندان} few {# مستندات} many {# مستندًا} other {# مستند}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, zero {لا توجد مستندات في الأرشيف.} one {يوجد مستند واحد في الأرشيف.} two {يوجد مستندان في الأرشيف.} few {توجد # مستندات في الأرشيف.} many {يوجد # مستندًا في الأرشيف.} other {يوجد # مستند في الأرشيف.}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "العربية"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "الأرشيف"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "يمكنك أرشفة سيرة ذاتية أو خطاب تقديم للاحتفاظ به دون حذفه. سيبقى هنا حتى تزيله من الأرشيف."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "الأرشيف فارغ"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "مؤرشف"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "مؤرشف (يغلق)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "تمت الأرشفة في {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "تمت أرشفة {archived} من أصل {0}."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "تُخفى المستندات المؤرشفة وتتوقف مشاركتها. وتبقى هنا حتى تزيلها من الأرشيف."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "تمت الأرشفة اليوم"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "تعذر إضافة مفتاح المرور. حاول ثانية."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "تعذّرت أرشفة المستند. حاول مرة أخرى."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "تعذّرت أرشفة المستندات المحددة. حاول مرة أخرى."
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "تعذّر تحميل الطلبات. حاول مرة أخرى."
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "تعذّر تحميل الأرشيف"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "تعذّر تشغيل الاتصال أو إيقافه. حاول مجد�
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "تعذّرت إزالة المستند من الأرشيف. حاول مرة أخرى."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "تعذّرت إزالة المستندات المحددة من الأرشيف. حاول مرة أخرى."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "تعذّرت إزالة هذه المستندات من الأرشيف. حاول مرة أخرى."
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "لم يُستعد أي من المستندات المحددة. حدّث 
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "لم تتم إزالة أيّ من المستندات المحددة من الأرشيف. حدّث الصفحة لمعرفة ما تبقّى."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "لا شيء للتراجع عنه: تمت استعادته أو حذفه
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "لا يمكن التراجع، فقد أُزيل المستند من الأرشيف أو نُقل بالفعل."
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "لم يُطبَّق شيء؛ التعديلات لا تزال بانتظ
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "لم تتم أرشفة أي مستند. حدّث الصفحة لمعرفة ما تبقّى."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "المستندات المحددة"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "المحدد في الأرشيف"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "الأوكرانية"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "إزالة من الأرشيف"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "تمت إزالة {unarchived} من أصل {0} من الأرشيف."
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "تمت إزالة {unarchived} من أصل {0} من الأرشيف. حدّث الصفحة ثم أعد المحاولة مع المستندات التي ما زالت في الأرشيف."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"

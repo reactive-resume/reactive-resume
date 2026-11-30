@@ -48,7 +48,7 @@ msgstr "»{0}«"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” archived"
-msgstr ""
+msgstr "»{0}« je premaknjen v arhiv"
 
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
@@ -91,7 +91,7 @@ msgstr "»{0}« je odklenjen"
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” was already archived"
-msgstr ""
+msgstr "»{0}« je bil že v arhivu"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -214,7 +214,7 @@ msgstr "{0, plural, one {# prijava} two {# prijavi} few {# prijave} other {# pri
 #. placeholder {0}: moved.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# archived} other {# archived}}"
-msgstr ""
+msgstr "{0, plural, one {Arhiviran je # dokument} two {Arhivirana sta # dokumenta} few {Arhivirani so # dokumenti} other {Arhiviranih je # dokumentov}}"
 
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
@@ -259,7 +259,7 @@ msgstr "{0, plural, one {# dokument trajno izbrisan} two {# dokumenta trajno izb
 #. placeholder {0}: back.count
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
-msgstr ""
+msgstr "{0, plural, one {Iz arhiva je obnovljen # dokument} two {Iz arhiva sta obnovljena # dokumenta} few {Iz arhiva so obnovljeni # dokumenti} other {Iz arhiva je obnovljenih # dokumentov}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -1136,11 +1136,11 @@ msgstr "Napisano {answerCount} od {0}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {# document} other {# documents}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {# dokument} two {# dokumenta} few {# dokumenti} other {# dokumentov}}"
 
 #: src/features/documents/documents-page.tsx
 msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
-msgstr ""
+msgstr "{archiveCount, plural, one {V arhivu je # dokument.} two {V arhivu sta # dokumenta.} few {V arhivu so # dokumenti.} other {V arhivu je # dokumentov.}}"
 
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
@@ -3685,19 +3685,19 @@ msgstr "Arabščina"
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arhiv"
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
-msgstr ""
+msgstr "Premakni življenjepis ali spremno pismo v arhiv, da ga pospraviš brez brisanja. Dokument bo ostal tukaj, dokler ga ne obnoviš iz arhiva."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archive is empty"
-msgstr ""
+msgstr "Arhiv je prazen"
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arhivirano"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
@@ -3706,20 +3706,20 @@ msgstr "Arhivirano (zapre)"
 #. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
 #: src/features/archive/archive-page.tsx
 msgid "Archived {0}"
-msgstr ""
+msgstr "Arhivirano {0}"
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Archived {archived} of {0}."
-msgstr ""
+msgstr "Arhivirano: {archived} od {0}."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
-msgstr ""
+msgstr "Arhivirani dokumenti so skriti in niso v skupni rabi. Tukaj ostanejo, dokler jih ne obnoviš iz arhiva."
 
 #: src/features/archive/archive-page.tsx
 msgid "Archived today"
-msgstr ""
+msgstr "Arhivirano danes"
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
@@ -5932,11 +5932,11 @@ msgstr "Gesla ni bilo mogoče dodati. poskusi ponovno"
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the document. Try again."
-msgstr ""
+msgstr "Dokumenta ni bilo mogoče arhivirati. Poskusi znova."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
-msgstr ""
+msgstr "Izbranih dokumentov ni bilo mogoče arhivirati. Poskusi znova."
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -6172,7 +6172,7 @@ msgstr "Prijav ni bilo mogoče naložiti. Poskusite znova."
 
 #: src/features/archive/archive-page.tsx
 msgid "Couldn't load Archive"
-msgstr ""
+msgstr "Arhiva ni bilo mogoče naložiti"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -6679,15 +6679,15 @@ msgstr "Povezave ni bilo mogoče vklopiti ali izklopiti. Poskusite znova."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the document. Try again."
-msgstr ""
+msgstr "Dokumenta ni bilo mogoče obnoviti iz arhiva. Poskusi znova."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive the selected documents. Try again."
-msgstr ""
+msgstr "Izbranih dokumentov ni bilo mogoče obnoviti iz arhiva. Poskusi znova."
 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
-msgstr ""
+msgstr "Dokumentov ni bilo mogoče obnoviti iz arhiva. Poskusi znova."
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -13209,7 +13209,7 @@ msgstr "Noben izbran dokument ni bil obnovljen. Osvežite, da vidite, kaj je ost
 
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
-msgstr ""
+msgstr "Noben izbrani dokument ni bil obnovljen iz arhiva. Osveži stran in preveri, kateri dokumenti so še v arhivu."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -13672,7 +13672,7 @@ msgstr "Ni česa razveljaviti: že je bilo obnovljeno ali izbrisano."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing to undo: it was already unarchived or moved."
-msgstr ""
+msgstr "Ničesar ni mogoče razveljaviti: dokument je bil že obnovljen iz arhiva ali premaknjen."
 
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
@@ -13680,7 +13680,7 @@ msgstr "Nič ni bilo uveljavljeno; spremembe še čakajo."
 
 #: src/features/documents/document-actions.tsx
 msgid "Nothing was archived. Refresh to see what remains."
-msgstr ""
+msgstr "Noben dokument ni bil arhiviran. Osveži stran in preveri, kateri dokumenti so ostali."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -18039,7 +18039,7 @@ msgstr "Izbrani dokumenti"
 
 #: src/features/archive/archive-page.tsx
 msgid "Selected in Archive"
-msgstr ""
+msgstr "Izbrano v arhivu"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -21715,17 +21715,17 @@ msgstr "ukrajinščina"
 
 #: src/features/archive/archive-page.tsx
 msgid "Unarchive"
-msgstr ""
+msgstr "Obnovi iz arhiva"
 
 #. placeholder {0}: i18n.number(moved.count)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}."
-msgstr ""
+msgstr "Iz arhiva obnovljeno: {unarchived} od {0}."
 
 #. placeholder {0}: i18n.number(documents.length)
 #: src/features/documents/document-actions.tsx
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
-msgstr ""
+msgstr "Iz arhiva obnovljeno: {unarchived} od {0}. Osveži stran in poskusi znova obnoviti dokumente, ki so ostali v arhivu."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
