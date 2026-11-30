@@ -239,7 +239,9 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 	const [application, onApplicationOpenChangeComplete] = useClosingValue(requested ?? null);
 	const isEditing = !!application;
 
-	const [form, setForm] = useState<FormState>(() => (application ? toForm(application, timeZone) : emptyForm(timeZone)));
+	const [form, setForm] = useState<FormState>(() =>
+		application ? toForm(application, timeZone) : emptyForm(timeZone),
+	);
 	const { lanes, active, mode } = useApplicationLanes();
 	const currentLane = application ? getDisplayLane(lanes, application) : getCategoryLane(lanes, "saved");
 	const pickedLane = active.find((lane) => lane.id === form.laneId);
