@@ -111,6 +111,8 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 					<button
 						type="button"
 						tabIndex={-1}
+						// Keep a press on the button from reaching the sortable drag listeners on the chip.
+						onPointerDown={(e) => e.stopPropagation()}
 						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-info-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
@@ -127,6 +129,8 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 					<button
 						type="button"
 						tabIndex={-1}
+						// Keep a press on the button from reaching the sortable drag listeners on the chip.
+						onPointerDown={(e) => e.stopPropagation()}
 						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
