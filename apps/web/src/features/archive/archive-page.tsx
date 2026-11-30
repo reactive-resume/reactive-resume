@@ -49,11 +49,9 @@ export function ArchivePage() {
 	const [offset, setOffset] = useState(0);
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
 	const [busy, setBusy] = useState(false);
-	// "Archived today" is decided from when the page opened.
-	const [archivedToday] = useState(() => new Date().toDateString());
 
 	const documents = useQuery({
-		...orpc.documents.page.queryOptions({ input: { archived: true, limit: ARCHIVE_PAGE, offset } }),
+		...orpc.documents.page.queryOptions({ input: { archived: true, sort: "archived", limit: ARCHIVE_PAGE, offset } }),
 		gcTime: 0,
 		placeholderData: (previous) => previous,
 	});
@@ -70,9 +68,8 @@ export function ArchivePage() {
 		failed: documents.isError,
 	});
 
-	const items = [...(documents.data?.items ?? [])].sort(
-		(a, b) => (b.archivedAt?.getTime() ?? 0) - (a.archivedAt?.getTime() ?? 0),
-	);
+	// The server orders Archive newest first across pages.
+	const items = documents.data?.items ?? [];
 	const selection = items.filter((item) => selected.has(documentKey(item)));
 	if (documents.data && offset > 0 && offset >= total) {
 		setOffset(Math.max(0, Math.floor((total - 1) / ARCHIVE_PAGE) * ARCHIVE_PAGE));
@@ -111,6 +108,8 @@ export function ArchivePage() {
 	const disabled = busy || documents.isFetching;
 	const empty = loaded && !documents.isError && total === 0;
 	const selecting = selection.length > 0;
+	// "Archived today" follows the last load, so a page left open past midnight catches up when it refetches.
+	const archivedToday = new Date(documents.dataUpdatedAt).toDateString();
 
 	return (
 		<Page>

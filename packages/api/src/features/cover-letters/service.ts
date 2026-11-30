@@ -8,7 +8,7 @@ import type {
 } from "@reactive-resume/schema/cover-letter/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import { ORPCError } from "@orpc/client";
-import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle, initialCoverLetterLocale } from "@reactive-resume/resume/cover-letter";
@@ -61,12 +61,21 @@ function toLetter(row: typeof schema.coverLetter.$inferSelect): CoverLetter {
 	return letter.sourceResumeId ? letter : { ...letter, senderLinked: false, designLinked: false };
 }
 
-/** The stored letter, with the copies in `style` as they are. */
+/**
+ * The stored letter, with the copies in `style` as they are. Letters in Trash stay readable for their thumbnails;
+ * archived letters read as not found until they are unarchived.
+ */
 async function getRow(input: OwnedId, reader: DbOrTx = db): Promise<CoverLetter> {
 	const [row] = await reader
 		.select()
 		.from(schema.coverLetter)
-		.where(and(eq(schema.coverLetter.id, input.id), eq(schema.coverLetter.userId, input.userId)));
+		.where(
+			and(
+				eq(schema.coverLetter.id, input.id),
+				eq(schema.coverLetter.userId, input.userId),
+				isNull(schema.coverLetter.archivedAt),
+			),
+		);
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return toLetter(row);
 }
@@ -494,6 +503,8 @@ async function updateRevision(
 				eq(schema.coverLetter.userId, input.userId),
 				eq(schema.coverLetter.revision, input.expectedRevision),
 				eq(schema.coverLetter.isLocked, false),
+				// An archive committed after the read still wins: archived letters take no edits.
+				isNull(schema.coverLetter.archivedAt),
 			),
 		)
 		.returning();
@@ -521,10 +532,10 @@ async function refuseOlderClient(input: OwnedId) {
 /** Locked letters, like locked resumes, can't be edited or moved to Trash. */
 async function assertUnlocked(input: OwnedId, client: DbOrTx = db) {
 	const [row] = await client
-		.select({ isLocked: schema.coverLetter.isLocked })
+		.select({ isLocked: schema.coverLetter.isLocked, archivedAt: schema.coverLetter.archivedAt })
 		.from(schema.coverLetter)
 		.where(and(eq(schema.coverLetter.id, input.id), eq(schema.coverLetter.userId, input.userId)));
-	if (!row) throw new ORPCError("NOT_FOUND");
+	if (!row || row.archivedAt) throw new ORPCError("NOT_FOUND");
 	if (row.isLocked) throw new ORPCError("DOCUMENT_LOCKED", { status: 400, message: "Unlock the letter first." });
 }
 

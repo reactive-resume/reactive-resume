@@ -6,7 +6,21 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Locale } from "@reactive-resume/utils/locale";
 import { ORPCError } from "@orpc/client";
 import { compare, hash } from "bcryptjs";
-import { and, arrayContains, asc, desc, eq, gte, inArray, isNotNull, lt, ne, notExists, sql } from "drizzle-orm";
+import {
+	and,
+	arrayContains,
+	asc,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNotNull,
+	isNull,
+	lt,
+	ne,
+	notExists,
+	sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { match } from "ts-pattern";
 import { db } from "@reactive-resume/db/client";
@@ -652,7 +666,10 @@ export const resumeService = {
 			.select({ ...resumeColumns, applicationId: schema.resume.applicationId })
 			.from(schema.resume)
 			// Read-only and owner-scoped, so resumes in Trash stay readable for their thumbnails; writes reject them.
-			.where(and(eq(schema.resume.id, input.id), eq(schema.resume.userId, input.userId)));
+			// Archived resumes read as not found until they are unarchived.
+			.where(
+				and(eq(schema.resume.id, input.id), eq(schema.resume.userId, input.userId), isNull(schema.resume.archivedAt)),
+			);
 
 		if (!resume) throw new ORPCError("NOT_FOUND");
 

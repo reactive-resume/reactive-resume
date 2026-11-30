@@ -549,13 +549,18 @@ export const fakeBackend: Backend = {
 			let value: unknown;
 			const extra = fixtureRead(resource, fields, state);
 			if (extra) return structuredClone(extra.value) as ResourceOutput<K>;
-			if (resource === "resume") value = state.resumes.find((row) => row.id === fields.id);
-			else if (resource === "letter") value = state.letters.find((row) => row.id === fields.id);
+			// Archived documents read as not found until they are unarchived, as on the server.
+			const archived = (type: "resume" | "letter", id: unknown) =>
+				state?.documents.some((row) => row.type === type && row.id === id && row.archivedAt) ?? false;
+			if (resource === "resume")
+				value = archived("resume", fields.id) ? undefined : state.resumes.find((row) => row.id === fields.id);
+			else if (resource === "letter")
+				value = archived("letter", fields.id) ? undefined : state.letters.find((row) => row.id === fields.id);
 			else if (resource === "applications") value = state.applications.filter((row) => !row.trashedAt);
 			else if (resource === "application") value = state.applications.find((row) => row.id === fields.id);
 			else if (resource === "publicResume") {
 				const row = state.resumes.find((row) => row.slug === fields.slug);
-				if (fields.username !== "alex" || !row) throw new Error("Resume not found.");
+				if (fields.username !== "alex" || !row || archived("resume", row.id)) throw new Error("Resume not found.");
 				if (!fixturePublicAccess(row.id))
 					throw Object.assign(new Error("Enter the resume password."), { code: "NEED_PASSWORD" });
 				value = { ...row, name: "" };
@@ -797,7 +802,7 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 	if (/^documents\.(un)?archive(Many)?$/.test(operation)) {
 		const archive = !operation.startsWith("documents.un");
 		const refs = (operation.endsWith("Many") ? fields.documents : [fields]) as Row[];
-		let changed = 0;
+		const changed: Row[] = [];
 		for (const ref of refs) {
 			const row = state.documents.find((row) => row.id === ref.id && row.type === ref.type);
 			if (!row) {
@@ -810,12 +815,12 @@ export async function invokeFake(operation: string, input: unknown): Promise<unk
 			}
 			if (Boolean(row.archivedAt) === archive) continue;
 			row.archivedAt = archive ? now() : null;
-			changed++;
+			changed.push({ type: ref.type, id: ref.id });
 		}
 		generation++;
 		for (const listener of listeners) listener();
 		if (!operation.endsWith("Many")) return;
-		return archive ? { archived: changed } : { unarchived: changed };
+		return archive ? { archived: changed.length, documents: changed } : { unarchived: changed.length };
 	}
 	if (/^(documents|applications)\.(trash|restore|purge|emptyTrash)$/.test(operation)) {
 		const [kind, action] = operation.split(".");

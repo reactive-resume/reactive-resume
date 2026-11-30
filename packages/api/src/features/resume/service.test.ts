@@ -867,7 +867,7 @@ describe("tags.list", () => {
 });
 
 describe("getById", () => {
-	it("reads a resume in Trash so its thumbnail can render", async () => {
+	it("reads a resume in Trash so its thumbnail can render, but not an archived one", async () => {
 		const where = vi.fn((_condition: unknown) => Promise.resolve([]));
 		dbMock.select.mockReturnValueOnce({ from: () => ({ where }) });
 
@@ -875,5 +875,6 @@ describe("getById", () => {
 			code: "NOT_FOUND",
 		});
 		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["archived_at"]);
 	});
 });

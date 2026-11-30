@@ -223,7 +223,7 @@ async function shelveMany(
 ) {
 	const resumeIds = [...new Set(input.documents.filter(({ type }) => type === "resume").map(({ id }) => id))];
 	const letterIds = [...new Set(input.documents.filter(({ type }) => type === "letter").map(({ id }) => id))];
-	const { resumes, count } = await db.transaction(async (tx) => {
+	const { resumes, letters, count } = await db.transaction(async (tx) => {
 		await lockUser(tx, input.userId);
 		const resumes: { id: string; updatedAt: Date }[] =
 			resumeIds.length === 0
@@ -249,7 +249,7 @@ async function shelveMany(
 							),
 						)
 						.returning({ id: schema.coverLetter.id });
-		return { resumes, count: resumes.length + letters.length };
+		return { resumes, letters, count: resumes.length + letters.length };
 	});
 	// After commit, one event per changed resume, in batches: a selection can be thousands of documents.
 	const chunkSize = 100;
@@ -266,7 +266,11 @@ async function shelveMany(
 			),
 		);
 	}
-	return count;
+	const changed: DocumentSelection[] = [
+		...resumes.map(({ id }) => ({ type: "resume" as const, id })),
+		...letters.map(({ id }) => ({ type: "letter" as const, id })),
+	];
+	return { count, changed };
 }
 
 export const documentsService = {
@@ -392,10 +396,47 @@ export const documentsService = {
 	 * documents can be archived; a document in Trash can't.
 	 */
 	archive: async (input: DocumentRef) => {
-		const state = await readState(input);
-		if (state.trashedAt) throw new ORPCError("BAD_REQUEST", { message: "Restore the document from Trash first." });
-		if (state.archivedAt) return;
-		await update(input, { archivedAt: new Date() });
+		// The state is read under the account lock, in the write's transaction: a Trash committed meanwhile is refused
+		// here instead of leaving a row both trashed and archived.
+		const updatedAt = await db.transaction(async (tx) => {
+			await lockUser(tx, input.userId);
+			const [row] =
+				input.type === "resume"
+					? await tx
+							.select({ trashedAt: schema.resume.trashedAt, archivedAt: schema.resume.archivedAt })
+							.from(schema.resume)
+							.where(owned(input))
+							.for("update")
+					: await tx
+							.select({ trashedAt: schema.coverLetter.trashedAt, archivedAt: schema.coverLetter.archivedAt })
+							.from(schema.coverLetter)
+							.where(owned(input))
+							.for("update");
+			if (!row) throw new ORPCError("NOT_FOUND");
+			if (row.trashedAt) throw new ORPCError("BAD_REQUEST", { message: "Restore the document from Trash first." });
+			if (row.archivedAt) return null;
+			if (input.type === "letter") {
+				await tx
+					.update(schema.coverLetter)
+					.set({ archivedAt: new Date(), revision: sql`${schema.coverLetter.revision} + 1` })
+					.where(owned(input));
+				return null;
+			}
+			const [resume] = await tx
+				.update(schema.resume)
+				.set({ archivedAt: new Date() })
+				.where(owned(input))
+				.returning({ updatedAt: schema.resume.updatedAt });
+			return resume?.updatedAt ?? null;
+		});
+		if (updatedAt)
+			await notifyResumeUpdated({
+				type: "resume.updated",
+				resumeId: input.id,
+				userId: input.userId,
+				updatedAt: updatedAt.toISOString(),
+				mutation: "update",
+			});
 	},
 
 	unarchive: async (input: DocumentRef) => {
@@ -411,19 +452,23 @@ export const documentsService = {
 	 * are touched; a document restored or deleted by another request is skipped instead of failing the batch.
 	 */
 	restoreMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
-		restored: await shelveMany(input, { trashedAt: null }, (table) => isNotNull(table.trashedAt)),
+		restored: (await shelveMany(input, { trashedAt: null }, (table) => isNotNull(table.trashedAt))).count,
 	}),
 
 	/** Archives the selected loaded documents, locked ones included; anything in Trash or already archived is skipped. */
-	archiveMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
-		archived: await shelveMany(input, { archivedAt: new Date() }, (table) => isLive(table)),
-	}),
+	archiveMany: async (input: { userId: string; documents: DocumentSelection[] }) => {
+		const { count, changed } = await shelveMany(input, { archivedAt: new Date() }, (table) => isLive(table));
+		// Undo unarchives exactly these, not a selected document something else had already archived.
+		return { archived: count, documents: changed };
+	},
 
 	/** Brings the selected loaded documents back from Archive; anything no longer archived is skipped. */
 	unarchiveMany: async (input: { userId: string; documents: DocumentSelection[] }) => ({
-		unarchived: await shelveMany(input, { archivedAt: null }, (table) =>
-			and(isNull(table.trashedAt), isNotNull(table.archivedAt)),
-		),
+		unarchived: (
+			await shelveMany(input, { archivedAt: null }, (table) =>
+				and(isNull(table.trashedAt), isNotNull(table.archivedAt)),
+			)
+		).count,
 	}),
 
 	/**

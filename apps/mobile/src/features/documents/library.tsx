@@ -179,14 +179,6 @@ function ScopedLibraryScreen() {
 									setSelected([]);
 								}}
 							/>
-							{archived.data?.length ? (
-								<TextLink
-									label={t`Archive · ${archived.data.length}`}
-									icon="archive"
-									color="ink3"
-									onPress={() => router.push("/archive")}
-								/>
-							) : null}
 							<TextLink
 								label={t`Trash · ${trash.documents.data?.length ?? 0}`}
 								icon="trash"
@@ -253,6 +245,17 @@ function ScopedLibraryScreen() {
 						action={query ? t`Clear filters` : t`New`}
 						onPress={() => (query ? router.replace("/documents") : router.push("/new"))}
 					/>
+				) : null}
+				{/* Outside the list, so Archive stays reachable after the last live document is archived. */}
+				{archived.data?.length ? (
+					<View style={{ paddingHorizontal: 24, paddingTop: 16 }}>
+						<TextLink
+							label={t`Archive · ${archived.data.length}`}
+							icon="archive"
+							color="ink3"
+							onPress={() => router.push("/archive")}
+						/>
+					</View>
 				) : null}
 			</TabScreen>
 			<Dialog

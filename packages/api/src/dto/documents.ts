@@ -75,7 +75,10 @@ const documentFiltersSchema = z.object({
 	q: z.string().max(500).default(""),
 	tags: z.array(z.string().min(1).max(40)).max(20).default([]),
 	public: z.boolean().default(false),
-	sort: z.enum(["edited", "name", "created"]).default("edited"),
+	sort: z
+		.enum(["edited", "name", "created", "archived"])
+		.default("edited")
+		.describe("archived: newest in Archive first, for the Archive view; other documents come last."),
 });
 export type DocumentFilters = z.infer<typeof documentFiltersSchema>;
 
@@ -136,7 +139,12 @@ export const documentsDto = {
 	unarchive: { input: documentRefSchema, output: z.void() },
 	archiveMany: {
 		input: z.object({ documents: archiveBatchSchema }),
-		output: z.object({ archived: z.number().int().nonnegative() }),
+		output: z.object({
+			archived: z.number().int().nonnegative(),
+			documents: z
+				.array(documentRefSchema)
+				.describe("The documents this request archived; Undo unarchives only these."),
+		}),
 	},
 	unarchiveMany: {
 		input: z.object({ documents: archiveBatchSchema }),

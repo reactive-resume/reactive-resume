@@ -46,7 +46,8 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 		.for("share");
 	if (!activeResume)
 		throw new ORPCError("NOT_FOUND", {
-			message: "Selected resume unavailable. Restore it or explicitly select another resume.",
+			message:
+				"Selected resume unavailable. Restore it from Trash or unarchive it, or explicitly select another resume.",
 		});
 	const resume = await resumeService.getById({ id: application.resumeId, userId }, tx);
 	let letter = null;
@@ -69,7 +70,8 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 			.for("share");
 		if (!activeLetter)
 			throw new ORPCError("NOT_FOUND", {
-				message: "Selected letter unavailable. Restore it or explicitly change the selection.",
+				message:
+					"Selected letter unavailable. Restore it from Trash or unarchive it, or explicitly change the selection.",
 			});
 		if (activeLetter.sourceResumeId && (activeLetter.senderLinked || activeLetter.designLinked)) {
 			const [source] = await tx
@@ -86,7 +88,7 @@ async function snapshot(tx: DbOrTx, userId: string, selection: PacketSelection) 
 			if (!source)
 				throw new ORPCError("NOT_FOUND", {
 					message:
-						"The letter's linked sender/design resume is unavailable. Restore it or unlink it explicitly before reviewing.",
+						"The letter's linked sender/design resume is unavailable. Restore it from Trash or unarchive it, or unlink it explicitly before reviewing.",
 				});
 		}
 		letter = await coverLetterService.getById({ id: application.coverLetterId, userId }, tx);

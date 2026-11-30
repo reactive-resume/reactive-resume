@@ -54,7 +54,8 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 				archivedAt: row.archivedAt ?? null,
 			}));
 	if (operation === "resume.getById" || operation === "coverLetters.getById") {
-		if (!row) throw new Error("Document not found.");
+		// Archived documents read as not found until they are unarchived, as on the server.
+		if (!row || row.archivedAt) throw new Error("Document not found.");
 		return row;
 	}
 	if (operation === "resume.create" || operation === "resume.import" || operation === "coverLetters.create") {
@@ -115,15 +116,15 @@ export async function invokeGuest(operation: string, input: unknown): Promise<un
 	}
 	if (operation === "documents.archiveMany" || operation === "documents.unarchiveMany") {
 		const archive = operation === "documents.archiveMany";
-		let changed = 0;
+		const changed: Row[] = [];
 		for (const ref of fields.documents as Row[]) {
 			const target = state[ref.type === "letter" ? "letters" : "resumes"].find((row) => row.id === ref.id);
 			if (!target || target.trashedAt || Boolean(target.archivedAt) === archive) continue;
 			target.archivedAt = archive ? now() : null;
-			changed++;
+			changed.push({ type: ref.type, id: ref.id });
 		}
 		save(state);
-		return archive ? { archived: changed } : { unarchived: changed };
+		return archive ? { archived: changed.length, documents: changed } : { unarchived: changed.length };
 	}
 	if (operation.startsWith("documents.") && row) {
 		const action = operation.split(".")[1];

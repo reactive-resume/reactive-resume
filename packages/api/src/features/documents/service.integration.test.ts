@@ -297,13 +297,26 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		expect(await ids({ trashed: true, archived: false })).not.toContain("alice-active");
 		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 0, letter: 0, archive: 1 });
 
+		// Opening an archived document by ID reads as not found, for resumes and letters alike.
+		const { resumeService } = await import("../resume/service");
+		await expect(resumeService.getById({ userId: "alice", id: "alice-active" })).rejects.toThrow();
+		await getDb().update(tables.coverLetter).set({ trashedAt: null }).where(eq(tables.coverLetter.id, "alice-letter"));
+		await service.archive({ userId: "alice", type: "letter", id: "alice-letter" });
+		const { coverLetterService } = await import("../cover-letters/service");
+		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).rejects.toThrow();
+		await service.unarchive({ userId: "alice", type: "letter", id: "alice-letter" });
+		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).resolves.toMatchObject({
+			id: "alice-letter",
+		});
+
 		// Another account can't unarchive it, and archiving twice changes nothing.
 		await expect(service.unarchive({ userId: "bob", type: "resume", id: "alice-active" })).rejects.toThrow();
 		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
 
 		await service.unarchive({ userId: "alice", type: "resume", id: "alice-active" });
-		expect(await ids({ trashed: false, archived: false })).toEqual(["alice-active"]);
-		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 1, archive: 0 });
+		// The letter came back to the library above, with the resume now.
+		expect(await ids({ trashed: false, archived: false })).toEqual(["alice-active", "alice-letter"]);
+		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 1, letter: 1, archive: 0 });
 	});
 
 	it("archives and unarchives selected documents in batches, skipping Trash and other accounts", async () => {
@@ -318,7 +331,19 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 				{ type: "letter", id: "bob-letter" },
 			],
 		});
-		expect(archived).toEqual({ archived: 2 });
+		// The answer names what this request archived, so Undo puts back only those.
+		expect(archived).toEqual({
+			archived: 2,
+			documents: [
+				{ type: "resume", id: "alice-active" },
+				{ type: "letter", id: "alice-letter" },
+			],
+		});
+		const again = await service.archiveMany({
+			userId: "alice",
+			documents: [{ type: "resume", id: "alice-active" }],
+		});
+		expect(again).toEqual({ archived: 0, documents: [] });
 		const [letter] = await getDb()
 			.select({ archivedAt: tables.coverLetter.archivedAt, revision: tables.coverLetter.revision })
 			.from(tables.coverLetter)

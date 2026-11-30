@@ -40,25 +40,29 @@ function ScopedArchiveScreen() {
 	const busy = useRef(false);
 	const [selection, setSelection] = useState<ArchiveItem | null>(null);
 	const [error, setError] = useState<string>();
+	// A failed swipe remounts its row in place, as in the library.
+	const [failedSwipes, setFailedSwipes] = useState<Record<string, number>>({});
 	const documents = [...(query.data ?? [])].sort(
 		(a, b) => (b.archivedAt?.getTime() ?? 0) - (a.archivedAt?.getTime() ?? 0),
 	);
 
 	/** Runs one change for the current account only; a failure says so and keeps the row. */
-	const act = async (task: () => Promise<unknown>, done: string, failure: string) => {
-		if (busy.current || getAccountScope() !== scope) return;
+	const act = async (task: () => Promise<unknown>, done: string, failure: string): Promise<boolean> => {
+		if (busy.current || getAccountScope() !== scope) return false;
 		busy.current = true;
 		try {
 			await task();
-			if (getAccountScope() !== scope) return;
+			if (getAccountScope() !== scope) return false;
 			haptic("success");
 			setSelection(null);
 			await cache.invalidateQueries();
-			showToast({ message: done });
+			if (getAccountScope() === scope) showToast({ message: done });
+			return true;
 		} catch {
-			if (getAccountScope() !== scope) return;
+			if (getAccountScope() !== scope) return false;
 			setError(failure);
 			haptic("error");
+			return false;
 		} finally {
 			busy.current = false;
 		}
@@ -115,13 +119,17 @@ function ScopedArchiveScreen() {
 								style={{ overflow: "hidden" }}
 							>
 								<SwipeRow
+									key={failedSwipes[doc.id] ?? 0}
 									start={{
 										key: "unarchive",
 										label: t`Unarchive`,
 										icon: "arrow-counter-clockwise",
 										tone: "accent",
 										onCommit: () => {
-											void unarchiveItem(item);
+											void unarchiveItem(item).then((done) => {
+												if (!done)
+													setFailedSwipes((failures) => ({ ...failures, [doc.id]: (failures[doc.id] ?? 0) + 1 }));
+											});
 										},
 									}}
 								>

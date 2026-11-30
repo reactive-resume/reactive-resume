@@ -154,9 +154,11 @@ it("unarchives a card from the Archive toast's Undo", async () => {
 	);
 });
 
-it("archives a selection in one batch, locked documents included", async () => {
+it("archives a selection in one batch, and its Undo unarchives only what it archived", async () => {
 	const documents = [document({ isLocked: true }), document({ type: "letter", id: "l1" })];
-	api.archiveMany.mockResolvedValue({ archived: 2 });
+	// The server archived only the letter: something else had archived the resume already.
+	api.archiveMany.mockResolvedValue({ archived: 1, documents: [{ type: "letter", id: "l1" }] });
+	api.unarchiveMany.mockResolvedValue({ unarchived: 1 });
 	await renderActions(useBatchActions).archive(documents);
 	expect(api.archiveMany).toHaveBeenCalledWith(
 		{
@@ -167,7 +169,13 @@ it("archives a selection in one batch, locked documents included", async () => {
 		},
 		expect.anything(),
 	);
-	expect(api.toast.mock.lastCall?.[0]).toMatchObject({ description: "2 archived", actionProps: { children: "Undo" } });
+	const undo = api.toast.mock.lastCall?.[0].actionProps;
+	expect(undo.children).toBe("Undo");
+	undo.onClick();
+	// Undo puts back only what this batch archived.
+	await waitFor(() =>
+		expect(api.unarchiveMany).toHaveBeenCalledWith({ documents: [{ type: "letter", id: "l1" }] }, expect.anything()),
+	);
 });
 
 // Duplicating is undone by renaming or trashing the copy, so it makes the copy at once and offers Rename (D5).

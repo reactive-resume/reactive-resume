@@ -122,7 +122,9 @@ async function readDocuments(database: DbOrTx, input: ListInput) {
 	const order =
 		input.sort === "name"
 			? asc(sql`lower(${rows.name})`)
-			: desc(input.sort === "created" ? rows.createdAt : rows.editedAt);
+			: input.sort === "archived"
+				? sql`${rows.archivedAt} desc nulls last`
+				: desc(input.sort === "created" ? rows.createdAt : rows.editedAt);
 	const query = database.select().from(rows).where(where).orderBy(order, asc(rows.type), asc(rows.id)).$dynamic();
 	const paginated = input.limit !== undefined || input.offset !== undefined;
 	const items = await (paginated ? query.limit(input.limit ?? 20).offset(input.offset ?? 0) : query);

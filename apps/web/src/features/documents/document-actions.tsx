@@ -409,7 +409,17 @@ export function useBatchActions() {
 
 		/** Undoable, so it doesn't ask first. Locked documents are archived too; the server skips any in Trash. */
 		archive: async (documents: readonly DocumentSummary[]) => {
-			const moved = await shelve(documents, (group) => archiveMany.mutateAsync({ documents: group }), "archived");
+			// Only what this request archived goes back on Undo: a selected document archived meanwhile elsewhere stays.
+			const archived: Ref[] = [];
+			const moved = await shelve(
+				documents,
+				async (group) => {
+					const result = await archiveMany.mutateAsync({ documents: group });
+					archived.push(...result.documents);
+					return result;
+				},
+				"archived",
+			);
 			if (moved.count === 0)
 				return moved.failure
 					? toastError(moved.failure, t`Couldn't archive the selected documents. Try again.`)
@@ -423,11 +433,19 @@ export function useBatchActions() {
 					children: t`Undo`,
 					onClick: () =>
 						void (async () => {
-							const back = await shelve(
-								documents,
-								(group) => unarchiveMany.mutateAsync({ documents: group }),
-								"unarchived",
-							);
+							let unarchived = 0;
+							let failure: unknown;
+							for (let start = 0; start < archived.length; start += batchSize) {
+								try {
+									unarchived += (
+										await unarchiveMany.mutateAsync({ documents: archived.slice(start, start + batchSize) })
+									).unarchived;
+								} catch (error) {
+									failure = error;
+								}
+							}
+							await refresh();
+							const back = { count: unarchived, failure };
 							if (back.count === moved.count) return confirmUndone();
 							if (back.count === 0 && back.failure)
 								return toastError(back.failure, t`Couldn't unarchive them. Try again.`);

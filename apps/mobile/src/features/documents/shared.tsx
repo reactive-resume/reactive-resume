@@ -106,6 +106,7 @@ export function useArchiveDocument() {
 			if (getAccountScope() !== scope) return false;
 			if (!swipe) haptic("light");
 			await cache.invalidateQueries();
+			if (getAccountScope() !== scope) return false;
 			showToast({
 				message: t`“${document.name}” archived`,
 				action: {
