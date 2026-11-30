@@ -142,8 +142,8 @@ it.each([
 		renderSheet(null);
 		expect(screen.getByLabelText("Stage date")).toHaveValue(date);
 
-		fireEvent.change(screen.getByLabelText("Company"), { target: { value: "Example" } });
-		fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Engineer" } });
+		fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Example" } });
+		fireEvent.change(screen.getByLabelText(/^Role/), { target: { value: "Engineer" } });
 		fireEvent.click(screen.getByRole("button", { name: "Add to pipeline" }));
 
 		await waitFor(() => expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: date }));
