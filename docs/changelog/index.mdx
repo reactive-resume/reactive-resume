@@ -4,6 +4,37 @@ description: "Release notes for Reactive Resume covering new features, resume bu
 rss: true
 ---
 
+<Update label="v6.1.2" description="30th November 2026">
+
+## Highlights
+
+- **Archive resumes and cover letters.** Put documents away without deleting them. Archived documents stay in Archive until you bring them back, and their public links and downloads pause while they are there. Thanks to @Taaqif. [7189a3b50](https://github.com/reactive-resume/reactive-resume/commit/7189a3b50)
+- **Keep the original job posting.** Attach the employer’s PDF to an application alongside the posting text and link, so you can refer to it if the listing disappears. Thanks to @Henglie. [f09a96660](https://github.com/reactive-resume/reactive-resume/commit/f09a96660)
+- **Use Reactive Resume in Armenian.** Choose Armenian for the interface, and export resumes with Armenian text in their PDFs. Thanks to @Henglie. [e855218b7](https://github.com/reactive-resume/reactive-resume/commit/e855218b7), [5bd4a9ccd](https://github.com/reactive-resume/reactive-resume/commit/5bd4a9ccd)
+
+## Resume Builder & Export
+
+- Saved your custom download name with the resume so it follows you across sessions and export formats. Clearing it restores the name generated from your resume. Thanks to @igoncharov85. [52e4a848f](https://github.com/reactive-resume/reactive-resume/commit/52e4a848f)
+- Added date sorting to built-in and custom Publications sections. Entries with unreadable dates stay at the end and are named in a warning. Thanks to @Henglie. [5a9c2142e](https://github.com/reactive-resume/reactive-resume/commit/5a9c2142e), [7f3c1630f](https://github.com/reactive-resume/reactive-resume/commit/7f3c1630f)
+- Made the builder’s side panel resizable and made it easier to drop sections on either side of a page divider. Improved description field feedback and kept keyword chips steady when edit and remove controls appear. Thanks to @igoncharov85. [8f74ceb3a](https://github.com/reactive-resume/reactive-resume/commit/8f74ceb3a), [f61512b0f](https://github.com/reactive-resume/reactive-resume/commit/f61512b0f), [46d14044e](https://github.com/reactive-resume/reactive-resume/commit/46d14044e), [4cf4496d0](https://github.com/reactive-resume/reactive-resume/commit/4cf4496d0)
+- Preserved highlight colors and inline code backgrounds in the PDF preview and PDF, Word and OpenDocument downloads. Fixed inline skill names breaking across lines and allowed inherited text styles on resume containers. Thanks to @santhiprakash. [95f48e594](https://github.com/reactive-resume/reactive-resume/commit/95f48e594), [9ae691ee8](https://github.com/reactive-resume/reactive-resume/commit/9ae691ee8), [b85ae0114](https://github.com/reactive-resume/reactive-resume/commit/b85ae0114)
+- Fixed a builder crash when a font search has no matches, and fixed detection of PDF accessibility tags with PDF.js 6. Thanks to @draarivpatel-ui. [418c71d3a](https://github.com/reactive-resume/reactive-resume/commit/418c71d3a), [88b337550](https://github.com/reactive-resume/reactive-resume/commit/88b337550)
+
+## Career, Accessibility & Languages
+
+- Let you add a previously forgotten fact back through a reviewed resume import, and kept linked documents in Trash out of the coach’s responses. Fixed saving facts and answers on browsers without `crypto.randomUUID`. Thanks to @santhiprakash. [df77d6a47](https://github.com/reactive-resume/reactive-resume/commit/df77d6a47), [34be3e026](https://github.com/reactive-resume/reactive-resume/commit/34be3e026), [897bcf8e7](https://github.com/reactive-resume/reactive-resume/commit/897bcf8e7)
+- Fixed an unexpected skip link after closing Save job from Today. Copy actions now show an error when the clipboard is unavailable. Thanks to @FrancocDev. [ac22d622d](https://github.com/reactive-resume/reactive-resume/commit/ac22d622d), [174b2e51a](https://github.com/reactive-resume/reactive-resume/commit/174b2e51a)
+- Completed translations for resume facts and document archiving across the web and mobile catalogs. Thanks to @FrancocDev for the Spanish resume facts translations. [05b2811c5](https://github.com/reactive-resume/reactive-resume/commit/05b2811c5), [95ac79da4](https://github.com/reactive-resume/reactive-resume/commit/95ac79da4), [288972fc4](https://github.com/reactive-resume/reactive-resume/commit/288972fc4)
+
+## Self-Hosting & Integrations
+
+- Added the optional `MCP_API_TOOLS=search` setting. Compatible clients can find and call API operations without loading every operation’s schema at connection time. The default still lists all tools. Thanks to @nSimonFR-ai. [3c38165ae](https://github.com/reactive-resume/reactive-resume/commit/3c38165ae)
+- Updated dependencies and moved development and builds to Node.js 26. The release includes two additive database migrations for posting PDF attachments and document archiving. [6f34e8f1d](https://github.com/reactive-resume/reactive-resume/commit/6f34e8f1d), [35124ab36](https://github.com/reactive-resume/reactive-resume/commit/35124ab36), [f09a96660](https://github.com/reactive-resume/reactive-resume/commit/f09a96660), [7189a3b50](https://github.com/reactive-resume/reactive-resume/commit/7189a3b50)
+
+**Full Changelog**: [v6.1.1...v6.1.2](https://github.com/reactive-resume/reactive-resume/compare/v6.1.1...v6.1.2)
+
+</Update>
+
 <Update label="v6.1.1" description="13th November 2026">
 
 ## Highlights
