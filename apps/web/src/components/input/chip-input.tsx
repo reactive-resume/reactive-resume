@@ -106,16 +106,12 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 				)}
 			>
 				<span className="max-w-32 truncate sm:max-w-44">{hash ? `#${chip}` : chip}</span>
-				<div
-					className={cn(
-						"ms-1.5 flex shrink-0 items-center gap-x-0.5 transition-opacity duration-quick group-focus-within/chip:opacity-100 group-hover/chip:opacity-100",
-						isEditing ? "opacity-100" : "opacity-65",
-					)}
-				>
+				{/* gap-x-1.5 puts the 18px button centres 24px apart (WCAG 2.5.8 target spacing). */}
+				<div className="ms-1.5 flex shrink-0 items-center gap-x-1.5">
 					<button
 						type="button"
 						tabIndex={-1}
-						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-info-vivid hover:text-paper focus:outline-none"
+						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-info-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
 								"Screen reader label for button that edits a keyword chip. Variable is the current keyword text.",
@@ -131,7 +127,7 @@ function ChipItem({ id, chip, index, isEditing, hash, onEdit, onRemove }: ChipIt
 					<button
 						type="button"
 						tabIndex={-1}
-						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-danger-vivid hover:text-paper focus:outline-none"
+						className="inline-flex size-[18px] items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-vivid hover:text-paper focus:outline-none"
 						aria-label={t({
 							comment:
 								"Screen reader label for button that removes a keyword chip. Variable is the current keyword text.",
