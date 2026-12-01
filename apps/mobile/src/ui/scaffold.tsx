@@ -197,7 +197,7 @@ export function PushScreen({
 					<View style={{ minWidth: 44, flexDirection: "row" }}>
 						{back === "none" ? null : (
 							<IconButton
-								icon={back === "close" ? "x" : "caret-left"}
+								icon={back === "close" ? "x" : docked && !onBack ? "house-simple" : "caret-left"}
 								label={backLabel ?? (back === "close" ? t`Close` : t`Back`)}
 								onPress={goBack}
 								testID="top-bar-back"
