@@ -107,13 +107,18 @@ export const pictureSchema = z.object({
 });
 
 const customFieldSchema = z.object({
+	hidden: z.boolean().optional().describe("Whether to hide this custom field from the resume."),
 	id: z.string().describe("The unique identifier for the custom field. Usually generated as a UUID."),
 	icon: iconSchema,
 	text: z.string().describe("The text to display for the custom field."),
 	link: z.string().describe("If the custom field should be a link, the URL to link to.").catch(""),
 });
 
+const basicsFieldSchema = z.enum(["name", "headline", "email", "phone", "location", "website"]);
+export type BasicsField = z.infer<typeof basicsFieldSchema>;
+
 export const basicsSchema = z.object({
+	hiddenFields: z.array(basicsFieldSchema).optional().describe("Built-in Basics fields to hide from the resume."),
 	name: z.string().describe("The full name of the author of the resume."),
 	headline: z.string().describe("The headline of the author of the resume."),
 	email: z.string().describe("The email address of the author of the resume."),

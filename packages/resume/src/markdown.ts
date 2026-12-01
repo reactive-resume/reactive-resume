@@ -9,6 +9,7 @@ import type {
 import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career";
 import { assertResumeRenderBudget, assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
+import { visibleBasics } from "./contact-details";
 import { isCoverLetterOnlyDocument } from "./export-sections";
 
 type Sections = ResumeData["sections"];
@@ -30,7 +31,7 @@ const printedSectionIds = (page: LayoutPage) => [...page.main, ...(page.fullWidt
  */
 export function buildMarkdown(data: ResumeData, resolveTitle?: SectionTitleResolver): string {
 	assertResumeRenderBudget(data);
-	const blocks: string[] = isCoverLetterOnlyDocument(data) ? [] : [...renderHeader(data.basics)];
+	const blocks: string[] = isCoverLetterOnlyDocument(data) ? [] : [...renderHeader(visibleBasics(data.basics))];
 
 	for (const page of data.metadata.layout.pages) {
 		for (const sectionId of printedSectionIds(page)) {
@@ -192,7 +193,7 @@ export function getVisibleResumeStructure(data: ResumeStructure) {
 			sections[id] = { ...section, items: visibleItems<Sections[keyof Sections]["items"][number]>(section) };
 	}
 	return {
-		basics: data.basics,
+		basics: visibleBasics(data.basics),
 		...(data.summary && !data.summary.hidden ? { summary: data.summary } : {}),
 		sections,
 		customSections: data.customSections

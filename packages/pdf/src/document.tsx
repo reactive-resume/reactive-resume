@@ -4,6 +4,7 @@ import type { Template } from "@reactive-resume/schema/templates";
 import type { Locale } from "@reactive-resume/utils/locale";
 import type { ComponentType } from "react";
 import { useMemo } from "react";
+import { visibleBasics } from "@reactive-resume/resume/contact-details";
 import { Document } from "#react-pdf-renderer";
 import { RenderProvider } from "./context";
 import { resolvePdfFonts, resumeContentScripts } from "./hooks/use-register-fonts";
@@ -44,7 +45,10 @@ export const ResumeDocument = ({ data, template, renderOptions }: ResumeDocument
 	// `resolvePdfFonts` widens `fontFamily` to `string | string[]` for CJK
 	// fallback (#2986); the cast carries that wider runtime value through
 	// `ResumeData` without changing the public schema.
-	const resumeData = useMemo(() => ({ ...data, metadata: { ...data.metadata, typography } }), [data, typography]);
+	const resumeData = useMemo(
+		() => ({ ...data, basics: visibleBasics(data.basics), metadata: { ...data.metadata, typography } }),
+		[data, typography],
+	);
 	const pageSize = getTemplatePageSize(resumeData.metadata.page.format);
 	const pageMinHeightStyle = getTemplatePageMinHeightStyle(resumeData.metadata.page.format);
 	const headerResumeData = useMemo(

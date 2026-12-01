@@ -1,11 +1,12 @@
 // B5 · Basics and photo: the photo and the five fields people change most; Website and the links follow under Links.
 // Photo look (show or hide, size, shape, border) lives in Design (B6).
-import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import type { BasicsField, ResumeData } from "@reactive-resume/schema/resume/data";
 import { t } from "@lingui/core/macro";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Image, View } from "react-native";
+import { toggleBasicsField } from "@reactive-resume/resume/contact-details";
 import {
 	BuilderScreen,
 	editResume,
@@ -24,6 +25,7 @@ import {
 	Form,
 	haptic,
 	Icon,
+	IconButton,
 	type IconName,
 	IconTile,
 	ListRow,
@@ -66,7 +68,7 @@ const networkIcon = (network: string): IconName => {
 	return "link-simple";
 };
 
-type Key = "name" | "headline" | "email" | "phone" | "location";
+type Key = Exclude<BasicsField, "website">;
 const KEYS: readonly Key[] = ["name", "headline", "email", "phone", "location"];
 type Focusable = { focus: () => void };
 
@@ -103,6 +105,14 @@ export function BasicsScreen() {
 			resumeFieldFocus.onFocus();
 		},
 	};
+	const visibility = (key: BasicsField, label: string) => {
+		const hidden = basics.hiddenFields?.includes(key);
+		return {
+			trailingIcon: hidden ? ("eye-slash" as const) : ("eye" as const),
+			trailingLabel: `${hidden ? t`Show on page` : t`Hide from page`} · ${label}`,
+			onTrailingPress: locked ? undefined : () => editResume((draft) => toggleBasicsField(draft.basics, key)),
+		};
+	};
 	const field = (key: Key, label: string, extra: Partial<React.ComponentProps<typeof TextField>> = {}) => (
 		<TextField
 			key={key}
@@ -120,6 +130,7 @@ export function BasicsScreen() {
 			submitBehavior={key === "location" ? "blurAndSubmit" : "submit"}
 			onSubmitEditing={() => inputs.current[KEYS[KEYS.indexOf(key) + 1] as Key]?.focus()}
 			{...({ ref: (node: Focusable | null) => (inputs.current[key] = node) } as object)}
+			{...visibility(key, label)}
 			{...extra}
 		/>
 	);
@@ -226,6 +237,18 @@ export function BasicsScreen() {
 							) : null}
 						</View>
 					)}
+					{data.picture.url ? (
+						<IconButton
+							icon={data.picture.hidden ? "eye-slash" : "eye"}
+							label={data.picture.hidden ? t`Show photo` : t`Hide the photo`}
+							disabled={locked}
+							onPress={() =>
+								editResume((draft) => {
+									draft.picture.hidden = !draft.picture.hidden;
+								})
+							}
+						/>
+					) : null}
 				</View>
 				{uploadFailed ? (
 					<Text variant="ui" color="dangerText" accessibilityRole="alert">
@@ -257,6 +280,7 @@ export function BasicsScreen() {
 			<View style={{ paddingHorizontal: 24, paddingTop: 12 }}>
 				<TextField
 					label={t`Website`}
+					{...visibility("website", t`Website`)}
 					value={basics.website.url}
 					keyboardType="url"
 					autoCapitalize="none"
@@ -270,6 +294,21 @@ export function BasicsScreen() {
 					onChangeText={(url) => set("website", (d) => (d.basics.website.url = url))}
 				/>
 			</View>
+			{basics.customFields.map((field) => (
+				<ListRow
+					key={field.id}
+					title={field.text || field.link || t`Contact details`}
+					accessibilityLabel={`${field.hidden ? t`Show on page` : t`Hide from page`} · ${field.text || field.link || t`Contact details`}`}
+					trailing={<Icon name={field.hidden ? "eye-slash" : "eye"} size={20} color="ink3" />}
+					disabled={locked}
+					onPress={() =>
+						editResume((draft) => {
+							const target = draft.basics.customFields.find((item) => item.id === field.id);
+							if (target) target.hidden = !target.hidden;
+						})
+					}
+				/>
+			))}
 			{locked ? null : (
 				<View style={{ paddingHorizontal: 24, paddingTop: 12 }}>
 					<TextLink

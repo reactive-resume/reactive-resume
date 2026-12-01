@@ -14,6 +14,7 @@ import {
 	TextRun,
 	WidthType,
 } from "docx";
+import { visibleBasics } from "@reactive-resume/resume/contact-details";
 import { isCoverLetterOnlyDocument } from "@reactive-resume/resume/export-sections";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
 import { assertResumeRenderBudget } from "@reactive-resume/schema/resume/limits";
@@ -138,7 +139,7 @@ function renderSection(
 
 function buildHeader(data: ResumeData, colorHex: string, textColorHex: string): Paragraph[] {
 	const paragraphs: Paragraph[] = [];
-	const { basics } = data;
+	const basics = visibleBasics(data.basics);
 	const headingFont = data.metadata.typography.heading.fontFamily || "Calibri";
 	const bodyFont = data.metadata.typography.body.fontFamily || "Calibri";
 	// h2 = calc(var(--page-heading-font-size) * 1.25pt)

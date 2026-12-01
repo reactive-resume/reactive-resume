@@ -11,7 +11,10 @@ export type FileNameTarget = "resume" | "cover-letter";
 export type FileNameSource = {
 	name: string;
 	slug?: string | null;
-	data: { basics: { name: string }; metadata?: { page?: { locale?: string }; fileName?: string | undefined } };
+	data: {
+		basics: { name: string; hiddenFields?: readonly string[] | undefined };
+		metadata?: { page?: { locale?: string }; fileName?: string | undefined };
+	};
 };
 
 const words: Record<string, Record<string, string>> = fileNameWords;
@@ -40,7 +43,8 @@ export const sanitizeFileName = (value: string) =>
  */
 export function getDefaultFileName(source: FileNameSource, target: FileNameTarget = "resume") {
 	const split = (text: string) => sanitizeFileName(text).split(/\s+/).filter(Boolean);
-	const person = split(source.data.basics.name);
+	const basics = source.data.basics;
+	const person = basics.hiddenFields?.includes("name") ? [] : split(basics.name);
 	const suffix = documentWords(target, source.data.metadata?.page?.locale);
 	if (person.length > 0) return [...person, ...suffix].join("-");
 	const name = split(source.name);

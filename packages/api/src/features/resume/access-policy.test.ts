@@ -67,6 +67,10 @@ describe("redactResumeForViewer", () => {
 
 	it("strips what the author hid for non-owner and keeps what prints", () => {
 		const data = structuredClone(sampleResumeData);
+		data.basics.hiddenFields = ["name", "email", "website"];
+		data.basics.customFields = [
+			{ id: "private", text: "Secret", link: "https://private.example", icon: "", hidden: true },
+		];
 		data.picture.hidden = true;
 		data.summary.hidden = true;
 		data.summary.title = "Private summary heading";
@@ -77,6 +81,9 @@ describe("redactResumeForViewer", () => {
 
 		const shared = redactResumeForViewer({ name: "Title", data }, false).data;
 
+		expect(shared.basics).toMatchObject({ name: "", email: "", website: { url: "", label: "" }, customFields: [] });
+		expect(shared.basics.phone).toBe(data.basics.phone);
+		expect(data.basics.name).toBe(sampleResumeData.basics.name);
 		expect(shared.picture.url).toBe("");
 		expect(shared.summary.content).toBe("");
 		expect(shared.summary.title).toBe("");

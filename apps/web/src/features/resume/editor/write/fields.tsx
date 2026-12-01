@@ -76,6 +76,7 @@ const validateUrl: Validator = (value) => {
 
 type TextFieldProps = Omit<ComponentProps<typeof Input>, "value" | "onChange"> & {
 	label: ReactNode;
+	labelAction?: ReactNode;
 	value: string;
 	onChange: (value: string) => void;
 	/** Checked after the field is first left, then as you type. */
@@ -93,6 +94,7 @@ const LTR_TYPES = new Set(["email", "tel", "url"]);
  */
 export function TextField({
 	label,
+	labelAction,
 	value,
 	onChange,
 	validate,
@@ -107,7 +109,14 @@ export function TextField({
 
 	return (
 		<FormItem hasError={Boolean(error)} className={cn(wide && "col-span-full")}>
-			<FormLabel>{label}</FormLabel>
+			{labelAction ? (
+				<div className="flex items-center justify-between gap-1">
+					<FormLabel>{label}</FormLabel>
+					{labelAction}
+				</div>
+			) : (
+				<FormLabel>{label}</FormLabel>
+			)}
 			<FormControl
 				render={
 					<Input
@@ -130,6 +139,7 @@ export function TextField({
 }
 
 type WebsiteFieldProps = {
+	labelAction?: ReactNode;
 	label?: ReactNode;
 	value: Website & { inlineLink?: boolean };
 	onChange: (value: Website & { inlineLink?: boolean }) => void;
@@ -137,7 +147,7 @@ type WebsiteFieldProps = {
 	allowInlineLink?: boolean;
 };
 
-export function WebsiteField({ label, value, onChange, allowInlineLink = true }: WebsiteFieldProps) {
+export function WebsiteField({ label, labelAction, value, onChange, allowInlineLink = true }: WebsiteFieldProps) {
 	const [touched, setTouched] = useState(false);
 	const error = touched ? validateUrl(value.url) : undefined;
 	const inline = value.inlineLink ?? false;
@@ -146,6 +156,7 @@ export function WebsiteField({ label, value, onChange, allowInlineLink = true }:
 		<div className="col-span-full grid gap-1.5">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="t-small font-medium text-ink-2">{label ?? <Trans>Link</Trans>}</span>
+				{labelAction}
 				{allowInlineLink && (
 					// oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Base UI Checkbox is the wrapped control.
 					<label className="flex w-fit cursor-pointer items-center gap-1.5 text-xs text-ink-2">
