@@ -1507,7 +1507,8 @@ const inlineSkillsItemStyle = {
 /**
  * One line per skill puts every name in a column of the same width, so each row's details start at the same x and
  * a long name wraps inside its column instead of squeezing the details. Forme keeps a wrapped text box at its
- * unwrapped width, so the column needs a fixed width; the narrower sidebar gives the name a larger share.
+ * unwrapped width, so the column needs a fixed width; the narrower sidebar gives the name a larger share. That width
+ * is a cap: the section's columns share a `fitWidthGroup`, so short names leave the rest of the row to the details.
  */
 const inlineSkillsNameColumnStyle = {
 	main: { width: "35%", flexShrink: 0 },
@@ -1561,7 +1562,7 @@ const SkillsSection = ({ sectionId = "skills", sectionData }: ItemSectionProps<S
 					return (
 						<SectionItem key={item.id} itemId={item.id} style={getSkillsItemStyle(isInlineSkillsItem, item, metrics)}>
 							{nameColumnStyle ? (
-								<View style={nameColumnStyle}>
+								<View style={nameColumnStyle} fitWidthGroup={`skills-name:${sectionId}`}>
 									{header}
 									{skillLevelAfterName && <LevelDisplay level={item.level} style={inlineSkillsLevelStyle} />}
 								</View>

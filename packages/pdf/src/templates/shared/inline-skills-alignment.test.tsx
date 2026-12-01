@@ -251,6 +251,35 @@ describe("inline skills row alignment (#4010)", () => {
 		},
 	);
 
+	it("starts the details right after the widest name instead of at the column's full width (#4019)", async () => {
+		const items: SkillFixture[] = [
+			{
+				id: "s0",
+				name: "Programming & Cloud",
+				keywords: [
+					"Python (Pandas, NumPy, Selenium)",
+					"SQL (MySQL, PostgreSQL, BigQuery)",
+					"Google Cloud Platform",
+					"R",
+					"VBA",
+				],
+			},
+			{ id: "s1", name: "Statistical & Analytical", keywords: ["Predictive Modeling", "Risk Scoring", "Regression"] },
+		];
+		const pages = await renderPages(fixture(items), "onyx");
+		const text = pages.flatMap((page) => page.items);
+
+		expectAlignedDetails(pages, items);
+		const widest = required(
+			text.find((item) => item.str === "Statistical & Analytical"),
+			"widest name",
+		);
+		const { detail } = rowPair(text, "Programming & Cloud");
+		// The column gap and a measuring margin, not a 35% column: the keywords use the space beside the names.
+		expect(required(detail, "keywords").x - (widest.x + widest.w)).toBeLessThan(6);
+		expect(text.map((item) => item.str)).toContain(items[0]?.keywords?.join(", "));
+	});
+
 	it("puts gengar's rating under the name so the rated row's details stay readable and aligned", async () => {
 		const items: SkillFixture[] = [
 			{ id: "s0", name: "Frontend", keywords: ["HTML", "CSS"] },
