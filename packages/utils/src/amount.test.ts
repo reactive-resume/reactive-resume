@@ -18,6 +18,8 @@ it("keeps monetary precision and safe bounds while accepting finite percentage d
 		["de-DE", "12.345,67", 12345.67],
 		["ar-SA", "١٢٬٣٤٥٫٦٧", 12345.67],
 		["fr-FR", "96\u202f000,50", 96000.5],
+		["fr-FR", "96 000,50", 96000.5],
+		["fr-FR", "96\u00a0000,50", 96000.5],
 		["hi-IN", "1,20,000.50", 120000.5],
 	] as const) {
 		expect(parseAmount(text, locale)).toBe(value);

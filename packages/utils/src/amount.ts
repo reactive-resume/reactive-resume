@@ -6,6 +6,7 @@ function parseLocalizedNumber(input: string, locale: string, maximumFractionDigi
 	const digits = new Intl.NumberFormat(locale, { useGrouping: false });
 	let text = input.trim().replace(/[\u061c\u200e\u200f]/g, "");
 	if (!text) return null;
+	if (group && /^\s$/.test(group)) text = text.replace(/\s/g, group);
 	for (let digit = 0; digit <= 9; digit++) text = text.replaceAll(digits.format(digit), String(digit));
 	const pieces = text.split(decimal);
 	if (pieces.length > 2) return undefined;
