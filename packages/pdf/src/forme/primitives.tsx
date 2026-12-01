@@ -24,7 +24,13 @@ type FlowProps = {
 	children?: ReactNode;
 } & DataAttributes;
 
-export type ViewProps = FlowProps;
+export type ViewProps = FlowProps & {
+	/**
+	 * Views sharing a group lay out at one width: the widest content any of them holds, never wider than the width
+	 * their style gives them. Rows that line up on a column keep it no wider than its longest entry.
+	 */
+	fitWidthGroup?: string | undefined;
+};
 
 export type TextProps = FlowProps & {
 	orphans?: number | undefined;

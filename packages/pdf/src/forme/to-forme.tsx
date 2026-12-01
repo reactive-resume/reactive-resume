@@ -33,6 +33,9 @@ type Edges = { top: number; right: number; bottom: number; left: number };
 /** Source location of a repeated page background, so free-form measuring can skip it. */
 export const FIXED_SOURCE = "rr-fixed";
 
+/** Source-location file of a view in a `fitWidthGroup`: `rr-fit:<group>`, so `renderResume` can measure its content. */
+export const FIT_WIDTH_PREFIX = "rr-fit:";
+
 /**
  * List items carry their place in the document into the layout: a source location's line is the item's index + 1
  * and its column says what the box is. Forme has no keep-with-next, so `renderResume` finds markers left on a page
@@ -57,6 +60,7 @@ type Context = {
 	keepNestedRowsWhole: boolean;
 	breakBeforeNodes: ReadonlySet<string>;
 	presenceAheadNodes: ReadonlyMap<string, number>;
+	fitWidths: ReadonlyMap<string, number>;
 	/** The parent's padding: Forme places absolute boxes inside it, react-pdf over it. */
 	parentPadding: Edges;
 	/** The opaque colour behind the element being converted (see `flattenAlpha`). */
@@ -507,6 +511,9 @@ function convertNode(node: HostNode, parentContext: Context, key: number): React
 				viewStyle.wrap = false;
 			const nodeKey = props[RESUME_NODE_PROP];
 			if (typeof nodeKey === "string" && context.breakBeforeNodes.has(nodeKey)) viewStyle.breakBefore = true;
+			const fitGroup = typeof props.fitWidthGroup === "string" ? props.fitWidthGroup : undefined;
+			const fitWidth = fitGroup === undefined ? undefined : context.fitWidths.get(fitGroup);
+			if (fitWidth !== undefined) viewStyle.width = fitWidth;
 			if (context.listItem?.role === LIST_ROLE.item && context.lists.breakBefore.has(context.listItem.index))
 				viewStyle.breakBefore = true;
 			// Forme ignores a page break on an item of a row: the row takes it, as the item can't start a page without it.
@@ -543,6 +550,11 @@ function convertNode(node: HostNode, parentContext: Context, key: number): React
 				...bordered.children,
 			);
 			tagNode(element, props, context);
+			if (fitGroup !== undefined) {
+				// Its content keeps its own tags; only the box itself is found by its group (place kept for list repairs).
+				const place = context.sourceMap.get(element) ?? { line: 1, column: 1 };
+				context.sourceMap.set(element, { ...place, file: `${FIT_WIDTH_PREFIX}${fitGroup}` });
+			}
 			const ahead = typeof nodeKey === "string" ? context.presenceAheadNodes.get(nodeKey) : undefined;
 			if (ahead) {
 				// Transparent reserved space participates in pagination, then the following content occupies it.
@@ -988,6 +1000,8 @@ export type ConvertOptions = {
 	presenceAheadNodes?: ReadonlyMap<string, number>;
 	/** Measured heights of free-form pages, by page index; an unmeasured one is `FREE_FORM_MEASURE_HEIGHT` tall. */
 	freeFormHeights?: readonly (number | undefined)[] | undefined;
+	/** Measured widths of `fitWidthGroup` views, by group; an unmeasured group keeps its styled width. */
+	fitWidths?: ReadonlyMap<string, number>;
 };
 
 export function toFormeDocument(
@@ -1000,6 +1014,7 @@ export function toFormeDocument(
 		breakBeforeNodes = new Set(),
 		presenceAheadNodes = new Map(),
 		freeFormHeights = [],
+		fitWidths = new Map(),
 	}: ConvertOptions = {},
 ): ConvertedDocument {
 	const root = tree.find((node): node is HostElement => node.type === HOST.document);
@@ -1016,6 +1031,7 @@ export function toFormeDocument(
 		keepNestedRowsWhole,
 		breakBeforeNodes,
 		presenceAheadNodes,
+		fitWidths,
 		images,
 		backdrop: WHITE,
 		pageMargin: undefined,

@@ -16,7 +16,7 @@ import { loadRequestedIcons } from "./icons";
 import { imageSources, loadImages } from "./images";
 import { renderHostTree } from "./reconciler";
 import { paintTextBackgrounds } from "./text-backgrounds";
-import { FIXED_SOURCE, FREE_FORM_MEASURE_HEIGHT, LIST_ROLE, toFormeDocument } from "./to-forme";
+import { FIT_WIDTH_PREFIX, FIXED_SOURCE, FREE_FORM_MEASURE_HEIGHT, LIST_ROLE, toFormeDocument } from "./to-forme";
 
 /** The Forme entry point for this runtime: `@formepdf/core` in Node, `@formepdf/core/worker` in browsers. */
 export type FormeEngine = {
@@ -324,6 +324,44 @@ function listPaginationRepairs(layout: RenderWithLayoutResult["layout"]) {
 }
 
 /**
+ * Narrower widths for `fitWidthGroup` views, by group: how far the widest group member's content reaches across it,
+ * when that is less than the width the member was laid out at. The margin keeps float noise from rewrapping a line
+ * at the measured width; a wrapped line fits again, as greedy breaking at a width its lines already fit is stable.
+ */
+const FIT_WIDTH_MARGIN = 0.5;
+function fitWidths(layout: RenderWithLayoutResult["layout"]): Map<string, number> {
+	const groups = new Map<string, { content: number; laidOut: number }>();
+	const extent = (element: ElementInfo, span = { left: Infinity, right: -Infinity }) => {
+		if (element.children.length === 0 && element.width > 0 && !offPage(element.x) && !offPage(element.y)) {
+			span.left = Math.min(span.left, element.x);
+			span.right = Math.max(span.right, element.x + element.width);
+		}
+		for (const child of element.children) extent(child, span);
+		return span;
+	};
+	const visit = (element: ElementInfo) => {
+		const file = element.sourceLocation?.file;
+		if (file?.startsWith(FIT_WIDTH_PREFIX) && !offPage(element.x) && !offPage(element.y)) {
+			const group = file.slice(FIT_WIDTH_PREFIX.length);
+			const { left, right } = extent(element);
+			const current = groups.get(group) ?? { content: 0, laidOut: element.width };
+			groups.set(group, {
+				content: Math.max(current.content, right > left ? right - left : 0),
+				laidOut: Math.min(current.laidOut, element.width),
+			});
+		}
+		for (const child of element.children) visit(child);
+	};
+	for (const page of layout.pages) for (const element of page.elements) visit(element);
+	const widths = new Map<string, number>();
+	for (const [group, { content, laidOut }] of groups) {
+		const width = Math.ceil((content + FIT_WIDTH_MARGIN) * 100) / 100;
+		if (content > 0 && width < laidOut) widths.set(group, width);
+	}
+	return widths;
+}
+
+/**
  * Where a box's content ends on a free-form measuring page. A box reaching the bottom of the space it sits in was
  * stretched to fill the measuring page (the content box around repeated backgrounds, a row page's columns,
  * `minHeight: "100%"`), so it ends where its own children do instead.
@@ -405,6 +443,9 @@ export async function renderResumeElement(
 	const splitListItems = new Set<number>();
 	const breakBeforeNodes = new Set<string>();
 	const presenceAheadNodes = new Map<string, number>();
+	// Measured once, from the first layout: a view's content width doesn't change with where its page breaks fall.
+	const fitWidthGroups = new Map<string, number>();
+	let fitWidthsMeasured = false;
 	// Every pass draws the same text, so the fonts are prepared once, from the first pass's document.
 	let formeFonts: typeof fonts | undefined;
 	let renderedDocument: FormeDocument | undefined;
@@ -421,6 +462,7 @@ export async function renderResumeElement(
 				breakBeforeNodes,
 				presenceAheadNodes,
 				freeFormHeights,
+				fitWidths: fitWidthGroups,
 			});
 		// Forme rewrites the font entries it's given (bytes to base64), so each render gets its own.
 		const render = async ({ document }: ConvertedDocument) => {
@@ -452,6 +494,16 @@ export async function renderResumeElement(
 		};
 		let converted = convert();
 		let result = await render(converted);
+
+		// Shared columns (inline skill names) start at their styled width; narrow them to their widest content.
+		if (!fitWidthsMeasured) {
+			fitWidthsMeasured = true;
+			for (const [group, width] of fitWidths(result.layout)) fitWidthGroups.set(group, width);
+			if (fitWidthGroups.size > 0) {
+				converted = convert();
+				result = await render(converted);
+			}
+		}
 
 		// Free-form pages grow with their content: measure it, then convert and render once more at that height, so
 		// what spans the page (repeated backgrounds, percentages of it) spans the measured one.
