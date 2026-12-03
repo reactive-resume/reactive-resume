@@ -2,6 +2,8 @@ import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { builtinModules, createRequire } from "node:module";
 import { resolve } from "node:path";
 import { build } from "esbuild";
+// @boundaries-ignore root release metadata
+import release from "../../package.json" with { type: "json" };
 
 const root = resolve(import.meta.dirname, "../..");
 const output = resolve(root, "apps/server/dist-cloudflare");
@@ -27,7 +29,7 @@ await build({
 		sharp: "./apps/server/src/cloudflare/sharp.ts",
 	},
 	define: {
-		__APP_VERSION__: JSON.stringify(require("../../package.json").version),
+		__APP_VERSION__: JSON.stringify(release.version),
 		"import.meta.url": JSON.stringify("file:///bundle/index.js"),
 	},
 	plugins: [

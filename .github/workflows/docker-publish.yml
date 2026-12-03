@@ -102,7 +102,7 @@ jobs:
         if: ${{ vars.USE_BLACKSMITH != 'true' }}
         uses: docker/setup-buildx-action@v4
 
-      # Persists BuildKit layers and the Dockerfile's pnpm cache mounts between runs, one cache per architecture.
+      # Persists BuildKit layers and the Dockerfile's cache mounts between runs, one cache per architecture.
       - name: Set up Docker builder (Blacksmith)
         if: ${{ vars.USE_BLACKSMITH == 'true' }}
         uses: useblacksmith/setup-docker-builder@v2
@@ -142,14 +142,6 @@ jobs:
           tags: |
             type=raw,value=sha-${{ steps.source.outputs.sha }}-${{ matrix.arch }}
 
-      # Short-lived Vercel Remote Cache token from GitHub OIDC; without TURBO_TEAM or a matching policy, the local cache serves.
-      - name: Set up Turbo remote cache
-        if: ${{ vars.TURBO_TEAM != '' }}
-        continue-on-error: true
-        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
-        with:
-          team: ${{ vars.TURBO_TEAM }}
-
       - name: Build and push image
         id: build
         if: ${{ vars.USE_BLACKSMITH != 'true' }}
@@ -165,9 +157,8 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           build-args: |
             APP_REVISION=${{ steps.source.outputs.sha }}
-            TURBO_TEAM=${{ env.TURBO_TEAM }}
-          # A secret, not a build arg: provenance records build args. Omitted without a token, which an empty value can't be.
-          secrets: ${{ env.TURBO_TOKEN && format('TURBO_TOKEN={0}', env.TURBO_TOKEN) || '' }}
+          cache-from: ${{ vars.USE_BLACKSMITH != 'true' && format('type=gha,scope=reactive-resume-{0}', matrix.arch) || '' }}
+          cache-to: ${{ vars.USE_BLACKSMITH != 'true' && format('type=gha,scope=reactive-resume-{0},mode=max', matrix.arch) || '' }}
 
       - name: Build and push image (Blacksmith)
         id: build-blacksmith

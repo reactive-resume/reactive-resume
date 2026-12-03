@@ -13,6 +13,13 @@ const workspaceImportPatterns = [
 ];
 
 export default defineConfig({
+	staged: {
+		"*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,less,md,mdx,yml,yaml,html,toml,graphql}": [
+			"vp lint --fix --no-error-on-unmatched-pattern",
+			"vp fmt --write --no-error-on-unmatched-pattern",
+			"vp lint --deny-warnings --no-error-on-unmatched-pattern",
+		],
+	},
 	lint: {
 		plugins: ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
 		jsPlugins: ["@shadcn/lint"],
@@ -20,7 +27,6 @@ export default defineConfig({
 			correctness: "error",
 		},
 		ignorePatterns: [
-			"**/.turbo/**",
 			"**/.output/**",
 			"**/dist/**",
 			"**/dist-cloudflare/**",
@@ -165,7 +171,6 @@ export default defineConfig({
 			functions: ["clsx", "cva", "cn"],
 		},
 		ignorePatterns: [
-			"**/.turbo/**",
 			"**/.output/**",
 			"**/dist/**",
 			"**/dist-cloudflare/**",

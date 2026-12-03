@@ -42,7 +42,7 @@ Boundaries: code/commits/PRs written normal.
 
 - Tickets: Linear team `RX` (`RX-<n>`); public reports: GitHub issues. How to read them: `.agents/docs/issue-tracker.md`.
 - Review rules: `CODING_STANDARDS.md`. Decision records: `.agents/docs/decisions/`.
-- Runbooks (container publishing, mobile CI and releases, Turbo remote cache): `.agents/docs/runbooks/`.
+- Runbooks (container publishing, mobile CI and releases, Vite Task cache): `.agents/docs/runbooks/`.
 
 ## Environment
 
@@ -57,9 +57,9 @@ Boundaries: code/commits/PRs written normal.
 
 ```sh
 pnpm check:affected                              # changed packages: typecheck, tests (DB suites included), boundaries, lint, format
-pnpm test:db exec -- pnpm --filter @reactive-resume/api test   # DB suites on per-worktree databases, no silent skips
+pnpm test:db exec -- vp run @reactive-resume/api#test   # DB suites on per-worktree databases, no silent skips
 pnpm test:e2e:local --build [spec]               # Playwright on a per-worktree DB, port and storage
-pnpm --filter mobile test                        # mobile Jest tests (jest-expo, not Vitest)
+pnpm exec vp run mobile#test                        # mobile Jest tests (jest-expo, not Vitest)
 pnpm lingui:extract                              # web, mobile and PDF catalogs; run before building
 pnpm lingui:check                                # catalogs match source (CI gate)
 pnpm locales:diff [--base <ref>]                 # lost translations, placeholder/tag mismatches vs base
@@ -68,11 +68,11 @@ pnpm check:agent-docs                            # paths named in agent docs exi
 pnpm docs:gen                                    # regenerate the OpenAPI spec after API contract changes
 ```
 
-- One package: `pnpm --filter <name> test [file]` (paths relative to the package; no extra `--`). Package names come
+- One package: `pnpm exec vp run <name>#test [file]` (paths relative to the package; no extra `--`). Package names come
   from each `package.json`: apps are `web`, `server`, `mobile`; shared packages are `@reactive-resume/<name>`.
-- `--filter <pkg> exec vp test run <file> -t "<name>"` runs one test. Most scripts use `--passWithNoTests`, so a green
+- `pnpm exec vp run <pkg>#test <file> -t "<name>"` runs one test. Most scripts use `--passWithNoTests`, so a green
   run with zero tests proves nothing.
-- `check:affected` compares against `TURBO_SCM_BASE` (default `origin/main`; fetch first if stale) and needs the local
+- `check:affected` compares against `BASE_REF` (default `origin/main`; fetch first if stale) and needs the local
   Postgres from `compose.dev.yml`, because it runs tests through `test:db exec`.
 - Send long-running output to a log file and read it with `tail` or `rg`; find background jobs with `pgrep -f <tag>`,
   not a full `ps` listing.
@@ -105,7 +105,7 @@ DOCX builders in `@reactive-resume/docx`.
 
 ## Package boundaries
 
-`pnpm exec turbo boundaries` enforces them. Import other workspaces by package name and export map, never through a
+`pnpm check:boundaries` enforces them. Import other workspaces by package name and export map, never through a
 `src` path or path alias. Runtime-specific code sits behind explicit subpaths (`@reactive-resume/pdf/browser`,
 `@reactive-resume/pdf/server`, `@reactive-resume/env/server`); root exports stay environment-neutral. Wildcard exports
 are only for file-like leaf surfaces (`@reactive-resume/ui/components/*`, `@reactive-resume/ui/hooks/*`, schema model
@@ -117,9 +117,9 @@ files).
 - **New DB column or table**: `packages/db/src/schema/*`, then `pnpm db:generate`. Also check the feature's `crud.ts`
   update allow-list, the account export in `packages/api/src/features/auth`, and the DTO. To rebase a branch's
   migration onto a newer `main`, delete the branch's migration folder and regenerate it so its snapshot chains on.
-- **API contract change**: `pnpm docs:gen`, then `pnpm --filter server test src/openapi` (it counts schemas).
-- **New env var**: `packages/env/src/server.ts`, `.env.example`, and `turbo.json` (`globalPassThroughEnv` plus the
-  test-task `env` arrays; Turbo's strict env mode hides unlisted variables). Deployment aliases:
+- **API contract change**: `pnpm docs:gen`, then `pnpm exec vp run server#test src/openapi` (it counts schemas).
+- **New env var**: `packages/env/src/server.ts` and `.env.example`. If the variable changes a cacheable build, also
+  fingerprint it in the package's `vite.config.ts` task. Deployment aliases:
   `packages/env/src/deployment.ts`.
 - **User-facing strings**: Lingui macros, then `pnpm lingui:extract` (both apps). Translations workflow:
   `docs/contributing/translations.mdx` and the `.agents/skills/fill-translations` skill. Glossary: root `GLOSSARY.md`.

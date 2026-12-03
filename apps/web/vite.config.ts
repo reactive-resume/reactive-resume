@@ -161,6 +161,29 @@ const serverProxy = serverPaths.reduce(
 );
 
 export default defineConfig({
+	run: {
+		tasks: {
+			bundle: {
+				command: "vp build",
+				dependsOn: ["@reactive-resume/tooling#pdf:translations", "@reactive-resume/tooling#capture:build"],
+				cache: {
+					input: [
+						{ auto: true },
+						{
+							base: "workspace",
+							pattern: "!**/{dist,dist-prerender,dist-cloudflare,coverage,reports,.wrangler,.mf,.vite-temp}",
+						},
+						{
+							base: "workspace",
+							pattern: "!**/{dist,dist-prerender,dist-cloudflare,coverage,reports,.wrangler,.mf,.vite-temp}/**",
+						},
+					],
+					env: ["NODE_ENV"],
+					output: ["dist/**", "dist-prerender/**"],
+				},
+			},
+		},
+	},
 	envDir: workspaceRoot,
 
 	resolve: {

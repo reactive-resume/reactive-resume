@@ -5,14 +5,14 @@
 		"frontend": {
 			"root": "apps/web",
 			"framework": "vite",
-			"buildCommand": "cd ../.. && pnpm build --filter=web",
+			"buildCommand": "cd ../.. && pnpm exec vp run web#bundle",
 			"outputDirectory": "dist"
 		},
 		"backend": {
 			"root": "apps/server",
 			"runtime": "node",
 			"entrypoint": "vercel.mjs",
-			"buildCommand": "cd ../.. && pnpm build --filter=web --filter=server && node apps/server/dist/prepare-deployment.mjs",
+			"buildCommand": "cd ../.. && pnpm exec vp run --filter web --filter server bundle && node apps/server/dist/prepare-deployment.mjs",
 			"outputDirectory": ".",
 			"functions": {
 				"vercel.mjs": {

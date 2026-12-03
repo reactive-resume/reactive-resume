@@ -794,7 +794,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 				await blocker.query(`SET LOCAL search_path=${schemaName}`);
 				await blocker.query('SELECT id FROM "user" WHERE id=$1 FOR UPDATE', ["alice"]);
 				const pending = jobs.save("alice", careerScheduleInputSchema.parse({ ...saved, enabled: true }));
-				const rejected = expect(pending).rejects.toMatchObject({ code: "BAD_REQUEST" });
+				const outcome = Promise.allSettled([pending]);
 				await expect
 					.poll(
 						async () =>
@@ -808,7 +808,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 					.toBe(1);
 				await blocker.query("UPDATE ai_providers SET enabled=false,user_disabled=true WHERE id=$1", [provider.id]);
 				await blocker.query("COMMIT");
-				await rejected;
+				expect(await outcome).toMatchObject([{ status: "rejected", reason: { code: "BAD_REQUEST" } }]);
 			} finally {
 				await blocker.query("ROLLBACK");
 				blocker.release();

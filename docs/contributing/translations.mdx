@@ -105,13 +105,13 @@ pnpm lingui:extract
 
 This updates `apps/web/locales/*.po`, then `apps/mobile/locales/*.po`, seeds empty native messages from matching web translations, and regenerates the PDF translations. Extract before you build or run a production build: production bundles drop the English source text, so a message missing from the catalogs shows its raw message ID. CI runs `pnpm lingui:check` and fails when either app's catalogs differ from what extraction would write.
 
-Fill the empty active translations in the affected target catalogs and review any changed wording. If you update web translations after native extraction, run `pnpm --filter mobile exec node scripts/seed-locales.mjs` again to copy them into matching empty native entries. It does not replace existing native translations, so review those separately when wording needs to change.
+Fill the empty active translations in the affected target catalogs and review any changed wording. If you update web translations after native extraction, run `pnpm exec vp exec --filter mobile -- node scripts/seed-locales.mjs` again to copy them into matching empty native entries. It does not replace existing native translations, so review those separately when wording needs to change.
 
 Check that both catalogs contain translations before fallback:
 
 ```bash
-pnpm --filter web exec lingui check missing --mode catalog
-pnpm --filter mobile exec lingui check missing --mode catalog
+pnpm exec vp exec --filter web -- lingui check missing --mode catalog
+pnpm exec vp exec --filter mobile -- lingui check missing --mode catalog
 ```
 
 A successful compile or an English fallback does not prove that a target catalog is complete. Follow the placeholder and plural rules above when resolving missing messages.

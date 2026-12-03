@@ -1,0 +1,42 @@
+{
+	"tags": {
+		"apps/mobile": ["app:mobile"],
+		"apps/server": ["app:server", "runtime:server", "role:adapter"],
+		"apps/web": ["app:web"],
+		"packages/ai": ["runtime:universal", "role:domain"],
+		"packages/api": ["runtime:server", "role:api"],
+		"packages/auth": ["runtime:server", "role:infra"],
+		"packages/config": ["role:tooling"],
+		"packages/db": ["runtime:server", "role:infra"],
+		"packages/docx": ["runtime:universal", "role:domain"],
+		"packages/dsh-plugin": ["runtime:server", "role:adapter"],
+		"packages/email": ["runtime:server", "role:infra"],
+		"packages/env": ["runtime:server", "role:infra"],
+		"packages/fonts": ["runtime:universal", "role:domain"],
+		"packages/import": ["runtime:universal", "role:domain"],
+		"packages/mcp": ["runtime:server", "role:adapter"],
+		"packages/odt": ["runtime:universal", "role:domain"],
+		"packages/pdf": ["role:rendering"],
+		"packages/resume": ["runtime:universal", "role:domain"],
+		"packages/schema": ["runtime:universal", "role:domain"],
+		"packages/ui": ["runtime:browser", "role:ui"],
+		"packages/utils": ["runtime:universal", "role:domain"],
+		"tooling": ["runtime:server", "role:tooling"]
+	},
+	"deny": {
+		"app:server": ["app:web", "runtime:browser"],
+		"app:mobile": ["app:server", "app:web", "runtime:server", "runtime:browser"],
+		"runtime:server": ["app:web", "runtime:browser"],
+		"runtime:browser": ["app:server", "runtime:server"],
+		"runtime:native": ["app:web", "app:server", "runtime:server", "runtime:browser"],
+		"runtime:universal": ["app:web", "app:server", "runtime:server"],
+		"role:domain": ["app:web", "app:server", "role:adapter", "role:infra"],
+		"role:ui": ["app:web", "app:server", "runtime:server", "role:infra"]
+	},
+	"implicitDependencies": [
+		"vite-plus",
+		"@testing-library/jest-dom",
+		"@testing-library/react",
+		"@testing-library/user-event"
+	]
+}

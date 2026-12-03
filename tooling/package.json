@@ -7,9 +7,8 @@
 		"test": "vp test run --passWithNoTests",
 		"test:ci": "vp test run --reporter=default --reporter=github-actions --reporter=json --reporter=junit --outputFile.json=reports/vitest-results.json --outputFile.junit=reports/vitest-junit.xml --passWithNoTests",
 		"typecheck": "tsrs --noEmit",
-		"pdf:translations": "tsx locales/generate.ts",
 		"icons:pdf": "tsx icons/phosphor-pdf.ts",
-		"capture:build": "node capture/build.mjs"
+		"fonts:mirror": "tsx fonts/mirror.ts"
 	},
 	"dependencies": {
 		"@reactive-resume/email": "workspace:*",
