@@ -55,6 +55,7 @@ function importReferences(file, source) {
 		ExportNamedDeclaration: (node) => record(node.source, node.start),
 		ImportExpression: (node) => record(node.source, node.start),
 		TSExternalModuleReference: (node) => record(node.expression, node.start),
+		TSImportType: (node) => record(node.source, node.start),
 		CallExpression: (node) => {
 			if (node.callee.type === "Identifier" && node.callee.name === "require") record(node.arguments[0], node.start);
 		},

@@ -110,7 +110,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ matrix.suite }}-${{ github.sha }}
           restore-keys: |
             vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ matrix.suite }}-
 
@@ -349,7 +349,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ github.sha }}
           restore-keys: |
             vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       # Local project settings avoid authentication and API calls. Forks receive no cloud credentials.
