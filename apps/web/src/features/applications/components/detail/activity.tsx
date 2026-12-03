@@ -161,7 +161,7 @@ export function Activity({
 	const submit = () => {
 		const text = note.trim();
 		if (!text || addNote.isPending) return;
-		addNote.mutate({ id: application.id, text }, { onSuccess: () => setNote("") });
+		addNote.mutate({ id: application.id, text, date: dayKey(new Date(), timeZone) }, { onSuccess: () => setNote("") });
 	};
 
 	return (
