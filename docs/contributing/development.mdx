@@ -34,7 +34,7 @@ Run every command from the repository root unless a step says otherwise.
       pnpm install --frozen-lockfile
       ```
 
-      The install also sets up the [Lefthook](https://github.com/evilmartians/lefthook) Git hooks described in [Commits and pull requests](#commits-and-pull-requests).
+      The install also sets up the [Vite+](https://viteplus.dev/guide/commit-hooks) Git hooks described in [Commits and pull requests](#commits-and-pull-requests).
     </Step>
 
     <Step title="Start the infrastructure services">
@@ -101,7 +101,7 @@ Run every command from the repository root unless a step says otherwise.
 
 ### What `pnpm dev` runs
 
-`pnpm dev` loads `.env.local` through dotenvx and starts three processes with Turborepo:
+`pnpm dev` loads `.env.local` through dotenvx and starts three processes with `vp run`:
 
 | Process        | Address                                 | Notes                                                                                             |
 | -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -113,7 +113,7 @@ Use `pnpm dev:web` to start only Vite. API calls still need a server running.
 
 ## Everyday commands
 
-[Vite+](https://viteplus.dev/) supplies the project-local `vp` CLI for Vite builds/dev servers, Vitest tests, Oxlint, and Oxfmt. Run it with `pnpm exec vp`; no global install is needed. Turbo still schedules workspace tasks and checks package boundaries, while `vp pack` (tsdown) packages the server and DeepSeek plugin. Root `vite.config.ts` owns lint and formatting settings; package `vitest.config.ts` files retain isolated test configuration.
+[Vite+](https://viteplus.dev/) supplies the project-local `vp` CLI for Vite builds and dev servers, Vitest, Oxlint, Oxfmt, and workspace task scheduling and caching. `pnpm exec vp` uses the pinned local CLI. `vp pack` (tsdown) packages the server and DeepSeek plugin. Root `vite.config.ts` owns lint, formatting, and staged-file checks. Individual workspaces define build tasks in their `vite.config.ts` and Vitest settings in `vitest.config.ts`. Expo tests run with Jest through `vp run`.
 
 Keep the pinned `vite-plus` catalog version and `vite` override together. The `vitest` override and `@vitest/coverage-v8` must match Vite+'s bundled Vitest version (`pnpm exec vp toolchain vitest`). The Vite Plus extension pack uses the same tools and root config as scripts and hooks.
 
@@ -126,7 +126,7 @@ Typechecks use [tsrs](https://github.com/oxc-project/tsrs), an experimental Rust
 | `pnpm build`                     | Build the web app and server for production (regenerates PDF translations first)                                       |
 | `NODE_ENV=production pnpm start` | Run the built server on `PORT`. It reads exported variables or the root `.env`, not `.env.local`.                      |
 | `pnpm typecheck`                 | Type-check every workspace with `tsrs`                                                                                 |
-| `pnpm test`                      | Run the Vitest suites of every workspace                                                                               |
+| `pnpm test`                      | Run workspace tests with Vitest and Expo Jest                                                                          |
 | `pnpm test:e2e`                  | Run the Playwright browser tests (see [Browser tests](#browser-tests))                                                 |
 | `pnpm lint`                      | Check code with Oxlint; errors and warnings fail the command                                                           |
 | `pnpm lint:agent`                | The same lint check with compact coding-agent diagnostics                                                              |
@@ -134,7 +134,7 @@ Typechecks use [tsrs](https://github.com/oxc-project/tsrs), an experimental Rust
 | `pnpm lint:fix`                  | Apply safe lint fixes                                                                                                  |
 | `pnpm format`                    | Format files and sort imports/Tailwind classes with Oxfmt                                                              |
 | `pnpm check`                     | **Changes files:** regenerates PDF translations, applies safe lint fixes, formats, then checks remaining lint findings |
-| `pnpm exec turbo boundaries`     | Check package boundary rules                                                                                           |
+| `pnpm check:boundaries`          | Check package boundary rules                                                                                           |
 | `pnpm knip`                      | Find unused files, exports, and dependencies                                                                           |
 | `pnpm lingui:extract`            | Extract new UI strings into `apps/web/locales/*.po`                                                                    |
 | `pnpm docs:gen`                  | Regenerate the OpenAPI spec                                                                                            |
@@ -142,8 +142,8 @@ Typechecks use [tsrs](https://github.com/oxc-project/tsrs), an experimental Rust
 Prefer package-scoped commands while you work. Package names come from each `package.json`: the apps are `web` and `server`, and shared packages are `@reactive-resume/<name>`.
 
 ```bash
-pnpm --filter web typecheck
-pnpm --filter @reactive-resume/pdf test
+pnpm exec vp run --cache web#typecheck
+pnpm exec vp run @reactive-resume/pdf#test
 pnpm exec vp lint --deny-warnings apps/web/src/features/resume
 pnpm exec vp fmt --check apps/web/src/features/resume
 ```
@@ -179,16 +179,16 @@ PDF export text tests require Poppler's `pdftotext` to read logical Unicode text
 
 ```bash
 # One package
-pnpm --filter @reactive-resume/pdf test
+pnpm exec vp run @reactive-resume/pdf#test
 
 # One file (the path is relative to the package)
-pnpm --filter @reactive-resume/pdf test src/templates/shared/filtering.test.ts
+pnpm exec vp run @reactive-resume/pdf#test src/templates/shared/filtering.test.ts
 
 # One test by name
 pnpm --filter @reactive-resume/pdf exec vp test run src/templates/shared/filtering.test.ts -t "filterItems"
 
 # Coverage (V8, written to the package's coverage/ folder)
-pnpm --filter @reactive-resume/pdf test:coverage
+pnpm exec vp run @reactive-resume/pdf#test:coverage
 ```
 
 Pass file paths straight after `test`. An extra `--` stops Vitest from filtering the run. Most test scripts use `--passWithNoTests`, so a green run with zero tests proves nothing about your change.
@@ -198,8 +198,8 @@ Pass file paths straight after `test`. An extra `--` stops Vitest from filtering
 Some suites run against a real PostgreSQL database and skip themselves when their database variables are missing. With PostgreSQL running from `compose.dev.yml`, run them through `pnpm test:db`:
 
 ```bash
-pnpm test:db exec -- pnpm --filter @reactive-resume/api test   # one package
-pnpm test:db exec -- pnpm test                                 # every package
+pnpm test:db exec -- vp run @reactive-resume/api#test   # one package
+pnpm test:db exec -- vp run test                                 # every package
 pnpm test:db down                                              # drop this checkout's test databases
 ```
 
@@ -221,7 +221,7 @@ End-to-end tests use [Playwright](https://playwright.dev/) and live in `tests/e2
 With PostgreSQL running from `compose.dev.yml`, run them with `pnpm test:e2e:local`:
 
 ```bash
-pnpm exec playwright install chromium                    # once
+pnpm exec vp exec -- playwright install chromium                    # once
 
 pnpm test:e2e:local --build                              # build, then run every spec
 pnpm test:e2e:local tests/e2e/specs/auth.spec.ts         # one spec, against the existing build
@@ -261,15 +261,15 @@ Then run `pnpm lingui:extract`. It updates the web catalogs in `apps/web/locales
 
 ## Commits and pull requests
 
-The Git hooks run automatically:
+Dependency installation configures the Git hooks. Run `pnpm exec vp hooks status` to check the dispatcher or `pnpm exec vp hooks enable` to install it.
 
-- **Before each commit**, Lefthook checks staged files for merge conflict markers, applies safe Oxlint fixes, runs Oxfmt, then checks remaining lint findings with warnings denied and stages the fixes.
+- **Before each commit**, Vite+ checks for conflict markers and verifies agent docs, then runs Oxlint and Oxfmt on staged files. It stages the fixes and rejects remaining lint warnings.
 - **On each commit message**, commitlint enforces [Conventional Commits](https://www.conventionalcommits.org/), such as `fix(pdf): keep the timeline dot round` or `docs: update the development guide`.
 
 Before you open a pull request:
 
 1. Run the type checks and tests for the packages you changed, plus `pnpm lint` and `pnpm format:check`.
-2. Run `pnpm exec turbo boundaries` if you changed imports, exports, or shared contracts.
+2. Run `pnpm check:boundaries` if you changed imports, exports, or shared contracts.
 3. Run `pnpm build` if you changed runtime or bundling behavior.
 4. Keep the pull request focused. Describe the problem, the new behavior, and the checks you ran, and link the related [GitHub issue](https://github.com/reactive-resume/reactive-resume/issues).
 

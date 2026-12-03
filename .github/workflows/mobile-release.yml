@@ -157,11 +157,11 @@ jobs:
           IOS_SHARE_PROVISION_PROFILE_BASE64: ${{ matrix.platform == 'ios' && secrets.IOS_SHARE_PROVISION_PROFILE_BASE64 || '' }}
         run: node tooling/mobile/release.ts --signing
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
       - name: Typecheck and test mobile app
         run: |
-          pnpm --filter mobile typecheck
-          pnpm --filter mobile test:ci
+          pnpm exec vp run --cache mobile#typecheck
+          pnpm exec vp run mobile#test:ci
       - name: Test iOS pending-share lifecycle without signing
         if: matrix.platform == 'ios'
         run: |
@@ -172,7 +172,7 @@ jobs:
           "$RUNNER_TEMP/incoming-share-test"
       - name: Generate native project
         working-directory: apps/mobile
-        run: pnpm exec expo prebuild --platform "$PLATFORM" --clean --no-install
+        run: pnpm exec vp exec -- expo prebuild --platform "$PLATFORM" --clean --no-install
       - name: Build signed binary
         working-directory: tooling/mobile
         env:

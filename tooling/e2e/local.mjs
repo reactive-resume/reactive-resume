@@ -43,7 +43,7 @@ function run(command, commandArgs) {
 }
 
 if (build) {
-	const status = run("pnpm", ["build"]);
+	const status = run("vp", ["run", "build"]);
 	if (status !== 0) process.exit(status);
 } else if (!existsSync(resolve(root, "apps/server/dist/index.mjs"))) {
 	console.error(
@@ -55,4 +55,4 @@ if (build) {
 await ensureDatabases([database]);
 mkdirSync(storage, { recursive: true });
 console.error(`\nTesting on ${env.APP_URL} with database ${database} and storage ${storage}\n`);
-process.exitCode = run("pnpm", ["exec", "playwright", "test", ...playwrightArgs]);
+process.exitCode = run("vp", ["run", "test:e2e", ...playwrightArgs]);

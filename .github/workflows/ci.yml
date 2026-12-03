@@ -34,7 +34,7 @@ jobs:
       APP_URL: http://localhost:3000
       PORT: "3000"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      # Public fixtures for disposable CI services. Random values invalidate every Turbo test key.
+      # Public fixtures for disposable CI services.
       AUTH_SECRET: isolated-ci-auth-secret-32-characters
       ENCRYPTION_SECRET: isolated-ci-encryption-secret-32-characters
       FLAG_DISABLE_SIGNUPS: "false"
@@ -51,10 +51,6 @@ jobs:
       OAUTH_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/oauth_test
     runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 30
-    permissions:
-      contents: read
-      id-token: write
-
     services:
       postgres:
         image: postgres:16
@@ -107,25 +103,16 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
-      # Short-lived Vercel Remote Cache token from GitHub OIDC; without TURBO_TEAM or a matching policy, the local cache serves.
-      # Only main pushes get one, so pull requests can't write artifacts that Docker builds reuse.
-      - name: Set up Turbo remote cache
-        if: ${{ vars.TURBO_TEAM != '' && github.event_name == 'push' }}
-        continue-on-error: true
-        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
-        with:
-          team: ${{ vars.TURBO_TEAM }}
+      - name: Install dependencies
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
 
-      - name: Restore and save Turbo cache
+      - name: Restore and save Vite Task cache
         uses: actions/cache@v6
         with:
-          path: .turbo/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ github.workflow }}-${{ github.job }}-${{ matrix.suite }}-${{ hashFiles('pnpm-lock.yaml', '.nvmrc') }}-${{ github.sha }}
+          path: node_modules/.vite/task-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ matrix.suite }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-turbo-${{ github.workflow }}-${{ github.job }}-${{ matrix.suite }}-${{ hashFiles('pnpm-lock.yaml', '.nvmrc') }}-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+            vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ matrix.suite }}-
 
       - name: Review documentation drift
         if: matrix.suite == 'Unit'
@@ -133,11 +120,11 @@ jobs:
           if git diff --quiet "$BASE_REF" HEAD -- docs/ tooling/docs/; then
             exit 0
           fi
-          pnpm docs:check
+          pnpm exec vp run docs:check
 
       - name: Check translation catalogs match source
         if: matrix.suite == 'Unit'
-        run: pnpm lingui:check || { echo "::error::Catalogs are out of sync. Run pnpm lingui:extract and commit apps/web/locales and apps/mobile/locales."; exit 1; }
+        run: pnpm exec vp run lingui:check || { echo "::error::Catalogs are out of sync. Run pnpm lingui:extract and commit apps/web/locales and apps/mobile/locales."; exit 1; }
 
       - name: Review translation changes
         if: matrix.suite == 'Unit' && github.event_name == 'pull_request'
@@ -145,35 +132,40 @@ jobs:
           if git diff --quiet "$BASE_REF" HEAD -- apps/web/locales/ apps/mobile/locales/; then
             exit 0
           fi
-          pnpm locales:diff --base "$BASE_REF"
+          pnpm exec vp run locales:diff --base "$BASE_REF"
 
       - name: Install PDF text extraction tools
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Check package boundaries
         if: matrix.suite == 'Unit'
-        run: pnpm exec turbo boundaries
+        run: pnpm exec vp run check:boundaries
+
+      - name: Check lint and formatting
+        if: matrix.suite == 'Unit'
+        run: |
+          pnpm exec vp run lint:agent
+          pnpm exec vp run format:check
 
       - name: Check agent docs
         if: matrix.suite == 'Unit'
-        run: pnpm check:agent-docs
+        run: pnpm exec vp run check:agent-docs
 
-      # Without an explicit base Turbo can't find one in a pull request checkout and typechecks every package.
       - name: Typecheck affected packages
         if: matrix.suite == 'Unit'
-        run: TURBO_SCM_BASE="$BASE_REF" pnpm exec turbo run typecheck --affected
+        run: pnpm exec vp run typecheck:affected
 
       - name: Prepare test storage
         run: mkdir -p "$LOCAL_STORAGE_PATH"
 
       - name: Migrate test database
-        run: pnpm db:migrate
+        run: pnpm exec vp run db:migrate
 
       - name: Create and migrate OAuth test database
         if: matrix.suite == 'Unit'
         run: |
           psql "$DATABASE_URL" -c "CREATE DATABASE oauth_test"
-          DATABASE_URL="$OAUTH_TEST_DATABASE_URL" pnpm db:migrate
+          DATABASE_URL="$OAUTH_TEST_DATABASE_URL" pnpm exec vp run db:migrate
 
       # Discover every package. The 32-vCPU runner tests four packages at once with eight workers each, which
       # also stops Jest from taking every core; smaller GitHub runners stay serial with two workers to avoid
@@ -184,18 +176,18 @@ jobs:
           # A missing test database URL fails the run instead of skipping the real-database suites.
           REQUIRE_DB_TESTS: "1"
         run: >-
-          pnpm exec turbo run test:ci
-          --concurrency=${{ vars.USE_BLACKSMITH == 'true' && 4 || 1 }}
-          -- --maxWorkers=${{ vars.USE_BLACKSMITH == 'true' && 8 || 2 }}
+          pnpm exec vp run --filter '!reactive-resume'
+          --concurrency-limit=${{ vars.USE_BLACKSMITH == 'true' && 4 || 1 }}
+          test:ci --maxWorkers=${{ vars.USE_BLACKSMITH == 'true' && 8 || 2 }}
 
       # The build and the browser download don't depend on each other, so they overlap.
       - name: Build application and install Chromium, WebKit and browser dependencies
         if: matrix.suite == 'Browser'
         timeout-minutes: 20
         run: |
-          pnpm exec playwright install --with-deps chromium webkit > "$RUNNER_TEMP/playwright-install.log" 2>&1 &
+          pnpm exec vp exec -- playwright install --with-deps chromium webkit > "$RUNNER_TEMP/playwright-install.log" 2>&1 &
           install=$!
-          pnpm build
+          pnpm exec vp run build
           wait "$install" || { cat "$RUNNER_TEMP/playwright-install.log"; exit 1; }
 
       - name: Run browser tests
@@ -203,7 +195,7 @@ jobs:
         env:
           CUSTOM_DOMAIN_TARGET: domains.example.test
           CUSTOM_DOMAIN_PROVIDER_SECRET: isolated-ci-custom-domain-secret
-        run: pnpm exec playwright test --workers=${{ vars.USE_BLACKSMITH == 'true' && 4 || 1 }}
+        run: pnpm exec vp exec -- playwright test --workers=${{ vars.USE_BLACKSMITH == 'true' && 4 || 1 }}
 
       - name: Upload browser test reports and traces
         if: always() && matrix.suite == 'Browser'
@@ -261,13 +253,13 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         if: steps.changes.outputs.changed == 'true'
-        run: pnpm install --frozen-lockfile
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
       - name: Check motion rules
         if: steps.changes.outputs.changed == 'true'
-        run: sh apps/mobile/scripts/check-motion.sh
+        run: pnpm exec vp run mobile#check:motion
       - name: Export iOS and Android Hermes bundles
         if: steps.changes.outputs.changed == 'true'
-        run: pnpm --filter mobile check:bundle
+        run: pnpm exec vp run mobile#check:bundle
 
   check-cloudflare:
     name: Check Cloudflare compatibility
@@ -302,12 +294,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
       # No cloud account or deployment credentials: forks exercise the real local Workers runtime.
       - name: Build and validate Cloudflare bundle
-        run: pnpm check:cloudflare
+        run: pnpm exec vp run check:cloudflare
       - name: Run Cloudflare smoke tests
-        run: pnpm test:cloudflare
+        run: pnpm exec vp run test:cloudflare
 
   check-vercel:
     name: Check Vercel compatibility
@@ -351,16 +343,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - name: Restore and save Turbo cache
+      - name: Install dependencies
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
+      - name: Restore and save Vite Task cache
         uses: actions/cache@v6
         with:
-          path: .turbo/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml', '.nvmrc') }}-${{ github.sha }}
+          path: node_modules/.vite/task-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-turbo-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml', '.nvmrc') }}-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+            vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       # Local project settings avoid authentication and API calls. Forks receive no cloud credentials.
       - name: Build Vercel deployment artifact
         run: |

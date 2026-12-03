@@ -3,12 +3,12 @@
 Tracked reference for coding agents working on Reactive Resume. Everything here is in git, so it exists in every
 worktree. `pnpm check:agent-docs` checks that repo paths named in these docs exist.
 
-| Path               | Holds                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `issue-tracker.md` | Linear `RX` tickets and GitHub issues: reading specs, states, labels, branches          |
-| `decisions/`       | Decision records: what was decided, why, and what would reopen it                       |
-| `research/`        | Investigations behind decisions; historical, so paths in them may be gone               |
-| `runbooks/`        | Maintainer procedures: container publishing, mobile CI and releases, Turbo remote cache |
+| Path               | Holds                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `issue-tracker.md` | Linear `RX` tickets and GitHub issues: reading specs, states, labels, branches       |
+| `decisions/`       | Decision records: what was decided, why, and what would reopen it                    |
+| `research/`        | Investigations behind decisions; historical, so paths in them may be gone            |
+| `runbooks/`        | Maintainer procedures: container publishing, mobile CI and releases, Vite Task cache |
 
 ## What goes where
 

@@ -5,7 +5,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "tsx watch --tsconfig ../../tsconfig.json src/index.ts",
-		"build": "vp pack",
+		"build": "vp run bundle",
 		"start": "node dist/index.mjs",
 		"docs:gen": "tsx src/openapi/generate-spec.ts",
 		"typecheck": "tsrs --noEmit",

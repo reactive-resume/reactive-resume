@@ -47,17 +47,17 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: VP_GIT_HOOKS=0 pnpm install --frozen-lockfile
 
       - name: Apply Knip fixes
-        run: pnpm knip --fix
+        run: pnpm exec vp run knip --fix
 
       # Re-extract catalogs so strings merged without extraction (here or on main) are fixed, not left to fail CI.
       - name: Extract translation catalogs
-        run: pnpm lingui:extract
+        run: pnpm exec vp run lingui:extract
 
       - name: Generate PDF translations, lint, and format
-        run: pnpm check
+        run: pnpm exec vp run check
 
       - name: Publish autofixes
         uses: autofix-ci/action@c5b2d67aa2274e7b5a18224e8171550871fc7e4a # v1.3.4

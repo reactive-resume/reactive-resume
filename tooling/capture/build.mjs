@@ -35,5 +35,7 @@ await writeFile(
 		Object.fromEntries(
 			await Promise.all(files.map(async (name) => [name, new Uint8Array(await readFile(outdir + name))])),
 		),
+		// ZIP timestamps must stay stable so rebuilding the helper preserves the web bundle cache key.
+		{ mtime: new Date(1980, 0, 1) },
 	),
 );

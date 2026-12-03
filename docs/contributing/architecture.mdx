@@ -3,7 +3,7 @@ title: "Project architecture"
 description: "How the Reactive Resume monorepo fits together: web, server and native apps, shared packages, runtime boundaries, and where new code belongs."
 ---
 
-Reactive Resume is a TypeScript monorepo managed with pnpm workspaces and Turborepo. This page explains how the pieces fit together, so you can find the code behind a feature and know where a change belongs. To get a working checkout first, see [Development setup](/contributing/development).
+Reactive Resume is a TypeScript monorepo managed with pnpm workspaces and Vite+. This page explains how the pieces fit together, so you can find the code behind a feature and know where a change belongs. To get a working checkout first, see [Development setup](/contributing/development).
 
 ## The big picture
 
@@ -82,26 +82,26 @@ Internal packages are consumed as source through the `exports` map in each `pack
 
 Shared dependency versions live in the default pnpm catalog in `pnpm-workspace.yaml`; workspace manifests use `catalog:` for those ranges. Apps and packages inherit strict TypeScript settings from `packages/config/tsconfig.base.json`.
 
-Turbo hashes shared Vitest configuration and setup files, tracks transitive source dependencies, and restores coverage and test reports from its artifact cache. Runtime variables remain available in strict environment mode through `globalPassThroughEnv`; task-level `env` declarations hash values that affect task results. CI checks package boundaries and typechecks affected packages, runs the full unit suite, and persists `.turbo/cache` between runs.
+Vite Task tracks source and configuration reads for cached builds and typechecks, and restores build artifacts on a hit. CI restores the Vite Task cache after installing dependencies. Tests run fresh, including the suites that exercise PostgreSQL. CI checks package boundaries, typechecks changed workspaces and their dependents, and runs all unit suites.
 
 ## Where new code goes
 
-| You are changing                                | Put it here                                                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| A page, loader, or user workflow                | A route in `apps/web/src/routes` plus the feature folder in `apps/web/src/features/<area>`                                      |
-| A native screen or device workflow              | `apps/mobile/app` and `apps/mobile/src/features/<area>`; share domain behavior through workspace packages                       |
-| An authenticated API procedure or business rule | `packages/api/src/features/<area>`                                                                                              |
-| Pure resume data behavior                       | `packages/resume`                                                                                                               |
-| The shape of resume data                        | `packages/schema` first, then API DTOs, importers, PDF templates, and web forms that use it                                     |
-| A PDF template or rendering behavior            | `packages/pdf`                                                                                                                  |
-| PDF.js canvas or viewer UI                      | `apps/web/src/features/resume` (never `packages/pdf`)                                                                           |
-| DOCX export                                     | `packages/docx`                                                                                                                 |
-| ODT export                                      | `packages/odt`                                                                                                                  |
-| An MCP tool, prompt, or resource                | `packages/mcp`                                                                                                                  |
-| A generic UI primitive or hook                  | `packages/ui`; workflow-specific UI stays in its web feature                                                                    |
-| A database column or table                      | `packages/db/src/schema/*`, then `pnpm db:generate`                                                                             |
-| A server environment variable                   | `packages/env/src/server.ts`, `.env.example`, and `globalPassThroughEnv` plus applicable test-task `env` arrays in `turbo.json` |
-| A dev-only script                               | `tooling/`                                                                                                                      |
+| You are changing                                | Put it here                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A page, loader, or user workflow                | A route in `apps/web/src/routes` plus the feature folder in `apps/web/src/features/<area>`                               |
+| A native screen or device workflow              | `apps/mobile/app` and `apps/mobile/src/features/<area>`; share domain behavior through workspace packages                |
+| An authenticated API procedure or business rule | `packages/api/src/features/<area>`                                                                                       |
+| Pure resume data behavior                       | `packages/resume`                                                                                                        |
+| The shape of resume data                        | `packages/schema` first, then API DTOs, importers, PDF templates, and web forms that use it                              |
+| A PDF template or rendering behavior            | `packages/pdf`                                                                                                           |
+| PDF.js canvas or viewer UI                      | `apps/web/src/features/resume` (never `packages/pdf`)                                                                    |
+| DOCX export                                     | `packages/docx`                                                                                                          |
+| ODT export                                      | `packages/odt`                                                                                                           |
+| An MCP tool, prompt, or resource                | `packages/mcp`                                                                                                           |
+| A generic UI primitive or hook                  | `packages/ui`; workflow-specific UI stays in its web feature                                                             |
+| A database column or table                      | `packages/db/src/schema/*`, then `pnpm db:generate`                                                                      |
+| A server environment variable                   | `packages/env/src/server.ts`, `.env.example`, and the `cache.env` settings for any build task whose output depends on it |
+| A dev-only script                               | `tooling/`                                                                                                               |
 
 A new template touches several places: `packages/schema/src/templates.ts`, `packages/pdf/src/templates/index.ts`, the template source under `packages/pdf/src/templates/<name>/`, and preview images under `apps/web/public/templates/{jpg,pdf}`.
 
@@ -109,15 +109,15 @@ Add a helper to `packages/utils` only when no domain package is a better owner. 
 
 ## Boundary rules
 
-Turborepo enforces these rules with `pnpm exec turbo boundaries`:
+`pnpm check:boundaries` validates package dependencies and imports:
 
 - Import other workspaces by package name and export subpath, such as `@reactive-resume/pdf/browser`. Never reach into another workspace's `src` through a relative path, `@reactive-resume/*/src/*`, or a TypeScript path alias.
-- Each workspace's `turbo.json` declares tags. `app:web` and `app:server` mark the apps. `runtime:server` marks server-only packages (API, auth, database, environment, email, MCP), `runtime:browser` marks browser-only UI, and `runtime:universal` marks environment-neutral domain packages.
+- The tag map lives in `tooling/agents/workspace-boundaries.json`. `app:web` and `app:server` mark the apps. `runtime:server` marks server-only packages (API, auth, database, environment, email, MCP), `runtime:browser` marks browser-only UI, and `runtime:universal` marks environment-neutral domain packages.
 - The native app uses `app:mobile`. It shares environment-neutral schemas and domain logic, and imports the API router only as a type; server implementation and browser-only UI do not belong in the native bundle.
 - Runtime-specific code sits behind explicit subpaths such as `@reactive-resume/pdf/browser`, `@reactive-resume/pdf/server`, and `@reactive-resume/env/server`. Keep root exports environment-neutral unless the whole package is server-only.
 - Wildcard exports are reserved for leaf libraries with a file-like surface: `@reactive-resume/ui/components/*`, `@reactive-resume/ui/hooks/*`, and the schema model files. Everything else uses explicit exports.
 
-After you change a shared contract, an export, or an import path, run `pnpm exec turbo boundaries` and check the affected consumers.
+After you change a shared contract, an export, or an import path, run `pnpm check:boundaries` and check the affected consumers.
 
 ## The web app
 

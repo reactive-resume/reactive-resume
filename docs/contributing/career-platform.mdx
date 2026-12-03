@@ -36,7 +36,7 @@ Every desktop fill preserves existing values, emits no input/change/click/submit
 Use disposable PostgreSQL and synthetic users for account-backed proof. Follow the browser-test environment recipe; run:
 
 ```sh
-pnpm --filter @reactive-resume/api test src/features/career/service.integration.test.ts src/features/applications/packet-router.test.ts
+pnpm exec vp run @reactive-resume/api#test src/features/career/service.integration.test.ts src/features/applications/packet-router.test.ts
 pnpm test:e2e:local --build tests/e2e/specs/form-fill-engine.spec.ts
 ```
 
@@ -201,9 +201,9 @@ Account export retains usage and writing reviews within the existing Career back
 Use a disposable PostgreSQL database and synthetic users. These integration suites create an isolated schema, apply the complete migration chain, and remove their schema afterward. Never point test environment variables at production data.
 
 ```sh
-pnpm test:db exec -- pnpm --filter @reactive-resume/api test src/features/career
-pnpm --filter server test src/http/career-jobs.test.ts src/startup/career-scheduler.test.ts src/cloudflare/index.test.ts
-pnpm --filter web test src/features/settings/account/export.test.ts
+pnpm test:db exec -- vp run @reactive-resume/api#test src/features/career
+pnpm exec vp run server#test src/http/career-jobs.test.ts src/startup/career-scheduler.test.ts src/cloudflare/index.test.ts
+pnpm exec vp run web#test src/features/settings/account/export.test.ts
 ```
 
 `pnpm test:db exec` creates and migrates disposable databases for your checkout on the local PostgreSQL from `compose.dev.yml`, then runs the command with the test database variables set. It also sets `REQUIRE_DB_TESTS=1`, so the career database suites fail instead of skipping when a database variable is missing; a green run with skipped suites is not verification. Follow [development setup](/contributing/development#database-integration-suites) for details and the remaining package prerequisites.

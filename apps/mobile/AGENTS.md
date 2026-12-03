@@ -25,14 +25,14 @@ resume page is `app/r/[username]/[slug].tsx` and the ATS checker `app/ats-checke
 Run from the repository root with Node 26 (`mise exec node@26 -- …`). None needs a device.
 
 ```sh
-pnpm --filter mobile typecheck
-pnpm --filter mobile test            # Jest (jest-expo), src/**/*.test.ts(x)
-pnpm --filter mobile test:ci         # CI's run (jest --ci)
-sh apps/mobile/scripts/check-motion.sh   # prints nothing when clean
-pnpm --filter mobile check:bundle    # Metro + Hermes export for both platforms, about 1.5 minutes
+pnpm exec vp run mobile#typecheck
+pnpm exec vp run mobile#test            # Jest (jest-expo), src/**/*.test.ts(x)
+pnpm exec vp run mobile#test:ci         # CI's run (jest --ci)
+pnpm exec vp run mobile#check:motion   # prints nothing when clean
+pnpm exec vp run mobile#check:bundle    # Metro + Hermes export for both platforms, about 1.5 minutes
 ```
 
-CI runs typecheck and `test:ci` through Turbo, and the motion check and bundle export when `apps/mobile/`,
+CI runs typecheck and `test:ci` through `vp run`, and the motion check and bundle export when `apps/mobile/`,
 `packages/` or dependency files change. Strings use Lingui macros; `pnpm lingui:extract` updates
 `apps/mobile/locales` and fills empty translations from the web catalogs (`scripts/seed-locales.mjs`).
 
@@ -40,7 +40,7 @@ CI runs typecheck and `test:ci` through Turbo, and the motion check and bundle e
 
 `APP_VARIANT` picks the build: `production` (`me.rxresu`), `development` (`me.rxresu.dev`, the default) or
 `storyboard` (`me.rxresu.storyboard`, fake data from `src/data`). The dev and storyboard variants install beside the
-store app. Start the storyboard with `pnpm --filter mobile start:storyboard`.
+store app. Start the storyboard with `pnpm exec vp run mobile#start:storyboard`.
 
 Simulators and emulators: one at a time on this machine, machine-wide, never in parallel. Take the device lock that
 `PLAN.md` describes before any `xcrun simctl`, `adb` or Maestro run, release it as soon as the run ends,

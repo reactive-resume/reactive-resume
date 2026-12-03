@@ -262,7 +262,7 @@ This builds the checked-out source. For a deployment using published images, fol
 | Web app          | React 19 SPA, TanStack Router, and Vite  |
 | Server           | Hono on Node.js 26 or Cloudflare Workers |
 | Language         | TypeScript                               |
-| Monorepo         | pnpm and Turborepo                       |
+| Monorepo         | pnpm and Vite+                           |
 | Database         | PostgreSQL with Drizzle ORM              |
 | API              | oRPC, OpenAPI REST, and MCP              |
 | Auth             | Better Auth                              |

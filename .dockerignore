@@ -13,6 +13,10 @@ node_modules
 **/node_modules
 .pnpm-store
 
+# Native projects and assets are outside the web/server Docker build.
+apps/mobile/*
+!apps/mobile/package.json
+
 # Build, test, and framework output
 dist
 **/dist
@@ -20,12 +24,17 @@ dist
 .output
 .vercel
 .netlify
-.tanstack
-.turbo
-**/.turbo
-coverage
-reports
+**/.tanstack
+**/.wrangler
+**/dist-prerender
+**/dist-cloudflare
+**/coverage
+**/reports
+**/test-results
+**/playwright-report
 
 # Generated service-worker assets are rebuilt during the web build.
-public/sw.js
-public/workbox-*.js
+apps/web/public/sw.js
+apps/web/public/workbox-*.js
+apps/web/public/capture-helper
+apps/web/public/capture-helper.zip

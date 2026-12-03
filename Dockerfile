@@ -1,55 +1,37 @@
-# syntax=docker/dockerfile:1.10
+# syntax=docker/dockerfile:1.20
 
 # Base image only; pnpm self-manages to the `packageManager` version in package.json.
 ARG PNPM_VERSION=12.14.0
 ARG NODE_VERSION=26
-ARG TURBO_VERSION=2.11.9
 
-FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION} AS base
+FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION} AS deps
 
 ARG NODE_VERSION
-ARG TURBO_VERSION
+ENV VP_GIT_HOOKS=0
 
 RUN pnpm runtime set node ${NODE_VERSION} -g --config.store-dir=/pnpm/runtime-store
 
 WORKDIR /app
 
-ENV TURBO_TELEMETRY_DISABLED=1
+# Source edits leave the dependency layer reusable. Include the tooling workspace for build prerequisites.
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --parents package.json apps/*/package.json packages/*/package.json tooling/package.json ./
+COPY patches ./patches
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
+    pnpm --filter reactive-resume --filter 'web...' --filter 'server...' --filter '@reactive-resume/tooling...' \
+    install --frozen-lockfile
 
-FROM base AS pruner
+FROM deps AS builder
 COPY . .
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm dlx turbo@${TURBO_VERSION} prune web server --docker
-
-FROM base AS builder
-COPY --from=pruner /app/out/json/ ./
-COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm install --frozen-lockfile
-
-COPY --from=pruner /app/out/full/ ./
-# Turbo hashes these root files as a checkout has them; prune rewrites package.json and leaves the rest out.
-# .gitignore keeps node_modules out of the hashes, as git does.
-COPY --from=pruner /app/package.json /app/.gitignore /app/vite.config.ts /app/vitest.setup.ts /app/vitest.shared.mts ./
-# With TURBO_TEAM and a TURBO_TOKEN secret, builds reuse and share Turbo's remote cache; without them, they build.
-# The token is a secret mount: build args are recorded in the published provenance.
-ARG TURBO_TEAM
-RUN --mount=type=secret,id=TURBO_TOKEN,env=TURBO_TOKEN \
-    TURBO_TEAM=${TURBO_TEAM} pnpm turbo run build --filter=web --filter=server
+ARG TARGETARCH
+RUN --mount=type=cache,id=vp-task-cache-${TARGETARCH},target=/app/node_modules/.vite/task-cache,sharing=locked \
+    pnpm exec vp run --filter web --filter server bundle
 # Brotli copies of the web app's text files and WASM, which the server sends to browsers that accept brotli.
-COPY --from=pruner /app/tooling/docker/precompress.mjs ./tooling/docker/precompress.mjs
 RUN node tooling/docker/precompress.mjs apps/web/dist
 
-FROM base AS runtime-pruner
-COPY . .
+FROM builder AS runtime-deps
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm dlx turbo@${TURBO_VERSION} prune server --docker
-
-FROM base AS runtime-deps
-COPY --from=runtime-pruner /app/out/json/ ./
-COPY --from=runtime-pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm install --prod --frozen-lockfile
+    pnpm --filter server deploy --prod /prod/server
 
 FROM node:${NODE_VERSION}-slim AS runtime
 
@@ -73,14 +55,13 @@ WORKDIR /app
 
 RUN mkdir -p /app/apps/server /app/apps/web /app/data && chown node:node /app/data
 
-COPY --from=runtime-deps --chown=node:node /app/node_modules ./node_modules
-COPY --from=pruner --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=runtime-deps --chown=node:node /app/apps/server/package.json ./apps/server/package.json
-COPY --from=runtime-deps --chown=node:node /app/apps/server/node_modules ./apps/server/node_modules
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --from=runtime-deps --chown=node:node /prod/server/package.json ./apps/server/package.json
+COPY --from=runtime-deps --chown=node:node /prod/server/node_modules ./apps/server/node_modules
 COPY --from=builder --chown=node:node /app/apps/web/dist ./apps/web/dist
 COPY --from=builder --chown=node:node /app/apps/web/dist-prerender ./apps/web/dist-prerender
 COPY --from=builder --chown=node:node /app/apps/server/dist ./apps/server/dist
-COPY --from=pruner --chown=node:node /app/migrations ./migrations
+COPY --chown=node:node migrations ./migrations
 COPY --chmod=755 apps/server/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 WORKDIR /app

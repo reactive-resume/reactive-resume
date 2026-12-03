@@ -71,14 +71,14 @@ describe("PDF.js browser entrypoints", () => {
 		const controller = new AbortController();
 		const { createPdfFirstPageImage } = await import("./pdf-thumbnail");
 		const pending = createPdfFirstPageImage(new Blob(["%PDF"]), { width: 600, height: 900 }, controller.signal);
-		const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+		const outcome = Promise.allSettled([pending]);
 		await vi.waitFor(() => expect(pdfjsMock.page.render).toHaveBeenCalledTimes(1));
 		try {
 			controller.abort();
 			expect(cancel).toHaveBeenCalledTimes(1);
 		} finally {
 			rejectRender(new DOMException("cancelled", "AbortError"));
-			await rejected;
+			expect(await outcome).toMatchObject([{ status: "rejected", reason: { name: "AbortError" } }]);
 		}
 		expect(pdfjsMock.loadingTask.destroy).toHaveBeenCalledTimes(1);
 		expect(pdfjsMock.createObjectURL).not.toHaveBeenCalled();
