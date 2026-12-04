@@ -90,6 +90,12 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 					return;
 				}
 				if (req.url?.endsWith("/audio/speech")) {
+					// Mistral's speech endpoint returns JSON, not an audio stream; OpenAI's returns audio bytes.
+					if (body.startsWith("{") && JSON.parse(body).stream === false) {
+						res.writeHead(200, { "content-type": "application/json" });
+						res.end(JSON.stringify({ audio_data: Buffer.from("fictional-audio").toString("base64") }));
+						return;
+					}
 					res.writeHead(200, { "content-type": "audio/mpeg" });
 					res.end(Buffer.from("fictional-audio"));
 					return;
@@ -278,7 +284,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 				permissions: ["read", "write", "delete"] as const,
 			},
 		});
-		async function add(label: string, provider: "openai" | "openai-compatible" = "openai-compatible") {
+		async function add(label: string, provider: "openai" | "openai-compatible" | "mistral" = "openai-compatible") {
 			const row = await ai.create({ userId: "alice", label, provider, model: "stub", baseURL, apiKey: `${label}-key` });
 			return ai.test({ userId: "alice", id: row.id });
 		}
@@ -1070,29 +1076,40 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 		});
 
 		it("binds concrete speech and transcription models to actual HTTP payloads and rejects a different model before transmission", async () => {
-			const provider = await add("voice", "openai");
+			const speechProvider = await add("voice-speech", "mistral");
 			requests.length = 0;
 			const speech = createRouterClient(voice, {
-				context: context(aiDestination(provider, { kind: "speech", model: "tts-1" })),
+				context: context(aiDestination(speechProvider, { kind: "speech", model: "voxtral-mini-tts-latest" })),
 			});
-			await speech.speak({ providerId: provider.id, model: "tts-1", text: "Only this fictional text" });
-			expect(JSON.parse(requests[0]?.body ?? "")).toMatchObject({ model: "tts-1", input: "Only this fictional text" });
+			await speech.speak({
+				providerId: speechProvider.id,
+				model: "voxtral-mini-tts-latest",
+				text: "Only this fictional text",
+			});
+			expect(JSON.parse(requests[0]?.body ?? "")).toMatchObject({
+				model: "voxtral-mini-tts-latest",
+				input: "Only this fictional text",
+			});
 			requests.length = 0;
-			await expect(speech.speak({ providerId: provider.id, model: "tts-1-hd", text: marker })).rejects.toMatchObject({
+			await expect(
+				speech.speak({ providerId: speechProvider.id, model: "voxtral-mini-tts", text: marker }),
+			).rejects.toMatchObject({
 				code: "CONFLICT",
 			});
 			expect(requests).toHaveLength(0);
+			const provider = await add("voice", "openai");
+			requests.length = 0;
 			const transcription = createRouterClient(voice, {
-				context: context(aiDestination(provider, { kind: "transcription", model: "whisper-1" })),
+				context: context(aiDestination(provider, { kind: "transcription", model: "gpt-transcribe" })),
 			});
 			expect(
 				await transcription.transcribe({
 					providerId: provider.id,
-					model: "whisper-1",
+					model: "gpt-transcribe",
 					audio: new File(["fictional-recording"], "recording.webm", { type: "audio/webm" }),
 				}),
 			).toMatchObject({ text: "Fictional transcript" });
-			expect(requests[0]?.body).toContain("whisper-1");
+			expect(requests[0]?.body).toContain("gpt-transcribe");
 			expect(requests[0]?.body).toContain("fictional-recording");
 		});
 		it.each(["unchanged", "application off", "answer cleared"] as const)(

@@ -163,14 +163,14 @@ Notifications are written in English for now. Each one is stored as what happene
 
 On **Practice**, choose **Speak**. Voice starts with the default connection when it supports speech, otherwise another usable speech connection; **Voice settings** chooses another, or a different model.
 
-| Provider          | Transcribes answers                                                                 | Reads questions aloud                                                               |
-| ----------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| OpenAI            | `gpt-4o-mini-transcribe`, `gpt-4o-transcribe`, `whisper-1`                          | `gpt-4o-mini-tts`, `tts-1`                                                          |
-| Google Gemini     | `gemini-3.5-transcribe`                                                             | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-flash-preview-tts` |
-| Mistral           | `voxtral-mini-latest`                                                               | `voxtral-mini-tts-latest`                                                           |
-| xAI               | `grok-voice-transcribe-2.0`                                                         | Grok's speech model                                                                 |
-| Groq              | `whisper-large-v3-turbo`, `whisper-large-v3`                                        | —                                                                                   |
-| Vercel AI Gateway | `openai/gpt-4o-mini-transcribe`, `google/gemini-3.5-transcribe`, `openai/whisper-1` | `openai/tts-1`, `google/gemini-3.8-flash-tts`                                       |
+| Provider          | Transcribes answers                                     | Reads questions aloud                                                               |
+| ----------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| OpenAI            | `gpt-transcribe`                                        | —                                                                                   |
+| Google Gemini     | `gemini-3.5-transcribe`                                 | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-flash-preview-tts` |
+| Mistral           | `voxtral-mini-latest`                                   | `voxtral-mini-tts-latest`                                                           |
+| xAI               | `grok-voice-transcribe-2.0`                             | Grok's speech model                                                                 |
+| Groq              | `whisper-large-v3-turbo`, `whisper-large-v3`            | —                                                                                   |
+| Vercel AI Gateway | `openai/gpt-transcribe`, `google/gemini-3.5-transcribe` | `google/gemini-3.8-flash-tts`                                                       |
 
 Speech calls are billed separately from text coaching and may use tokens on the connection's account; the page says so where they happen. Without a connection for a job, the browser does it: its own voice reads questions aloud (every major browser), and its dictation turns your answer into text (Chrome, Edge and Safari; not Firefox). Browser speech is free, but depending on the browser, its maker may process the audio. Where neither is available, typing remains a complete alternative.
 
