@@ -81,8 +81,8 @@ export const AI_VOICE_MODELS: Partial<
 	Record<AIProvider, { transcription: readonly string[]; speech: readonly string[] }>
 > = {
 	openai: {
-		transcription: ["gpt-4o-mini-transcribe", "gpt-4o-transcribe", "whisper-1"],
-		speech: ["gpt-4o-mini-tts", "tts-1"],
+		transcription: ["gpt-transcribe"],
+		speech: [],
 	},
 	gemini: {
 		transcription: ["gemini-3.5-transcribe"],
@@ -92,8 +92,8 @@ export const AI_VOICE_MODELS: Partial<
 	xai: { transcription: ["grok-voice-transcribe-2.0"], speech: ["grok-tts"] },
 	groq: { transcription: ["whisper-large-v3-turbo", "whisper-large-v3"], speech: [] },
 	"vercel-ai-gateway": {
-		transcription: ["openai/gpt-4o-mini-transcribe", "google/gemini-3.5-transcribe", "openai/whisper-1"],
-		speech: ["openai/tts-1", "google/gemini-3.8-flash-tts"],
+		transcription: ["openai/gpt-transcribe", "google/gemini-3.5-transcribe"],
+		speech: ["google/gemini-3.8-flash-tts"],
 	},
 };
 

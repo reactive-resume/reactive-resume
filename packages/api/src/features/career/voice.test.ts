@@ -42,7 +42,7 @@ const provider = {
 const audioBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 255]);
 const input = () => ({
 	providerId: provider.id,
-	model: "whisper-1",
+	model: "gpt-transcribe",
 	applicationId: "owned-application",
 	audio: new File([audioBytes], "answer.wav", { type: "audio/wav" }),
 });
@@ -95,7 +95,7 @@ describe("career voice transcription", () => {
 				expect(mocks.provider).toHaveBeenCalledExactlyOnceWith({
 					userId: "owner",
 					id: provider.id,
-					voice: { kind: "transcription", model: "whisper-1" },
+					voice: { kind: "transcription", model: "gpt-transcribe" },
 				});
 			expect(transcribe).not.toHaveBeenCalled();
 			expect(mocks.insert).not.toHaveBeenCalled();
@@ -103,12 +103,12 @@ describe("career voice transcription", () => {
 	);
 
 	it.each([
-		["openai", "whisper-1"],
+		["openai", "gpt-transcribe"],
 		["groq", "whisper-large-v3-turbo"],
 		["gemini", "gemini-3.5-transcribe"],
 		["mistral", "voxtral-mini-latest"],
 		["xai", "grok-voice-transcribe-2.0"],
-		["vercel-ai-gateway", "openai/whisper-1"],
+		["vercel-ai-gateway", "openai/gpt-transcribe"],
 	])("transcribes with a %s connection's own model", async (kind, model) => {
 		mocks.provider.mockResolvedValue({ ...provider, provider: kind, baseURL: "" });
 		await client.transcribe({ ...input(), model });
@@ -124,7 +124,7 @@ describe("career voice transcription", () => {
 		});
 		expect(transcribe).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({
-				model: expect.objectContaining({ modelId: "whisper-1" }),
+				model: expect.objectContaining({ modelId: "gpt-transcribe" }),
 				audio: audioBytes,
 				maxRetries: 0,
 				telemetry: { recordInputs: false, recordOutputs: false },
@@ -135,7 +135,7 @@ describe("career voice transcription", () => {
 			applicationId: "owned-application",
 			original: "I led the warehouse migration.",
 			edited: "I led the warehouse migration.",
-			model: "whisper-1",
+			model: "gpt-transcribe",
 			aiOperationId: expect.stringMatching(/\S/),
 		});
 	});
