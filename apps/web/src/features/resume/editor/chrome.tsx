@@ -295,7 +295,7 @@ export function BackLink() {
 					/>
 				}
 			>
-				<Icon name="caret-left" />
+				<Icon name={application ? "caret-left" : "house"} />
 			</TooltipTrigger>
 			<TooltipContent side="bottom">{label}</TooltipContent>
 		</Tooltip>

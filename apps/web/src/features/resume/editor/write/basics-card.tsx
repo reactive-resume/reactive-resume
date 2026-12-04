@@ -1,8 +1,9 @@
-import type { Basics, CustomField } from "@reactive-resume/schema/resume/data";
+import type { Basics, BasicsField, CustomField } from "@reactive-resume/schema/resume/data";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
+import { toggleBasicsField } from "@reactive-resume/resume/contact-details";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Input } from "@reactive-resume/ui/components/input";
@@ -14,7 +15,27 @@ import { IconPicker } from "@/components/input/icon-picker";
 import { useCurrentBuilderResumeSelector, useUpdateResumeData } from "@/features/resume/builder/draft";
 import { PanelBody, PanelHeader } from "@/features/resume/editor/chrome/panel";
 
-type TextKey = "name" | "headline" | "email" | "phone" | "location";
+function VisibilityButton({
+	name,
+	hidden,
+	locked,
+	onClick,
+}: {
+	name: string;
+	hidden: boolean;
+	locked: boolean;
+	onClick: () => void;
+}) {
+	return (
+		<IconButton
+			icon={hidden ? "eye-slash" : "eye"}
+			label={hidden ? t`Show on page: ${name}` : t`Hide from page: ${name}`}
+			size="icon-sm"
+			disabled={locked}
+			onClick={onClick}
+		/>
+	);
+}
 
 function useBasicsWriter() {
 	const updateResumeData = useUpdateResumeData();
@@ -32,7 +53,20 @@ export function BasicsView({ locked }: { locked: boolean }) {
 	const write = useBasicsWriter();
 	const updateResumeData = useUpdateResumeData();
 
-	const text = (key: TextKey) => ({
+	const fieldLabel = (key: BasicsField, name: string) => ({
+		label: name,
+		labelAction: (
+			<VisibilityButton
+				name={name}
+				hidden={basics.hiddenFields?.includes(key) ?? false}
+				locked={locked}
+				onClick={() => updateResumeData((draft) => toggleBasicsField(draft.basics, key))}
+			/>
+		),
+	});
+
+	const text = (key: Exclude<BasicsField, "website">, name: string) => ({
+		...fieldLabel(key, name),
 		value: basics[key],
 		onChange: (value: string) =>
 			write(key, (target) => {
@@ -46,27 +80,19 @@ export function BasicsView({ locked }: { locked: boolean }) {
 			<fieldset disabled={locked} className="m-0 mt-3 grid min-w-0 grid-cols-2 items-start gap-3 border-0 p-0">
 				<PictureSettings key={resumeId} locked={locked} />
 				<TextField
-					label={<Trans>Full name</Trans>}
 					wide
 					autoComplete="name"
 					// A blank resume opens straight into the name field.
 					autoFocus={!locked && !basics.name}
-					{...text("name")}
+					{...text("name", t`Full name`)}
 				/>
-				<TextField label={<Trans>Headline</Trans>} wide {...text("headline")} />
+				<TextField wide {...text("headline", t`Headline`)} />
 				{/* Addresses run long: Email gets a full row, also in a narrow panel. */}
-				<TextField
-					label={<Trans>Email</Trans>}
-					wide
-					type="email"
-					autoComplete="email"
-					validate={validateEmail}
-					{...text("email")}
-				/>
-				<TextField label={<Trans>Phone</Trans>} type="tel" autoComplete="tel" {...text("phone")} />
-				<TextField label={<Trans>Location</Trans>} {...text("location")} />
+				<TextField wide type="email" autoComplete="email" validate={validateEmail} {...text("email", t`Email`)} />
+				<TextField type="tel" autoComplete="tel" {...text("phone", t`Phone`)} />
+				<TextField {...text("location", t`Location`)} />
 				<WebsiteField
-					label={<Trans>Website</Trans>}
+					{...fieldLabel("website", t`Website`)}
 					value={basics.website}
 					allowInlineLink={false}
 					onChange={(website) =>
@@ -151,6 +177,17 @@ export function CustomFields({ fields, locked, edit }: CustomFieldsProps) {
 							size="icon-sm"
 							disabled={locked || index === 0}
 							onClick={() => edit(`${field.id}.move`, (list) => list.splice(index - 1, 0, ...list.splice(index, 1)))}
+						/>
+						<VisibilityButton
+							name={field.text || t`Field ${i18n.number(index + 1)}`}
+							hidden={field.hidden ?? false}
+							locked={locked}
+							onClick={() =>
+								edit(`${field.id}.hidden`, (list) => {
+									const target = list.find((item) => item.id === field.id);
+									if (target) target.hidden = !target.hidden;
+								})
+							}
 						/>
 						<IconButton
 							icon="x"

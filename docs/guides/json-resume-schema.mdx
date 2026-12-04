@@ -214,6 +214,21 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 		"basics": {
 			"type": "object",
 			"properties": {
+				"hiddenFields": {
+					"description": "Built-in Basics fields to hide from the resume.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"name",
+							"headline",
+							"email",
+							"phone",
+							"location",
+							"website"
+						]
+					}
+				},
 				"name": {
 					"type": "string",
 					"description": "The full name of the author of the resume."
@@ -257,6 +272,10 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 					"items": {
 						"type": "object",
 						"properties": {
+							"hidden": {
+								"description": "Whether to hide this custom field from the resume.",
+								"type": "boolean"
+							},
 							"id": {
 								"type": "string",
 								"description": "The unique identifier for the custom field. Usually generated as a UUID."

@@ -890,6 +890,15 @@ export const resumeService = {
 				const savedCss = (existing.data as ResumeData | null)?.metadata?.web?.css;
 				if (normalizedData && savedCss && normalizedData.metadata.web?.css === undefined)
 					normalizedData.metadata.web = { showCredit: true, ...normalizedData.metadata.web, css: savedCss };
+				// Older apps omit Basics visibility when saving a whole document. An empty list or false explicitly shows it.
+				const savedBasics = (existing.data as ResumeData | null)?.basics;
+				if (normalizedData && savedBasics) {
+					if (savedBasics.hiddenFields) normalizedData.basics.hiddenFields ??= savedBasics.hiddenFields;
+					const hiddenIds = new Set(savedBasics.customFields?.filter((field) => field.hidden).map((field) => field.id));
+					for (const field of normalizedData.basics.customFields) {
+						if (field.hidden === undefined && hiddenIds.has(field.id)) field.hidden = true;
+					}
+				}
 				// The same for the download file name: apps built before it drop `metadata.fileName`.
 				const savedFileName = (existing.data as ResumeData | null)?.metadata?.fileName;
 				if (normalizedData && savedFileName && normalizedData.metadata.fileName === undefined)

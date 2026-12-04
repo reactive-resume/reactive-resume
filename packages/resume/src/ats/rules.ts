@@ -11,6 +11,7 @@ import {
 } from "@reactive-resume/schema/resume/period";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { stripHtml } from "@reactive-resume/utils/string";
+import { visibleBasics } from "../contact-details";
 import { atsRuleSeverity } from "./catalog";
 import { carriesUnmergedFields } from "./merge";
 import { SECTION_TITLE_ALIASES } from "./section-aliases";
@@ -61,7 +62,8 @@ function isParseableUrl(value: string): boolean {
 }
 
 const contactRules: AtsRule = (context) => {
-	const { basics, picture } = context.data;
+	const { picture } = context.data;
+	const basics = visibleBasics(context.data.basics);
 	const findings: AtsRuleFinding[] = [];
 
 	if (!basics.name.trim()) findings.push(finding("MISSING_NAME", "/basics/name"));
@@ -83,12 +85,13 @@ const contactRules: AtsRule = (context) => {
 const urlRules: AtsRule = (context) => {
 	const findings: AtsRuleFinding[] = [];
 
-	const website = context.data.basics.website.url.trim();
+	const website = context.data.basics.hiddenFields?.includes("website") ? "" : context.data.basics.website.url.trim();
 	if (website && !isParseableUrl(website)) {
 		findings.push(finding("MALFORMED_URL", "/basics/website/url", { value: website }));
 	}
 
 	context.data.basics.customFields.forEach((field, index) => {
+		if (field.hidden) return;
 		const link = field.link.trim();
 		if (link && !isParseableUrl(link)) {
 			findings.push(finding("MALFORMED_URL", `/basics/customFields/${index}/link`, { value: link }));

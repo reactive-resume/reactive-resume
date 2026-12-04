@@ -1,5 +1,6 @@
 import type { InlineStyle, OdtBlock, OdtInline, OdtListItem, OdtRenderOptions, SectionTitleResolver } from "./types";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import { visibleBasics } from "@reactive-resume/resume/contact-details";
 import { isCoverLetterOnlyDocument } from "@reactive-resume/resume/export-sections";
 import { assertResumeRenderBudget } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
@@ -128,8 +129,7 @@ function serializeBlock(block: OdtBlock, textStyle: TextStyleNamer): string {
 // --- Header ---
 
 /** Builds the name, headline and contact line that head the document. */
-function buildHeaderBlocks(data: ResumeData): OdtBlock[] {
-	const { basics } = data;
+function buildHeaderBlocks(basics: ResumeData["basics"]): OdtBlock[] {
 	const blocks: OdtBlock[] = [];
 
 	if (basics.name) blocks.push(paragraph([text(basics.name)], "Title"));
@@ -332,7 +332,8 @@ export function buildOdtFiles(
 		bodyFont: typography.body.fontFamily || "Inter",
 	};
 
-	const blocks = options.includeCoverLetterHeader || !isCoverLetterOnlyDocument(data) ? buildHeaderBlocks(data) : [];
+	const basics = visibleBasics(data.basics);
+	const blocks = options.includeCoverLetterHeader || !isCoverLetterOnlyDocument(data) ? buildHeaderBlocks(basics) : [];
 	for (const layoutPage of data.metadata.layout.pages) {
 		for (const sectionId of [...layoutPage.main, ...(layoutPage.fullWidth ? [] : layoutPage.sidebar)]) {
 			blocks.push(...renderSection(sectionId, data, resolveTitle));
@@ -365,6 +366,6 @@ export function buildOdtFiles(
 			background,
 			writingMode: isRTL(page.locale) ? "rl-tb" : "lr-tb",
 		}),
-		"meta.xml": buildMetaXml(data.basics.name || "Resume"),
+		"meta.xml": buildMetaXml(basics.name || "Resume"),
 	};
 }
