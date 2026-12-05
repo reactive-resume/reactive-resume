@@ -1,10 +1,15 @@
 import { escapeHtml } from "@reactive-resume/utils/string";
 /**
  * Converts a plain-text summary and optional highlights array into an escaped HTML description.
- * Summary becomes a <p> tag, highlights become a <ul> list.
+ * Each summary line becomes its own block, since HTML collapses newlines; highlights become a <ul> list.
  */
 export function toHtmlDescription(summary?: string, highlights?: string[]): string {
-	return (summary ? `<p>${escapeHtml(summary)}</p>` : "") + arrayToHtmlList(highlights ?? []);
+	const paragraphs = (summary ?? "")
+		.split(/\r\n?|\n/)
+		.map((line) => line.trim())
+		.filter(Boolean)
+		.map((line) => `<p>${escapeHtml(line)}</p>`);
+	return paragraphs.join("") + arrayToHtmlList(highlights ?? []);
 }
 
 /**

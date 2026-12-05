@@ -222,4 +222,18 @@ describe("parseJSONResume", () => {
 		expect(result.sections.education.items[0]!.description).toBe("<ul><li>Types &lt;T&gt;</li></ul>");
 		expect(result.sections.awards.items[0]!.description).toBe("<p>Best &lt;T&gt;</p>");
 	});
+
+	it("keeps each line of a multi-line summary as its own paragraph", () => {
+		const result = parseJSONResume(
+			JSON.stringify({
+				basics: { summary: "First paragraph.\n\nSecond paragraph.\r\n  Third line.  " },
+				work: [{ name: "Acme", summary: "Led the team.\nShipped v2.", highlights: ["Cut costs"] }],
+			}),
+		);
+
+		expect(result.summary.content).toBe("<p>First paragraph.</p><p>Second paragraph.</p><p>Third line.</p>");
+		expect(result.sections.experience.items[0]!.description).toBe(
+			"<p>Led the team.</p><p>Shipped v2.</p><ul><li>Cut costs</li></ul>",
+		);
+	});
 });
