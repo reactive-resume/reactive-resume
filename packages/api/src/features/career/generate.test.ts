@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { careerGenerationSignal, stripQuoted } from "./generate";
+import { careerGenerationBudget, generateCareerJson, stripQuoted } from "./generate";
 
 const envMock = vi.hoisted(() => ({ careerTimeoutMs: 120_000 }));
 vi.mock("@reactive-resume/env/server", async (original) => {
@@ -14,6 +14,9 @@ vi.mock("@reactive-resume/env/server", async (original) => {
 		},
 	};
 });
+
+const aiMock = vi.hoisted(() => ({ generateJson: vi.fn() }));
+vi.mock("../ai/application-generation", () => ({ generateJson: aiMock.generateJson }));
 
 describe("pasted employer messages", () => {
 	it("preserves a full email's current body and removes later quoted headers", () => {
@@ -49,7 +52,7 @@ describe("career generation deadline", () => {
 
 	it("aborts the generation at the configured AI_CAREER_GENERATION_TIMEOUT_MS", async () => {
 		envMock.careerTimeoutMs = 25;
-		const signal = careerGenerationSignal();
+		const { signal } = careerGenerationBudget();
 		await new Promise((resolve) => setTimeout(resolve, 250));
 		expect(signal.aborted).toBe(true);
 	});
@@ -61,19 +64,38 @@ describe("career generation deadline", () => {
 		vi.resetModules();
 		const actual = await vi.importActual<typeof import("@reactive-resume/env/server")>("@reactive-resume/env/server");
 		expect(actual.env.AI_CAREER_GENERATION_TIMEOUT_MS).toBe(120_000);
-		const signal = careerGenerationSignal();
+		const { signal } = careerGenerationBudget();
 		await new Promise((resolve) => setTimeout(resolve, 250));
 		expect(signal.aborted).toBe(false);
 	});
 
 	it("keeps honouring a caller-supplied signal", () => {
-		expect(careerGenerationSignal(AbortSignal.abort()).aborted).toBe(true);
+		expect(careerGenerationBudget(AbortSignal.abort()).signal.aborted).toBe(true);
 	});
 
 	it("lets a scheduled job keep its own budget past the configured timeout", async () => {
 		envMock.careerTimeoutMs = 25;
-		const signal = careerGenerationSignal(AbortSignal.timeout(120_000), true);
+		const { signal } = careerGenerationBudget(AbortSignal.timeout(120_000), true);
 		await new Promise((resolve) => setTimeout(resolve, 250));
 		expect(signal.aborted).toBe(false);
+	});
+
+	it("gives an on-demand generation the configured deadline as its provider wait", () => {
+		envMock.careerTimeoutMs = 240_000;
+		expect(careerGenerationBudget().timeoutMs).toBe(240_000);
+	});
+
+	it("keeps a scheduled generation on the scheduler tick's own share of the budget", () => {
+		// The tick runs two jobs back to back inside a 300-second function cap, so a scheduled
+		// generation may not claim more than its 120-second share whatever the knob says.
+		envMock.careerTimeoutMs = 240_000;
+		expect(careerGenerationBudget(undefined, true).timeoutMs).toBe(120_000);
+	});
+
+	it("sends the career deadline to the model call instead of the shared request timeout", async () => {
+		envMock.careerTimeoutMs = 240_000;
+		const budget = careerGenerationBudget();
+		await generateCareerJson({} as never, { prompt: "hello" }, {} as never, budget, 0);
+		expect(aiMock.generateJson).toHaveBeenCalledWith({}, { prompt: "hello" }, {}, budget.signal, 0, 240_000);
 	});
 });

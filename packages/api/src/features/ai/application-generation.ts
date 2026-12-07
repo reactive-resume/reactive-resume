@@ -36,9 +36,10 @@ export async function generateJson<T>(
 	schema: z.ZodType<T>,
 	signal?: AbortSignal,
 	maxRetries?: number,
+	timeoutMs?: number,
 ) {
 	try {
-		return await sharedGenerateJson(model, prompt, schema, signal, maxRetries);
+		return await sharedGenerateJson(model, prompt, schema, signal, maxRetries, timeoutMs);
 	} catch (error) {
 		if (isAiProviderGatewayError(error)) throwAiProviderGatewayError(error);
 		throw error;

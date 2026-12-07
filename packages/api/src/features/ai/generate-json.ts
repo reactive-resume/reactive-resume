@@ -14,8 +14,13 @@ const AI_REQUEST_TIMEOUT_MS = z.coerce
 	.catch(300_000)
 	.parse(process.env.AI_REQUEST_TIMEOUT_MS?.trim() || undefined);
 
-export function aiDeadline(signal?: AbortSignal) {
-	const timeout = AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS);
+/**
+ * The provider wait for one request. A caller that brings its own budget (the career workspace) passes
+ * `timeoutMs` to replace the shared one instead of being shortened by it; every other caller keeps
+ * AI_REQUEST_TIMEOUT_MS.
+ */
+export function aiDeadline(signal?: AbortSignal, timeoutMs: number = AI_REQUEST_TIMEOUT_MS) {
+	const timeout = AbortSignal.timeout(timeoutMs);
 	return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
@@ -37,11 +42,12 @@ export async function generateJson<T>(
 	schema: z.ZodType<T>,
 	signal?: AbortSignal,
 	maxRetries?: number,
+	timeoutMs?: number,
 ): Promise<T> {
 	const { text } = await generateText({
 		model,
 		...(maxRetries === undefined ? {} : { maxRetries }),
-		abortSignal: aiDeadline(signal),
+		abortSignal: aiDeadline(signal, timeoutMs),
 		system: `${safetySystemPrompt}\n\n${system ?? ""}`,
 		messages: [{ role: "user", content: prompt }],
 	});
