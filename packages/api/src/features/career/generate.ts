@@ -97,8 +97,11 @@ export function stripQuoted(message: string) {
 		.trim();
 }
 
-/** The generation deadline for one career workspace write, bounded by AI_CAREER_GENERATION_TIMEOUT_MS. */
-export function careerGenerationSignal(input?: AbortSignal) {
+/** The generation deadline for one career workspace write, bounded by AI_CAREER_GENERATION_TIMEOUT_MS. Scheduled
+ * jobs carry their own caller budget (the scheduler tick's share of the function's 300s cap), so the configured
+ * deadline applies to on-demand writes only. */
+export function careerGenerationSignal(input?: AbortSignal, scheduled = false) {
+	if (scheduled) return input ?? AbortSignal.timeout(120_000);
 	return AbortSignal.any([AbortSignal.timeout(env.AI_CAREER_GENERATION_TIMEOUT_MS), ...(input ? [input] : [])]);
 }
 
@@ -255,7 +258,7 @@ export async function generateCareer(input: GenerateInput) {
 			task.task === "reply" ? { message, ...(task.replyLocale ? { replyLocale: task.replyLocale } : {}) } : taskInput,
 		contextMayBeExcerpted: true,
 	});
-	const generationSignal = careerGenerationSignal(input.signal);
+	const generationSignal = careerGenerationSignal(input.signal, Boolean(input.jobId));
 	const assertCurrent = (reader?: DbOrTx) =>
 		careerService.assertMemoryVersion(
 			input.userId,

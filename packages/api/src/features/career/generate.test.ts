@@ -69,4 +69,11 @@ describe("career generation deadline", () => {
 	it("keeps honouring a caller-supplied signal", () => {
 		expect(careerGenerationSignal(AbortSignal.abort()).aborted).toBe(true);
 	});
+
+	it("lets a scheduled job keep its own budget past the configured timeout", async () => {
+		envMock.careerTimeoutMs = 25;
+		const signal = careerGenerationSignal(AbortSignal.timeout(120_000), true);
+		await new Promise((resolve) => setTimeout(resolve, 250));
+		expect(signal.aborted).toBe(false);
+	});
 });
