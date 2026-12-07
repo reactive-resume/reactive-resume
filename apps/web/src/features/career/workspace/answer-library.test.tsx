@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
 	remove: vi.fn(),
 	use: vi.fn(),
 }));
+const toastAdd = vi.hoisted(() => vi.fn());
+const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("@/libs/orpc/client", () => {
 	const query = (name: string, get: () => unknown) => ({
 		key: () => [name],
@@ -37,8 +39,8 @@ vi.mock("@/libs/orpc/client", () => {
 		},
 	};
 });
-vi.mock("@/libs/error-message", () => ({ toastError: vi.fn() }));
-vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("@/libs/error-message", () => ({ toastError: toastErrorMock }));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: toastAdd } }));
 const saved = {
 	id: "saved",
 	question: "Describe your project",
@@ -71,6 +73,9 @@ beforeEach(() => {
 		.mockResolvedValue({ text: "Adapted for this role", factIds: [], aiOperationIds: ["source-op"] });
 	api.remove.mockReset().mockResolvedValue(undefined);
 	api.use.mockReset();
+	toastAdd.mockReset();
+	toastErrorMock.mockReset();
+	vi.unstubAllGlobals();
 });
 function show() {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -160,6 +165,25 @@ it("flags stale evidence and requires delete confirmation while preserving other
 	fireEvent.click(screen.getByRole("button", { name: "Delete saved answer" }));
 	await waitFor(() => expect(api.remove).toHaveBeenCalled());
 	expect(api.remove.mock.calls[0]?.[0]).toEqual({ id: "saved", expectedRevision: 1 });
+});
+
+it("tells the user when a saved answer can't be copied, such as on a plain HTTP origin", async () => {
+	// Browsers leave navigator.clipboard undefined outside secure contexts.
+	vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Use a saved answer" }));
+	fireEvent.click(await screen.findByRole("button", { name: "More saved answer actions" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Copy" }));
+	await waitFor(() =>
+		expect(toastAdd).toHaveBeenCalledWith({
+			type: "error",
+			description: "Couldn't copy to the clipboard. Try again.",
+		}),
+	);
+	expect(toastAdd).not.toHaveBeenCalledWith(
+		expect.objectContaining({ description: expect.stringContaining("writeText") }),
+	);
+	expect(toastErrorMock).not.toHaveBeenCalled();
 });
 
 it("disables editing answers restricted to another employer or application", async () => {
