@@ -20,6 +20,7 @@ beforeEach(() => {
 		"STORAGE_HEALTHCHECK_TIMEOUT_MS",
 		"AI_AGENT_STEP_TIMEOUT_MS",
 		"AI_AGENT_RUN_TIMEOUT_MS",
+		"AI_CAREER_GENERATION_TIMEOUT_MS",
 		"VERCEL",
 	])
 		vi.stubEnv(name, undefined);
@@ -212,6 +213,24 @@ describe("Assistant timeout budgets", () => {
 		),
 	)("rejects invalid %s %s", async (name, value) => {
 		vi.stubEnv(name, value);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
+	});
+});
+
+describe("career generation timeout", () => {
+	it.each([undefined, ""])("defaults to two minutes when unset or blank (%s)", async (value) => {
+		vi.stubEnv("AI_CAREER_GENERATION_TIMEOUT_MS", value);
+		expect((await import("./server")).env.AI_CAREER_GENERATION_TIMEOUT_MS).toBe(120_000);
+	});
+
+	it("accepts a custom timeout in milliseconds", async () => {
+		vi.stubEnv("AI_CAREER_GENERATION_TIMEOUT_MS", "300000");
+		expect((await import("./server")).env.AI_CAREER_GENERATION_TIMEOUT_MS).toBe(300_000);
+	});
+
+	it.each(["0", "-1", "1.5", "not-a-number", "300001"])("rejects invalid %s", async (value) => {
+		vi.stubEnv("AI_CAREER_GENERATION_TIMEOUT_MS", value);
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
 	});

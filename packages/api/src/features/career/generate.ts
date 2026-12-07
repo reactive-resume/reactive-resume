@@ -2,6 +2,7 @@ import type { DbOrTx } from "@reactive-resume/db/client";
 import type { GenerateTask, SavedItemData } from "@reactive-resume/schema/career";
 import { ORPCError } from "@orpc/client";
 import z from "zod";
+import { env } from "@reactive-resume/env/server";
 import { careerWorkspaceSchema, savedItemDataSchema } from "@reactive-resume/schema/career";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
@@ -94,6 +95,11 @@ export function stripQuoted(message: string) {
 		.filter((line) => !line.trimStart().startsWith(">"))
 		.join("\n")
 		.trim();
+}
+
+/** The generation deadline for one career workspace write, bounded by AI_CAREER_GENERATION_TIMEOUT_MS. */
+export function careerGenerationSignal(input?: AbortSignal) {
+	return AbortSignal.any([AbortSignal.timeout(env.AI_CAREER_GENERATION_TIMEOUT_MS), ...(input ? [input] : [])]);
 }
 
 type GenerateInput = {
@@ -249,7 +255,7 @@ export async function generateCareer(input: GenerateInput) {
 			task.task === "reply" ? { message, ...(task.replyLocale ? { replyLocale: task.replyLocale } : {}) } : taskInput,
 		contextMayBeExcerpted: true,
 	});
-	const generationSignal = AbortSignal.any([AbortSignal.timeout(120_000), ...(input.signal ? [input.signal] : [])]);
+	const generationSignal = careerGenerationSignal(input.signal);
 	const assertCurrent = (reader?: DbOrTx) =>
 		careerService.assertMemoryVersion(
 			input.userId,

@@ -1,5 +1,19 @@
-import { describe, expect, it } from "vite-plus/test";
-import { stripQuoted } from "./generate";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { careerGenerationSignal, stripQuoted } from "./generate";
+
+const envMock = vi.hoisted(() => ({ careerTimeoutMs: 120_000 }));
+vi.mock("@reactive-resume/env/server", async (original) => {
+	const module = await original<typeof import("@reactive-resume/env/server")>();
+	return {
+		...module,
+		env: {
+			...module.env,
+			get AI_CAREER_GENERATION_TIMEOUT_MS() {
+				return envMock.careerTimeoutMs;
+			},
+		},
+	};
+});
 
 describe("pasted employer messages", () => {
 	it("preserves a full email's current body and removes later quoted headers", () => {
@@ -24,5 +38,30 @@ describe("pasted employer messages", () => {
 		],
 	])("drops %s before the message is sent to the model", (_, message) => {
 		expect(stripQuoted(message)).toBe("Can you do Tuesday?");
+	});
+});
+
+describe("career generation deadline", () => {
+	afterEach(() => {
+		envMock.careerTimeoutMs = 120_000;
+	});
+
+	it("aborts the generation at the configured AI_CAREER_GENERATION_TIMEOUT_MS", async () => {
+		envMock.careerTimeoutMs = 25;
+		const signal = careerGenerationSignal();
+		await new Promise((resolve) => setTimeout(resolve, 250));
+		expect(signal.aborted).toBe(true);
+	});
+
+	it("still waits two minutes by default, so existing behaviour is unchanged", async () => {
+		const actual = await vi.importActual<typeof import("@reactive-resume/env/server")>("@reactive-resume/env/server");
+		expect(actual.env.AI_CAREER_GENERATION_TIMEOUT_MS).toBe(120_000);
+		const signal = careerGenerationSignal();
+		await new Promise((resolve) => setTimeout(resolve, 250));
+		expect(signal.aborted).toBe(false);
+	});
+
+	it("keeps honouring a caller-supplied signal", () => {
+		expect(careerGenerationSignal(AbortSignal.abort()).aborted).toBe(true);
 	});
 });

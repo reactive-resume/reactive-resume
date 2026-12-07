@@ -19,7 +19,7 @@ import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
-import { generateCareer } from "./generate";
+import { careerGenerationSignal, generateCareer } from "./generate";
 import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
 import { isCareerSchedulingEnabled } from "./runner";
@@ -636,7 +636,7 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 				providerVersion: schedule.aiProviderVersion,
 				jobId: job.id,
 				jobLease: job.lease,
-				signal: AbortSignal.timeout(120_000),
+				signal: careerGenerationSignal(),
 			});
 	}
 	await db.transaction(async (tx) => {
