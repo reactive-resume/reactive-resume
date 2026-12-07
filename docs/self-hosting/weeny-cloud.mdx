@@ -1,0 +1,32 @@
+---
+title: "Self-hosting on Weeny Cloud"
+description: "Deploy Reactive Resume on a Weeny Cloud server in one click, then create your account and configure email."
+---
+
+The Weeny Cloud template installs Reactive Resume, PostgreSQL, and local upload storage on a single server with
+private HTTPS.
+
+<a href="https://weeny.cloud/deploy/reactive-resume">
+  <img src="https://weeny.cloud/deploy-on-weeny-cloud.svg" alt="Deploy on Weeny Cloud" width="148" height="32" />
+</a>
+
+<Note>
+  Weeny Cloud maintains this template. To configure the containers yourself, follow
+  [Self-hosting with Docker](/self-hosting/docker).
+</Note>
+
+## Deploy
+
+<Steps>
+  <Step title="Open the template">
+    Open the [Reactive Resume template](https://weeny.cloud/deploy/reactive-resume) and deploy it to a Weeny Cloud server.
+  </Step>
+  <Step title="Create your account">
+    Open the private HTTPS address after deployment and create your account.
+  </Step>
+</Steps>
+
+## Finish the setup
+
+- **Send real emails.** Configure [SMTP](/self-hosting/environment-variables#email) for verification and password-reset emails.
+- **Back up your data.** Follow [the backup guide](/self-hosting/docker#back-up-your-data) for the database and uploaded files.
