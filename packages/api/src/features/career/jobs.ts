@@ -636,6 +636,9 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 				providerVersion: schedule.aiProviderVersion,
 				jobId: job.id,
 				jobLease: job.lease,
+				// The scheduler tick runs up to two jobs back to back, and vercel.json caps the backend
+				// function at 300 seconds, so a scheduled generation may not claim more than its share of
+				// that budget. AI_CAREER_GENERATION_TIMEOUT_MS governs the on-demand workspace tabs.
 				signal: AbortSignal.timeout(120_000),
 			});
 	}

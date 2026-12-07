@@ -225,6 +225,9 @@ export const env = createEnv({
 		// provider that sends nothing for 300 seconds, and the documented proxies wait as long, so a step can't usefully exceed it.
 		AI_AGENT_STEP_TIMEOUT_MS: z.coerce.number().int().positive().max(300_000).default(120_000),
 		AI_AGENT_RUN_TIMEOUT_MS: z.coerce.number().int().positive().max(MAX_AGENT_RUN_TIMEOUT_MS).default(240_000),
+		// The career workspace's per-generation deadline; raise it for slow local models. The same 300-second ceiling
+		// applies as for the Assistant step budget: Node's fetch stops waiting for a provider that sends nothing.
+		AI_CAREER_GENERATION_TIMEOUT_MS: z.coerce.number().int().positive().max(300_000).default(120_000),
 
 		// How MCP clients see the api_* tools: listed one by one, behind api_search + api_execute, or not at all.
 		MCP_API_TOOLS: z.enum(["all", "search", "none"]).default("all"),
