@@ -235,9 +235,10 @@ Without it, existing users who sign in through your provider no longer match the
   </Accordion>
   <Accordion title="An MCP or API client's redirect URI is rejected">
     This is a different feature: Reactive Resume is then the OAuth server, for tools that connect to it. Dynamic client
-    registration accepts your app's own origin and local loopback callbacks. Trusted private installations that need
-    other redirect URIs can set `FLAG_ALLOW_UNSAFE_OAUTH_REDIRECT_URI=true`, which accepts any parseable URI. Don't
-    enable it on public or shared installations.
+    registration accepts your app's own origin, local loopback callbacks, public `https://` callbacks and desktop app
+    schemes such as `cursor://anysphere.cursor-mcp/oauth/callback`. Trusted private installations that need other
+    redirect URIs, such as private-network hosts, can set `FLAG_ALLOW_UNSAFE_OAUTH_REDIRECT_URI=true`. Script and file
+    schemes stay refused even then. Don't enable it on public or shared installations.
   </Accordion>
 </AccordionGroup>
 
