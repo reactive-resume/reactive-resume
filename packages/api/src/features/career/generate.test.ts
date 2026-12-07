@@ -44,6 +44,7 @@ describe("pasted employer messages", () => {
 describe("career generation deadline", () => {
 	afterEach(() => {
 		envMock.careerTimeoutMs = 120_000;
+		vi.unstubAllEnvs();
 	});
 
 	it("aborts the generation at the configured AI_CAREER_GENERATION_TIMEOUT_MS", async () => {
@@ -54,6 +55,10 @@ describe("career generation deadline", () => {
 	});
 
 	it("still waits two minutes by default, so existing behaviour is unchanged", async () => {
+		// The default must not depend on the workspace .env: an empty value counts as unset, and an
+		// existing process.env entry wins over the file's.
+		vi.stubEnv("AI_CAREER_GENERATION_TIMEOUT_MS", "");
+		vi.resetModules();
 		const actual = await vi.importActual<typeof import("@reactive-resume/env/server")>("@reactive-resume/env/server");
 		expect(actual.env.AI_CAREER_GENERATION_TIMEOUT_MS).toBe(120_000);
 		const signal = careerGenerationSignal();
