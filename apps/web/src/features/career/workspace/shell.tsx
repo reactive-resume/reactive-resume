@@ -242,7 +242,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							<Trans>Applications</Trans>
 						</CrumbLink>
 						{requested && (
-							<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId }}>
+							<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId, tab: undefined }}>
 								<bdi>{application.company}</bdi>
 							</Link>
 						)}
@@ -294,7 +294,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 						<div className="w-full shrink-0 lg:w-[200px]">
 							<Link
 								to="/dashboard/applications/$applicationId/{-$tab}"
-								params={{ applicationId }}
+								params={{ applicationId, tab: undefined }}
 								className="mb-4 hidden gap-0.5 px-2.5 pt-1 lg:grid"
 							>
 								<bdi className="t-label">{application.company}</bdi>
