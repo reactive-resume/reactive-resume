@@ -5,11 +5,16 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { createResumePdfFile } from "./server";
 
 // Stub only the PDF engine; exercise the real server entry, renderer and font fetch path.
-vi.mock("@formepdf/core", () => ({
-	prepareFont: undefined,
-	renderSerializedDocWithLayout: () =>
-		Promise.resolve({ pdf: new Uint8Array([1]), layout: { pages: [] }, warnings: [] }),
-}));
+vi.mock("@formepdf/core", async () => {
+	const { PDFDocument } = await import("pdf-lib");
+	const document = await PDFDocument.create();
+	document.addPage();
+	const pdf = await document.save();
+	return {
+		prepareFont: undefined,
+		renderSerializedDocWithLayout: () => Promise.resolve({ pdf, layout: { pages: [] }, warnings: [] }),
+	};
+});
 
 afterEach(() => {
 	vi.unstubAllEnvs();

@@ -18,6 +18,8 @@ export type CreatePublicResumePdfInput = PublicResumeDownloadInput;
 
 // A cached file is re-rendered after a day, so template, font and engine fixes reach it without an edit.
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+// Version the rendered bytes and ETag together when a PDF fix must replace cached exports.
+const PDF_CACHE_VERSION = "2";
 // Renders in progress, so a burst of visitors to one resume waits for one render instead of starting many.
 const rendering = new Map<string, Promise<Uint8Array>>();
 
@@ -36,7 +38,7 @@ export async function createPublicResumePdf(input: CreatePublicResumePdfInput): 
 	const data = publicResumeData(resume);
 	// The author's saved download name is private (see redactResumeForViewer), so visitors get the generated one.
 	const filename = `${getDefaultFileName({ name: "", slug: "", data })}.pdf`;
-	const hash = createHash("sha256").update(JSON.stringify(data)).digest("hex").slice(0, 32);
+	const hash = createHash("sha256").update(PDF_CACHE_VERSION).update(JSON.stringify(data)).digest("hex").slice(0, 32);
 	// Under the resume's pdfs/ folder: deleted with the resume or account, and /uploads serves it only to the owner.
 	const folder = `uploads/${resume.userId}/pdfs/${resume.id}`;
 	const key = `${folder}/public-${hash}.pdf`;
