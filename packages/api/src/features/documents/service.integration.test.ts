@@ -74,7 +74,9 @@ vi.mock("@reactive-resume/auth/config", () => ({
 }));
 const renderPdf = vi.hoisted(() => vi.fn());
 vi.mock("@reactive-resume/pdf/server", () => ({ createResumePdfFile: renderPdf }));
-vi.mock("../resume/public-render-rate-limit", () => ({ publicRenderRateLimiter: { consume: vi.fn() } }));
+vi.mock("../resume/public-render-rate-limit", () => ({
+	publicRenderRateLimiter: { consume: vi.fn().mockResolvedValue(undefined) },
+}));
 
 function getDb() {
 	if (!fixture.db) throw new Error("Test database is not initialized.");
@@ -741,6 +743,8 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			.update(tables.resume)
 			.set({ isPublic: true, slug: "public-resume" })
 			.where(eq(tables.resume.id, "alice-active"));
+		fixture.storageKeys.add("uploads/alice/pdfs/alice-active/public-old.pdf");
+		fixture.storageKeys.add("uploads/alice/pdfs/alice-active/v2/pdf-old.pdf");
 		const rendered = Promise.withResolvers<void>();
 		const finishRender = Promise.withResolvers<void>();
 		renderPdf.mockImplementationOnce(async () => {
@@ -756,9 +760,14 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			trustedClient: "127.0.0.1",
 		});
 		await rendered.promise;
-		await service.trash({ userId: "alice", type: "resume", id: "alice-active" });
-		await service.purgeMany({ userId: "alice", documents: [{ type: "resume", id: "alice-active" }] });
-		finishRender.resolve();
+		try {
+			// Make the Trash timestamp strictly older than the purge cutoff, even on a fast database.
+			await getDb().update(tables.resume).set({ trashedAt: trashedAt() }).where(eq(tables.resume.id, "alice-active"));
+			const purged = await service.purgeMany({ userId: "alice", documents: [{ type: "resume", id: "alice-active" }] });
+			expect(purged).toEqual({ deleted: 1, skipped: 0 });
+		} finally {
+			finishRender.resolve();
+		}
 		const result = await pdf;
 
 		expect(await result.body?.text()).toBe("%PDF");
