@@ -2,6 +2,24 @@ import { it, expect } from "vite-plus/test";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { createResumePdfFile } from "../server";
+import { repairEmbeddedFonts } from "./embedded-fonts";
+
+it("skips a source font whose name records extend beyond its table", async () => {
+	const nameOffset = 28;
+	const source = new Uint8Array(nameOffset + 6);
+	const font = new DataView(source.buffer);
+	font.setUint32(0, 0x00010000); // TrueType
+	font.setUint16(4, 1); // One table directory entry
+	font.setUint32(12, 0x6e616d65); // name
+	font.setUint32(20, nameOffset);
+	font.setUint32(24, 6);
+	font.setUint16(nameOffset + 2, 2); // Two name records, with no bytes for either
+	font.setUint16(nameOffset + 4, 30); // String storage would start after both records
+
+	const document = await PDFDocument.create();
+	const pdf = await document.save();
+	expect(await repairEmbeddedFonts(pdf, [source])).toBe(pdf);
+});
 
 it(
 	"exports Lato subsets with valid font checksums, character maps, and hinting limits",

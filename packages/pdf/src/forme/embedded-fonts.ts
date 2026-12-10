@@ -23,7 +23,7 @@ function postScriptName(font: DataView, tables: ReturnType<typeof tableDirectory
 	const { offset, length } = table;
 	const recordsEnd = offset + 6 + font.getUint16(offset + 2) * 12;
 	const strings = offset + font.getUint16(offset + 4);
-	if (recordsEnd > strings) return;
+	if (recordsEnd > strings || strings > offset + length) return;
 	for (let record = offset + 6; record < recordsEnd; record += 12) {
 		if (font.getUint16(record) !== 3 || font.getUint16(record + 6) !== 6) continue;
 		const size = font.getUint16(record + 8);
@@ -63,7 +63,7 @@ export async function repairEmbeddedFonts(pdf: Uint8Array, sourceFonts: readonly
 		if (!(ref instanceof PDFRef) || repaired.has(ref.objectNumber)) continue;
 		const stream = document.context.lookup(ref);
 		if (!(stream instanceof PDFRawStream)) continue;
-		const bytes = decodePDFRawStream(stream).decode();
+		const bytes = new Uint8Array(decodePDFRawStream(stream).decode());
 		if (!repairTrueTypeSubset(bytes, profiles)) continue;
 		document.context.assign(ref, document.context.flateStream(bytes, { Length1: bytes.length }));
 		repaired.add(ref.objectNumber);

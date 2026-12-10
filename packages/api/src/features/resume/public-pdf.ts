@@ -20,8 +20,13 @@ export type CreatePublicResumePdfInput = PublicResumeDownloadInput;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 // Version the rendered bytes and ETag together when a PDF fix must replace cached exports.
 const PDF_CACHE_VERSION = "2";
+type PendingRender = {
+	trustedClient: string;
+	admitted: boolean;
+	result: Promise<Uint8Array>;
+};
 // Renders in progress, so a burst of visitors to one resume waits for one render instead of starting many.
-const rendering = new Map<string, Promise<Uint8Array>>();
+const rendering = new Map<string, PendingRender>();
 
 /** `body` is null when the request's `If-None-Match` already names this version (answer 304). */
 export type PublicResumePdf = { body: File | null; filename: string; etag: string };
@@ -39,9 +44,10 @@ export async function createPublicResumePdf(input: CreatePublicResumePdfInput): 
 	// The author's saved download name is private (see redactResumeForViewer), so visitors get the generated one.
 	const filename = `${getDefaultFileName({ name: "", slug: "", data })}.pdf`;
 	const hash = createHash("sha256").update(PDF_CACHE_VERSION).update(JSON.stringify(data)).digest("hex").slice(0, 32);
-	// Under the resume's pdfs/ folder: deleted with the resume or account, and /uploads serves it only to the owner.
-	const folder = `uploads/${resume.userId}/pdfs/${resume.id}`;
-	const key = `${folder}/public-${hash}.pdf`;
+	// Each version cleans only its own folder. Avoid the legacy public- filename so old replicas leave it alone.
+	// All versions are still under the resume's pdfs/ folder and are deleted with the resume or account.
+	const folder = `uploads/${resume.userId}/pdfs/${resume.id}/v${PDF_CACHE_VERSION}`;
+	const key = `${folder}/pdf-${hash}.pdf`;
 	const etag = `"${hash}"`;
 	if (matchesIfNoneMatch(input.requestHeaders.get("if-none-match"), etag)) return { body: null, filename, etag };
 	// The cache is best effort: without storage, or when it fails, every request renders as before.
@@ -54,22 +60,38 @@ export async function createPublicResumePdf(input: CreatePublicResumePdfInput): 
 	if (cached && fresh)
 		return { body: new File([cached.data as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
 
-	let pending = rendering.get(key);
-	if (!pending) {
-		// Only a render spends the visitor's budget; a cached file is as cheap as a picture.
-		await publicRenderRateLimiter.consume({ trustedClient: input.trustedClient, resumeId: resume.id });
-		pending = renderAndStore(storage, {
-			data,
-			filename,
-			folder,
-			key,
-			resumeId: resume.id,
-			userId: resume.userId,
-		});
-		rendering.set(key, pending);
-		void pending.finally(() => rendering.delete(key)).catch(() => undefined);
+	const { trustedClient } = input;
+	for (;;) {
+		let pending = rendering.get(key);
+		if (!pending) {
+			const started: PendingRender = {
+				trustedClient,
+				admitted: false,
+				result: publicRenderRateLimiter.consume({ trustedClient, resumeId: resume.id }).then(() => {
+					started.admitted = true;
+					return renderAndStore(storage, {
+						data,
+						filename,
+						folder,
+						key,
+						resumeId: resume.id,
+						userId: resume.userId,
+					});
+				}),
+			};
+			// Publish the pending render while admission is in progress so concurrent requests share the charge.
+			rendering.set(key, started);
+			void started.result.finally(() => rendering.delete(key)).catch(() => undefined);
+			pending = started;
+		}
+		try {
+			const bytes = await pending.result;
+			return { body: new File([bytes as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
+		} catch (error) {
+			if (pending.admitted || pending.trustedClient === trustedClient) throw error;
+			// If another visitor's admission failed, try with this visitor's own budget.
+		}
 	}
-	return { body: new File([(await pending) as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
 }
 
 const PDF = { type: "application/pdf" };
@@ -102,7 +124,7 @@ async function renderAndStore(
 				.limit(1);
 			if (!live) return;
 			await storage.write({ key, data: bytes, contentType: "application/pdf" });
-			const stale = (await storage.list(folder)).filter((name) => name !== key && name.includes("/public-"));
+			const stale = (await storage.list(folder)).filter((name) => name !== key && name.startsWith(`${folder}/pdf-`));
 			await Promise.all(stale.map((name) => storage.delete(name)));
 		});
 	} catch (error) {

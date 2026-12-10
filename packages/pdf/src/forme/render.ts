@@ -583,13 +583,17 @@ export async function renderResumeElement(
 		warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
 
 	const paintedPdf = renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf;
+	const pdf = fonts.length
+		? await repairEmbeddedFonts(
+				paintedPdf,
+				fonts.map((font) => font.src as Uint8Array),
+			).catch(() => {
+				warnings.push("Could not repair the PDF's embedded fonts.");
+				return paintedPdf;
+			})
+		: paintedPdf;
 	return {
-		pdf: fonts.length
-			? await repairEmbeddedFonts(
-					paintedPdf,
-					fonts.map((font) => font.src as Uint8Array),
-				)
-			: paintedPdf,
+		pdf,
 		pageMap: extractPageMap(result.layout),
 		missingFonts: [...new Set(missing)],
 		layout: result.layout,
