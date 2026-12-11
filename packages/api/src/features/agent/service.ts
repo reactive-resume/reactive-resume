@@ -24,6 +24,7 @@ import {
 	wrapLanguageModel,
 } from "ai";
 import { and, asc, count, desc, eq, getColumns, gt, inArray, isNull, sql } from "drizzle-orm";
+import { isEqual } from "es-toolkit";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { agentWebSources } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
@@ -45,6 +46,7 @@ import { buildCareerTools, buildCareerInstructions } from "../career/tools";
 import { coverLetterService } from "../cover-letters/service";
 import { isLive } from "../documents/live";
 import { assertDocumentVersion } from "../documents/ownership";
+import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { getStorageService, inferContentType } from "../storage/service";
 import { webAccessService } from "../web-access/credentials";
@@ -1172,8 +1174,8 @@ const REPOINT_REFUSED =
 /**
  * When a resume conversation may move to `targetId`, in SQL over the thread row: it is still on the resume it started on
  * (working = source, so it moves once), it is a resume conversation (no letter), and the target is another of this
- * account's resumes, not in Trash, whose content is the same as the source's. Same content keeps every pending edit
- * valid on the target: each one's passage reads there as it did when it was proposed.
+ * account's resumes, not in Trash. The content is checked separately, in the shape both resumes read as (see
+ * readsLikeSource).
  */
 function repointableTo(targetId: string, userId: string) {
 	return sql`${schema.agentThread.scope} = 'document'
@@ -1183,14 +1185,34 @@ function repointableTo(targetId: string, userId: string) {
 			select 1 from ${schema.resume} target, ${schema.resume} source
 			where target.id = ${targetId} and target.user_id = ${userId} and target.trashed_at is null and target.archived_at is null
 				and source.id = ${schema.agentThread.sourceResumeId} and source.user_id = ${userId}
-				and target.id <> source.id and target.data = source.data
+				and target.id <> source.id
 		)`;
+}
+
+/**
+ * Whether the target reads the same as the resume the conversation started on. Compared in the current data shape, not
+ * as stored: a resume can be stored without optional defaults that reading fills in (one imported from an export or
+ * written by an older release), while the copy the app makes for the move is stored in the current shape. Comparing the
+ * stored JSON would then refuse the app's own copy though both read identically.
+ */
+async function readsLikeSource(sourceId: string | null, targetData: unknown, userId: string) {
+	if (!sourceId) return false;
+	const [source] = await db
+		.select({ data: schema.resume.data })
+		.from(schema.resume)
+		.where(and(eq(schema.resume.id, sourceId), eq(schema.resume.userId, userId)));
+	if (!source) return false;
+	try {
+		return isEqual(parseStoredResumeData(source.data), parseStoredResumeData(targetData));
+	} catch {
+		return false;
+	}
 }
 
 /** The reason a re-point is refused, before anything is written. Another account's resume reads as not found. */
 async function assertRepointable(thread: typeof schema.agentThread.$inferSelect, targetId: string, userId: string) {
 	const [target] = await db
-		.select({ id: schema.resume.id })
+		.select({ id: schema.resume.id, data: schema.resume.data })
 		.from(schema.resume)
 		.where(and(eq(schema.resume.id, targetId), eq(schema.resume.userId, userId), isLive(schema.resume)));
 	if (!target) throw new ORPCError("NOT_FOUND", { message: "That resume isn't available." });
@@ -1199,6 +1221,9 @@ async function assertRepointable(thread: typeof schema.agentThread.$inferSelect,
 		.from(schema.agentThread)
 		.where(and(eq(schema.agentThread.id, thread.id), repointableTo(targetId, userId)));
 	if (!allowed) throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
+	// The write re-checks that the conversation moved only once and that the target is live; content is read here.
+	if (!(await readsLikeSource(thread.sourceResumeId, target.data, userId)))
+		throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
 }
 
 /** A document's name, locked state and whether the user owns it, or null when it's gone. */
