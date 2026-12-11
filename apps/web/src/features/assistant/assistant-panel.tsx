@@ -9,7 +9,7 @@ import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -347,6 +347,7 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
 		refetchOnMount: "always",
@@ -375,7 +376,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 									navigate({
 										to: "/builder/$resumeId",
 										params: { resumeId: copyId },
-										search: { assistant: threadId },
+										search: { assistant: threadId, applicationId },
 									}),
 							});
 							// Recorded by the copy's save once it's applied there.
@@ -383,7 +384,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 						},
 					}
 				: document,
-		[copyFirst, document, threadId, queryClient, navigate],
+		[copyFirst, document, threadId, queryClient, navigate, applicationId],
 	);
 
 	if (thread.error)
