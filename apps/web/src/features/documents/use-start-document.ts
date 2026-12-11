@@ -49,6 +49,9 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 	const { mutateAsync: createResume } = useMutation(orpc.resume.create.mutationOptions());
 	const { mutateAsync: createLetter } = useMutation(orpc.coverLetters.create.mutationOptions());
 
+	// Started from an application, the editor's back arrow returns to it.
+	const from = applicationId ? { search: { applicationId } } : {};
+
 	const created = async (id: string, type: "resume" | "letter", forJob = applicationId) => {
 		// `create` links a new letter to its application in the same transaction; only resumes need this call.
 		if (applicationId && type === "resume") await client.documents.linkApplication({ type, id, applicationId });
@@ -94,7 +97,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 						operations: [{ op: "replace", path: "/metadata/page/format", value: pageSize }],
 					});
 				await created(resumeId, "resume");
-				void navigate({ to: "/builder/$resumeId", params: { resumeId } });
+				void navigate({ to: "/builder/$resumeId", params: { resumeId }, ...from });
 			}),
 		trySample: () =>
 			start(async () => {
@@ -107,7 +110,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 				const resumeId = await createResume({ name, tags: [], withSampleData: true, ...(locale ? { locale } : {}) });
 				await created(resumeId, "resume");
 				toast.add({ description: t`Sample resume added. Delete it anytime.` });
-				void navigate({ to: "/builder/$resumeId", params: { resumeId } });
+				void navigate({ to: "/builder/$resumeId", params: { resumeId }, ...from });
 			}),
 		newLetter: (resumeId: string | null = null, sourceLetterId: string | null = null, options: LetterOptions = {}) =>
 			start(async () => {
@@ -131,7 +134,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 				};
 				const letter = await createLetter(input);
 				await created(letter.id, "letter", forJob);
-				void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: letter.id } });
+				void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: letter.id }, ...from });
 			}),
 	};
 }

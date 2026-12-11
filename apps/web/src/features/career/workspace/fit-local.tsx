@@ -81,7 +81,12 @@ export function LocalMatch({ application }: { application: Application }) {
 					<p className="pt-2 text-[13px]/[18px] text-ink-3">
 						<Trans>
 							Matched on this device against{" "}
-							<Link to="/builder/$resumeId" params={{ resumeId: resume.data.id }} className="font-medium text-ink-2">
+							<Link
+								to="/builder/$resumeId"
+								params={{ resumeId: resume.data.id }}
+								search={{ applicationId: application.id }}
+								className="font-medium text-ink-2"
+							>
 								{resume.data.name}
 							</Link>
 							{sent ? t` (sent ${sent})` : ""} · not scored
@@ -111,6 +116,7 @@ export function LocalMatch({ application }: { application: Application }) {
 									<Link
 										to="/builder/$resumeId"
 										params={{ resumeId: resume.data.id }}
+										search={{ applicationId: application.id }}
 										className="text-sm/5 font-medium text-accent-text"
 									>
 										<Trans>Find them on the page</Trans>
@@ -140,7 +146,13 @@ export function LocalMatch({ application }: { application: Application }) {
 			<List>
 				{resume.data && (
 					<ListRow
-						render={<Link to="/builder/$resumeId" params={{ resumeId: resume.data.id }} />}
+						render={
+							<Link
+								to="/builder/$resumeId"
+								params={{ resumeId: resume.data.id }}
+								search={{ applicationId: application.id }}
+							/>
+						}
 						leading={
 							<IconTile>
 								<Icon name="file-text" size={20} />

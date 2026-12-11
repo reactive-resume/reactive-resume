@@ -441,6 +441,7 @@ type NewJob = NonNullable<RouterInput["documents"]["copyForJob"]["application"]>
 function useMakeCopy() {
 	const resumeId = useCurrentBuilderResumeSelector((resume) => resume.id);
 	const navigate = useNavigate();
+	const { applicationId } = useSearch({ strict: false });
 	const queryClient = useQueryClient();
 	const markNew = useNewDocumentsStore((state) => state.markNew);
 	const { mutateAsync, isPending } = useMutation(orpc.documents.copyForJob.mutationOptions());
@@ -467,7 +468,11 @@ function useMakeCopy() {
 			useEditorStore.setState({ pastedPosting: "" });
 			toast.add({ description: t`Copy made for ${company}. This resume is unchanged.` });
 			// The editor resets when this resume's shell unmounts, so the copy's tab is chosen once it has opened.
-			await navigate({ to: "/builder/$resumeId", params: { resumeId: copyId }, search: { mode: "check" } });
+			await navigate({
+				to: "/builder/$resumeId",
+				params: { resumeId: copyId },
+				search: { mode: "check", applicationId },
+			});
 			useEditorStore.setState({ checkTab: "match" });
 			return true;
 		} catch (error) {
