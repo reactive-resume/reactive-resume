@@ -111,7 +111,20 @@ export function getModel(input: GetModelInput) {
 		.with("togetherai", () => createTogetherAI(settings).languageModel(model))
 		.with("fireworks", () => createFireworks(settings).languageModel(model))
 		.with("cerebras", () => createCerebras(settings).languageModel(model))
-		.with("perplexity", () => createPerplexity(settings).languageModel(model))
+		.with("perplexity", () => {
+			let isPerplexityHost = !settings.baseURL;
+			if (settings.baseURL) {
+				try {
+					isPerplexityHost = new URL(settings.baseURL).hostname.toLowerCase() === "api.perplexity.ai";
+				} catch {
+					isPerplexityHost = false;
+				}
+			}
+			return createPerplexity({
+				...settings,
+				...(isPerplexityHost ? { headers: { "X-Pplx-Integration": "reactive-resume" } } : {}),
+			}).languageModel(model);
+		})
 		.with("openai-compatible", () =>
 			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
 		)
