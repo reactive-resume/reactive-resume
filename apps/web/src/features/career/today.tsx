@@ -10,7 +10,7 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { latestOfferHints } from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { upcomingApplicationEvents } from "@reactive-resume/schema/applications/upcoming";
@@ -27,6 +27,7 @@ import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
+import { pendingOpportunitiesForQuery } from "./opportunity-review";
 import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { DocumentThumb } from "@/components/calm/document-thumb";
@@ -51,6 +52,7 @@ import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
 type Notification = RouterOutput["career"]["notifications"][number];
 type Opportunity = RouterOutput["career"]["opportunities"][number];
+type RoleReviewRequest = { query: string; sequence: number };
 
 type TodayPageProps = { schedule: string | undefined; onScheduleChange: (schedule: string | undefined) => void };
 
@@ -91,8 +93,14 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const applications = useQuery(applicationsListQueryOptions());
 	const [showRead, setShowRead] = useState(false);
 	const [pending, setPending] = useState<string[]>([]);
+	const [review, setReview] = useState<RoleReviewRequest | null>(null);
+	const reviewSequence = useRef(0);
 	// Deleted schedules stay hidden locally until the Undo toast closes; any mutation refetches every query.
 	const [deleted, setDeleted] = useState<string[]>([]);
+	const openReview = (query: string) => {
+		reviewSequence.current += 1;
+		setReview({ query, sequence: reviewSequence.current });
+	};
 
 	const deleteSchedule = (id: string) => {
 		withQueryUndo({
@@ -173,10 +181,11 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 						onShowRead={setShowRead}
 						isUnread={isUnread}
 						now={now}
+						onReview={openReview}
 						onHide={(id) => setPending((current) => [...current, id])}
 						onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
 					/>
-					<NewRoles now={now} selecting accent />
+					<NewRoles now={now} selecting accent review={review} onClearReview={() => setReview(null)} />
 				</Columns>
 			) : (
 				<div className="grid items-start gap-x-12 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -187,7 +196,13 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 						<ComingUp now={now} />
 					</aside>
 					<div className="min-w-0 xl:col-start-1">
-						<NewRoles now={now} selecting={false} accent={false} />
+						<NewRoles
+							now={now}
+							selecting={false}
+							accent={false}
+							review={review}
+							onClearReview={() => setReview(null)}
+						/>
 						<PickUp documents={documents.data} />
 					</div>
 				</div>
@@ -478,7 +493,8 @@ const COLLAPSE_ROW = "-mx-3 px-3 [&:last-child>*]:border-b-0 [&:not(:last-child)
 // ---- From your schedules ----
 
 const resultKind = (kind: Notification["notice"]["type"]): { icon: IconName; source: string; action: string } => {
-	if (kind === "opportunities") return { icon: "globe-simple", source: t`Role discovery`, action: t`Review` };
+	if (kind === "opportunities")
+		return { icon: "globe-simple", source: t`Role discovery`, action: t`See matching roles` };
 	if (kind === "followup") return { icon: "envelope-simple", source: t`Follow-up reminder`, action: t`Review draft` };
 	if (kind === "briefing")
 		return { icon: "clipboard-text", source: t`Interview preparation`, action: t`Open briefing` };
@@ -493,6 +509,7 @@ type ScheduleResultsProps = {
 	onShowRead: (show: boolean) => void;
 	isUnread: (row: Notification) => boolean;
 	now: Date;
+	onReview: (query: string) => void;
 	onHide: (id: string) => void;
 	onRestore: (id: string) => void;
 };
@@ -506,12 +523,14 @@ function ScheduleResults({
 	onShowRead,
 	isUnread,
 	now,
+	onReview,
 	onHide,
 	onRestore,
 }: ScheduleResultsProps) {
 	const queryClient = useQueryClient();
 	const router = useRouter();
 	const stamp = useStamp();
+	const opportunities = useQuery(orpc.career.opportunities.queryOptions({ input: {} }));
 	const queryKey = orpc.career.notifications.queryKey({ input: {} });
 
 	// Hidden at once; the server hears about it when the toast closes.
@@ -549,8 +568,7 @@ function ScheduleResults({
 		return row.body || null;
 	};
 	const open = (row: Notification) => {
-		if (row.notice.type === "opportunities")
-			return document.getElementById("new-roles")?.scrollIntoView({ block: "start", behavior: "smooth" });
+		if (row.notice.type === "opportunities") return onReview(row.notice.query);
 		if (row.url) router.history.push(row.url);
 	};
 
@@ -575,7 +593,10 @@ function ScheduleResults({
 					{rows.map((row) => {
 						const kind = resultKind(row.notice.type);
 						// Only in-app paths: notifications link into the app, never elsewhere.
-						const actionable = row.notice.type === "opportunities" || /^\/(?!\/)/.test(row.url ?? "");
+						const actionable =
+							row.notice.type === "opportunities"
+								? pendingOpportunitiesForQuery(row.notice.query, opportunities.data).length > 0
+								: /^\/(?!\/)/.test(row.url ?? "");
 						return (
 							<CollapseRow key={row.id} className={COLLAPSE_ROW}>
 								<ListRow
@@ -629,9 +650,11 @@ type NewRolesProps = {
 	selecting: boolean;
 	/** No hero above: the selection's Track is the page's accent. */
 	accent: boolean;
+	review: RoleReviewRequest | null;
+	onClearReview: () => void;
 };
 
-function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps) {
+function NewRoles({ now, selecting: selectingByDefault, accent, review, onClearReview }: NewRolesProps) {
 	const queryClient = useQueryClient();
 	const { time } = useCareerTime();
 	const distance = useDayDistance();
@@ -640,11 +663,34 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 	const [hidden, setHidden] = useState<string[]>([]);
 	const [expanded, setExpanded] = useState(false);
 	const [open, setOpen] = useState<string | null>(null);
-	const [selected, setSelected] = useState<string[]>([]);
+	const [selectionState, setSelectionState] = useState<{ sequence: number | null; ids: string[] }>({
+		sequence: null,
+		ids: [],
+	});
 	const [bulkPending, setBulkPending] = useState(false);
 	const allId = useId();
 	const selecting = selectingByDefault || expanded;
+	const reviewSequence = review?.sequence ?? null;
+	const reviewScrollSequence = useRef<number | null>(null);
+	const reviewTargetReady = isError || Boolean(rows && schedules.data);
+	const selected = selectionState.sequence === reviewSequence ? selectionState.ids : [];
+	const toggleSelected = (id: string) =>
+		setSelectionState((current) => {
+			const ids = current.sequence === reviewSequence ? current.ids : [];
+			return {
+				sequence: reviewSequence,
+				ids: ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id],
+			};
+		});
 	const invalidateRoles = () => queryClient.invalidateQueries({ queryKey: orpc.career.opportunities.key() });
+
+	useEffect(() => {
+		if (!review || !reviewTargetReady || reviewScrollSequence.current === review.sequence) return;
+		const target = document.getElementById("new-roles");
+		if (!target) return;
+		target.scrollIntoView({ block: "start", behavior: "smooth" });
+		reviewScrollSequence.current = review.sequence;
+	}, [review, reviewTargetReady]);
 
 	const untrack = useMutation({
 		...orpc.applications.delete.mutationOptions(),
@@ -668,9 +714,9 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 
 	if (isError || schedules.isError)
 		return (
-			<section aria-labelledby="new-roles">
-				<SectionHeading id="new-roles">
-					<Trans>New roles</Trans>
+			<section id="new-roles" aria-labelledby="new-roles-title" className="scroll-mt-6">
+				<SectionHeading id="new-roles-title">
+					{review ? <Trans>Matching roles</Trans> : <Trans>New roles</Trans>}
 				</SectionHeading>
 				<CareerLoadError
 					onRetry={() => {
@@ -682,8 +728,11 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 		);
 	if (!rows || !schedules.data) return <Skeleton className="mt-8 h-40 rounded-xl" />;
 
-	const visible = rows
-		.filter((row) => !hidden.includes(row.id) && !row.trackedApplicationId)
+	const candidates = review
+		? pendingOpportunitiesForQuery(review.query, rows)
+		: rows.filter((row) => !row.trackedApplicationId);
+	const visible = candidates
+		.filter((row) => !hidden.includes(row.id))
 		.sort((a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id));
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data.find((row) => row.kind === "discovery" && row.enabled);
@@ -717,7 +766,7 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 		}
 		const done = selection.length - failed.length;
 		setHidden((current) => [...new Set([...current, ...selection.filter((id) => !failed.includes(id))])]);
-		setSelected(failed);
+		setSelectionState({ sequence: review?.sequence ?? null, ids: failed });
 		if (failed.length)
 			toast.add({
 				type: "error",
@@ -756,32 +805,41 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 				className={selecting && selection.length ? "items-center" : undefined}
 				note={visible.length ? note : undefined}
 				action={
-					selecting && selection.length > 0 ? (
-						<span className="flex items-center gap-1.5 font-normal">
-							<span className="me-1.5 text-[13px]/[18px] font-medium text-ink-2">
-								{t`${i18n.number(selection.length)} selected`}
-							</span>
-							<Button size="sm" variant="ghost" disabled={bulkPending} onClick={() => void bulk("dismiss")}>
-								<Trans>Not for me</Trans>
-							</Button>
-							<Button
-								size="sm"
-								variant={accent ? "primary" : "secondary"}
-								loading={bulkPending}
-								onClick={() => void bulk("track")}
-							>
-								<Icon name="bookmark-simple" />
-								<Trans>Track {i18n.number(selection.length)}</Trans>
-							</Button>
+					review || (selecting && selection.length > 0) || (!selecting && visible.length > shown.length) ? (
+						<span className="flex items-center gap-1.5">
+							{review && (
+								<button type="button" className="hover:underline" onClick={onClearReview}>
+									<Trans>See all</Trans>
+								</button>
+							)}
+							{selecting && selection.length > 0 ? (
+								<span className="flex items-center gap-1.5 font-normal">
+									<span className="me-1.5 text-[13px]/[18px] font-medium text-ink-2">
+										{t`${i18n.number(selection.length)} selected`}
+									</span>
+									<Button size="sm" variant="ghost" disabled={bulkPending} onClick={() => void bulk("dismiss")}>
+										<Trans>Not for me</Trans>
+									</Button>
+									<Button
+										size="sm"
+										variant={accent ? "primary" : "secondary"}
+										loading={bulkPending}
+										onClick={() => void bulk("track")}
+									>
+										<Icon name="bookmark-simple" />
+										<Trans>Track {i18n.number(selection.length)}</Trans>
+									</Button>
+								</span>
+							) : !review && !selecting && visible.length > shown.length ? (
+								<button type="button" className="hover:underline" onClick={() => setExpanded(true)}>
+									<Trans>See all</Trans>
+								</button>
+							) : null}
 						</span>
-					) : !selecting && visible.length > shown.length ? (
-						<button type="button" className="hover:underline" onClick={() => setExpanded(true)}>
-							<Trans>See all</Trans>
-						</button>
 					) : undefined
 				}
 			>
-				<Trans>New roles</Trans>
+				{review ? <Trans>Matching roles</Trans> : <Trans>New roles</Trans>}
 			</SectionHeading>
 			{visible.length === 0 ? (
 				<EmptyState
@@ -804,7 +862,12 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 									checked={all}
 									indeterminate={selection.length > 0 && !all}
 									disabled={bulkPending}
-									onCheckedChange={() => setSelected(all ? [] : visible.map((row) => row.id))}
+									onCheckedChange={() =>
+										setSelectionState({
+											sequence: review?.sequence ?? null,
+											ids: all ? [] : visible.map((row) => row.id),
+										})
+									}
 								/>
 								<label htmlFor={allId}>
 									<Trans>Select all roles</Trans>
@@ -827,11 +890,7 @@ function NewRoles({ now, selecting: selectingByDefault, accent }: NewRolesProps)
 										open={open === row.id}
 										pending={(track.isPending && track.variables?.id === row.id) || bulkPending}
 										onOpen={() => setOpen((current) => (current === row.id ? null : row.id))}
-										onSelect={() =>
-											setSelected((current) =>
-												current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id],
-											)
-										}
+										onSelect={() => toggleSelected(row.id)}
 										onTrack={() => track.mutate({ id: row.id })}
 										onDismiss={() => onDismiss(row)}
 									/>
