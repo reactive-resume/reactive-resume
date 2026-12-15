@@ -9,7 +9,7 @@ export function toHtmlDescription(summary?: string, highlights?: string[]): stri
 		.map((line) => line.trim())
 		.filter(Boolean)
 		.map((line) => `<p>${escapeHtml(line)}</p>`);
-	return paragraphs.join("") + arrayToHtmlList(highlights ?? []);
+	return paragraphs.join("\n") + arrayToHtmlList(highlights ?? []);
 }
 
 /**

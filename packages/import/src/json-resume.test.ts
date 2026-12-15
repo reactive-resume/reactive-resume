@@ -1,6 +1,7 @@
 // oxlint-disable typescript/no-non-null-assertion -- These tests assert imported section lengths before inspecting the first item.
 import { describe, expect, it } from "vite-plus/test";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { stripHtml } from "@reactive-resume/utils/string";
 import { parseJSONResume } from "./json-resume";
 
 describe("parseJSONResume", () => {
@@ -231,9 +232,10 @@ describe("parseJSONResume", () => {
 			}),
 		);
 
-		expect(result.summary.content).toBe("<p>First paragraph.</p><p>Second paragraph.</p><p>Third line.</p>");
+		expect(stripHtml(result.summary.content)).toBe("First paragraph.\nSecond paragraph.\nThird line.");
+		expect(result.summary.content).toBe("<p>First paragraph.</p>\n<p>Second paragraph.</p>\n<p>Third line.</p>");
 		expect(result.sections.experience.items[0]!.description).toBe(
-			"<p>Led the team.</p><p>Shipped v2.</p><ul><li>Cut costs</li></ul>",
+			"<p>Led the team.</p>\n<p>Shipped v2.</p><ul><li>Cut costs</li></ul>",
 		);
 	});
 });
