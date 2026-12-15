@@ -12,6 +12,7 @@ import {
 	isSectionHidden,
 	moveSection,
 	moveSectionToGroup,
+	summarizeSection,
 } from "./model";
 
 const resume = (edit?: (data: ResumeData) => void) => {
@@ -41,6 +42,15 @@ describe("createEntry", () => {
 });
 
 describe("outline", () => {
+	it("separates summary paragraphs and list items while keeping inline text together", () => {
+		const data = resume();
+		data.summary.content =
+			"<p><strong>Co</strong>founder</p><p>Engineer<br>Mentor</p>\n<ul><li>Design<ul><li>Research</li></ul></li></ul>";
+		expect(summarizeSection(data, { id: "summary", kind: "summary", type: "summary" }).text).toBe(
+			"Cofounder Engineer Mentor Design Research",
+		);
+	});
+
 	it("moves a section before a row when moving up and after it when moving down", () => {
 		const data = resume((draft) => withEntries(draft, "experience", "education", "skills"));
 		const up = produce(data, (draft) =>

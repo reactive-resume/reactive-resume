@@ -5,7 +5,7 @@ import { plural, t } from "@lingui/core/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
-import { stripHtml } from "@reactive-resume/utils/string";
+import { richTextPreview } from "@reactive-resume/utils/string";
 import { Anchor, useAnchoredMenu, useAnchorRef } from "../shared/anchored-menu";
 import {
 	BuilderScreen,
@@ -41,7 +41,7 @@ function snippet(text: string, max = 36) {
 }
 
 export function sectionSummary(data: ResumeData, section: BuilderSection): string {
-	if (section.kind === "summary") return snippet(stripHtml(data.summary.content).trim());
+	if (section.kind === "summary") return snippet(richTextPreview(data.summary.content));
 	const entries = getEntries(data, section).filter((entry) => !entry.hidden);
 	const count = entries.length;
 	switch (section.type) {

@@ -121,6 +121,11 @@ export function stripHtml(html: string | undefined): string {
 	return html.replace(/<[^<>]*>/g, "").trim();
 }
 
+/** One-line preview that keeps words separate across paragraphs, list items, and line breaks. */
+export function richTextPreview(html: string | undefined): string {
+	return stripHtml(html?.replace(/<\/?(?:p|li|br)(?=[\s/>])[^<>]*>/gi, " ")).replace(/\s+/g, " ");
+}
+
 /**
  * Shortens a label to an approximate `maxWidth`, where a narrow character counts as one unit and a wide glyph (CJK,
  * Hangul, full-width or emoji) as two. Grapheme clusters stay whole, so an emoji ZWJ sequence or a combining accent is
