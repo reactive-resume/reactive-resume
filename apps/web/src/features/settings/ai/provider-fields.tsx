@@ -3,7 +3,12 @@ import type { AIProvider } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { AI_PROVIDER_KEY_URLS, getAIProviderSetupProblem, isAPIKeyOptional } from "@reactive-resume/ai/defaults";
+import {
+	AI_PROVIDER_KEY_URLS,
+	getAIProviderSetupProblem,
+	isAPIKeyOptional,
+	isOpenAICompatibleProvider,
+} from "@reactive-resume/ai/defaults";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@reactive-resume/ui/components/collapsible";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
@@ -60,7 +65,7 @@ export function ProviderFieldsForm({
 	const [urlTouched, setUrlTouched] = useState(false);
 	const set = (patch: Partial<ProviderFields>) => onChange({ ...value, ...patch });
 	const defaults = providerDefaults(provider);
-	const compatible = provider === "openai-compatible";
+	const compatible = isOpenAICompatibleProvider(provider);
 	const [advanced, setAdvanced] = useState(
 		Boolean(!compatible && keyOptional && value.baseURL.trim() && value.baseURL.trim() !== defaults.baseURL),
 	);

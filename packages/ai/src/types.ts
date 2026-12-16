@@ -18,6 +18,7 @@ const AI_PROVIDERS = [
 	"perplexity",
 	"ollama",
 	"openai-compatible",
+	"openai-responses-compatible",
 ] as const;
 
 export type AIProvider = (typeof AI_PROVIDERS)[number];
@@ -70,6 +71,7 @@ export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	perplexity: "Perplexity",
 	ollama: "Ollama",
 	"openai-compatible": "The provider",
+	"openai-responses-compatible": "The provider",
 };
 
 /**

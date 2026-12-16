@@ -11,6 +11,7 @@ import {
 	AI_PROVIDER_DEFAULT_MODELS,
 	getAIProviderSetupProblem,
 } from "@reactive-resume/ai/defaults";
+import { isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
 import { AI_PROVIDER_DISPLAY_NAMES, type AIProvider } from "@reactive-resume/ai/types";
 import { providerTestError } from "./providers";
 import { useAIProviders, useAIProviderActions, useDataBackend } from "@/data";
@@ -31,7 +32,9 @@ import {
 	useFadeUp,
 } from "@/ui";
 
-const providers = Object.keys(AI_PROVIDER_DISPLAY_NAMES).filter((p) => p !== "openai-compatible") as AIProvider[];
+const providers = (Object.keys(AI_PROVIDER_DISPLAY_NAMES) as AIProvider[]).filter(
+	(p) => !isOpenAICompatibleProvider(p),
+);
 
 export function ProviderScreen() {
 	const { scope } = useDataBackend();

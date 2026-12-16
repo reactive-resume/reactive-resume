@@ -97,6 +97,7 @@ export function getModel(input: GetModelInput) {
 	const baseURL = resolveAiBaseUrl(input);
 	const settings = { apiKey, baseURL, ...aiUsageTransport(input.usage, provider, model) };
 
+	// `openai-responses-compatible` is for gateways that only expose OpenAI's Responses API, not Chat Completions.
 	return match(provider)
 		.with("openai", () => createOpenAI(settings).chat(model))
 		.with("anthropic", () => createAnthropic(settings).languageModel(model))
@@ -115,6 +116,7 @@ export function getModel(input: GetModelInput) {
 		.with("openai-compatible", () =>
 			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
 		)
+		.with("openai-responses-compatible", () => createOpenAI(settings).responses(model))
 		.with("ollama", () => {
 			const ollama = createOllama({
 				name: "ollama",

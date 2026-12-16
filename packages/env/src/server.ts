@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
-import { isAPIKeyOptional } from "@reactive-resume/ai/defaults";
+import { isAPIKeyOptional, isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
 import { aiProviderSchema } from "@reactive-resume/ai/types";
 import { findWorkspaceRoot } from "@reactive-resume/utils/monorepo.node";
 import { deploymentEnvironment } from "./deployment";
@@ -282,6 +282,6 @@ if (env.AI_AGENT_STEP_TIMEOUT_MS > env.AI_AGENT_RUN_TIMEOUT_MS) {
 	);
 }
 
-if (env.AI_PROVIDER === "openai-compatible" && !env.AI_BASE_URL) {
-	throw new Error("The openai-compatible server AI provider requires AI_BASE_URL.");
+if (isOpenAICompatibleProvider(env.AI_PROVIDER) && !env.AI_BASE_URL) {
+	throw new Error(`The ${env.AI_PROVIDER} server AI provider requires AI_BASE_URL.`);
 }

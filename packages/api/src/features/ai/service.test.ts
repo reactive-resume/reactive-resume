@@ -121,6 +121,25 @@ describe("AI chat service", () => {
 		expect(openAiCompatible.getRequestBody()).not.toHaveProperty("response_format");
 		expect(openAiCompatible.getRequestBody()).toMatchObject({ max_tokens: 128 });
 	});
+	it("tests OpenAI Responses-compatible providers through the Responses endpoint", async () => {
+		const responsesCompatible = stubOpenAIResponse();
+
+		await expect(
+			testConnection({
+				usage,
+				provider: "openai-responses-compatible",
+				model: "test-model",
+				apiKey: "test-key",
+				baseURL: "https://gateway.example.test/v1",
+			}),
+		).resolves.toEqual({ ok: true });
+
+		expect(responsesCompatible.fetchMock).toHaveBeenCalledTimes(1);
+		expect(String(responsesCompatible.fetchMock.mock.calls[0]?.[0])).toBe("https://gateway.example.test/v1/responses");
+		// A user-chosen endpoint is reached only through the public-address transport.
+		expect(fetchPublicMock).toHaveBeenCalledTimes(1);
+		expect(responsesCompatible.getRequestBody()).toMatchObject({ model: "test-model" });
+	});
 	it("tests a keyless OpenAI-compatible provider with only LM Studio-compatible fields", async () => {
 		const openAiCompatible = stubOpenAIResponse();
 
