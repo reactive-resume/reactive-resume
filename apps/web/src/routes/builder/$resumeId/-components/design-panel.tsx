@@ -6,7 +6,7 @@ import { Trans } from "@lingui/react/macro";
 import { getRouteApi } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import { filterSections } from "@reactive-resume/pdf/filtering";
-import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
+import { entryHeaderOf, pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -228,16 +228,9 @@ function ResetDesign() {
 							draft.metadata.typography = structuredClone(defaults.typography);
 							draft.metadata.design = structuredClone(defaults.design);
 							draft.metadata.layout.sidebarWidth = defaults.layout.sidebarWidth;
-							const { gapX, gapY, marginX, marginY, hideIcons, hideLinkUnderline, hideSectionIcons } = defaults.page;
-							Object.assign(draft.metadata.page, {
-								gapX,
-								gapY,
-								marginX,
-								marginY,
-								hideIcons,
-								hideLinkUnderline,
-								hideSectionIcons,
-							});
+							const { gapX, gapY, hideIcons, hideLinkUnderline, hideSectionIcons } = defaults.page;
+							Object.assign(draft.metadata.page, { gapX, gapY, hideIcons, hideLinkUnderline, hideSectionIcons });
+							setPageMargins(draft.metadata.page, pageMarginsOf(defaults.page));
 						},
 						{ newStep: true },
 					);

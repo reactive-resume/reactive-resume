@@ -118,8 +118,10 @@ const useBronzorTemplate = (): BronzorTemplate => {
 				...base.page,
 				flexDirection: "column",
 				rowGap: metrics.headerGap,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 			},
 			section: {
 				flexDirection: r.row,

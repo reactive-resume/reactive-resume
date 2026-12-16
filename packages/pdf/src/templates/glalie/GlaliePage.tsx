@@ -63,7 +63,7 @@ export const GlaliePage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
+				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -78,7 +78,7 @@ export const GlaliePage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 					/>
 				)}
 
-				<View style={composeStyles(styles.layout, { marginTop: -metrics.page.paddingVertical })}>
+				<View style={composeStyles(styles.layout, { marginTop: -metrics.page.paddingTop })}>
 					{showSidebar && (
 						<View
 							style={composeStyles(styles.sidebarColumn, {
@@ -179,8 +179,9 @@ const useGlalieTemplate = (): GlalieTemplate => {
 				minHeight: "100%",
 			},
 			sidebarColumn: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
 				rowGap: metrics.sectionGap,
 			},
 			sidebarContent: {
@@ -190,8 +191,9 @@ const useGlalieTemplate = (): GlalieTemplate => {
 				flex: 1,
 			},
 			mainContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
 			},
 			header: {
 				alignItems: "center",

@@ -80,7 +80,7 @@ export const LeafishPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pa
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
+				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -182,11 +182,13 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			levelItemActive: {
 				backgroundColor: primary,
 			},
-			header: { marginTop: -metrics.page.paddingVertical },
+			header: { marginTop: -metrics.page.paddingTop },
 			headerIntro: {
 				backgroundColor: primaryTintLight,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.headerGap,
 			},
 			headerBody: {
 				flexDirection: r.row,
@@ -207,8 +209,10 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			},
 			headerContactBand: {
 				backgroundColor: primaryTintDark,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.headerGap,
+				paddingBottom: metrics.headerGap,
 			},
 			contactList: {
 				flexDirection: r.row,
@@ -224,8 +228,9 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			body: {
 				flexDirection: r.columns,
 				columnGap: metrics.columnGap,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
 			},
 			mainColumn: {
 				flex: 1,

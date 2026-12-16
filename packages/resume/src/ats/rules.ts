@@ -423,11 +423,22 @@ const typographyRules: AtsRule = (context) => {
 		);
 	}
 
-	for (const axis of ["marginX", "marginY"] as const) {
-		if (page[axis] < MIN_PAGE_MARGIN) {
+	const axes = [
+		["marginX", ["marginLeft", "marginRight"]],
+		["marginY", ["marginTop", "marginBottom"]],
+	] as const;
+	for (const [axis, sides] of axes) {
+		// A side without its own margin uses the axis margin; flag the field that sets what prints.
+		if (sides.some((side) => page[side] === undefined) && page[axis] < MIN_PAGE_MARGIN) {
 			findings.push(
 				finding("TIGHT_PAGE_MARGINS", `/metadata/page/${axis}`, { margin: page[axis], minimum: MIN_PAGE_MARGIN }),
 			);
+		}
+		for (const side of sides) {
+			const margin = page[side];
+			if (margin !== undefined && margin < MIN_PAGE_MARGIN) {
+				findings.push(finding("TIGHT_PAGE_MARGINS", `/metadata/page/${side}`, { margin, minimum: MIN_PAGE_MARGIN }));
+			}
 		}
 	}
 

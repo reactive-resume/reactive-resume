@@ -28,6 +28,16 @@ describe("buildOdt", () => {
 });
 
 describe("buildOdtFiles", () => {
+	it("sets each page margin from the resume's sides", () => {
+		const data = structuredClone(sampleResumeData);
+		Object.assign(data.metadata.page, { marginX: 16, marginY: 16, marginTop: 36, marginLeft: 72 });
+		const styles = buildOdtFiles(data, resolveTitle)["styles.xml"] ?? "";
+
+		expect(styles).toContain(
+			'fo:margin-top="1.27cm" fo:margin-bottom="0.564cm" fo:margin-left="2.54cm" fo:margin-right="0.564cm"',
+		);
+	});
+
 	// The builder lays out every template the same way, so one document covers them all.
 	it("puts the header first, once", () => {
 		const data = structuredClone(sampleResumeData);

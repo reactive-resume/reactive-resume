@@ -108,8 +108,10 @@ function usePersianTemplate() {
 			...base,
 			page: {
 				...base.page,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 				rowGap: metrics.gapY(1.5),
 			},
 			header: {

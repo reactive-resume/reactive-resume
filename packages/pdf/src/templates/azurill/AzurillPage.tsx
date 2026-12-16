@@ -128,8 +128,10 @@ const useAzurillTemplate = (): AzurillTemplate => {
 				flexDirection: "column",
 				rowGap: metrics.headerGap,
 				columnGap: metrics.columnGap,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 			},
 			sectionHeading: {
 				color: primary,

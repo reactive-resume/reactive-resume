@@ -1,15 +1,31 @@
-// Page (from B6): paper A4 · Letter · Free-form, margins, and the resume's language, which sets section titles, date
-// words and text direction (the content isn't translated).
+// Page (from B6): paper A4 · Letter · Free-form, margins (a preset, or each side in 1 pt steps), and the resume's
+// language, which sets section titles, date words and text direction (the content isn't translated).
+import type { PageMargins } from "@reactive-resume/schema/resume/data";
 import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { View } from "react-native";
+import { pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
 import { getLanguageName, supportedLocales } from "@reactive-resume/utils/locale";
 import { BuilderScreen, editResume, useResumeData, useSaveWord } from "../shared/document";
-import { applyMargins, MARGINS, type MarginId, matchMargins, PAPER } from "./presets";
+import { applyMargins, MARGINS, type MarginId, matchMargins, PAPER, points } from "./presets";
 import { FieldLabel, designUndo } from "./TypographyScreen";
-import { BottomSheet, Icon, ListRow, SheetScrollView, Segmented, haptic, Text } from "@/ui";
+import {
+	BottomSheet,
+	Icon,
+	IconButton,
+	ListRow,
+	SheetScrollView,
+	Segmented,
+	Switch,
+	haptic,
+	Text,
+	useSwitchRow,
+} from "@/ui";
 
 type Paper = keyof typeof PAPER;
+
+/** The schema's margin range, in points. */
+const MARGIN_RANGE = { min: 0, max: 100 } as const;
 
 const languageName = (locale: string) => {
 	try {
@@ -23,9 +39,41 @@ export function PageScreen() {
 	const data = useResumeData();
 	const word = useSaveWord();
 	const [picking, setPicking] = useState(false);
-	if (!data) return <BuilderScreen title={t`Page`}>{null}</BuilderScreen>;
+	const [eachSide, setEachSide] = useState(false);
+	const sides = data ? pageMarginsOf(data.metadata.page) : null;
+	// Uneven margins always show every side; even ones show them once asked to.
+	const showSides = eachSide || (sides !== null && (sides.top !== sides.bottom || sides.left !== sides.right));
+	const eachSideRow = useSwitchRow(showSides, (on) => {
+		setEachSide(on);
+		if (on) return;
+		// Back to one value per axis: each takes the average of its two sides.
+		editResume((d) => {
+			const { top, right, bottom, left } = pageMarginsOf(d.metadata.page);
+			const x = (left + right) / 2;
+			const y = (top + bottom) / 2;
+			setPageMargins(d.metadata.page, { top: y, right: x, bottom: y, left: x });
+		});
+		designUndo(t`Margins changed`);
+	});
+	if (!data || !sides) return <BuilderScreen title={t`Page`}>{null}</BuilderScreen>;
 	const page = data.metadata.page;
 	const margins = matchMargins(data.metadata);
+	const sideRows: { side: keyof PageMargins; label: string; smaller: string; larger: string }[] = [
+		{ side: "left", label: t`Left`, smaller: t`Smaller left margin`, larger: t`Larger left margin` },
+		{ side: "right", label: t`Right`, smaller: t`Smaller right margin`, larger: t`Larger right margin` },
+		{ side: "top", label: t`Top`, smaller: t`Smaller top margin`, larger: t`Larger top margin` },
+		{ side: "bottom", label: t`Bottom`, smaller: t`Smaller bottom margin`, larger: t`Larger bottom margin` },
+	];
+	const stepSide = (side: keyof PageMargins, by: number) => {
+		const next = Math.min(MARGIN_RANGE.max, Math.max(MARGIN_RANGE.min, sides[side] + by));
+		if (next === sides[side]) return;
+		haptic("selection");
+		editResume((d) => setPageMargins(d.metadata.page, { ...pageMarginsOf(d.metadata.page), [side]: next }), {
+			coalesceKey: `margin-${side}`,
+			sameStep: false,
+		});
+		designUndo(t`Margins changed`);
+	};
 	return (
 		<BuilderScreen
 			title={t`Page`}
@@ -86,6 +134,40 @@ export function PageScreen() {
 					accessibilityLabel={t`Margins`}
 				/>
 			</View>
+			<View style={{ height: 12 }} />
+			<ListRow
+				title={t`Set each side`}
+				top
+				last={!showSides}
+				{...eachSideRow}
+				trailing={<Switch value={showSides} interactive={false} />}
+			/>
+			{showSides
+				? sideRows.map(({ side, label, smaller, larger }, i) => (
+						<ListRow
+							key={side}
+							title={label}
+							secondary={points(sides[side])}
+							last={i === sideRows.length - 1}
+							trailing={
+								<View style={{ flexDirection: "row", gap: 4 }}>
+									<IconButton
+										icon="minus"
+										label={smaller}
+										disabled={sides[side] <= MARGIN_RANGE.min}
+										onPress={() => stepSide(side, -1)}
+									/>
+									<IconButton
+										icon="plus"
+										label={larger}
+										disabled={sides[side] >= MARGIN_RANGE.max}
+										onPress={() => stepSide(side, 1)}
+									/>
+								</View>
+							}
+						/>
+					))
+				: null}
 			<FieldLabel>{t`Language`}</FieldLabel>
 			<ListRow title={languageName(page.locale)} trailing="caret" top last onPress={() => setPicking(true)} />
 			<Text variant="ui" color="ink3" style={{ paddingTop: 8, paddingHorizontal: 24 }}>

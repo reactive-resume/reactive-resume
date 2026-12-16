@@ -62,6 +62,7 @@ export const ChikoritaPage = ({ page, pageSize, pageMinHeightStyle, showHeader, 
 	const { colors, styles } = useChikoritaTemplate();
 	const metrics = getTemplateMetrics(metadata.page);
 	const { r } = useTemplateBase();
+	const margins = r.columnMargins(metrics.page);
 	const hasPicture = hasTemplatePicture(picture);
 	const sidebarSections = useRenderedSectionIds(pageNodeKey, filterSections(page.sidebar, data));
 	const mainSections = useRenderedSectionIds(pageNodeKey, filterSections(page.main, data));
@@ -73,7 +74,7 @@ export const ChikoritaPage = ({ page, pageSize, pageMinHeightStyle, showHeader, 
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
+				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -89,12 +90,9 @@ export const ChikoritaPage = ({ page, pageSize, pageMinHeightStyle, showHeader, 
 				<SemanticRegionView
 					region="main"
 					style={composeStyles(styles.mainColumn, {
-						marginTop: -metrics.page.paddingVertical,
-						paddingTop: metrics.page.paddingVertical,
-						...r.columnInset(
-							metrics.page.paddingHorizontal,
-							page.fullWidth ? metrics.page.paddingHorizontal : metrics.columnGap,
-						),
+						marginTop: -metrics.page.paddingTop,
+						paddingTop: metrics.page.paddingTop,
+						...r.columnInset(margins.start, page.fullWidth ? margins.end : metrics.columnGap),
 						rowGap: metrics.sectionGap,
 					})}
 				>
@@ -110,12 +108,12 @@ export const ChikoritaPage = ({ page, pageSize, pageMinHeightStyle, showHeader, 
 					style={composeStyles(styles.sidebarColumn, {
 						display: page.fullWidth ? "none" : "flex",
 						flexBasis: `${metadata.layout.sidebarWidth}%`,
-						marginTop: -metrics.page.paddingVertical,
+						marginTop: -metrics.page.paddingTop,
 						paddingTop:
 							showHeader && hasPicture
-								? metrics.page.paddingVertical + picture.size + metrics.itemGapY * 3
-								: metrics.page.paddingVertical,
-						...r.columnInset(metrics.columnGap, metrics.page.paddingHorizontal),
+								? metrics.page.paddingTop + picture.size + metrics.itemGapY * 3
+								: metrics.page.paddingTop,
+						...r.columnInset(metrics.columnGap, margins.end),
 						rowGap: metrics.sectionGap,
 					})}
 				>

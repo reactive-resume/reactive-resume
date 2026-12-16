@@ -196,8 +196,10 @@ const usePikachuTemplate = (): PikachuTemplate => {
 			...base,
 			page: {
 				...base.page,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 			},
 			section: {
 				flexDirection: "column",
@@ -243,8 +245,8 @@ const usePikachuTemplate = (): PikachuTemplate => {
 				backgroundColor: primary,
 				color: background,
 				borderRadius: picture.borderRadius,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingHorizontal: metrics.columnGap,
+				paddingVertical: metrics.headerGap,
 			},
 			headerDivider: {
 				rowGap: metrics.gapY(0.125),
