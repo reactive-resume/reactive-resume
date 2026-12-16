@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vite-plus/test";
 import { i18n } from "@lingui/core";
-import { referenceItemSchema } from "@reactive-resume/schema/resume/data";
+import { experienceItemSchema, referenceItemSchema } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { ResumeReflow } from "./resume-reflow";
 
@@ -34,6 +34,27 @@ it("includes plain custom fields and reference phone numbers", () => {
 	render(<ResumeReflow data={data} />);
 	expect(screen.getByText("Authorized to work").closest("a")).toBeNull();
 	expect(screen.getByRole("link", { name: "+49 123 456" }).getAttribute("href")).toBe("tel:+49123456");
+});
+
+it("shows an experience entry's company description under its company", () => {
+	const data = structuredClone(defaultResumeData);
+	data.sections.experience.items = [
+		experienceItemSchema.parse({
+			id: "job",
+			hidden: false,
+			company: "Kettle",
+			companyDescription: "Independent design studio",
+			position: "Designer",
+			location: "",
+			period: "",
+			website: { url: "", label: "" },
+			description: "",
+			roles: [],
+		}),
+	];
+	data.metadata.layout.pages = [{ fullWidth: true, main: ["experience"], sidebar: [] }];
+	render(<ResumeReflow data={data} />);
+	expect(screen.getByText("Independent design studio")).toBeDefined();
 });
 
 it.each([

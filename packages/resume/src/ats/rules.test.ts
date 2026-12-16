@@ -11,6 +11,7 @@ const experienceItem = (overrides: Partial<ExperienceItem> = {}): ExperienceItem
 	id: "exp-1",
 	hidden: false,
 	company: "Analytical Engines",
+	companyDescription: "",
 	position: "Engineer",
 	location: "London",
 	period: "Jan 2020 - Present",

@@ -133,7 +133,7 @@ export const sectionMeta: Record<CustomSectionType, SectionMeta> = {
 		untitled: () => t`Untitled experience`,
 		primary: "company",
 		fields: [text("company", () => t`Company`), text("position", () => t`Position`), dates, location, description],
-		more: [website],
+		more: [text("companyDescription", () => t`Company description`), website],
 	},
 	education: {
 		title: () => t`Education`,

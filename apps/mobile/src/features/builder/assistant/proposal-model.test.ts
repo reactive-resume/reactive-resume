@@ -9,6 +9,7 @@ test("a proposal cannot overwrite a passage changed after review", () => {
 			id: "northwind",
 			hidden: false,
 			company: "Test",
+			companyDescription: "",
 			position: "",
 			location: "",
 			period: "",

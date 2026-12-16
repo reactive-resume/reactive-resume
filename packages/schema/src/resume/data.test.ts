@@ -69,12 +69,13 @@ it("defaults fields that resumes saved before they existed leave out", () => {
 	delete legacy.sections.experience.icon;
 	delete legacy.sections.skills.layout;
 	legacy.basics.customFields = [{ id: "1", icon: "phone", text: "x" }];
+	legacy.sections.experience.items = [representativeCustomSectionItemByType.experience];
 
 	expect(resumeDataSchema.parse(legacy)).toMatchObject({
 		picture: { fit: "cover" },
 		basics: { customFields: [{ link: "" }] },
 		summary: { icon: "" },
-		sections: { experience: { icon: "" }, skills: { layout: "default" } },
+		sections: { experience: { icon: "", items: [{ companyDescription: "" }] }, skills: { layout: "default" } },
 		metadata: { page: { hideLinkUnderline: false } },
 	});
 	expect(resumeDataSchema.parse({ ...legacy, picture: { ...legacy.picture, fit: "stretch" } }).picture.fit).toBe(

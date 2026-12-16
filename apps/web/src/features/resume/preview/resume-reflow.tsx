@@ -66,6 +66,7 @@ function EntryView({ type, entry }: { type: string; entry: Entry }) {
 	const html = text(entry, "content") || text(entry, "description");
 	const phone = type === "references" ? text(entry, "phone") : "";
 	const recipient = type === "cover-letter" ? text(entry, "recipient") : "";
+	const companyDescription = type === "experience" ? text(entry, "companyDescription") : "";
 
 	return (
 		<article className="grid gap-0.5">
@@ -73,6 +74,7 @@ function EntryView({ type, entry }: { type: string; entry: Entry }) {
 			{(subtitle.length > 0 || meta.length > 0) && (
 				<p className="text-[14px] text-[#555]">{[...subtitle, ...meta].join(" · ")}</p>
 			)}
+			{companyDescription && <p className="text-[14px] text-[#555]">{companyDescription}</p>}
 			{url && /^https?:/i.test(url) && (
 				<a className="w-fit text-[14px] underline" href={url} target="_blank" rel="noopener noreferrer nofollow">
 					{website?.label || url.replace(/^https?:\/\//, "")}

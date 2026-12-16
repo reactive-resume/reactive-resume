@@ -215,6 +215,7 @@ export function parseLinkedInExport(zipBytes: Uint8Array): ResumeData {
 				id: generateId(),
 				hidden: false,
 				company: position["Company Name"] ?? "",
+				companyDescription: "",
 				position: position.Title || "",
 				location: position.Location || "",
 				period: formatLinkedInPeriod(position["Started On"], position["Finished On"]),

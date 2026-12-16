@@ -401,6 +401,7 @@ export function EntryFields({
 								<Description {...props} />
 							</>
 						)}
+						<Text {...props} field="companyDescription" label={<Trans>Company description</Trans>} wide />
 						<Link {...props} />
 					</MoreOptions>
 				</>

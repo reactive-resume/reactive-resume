@@ -48,6 +48,7 @@ const renderItem: { [T in SectionType]: (item: ItemOf<T>, section: Sections[T], 
 				? entryHeading(item.company, undefined, item.period)
 				: entryHeading(...byLead(lead, item.company, item.position), item.period),
 			...meta(item.location),
+			...(item.companyDescription.trim() ? [paragraph([text(item.companyDescription.trim())])] : []),
 			...roles.flatMap((role) => [entryHeading(role.position, role.period), ...htmlToOdtBlocks(role.description)]),
 			...htmlToOdtBlocks(item.description),
 			...website(item.website),

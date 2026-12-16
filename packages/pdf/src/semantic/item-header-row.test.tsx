@@ -41,6 +41,7 @@ const buildFixture = (): ResumeData => {
 			id: "experience/1",
 			hidden: false,
 			company: "Braincore",
+			companyDescription: "",
 			position: "Business Process Automation Engineer",
 			location: "Jakarta, Indonesia",
 			period: "Jan 2024 - Mar 2025",

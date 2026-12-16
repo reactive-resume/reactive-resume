@@ -13,6 +13,7 @@ const SECTION_ITEM_SHAPES: Record<string, Record<string, unknown>> = {
 		id: "",
 		hidden: false,
 		company: "",
+		companyDescription: "",
 		position: "",
 		location: "",
 		period: "",

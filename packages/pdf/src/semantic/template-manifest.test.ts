@@ -46,6 +46,7 @@ const buildFixture = (): ResumeData => {
 			id: "experience/1",
 			hidden: false,
 			company: "Analytical Engines",
+			companyDescription: "",
 			position: "Engineer",
 			location: "London",
 			period: "1842",

@@ -2048,6 +2048,7 @@ function parseGeometryResume(doc: ExtractedDocument) {
 						items: records.map(({ header, body }, index) => ({
 							id: generateId(),
 							hidden: false,
+							companyDescription: "",
 							website: { url: "", label: "", inlineLink: false },
 							roles: [],
 							...parsed.sections.experience.items[index],
