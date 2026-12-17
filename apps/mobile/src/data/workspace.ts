@@ -130,7 +130,7 @@ export function useApplicationActions() {
 				throw error;
 			}
 		},
-		/** Selection returns a reviewable Saved application input; saving remains explicit. */
+		/** The Track action saves the opportunity or returns the application that already owns its posting. */
 		selectOpportunity: (id: string) => actions.run("career.trackOpportunity", { id }),
 	};
 }
