@@ -59,7 +59,7 @@ export type NewDocumentDialogData = {
 	file?: File;
 };
 
-type OpenResumeOptions = { withAssistant?: boolean; checkTab?: "match" };
+type OpenResumeOptions = { withAssistant?: boolean; checkTab?: "match"; applicationId: string | undefined };
 
 type NewDocumentDialogProps = { data?: NewDocumentDialogData | undefined; mobileSheet?: boolean };
 
@@ -145,12 +145,17 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const importing = kind === "resume" && from === "import";
 
 	// A copy made for a job opens with the assistant ready to tailor it.
-	const openResume = (resumeId: string, { withAssistant = false, checkTab }: OpenResumeOptions = {}) => {
+	const openResume = (resumeId: string, { withAssistant = false, checkTab, applicationId }: OpenResumeOptions) => {
 		closeDialog();
 		void navigate({
 			to: "/builder/$resumeId",
 			params: { resumeId },
-			search: { ...(withAssistant ? { assistant: "new" } : {}), mode: checkTab ? "check" : undefined, checkTab },
+			search: {
+				...(withAssistant ? { assistant: "new" } : {}),
+				mode: checkTab ? "check" : undefined,
+				checkTab,
+				applicationId: applicationId === data?.applicationId ? applicationId : undefined,
+			},
 		});
 	};
 	// Save job reuses Applications' own Add dialog through its one-shot ?create link.
@@ -172,7 +177,7 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 			toast.add({ description: t`Created “${finalName}”` });
 			markNew(resumeId);
 			void refreshDocuments();
-			openResume(resumeId, { withAssistant: Boolean(forJob) && hasUsableProvider });
+			openResume(resumeId, { applicationId: forJob, withAssistant: Boolean(forJob) && hasUsableProvider });
 		} catch (error) {
 			toastError(error, t`Couldn't copy the resume. Try again.`);
 		}
@@ -223,14 +228,14 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 						onBack={() => setStep("choose")}
 						// Opened straight on this step (a card's Copy for a job…): there's no choice to go back to.
 						onCancel={data?.step === "copy" ? closeDialog : undefined}
-						onCreated={(resumeId, forJob) => {
+						onCreated={(resumeId, forJob, applicationId) => {
 							markNew(resumeId);
 							void refreshDocuments();
 							openResume(
 								resumeId,
 								data?.destination === "job-match"
-									? { checkTab: "match" }
-									: { withAssistant: forJob && hasUsableProvider },
+									? { checkTab: "match", applicationId }
+									: { withAssistant: forJob && hasUsableProvider, applicationId },
 							);
 						}}
 					/>
@@ -635,8 +640,8 @@ type CopyForJobProps = {
 	onBack: () => void;
 	/** Replaces Back when the dialog opened on this step. */
 	onCancel?: (() => void) | undefined;
-	/** The new resume, and whether it was made for a job. */
-	onCreated: (resumeId: string, forJob: boolean) => void;
+	/** A newly entered job is linked, but has no known ID in this dialog. */
+	onCreated: (resumeId: string, forJob: boolean, applicationId: string | undefined) => void;
 };
 
 /** The posting cap Applications uses for a saved job's description. */
@@ -716,7 +721,7 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 			settleRequestId(key);
 			if (adding) void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
 			toast.add({ description: message });
-			onCreated(resumeId, linked);
+			onCreated(resumeId, linked, adding ? undefined : (jobId ?? undefined));
 		} catch (error) {
 			toastError(
 				error,

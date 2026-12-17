@@ -93,7 +93,7 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 			await navigate({
 				to: "/builder/$resumeId",
 				params: { resumeId: result.resumeId },
-				search: { assistant: result.conversation?.thread.id ?? "new" },
+				search: { assistant: result.conversation?.thread.id ?? "new", applicationId: application.id },
 			});
 		} catch (error) {
 			if (!controller.signal.aborted && account === getAccountGeneration())
@@ -278,7 +278,12 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 	const provenance = resume ? (
 		<Trans>
 			The {application.company} posting, checked against{" "}
-			<Link to="/builder/$resumeId" params={{ resumeId: resume.id }} className="font-medium text-ink-2">
+			<Link
+				to="/builder/$resumeId"
+				params={{ resumeId: resume.id }}
+				search={{ applicationId: application.id }}
+				className="font-medium text-ink-2"
+			>
 				{resume.name}
 			</Link>
 			{sent ? t` (sent ${sent})` : ""} and {factWords} · {checked}

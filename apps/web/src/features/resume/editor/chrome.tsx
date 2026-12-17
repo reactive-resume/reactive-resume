@@ -16,8 +16,7 @@ import { clampZoom, FIT_MAX, useEditorStore, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } fro
 import { anchoredScroll, wheelZoom, type ZoomAnchor } from "./zoom-wheel";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
-import { useLetterEditorStore } from "@/features/letters/store";
-import { usePreviewPausedStore, useResumeStore } from "@/features/resume/builder/draft";
+import { usePreviewPausedStore } from "@/features/resume/builder/draft";
 
 // The editor chrome resumes and letters share: the back link and drawer controls in the bar, the canvas width
 // and the zoom bar.
@@ -258,29 +257,19 @@ export function DocumentMenuTrigger({ name, isLocked: _isLocked, ...props }: Doc
 }
 
 /**
- * Leaving the editor is navigation, so it's a link styled as an icon button. Opened from an application, it returns
- * there — after checking that application owns this document — instead of stranding the user in Documents.
+ * Leaving the editor is navigation, so it's a link styled as an icon button. It goes to Documents, unless an
+ * application opened the editor (`?applicationId=`) and still owns this document. A link stored on the document
+ * doesn't count: it says which job the document is for, not where the user came from.
  */
 export function BackLink() {
 	const params = useParams({ strict: false });
-	const search = useSearch({ strict: false });
-	const letterApplicationId = useLetterEditorStore((state) =>
-		state.letter?.id === params.coverLetterId ? state.letter?.sourceApplicationId : null,
-	);
-	const resumeApplicationId = useResumeStore((state) =>
-		state.resume?.id === params.resumeId ? state.resume?.applicationId : null,
-	);
+	const { applicationId } = useSearch({ strict: false });
 	const { data: applications } = useQuery(applicationsListQueryOptions());
-	const applicationId = search.applicationId ?? letterApplicationId ?? resumeApplicationId;
-	const application =
-		applications?.find(
-			(item) =>
-				item.id === applicationId &&
-				(params.resumeId ? item.resumeId === params.resumeId : item.coverLetterId === params.coverLetterId),
-		) ??
-		(!params.resumeId && !search.applicationId
-			? applications?.find((item) => item.coverLetterId === params.coverLetterId)
-			: undefined);
+	const application = applications?.find(
+		(item) =>
+			item.id === applicationId &&
+			(params.resumeId ? item.resumeId === params.resumeId : item.coverLetterId === params.coverLetterId),
+	);
 	const label = application ? t`Back to ${application.company}` : t`Back to documents`;
 
 	return (

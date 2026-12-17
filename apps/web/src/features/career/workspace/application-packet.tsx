@@ -184,6 +184,7 @@ function PacketForm({ application, onClose }: ApplicationPacketPanelProps & { on
 									<Link
 										to="/builder/$resumeId"
 										params={{ resumeId: document.id }}
+										search={{ applicationId: application.id }}
 										target="_blank"
 										className="t-small text-accent-text"
 									>
@@ -193,6 +194,7 @@ function PacketForm({ application, onClose }: ApplicationPacketPanelProps & { on
 									<Link
 										to="/builder/letter/$coverLetterId"
 										params={{ coverLetterId: document.id }}
+										search={{ applicationId: application.id }}
 										target="_blank"
 										className="t-small text-accent-text"
 									>

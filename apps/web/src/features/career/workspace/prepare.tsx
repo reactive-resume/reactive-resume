@@ -292,9 +292,17 @@ function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) 
 										key={entry.id}
 										render={
 											entry.kind === "resume" ? (
-												<Link to="/builder/$resumeId" params={{ resumeId: entry.id }} />
+												<Link
+													to="/builder/$resumeId"
+													params={{ resumeId: entry.id }}
+													search={{ applicationId: application.id }}
+												/>
 											) : (
-												<Link to="/builder/letter/$coverLetterId" params={{ coverLetterId: entry.id }} />
+												<Link
+													to="/builder/letter/$coverLetterId"
+													params={{ coverLetterId: entry.id }}
+													search={{ applicationId: application.id }}
+												/>
 											)
 										}
 										leading={<DocumentThumb kind={entry.kind === "resume" ? "resume" : "letter"} />}
