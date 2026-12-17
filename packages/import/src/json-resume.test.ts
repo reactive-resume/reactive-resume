@@ -134,6 +134,21 @@ describe("parseJSONResume", () => {
 		]);
 	});
 
+	it("applies LinkedIn proficiency labels only to languages", () => {
+		const result = parseJSONResume(
+			JSON.stringify({
+				skills: [{ name: "Drawing", level: "Elementary" }],
+				languages: [
+					{ language: "English", fluency: "Elementary" },
+					{ language: "French", fluency: "Limited working proficiency" },
+				],
+			}),
+		);
+
+		expect(result.sections.skills.items[0]?.level).toBe(2);
+		expect(result.sections.languages.items.map((item) => item.level)).toEqual([1, 2]);
+	});
+
 	it("maps skills with level parsing", () => {
 		const json = JSON.stringify({
 			skills: [{ name: "TypeScript", level: "Master", keywords: ["node", "react"] }],
