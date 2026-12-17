@@ -12,7 +12,7 @@ import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { feedbackLinkIdFromToken, feedbackUrl } from "./token";
 
 /** Most links an account can have open at once; revoked and expired ones don't count. */
-export const FEEDBACK_MAX_ACTIVE_LINKS = 50;
+const FEEDBACK_MAX_ACTIVE_LINKS = 50;
 const VIEW_EVENT_GAP_MS = 60 * 60 * 1000;
 
 type LinkRow = typeof schema.feedbackLink.$inferSelect;

@@ -69,6 +69,11 @@ allowBuilds:
   sharp: true
   workerd: true
 minimumReleaseAge: 0
+packageExtensions:
+  # The ioredis adapter requires its client at runtime but only declares it for development.
+  "resumable-stream@2.2.13":
+    peerDependencies:
+      ioredis: "*"
 overrides:
   # Keep the Harness MCP client and its shared protocol types on the same release.
   "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/client": 2.5.0

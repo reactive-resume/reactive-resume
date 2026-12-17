@@ -355,6 +355,8 @@ overrides:
   jest-environment-jsdom>jsdom: ^31.1.0
   cloudflare>formdata-node: ^6.0.3
 
+packageExtensionsChecksum: sha256-k5yW0KvQa+V6zpquaMx54u1IaoVGcTyqqdLSBfXGIks=
+
 patchedDependencies:
   deepmerge@4.3.1: d0b09c0c7f6badc39a9816270406c175f63e3402e126a23a748ca35e1a43ace6
   expo-sharing@58.0.24: cccfde7df3a16babcf4d3af787d3e963ea4a6ca7dffefea1d80d4d82e5191f9b
@@ -886,7 +888,7 @@ importers:
         version: 0.34.0(react@19.3.1)
       resumable-stream:
         specifier: ^2.2.13
-        version: 2.2.13
+        version: 2.2.13(ioredis@6.2.0(supports-color@10.2.2))
       sanitize-html:
         specifier: ^2.19.0
         version: 2.19.0
@@ -1393,7 +1395,7 @@ importers:
         version: 6.5.438
       resumable-stream:
         specifier: ^2.2.13
-        version: 2.2.13
+        version: 2.2.13(ioredis@6.2.0(supports-color@10.2.2))
       sanitize-html:
         specifier: ^2.19.0
         version: 2.19.0
@@ -11619,6 +11621,8 @@ packages:
 
   resumable-stream@2.2.13:
     resolution: {integrity: sha512-qy1ZZUP7sFKGXSx7OdbjU3f07VfSM7CghOlUaKT+35AuADX0sAYndmeCb5kVwgi4MSfkZZiL4yrdxWX1xx/Lnw==}
+    peerDependencies:
+      ioredis: '*'
 
   retry@0.13.1:
     resolution: {integrity: sha512-XQBQ3I8W1Cge0Seh+6gjj03LbmRFWuoszgK9ooCpwYIrhhoO80pfq4cUkU5DkknwfOfFteRwlZ56PYOGYyFWdg==}
@@ -24919,7 +24923,9 @@ snapshots:
       onetime: 7.0.0
       signal-exit: 4.1.0
 
-  resumable-stream@2.2.13: {}
+  resumable-stream@2.2.13(ioredis@6.2.0(supports-color@10.2.2)):
+    dependencies:
+      ioredis: 6.2.0(supports-color@10.2.2)
 
   retry@0.13.1: {}
 

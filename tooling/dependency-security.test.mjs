@@ -3,12 +3,13 @@ import { expect, it } from "vite-plus/test";
 
 const mobile = createRequire(new URL("../apps/mobile/package.json", import.meta.url));
 const expo = createRequire(mobile.resolve("expo/package.json"));
-const config = createRequire(expo.resolve("@expo/config/package.json"));
+const ui = createRequire(new URL("../packages/ui/package.json", import.meta.url));
+const shadcn = createRequire(ui.resolve("shadcn"));
 const cli = createRequire(expo.resolve("@expo/cli/package.json"));
 const sharedZod = createRequire(new URL("../packages/schema/package.json", import.meta.url));
 
 it.each(["deepmerge", "deepmerge/dist/umd.js"])("%s cannot poison merged object prototypes", (entry) => {
-	const merge = config(entry);
+	const merge = shadcn(entry);
 	const payload = JSON.parse('{"__proto__":{"isAdmin":true},"constructor":{"prototype":{"isAdmin":true}}}');
 	for (const target of [Object.create(null), payload]) {
 		const merged = merge(target, payload);

@@ -214,7 +214,7 @@ async function assertOwnedCoverLetter(userId: string, coverLetterId: string | nu
 const SENT_STAGES = new Set<ApplicationStatus>(["applied", "screening", "interview", "offer"]);
 
 /** Whether a stage means the application has already been sent (and so carries a submission record). */
-export const isSentStage = (status: ApplicationStatus) => SENT_STAGES.has(status);
+const isSentStage = (status: ApplicationStatus) => SENT_STAGES.has(status);
 
 type ApplicationRow = typeof schema.application.$inferSelect;
 

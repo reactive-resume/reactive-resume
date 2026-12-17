@@ -96,7 +96,7 @@ Pi 4 or newer running a 64-bit operating system.
     ```yaml compose.yml
     services:
       postgres:
-        image: postgres:18
+        image: postgres:19
         restart: unless-stopped
         environment:
           POSTGRES_DB: postgres
@@ -299,11 +299,11 @@ docker compose up -d --build
 ```
 
 <Warning>
-  Before replacing a Compose file that used `postgres:latest`, check the **running** database version with `docker
-  compose exec postgres postgres --version` and [back up the database](#back-up-your-data). The repository pins
-  PostgreSQL 18 for new installations. If your volume already uses PostgreSQL 19, keep `image: postgres:19` in the
-  `postgres` service before you start it again. If the service is stopped, check the existing volume's `PG_VERSION` file
-  or your deployment records first. Changing an image tag does not migrate a database. Follow the [PostgreSQL upgrade
+  Before replacing an existing Compose file, check the **running** database version with `docker compose exec postgres
+  postgres --version` and [back up the database](#back-up-your-data). The repository pins PostgreSQL 19 for new
+  installations. If your volume already uses PostgreSQL 18, keep `image: postgres:18` in the `postgres` service before
+  you start it again. If the service is stopped, check the existing volume's `PG_VERSION` file or your deployment
+  records first. Changing an image tag does not migrate a database. Follow the [PostgreSQL upgrade
   guide](https://www.postgresql.org/docs/current/upgrading.html) for a planned major upgrade.
 </Warning>
 
@@ -325,7 +325,7 @@ docker compose up -d --build --no-deps reactive_resume
 
 There is no official app template. Use your platform's generic container settings:
 
-- Create two containers: one from `amruthpillai/reactive-resume:latest` and one from `postgres:18`. Give PostgreSQL its
+- Create two containers: one from `amruthpillai/reactive-resume:latest` and one from `postgres:19`. Give PostgreSQL its
   own persistent volume at `/var/lib/postgresql`.
 - Put both containers on the same private network, and use the PostgreSQL container's name as the host in
   `DATABASE_URL`.
