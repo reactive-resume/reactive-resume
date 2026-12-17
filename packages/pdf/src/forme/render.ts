@@ -11,6 +11,7 @@ import { createElement } from "react";
 import { ResumeDocument } from "../document";
 import { resolvePdfFonts, resumeContentScripts, resumeUsesItalic } from "../hooks/use-register-fonts";
 import { extractPageMap, NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, parseResumeNodeKey } from "../page-map";
+import { repairEmbeddedFonts } from "./embedded-fonts";
 import { loadFonts } from "./fonts";
 import { loadRequestedIcons } from "./icons";
 import { imageSources, loadImages } from "./images";
@@ -26,6 +27,8 @@ export type FormeEngine = {
 };
 
 export type RenderResumeInput = {
+	/** Layout, thumbnails and the editor canvas need no export-only font repair. */
+	previewOnly?: boolean | undefined;
 	/** Parsed with `parseResumeData`: the entry points check data at their boundary. */
 	data: ResumeData;
 	template?: Template | undefined;
@@ -414,6 +417,7 @@ export function renderResume(engine: FormeEngine, input: RenderResumeInput): Pro
 		input.readImage,
 		input.webFontBaseUrl,
 		input.fontMirrorUrl,
+		input.previewOnly,
 	);
 }
 
@@ -427,6 +431,7 @@ export async function renderResumeElement(
 	readImage?: (source: string) => Promise<Uint8Array>,
 	webFontBaseUrl?: string,
 	fontMirrorUrl?: string,
+	previewOnly = false,
 ): Promise<RenderedResume> {
 	const data = (element.props as { data?: ResumeData }).data;
 	// Font downloads start first: they're the largest wait, and the tree needs only the icons.
@@ -581,8 +586,19 @@ export async function renderResumeElement(
 	if (misplacesABox(result))
 		warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
 
+	const paintedPdf = renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf;
+	const pdf =
+		!previewOnly && fonts.length > 0
+			? await repairEmbeddedFonts(
+					paintedPdf,
+					fonts.map((font) => font.src as Uint8Array),
+				).catch(() => {
+					warnings.push("Could not repair the PDF's embedded fonts.");
+					return paintedPdf;
+				})
+			: paintedPdf;
 	return {
-		pdf: renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf,
+		pdf,
 		pageMap: extractPageMap(result.layout),
 		missingFonts: [...new Set(missing)],
 		layout: result.layout,

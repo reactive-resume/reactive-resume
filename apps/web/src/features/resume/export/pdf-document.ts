@@ -4,6 +4,8 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { getFontMirrorUrl } from "@/libs/font-source";
 
 type CreateResumePdfBlobExtras = {
+	/** Skip export-only work for previews. Never pass this when saving or printing a file. */
+	previewOnly?: boolean;
 	/** Receives the page map (header, section and item boxes) of this render; used by the editor canvas. */
 	onPageMap?: (pageMap: PageMap) => void;
 	/** Receives the characters no font could draw (they print as "?"); not called when every character rendered. */
@@ -66,9 +68,14 @@ function render(input: RenderInput): Promise<Rendered> {
 export const createResumePdfBlob = async (
 	data: ResumeData,
 	renderOptions?: RenderInput["renderOptions"],
-	{ onPageMap, onLostCharacters }: CreateResumePdfBlobExtras = {},
+	{ onPageMap, onLostCharacters, previewOnly = false }: CreateResumePdfBlobExtras = {},
 ) => {
-	const { blob, pageMap, lostCharacters } = await render({ data, renderOptions, fontMirrorUrl: getFontMirrorUrl() });
+	const { blob, pageMap, lostCharacters } = await render({
+		data,
+		renderOptions,
+		previewOnly,
+		fontMirrorUrl: getFontMirrorUrl(),
+	});
 	if (pageMap) onPageMap?.(pageMap);
 	if (lostCharacters) onLostCharacters?.(lostCharacters);
 	return blob;

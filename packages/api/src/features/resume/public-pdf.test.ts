@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { createPublicResumePdf } from "./public-pdf";
@@ -235,7 +236,7 @@ describe("createPublicResumePdf", () => {
 		expect(mocks.renderPdf).toHaveBeenCalledTimes(1);
 		expect(mocks.consume).toHaveBeenCalledTimes(1);
 		const [first] = mocks.files.keys();
-		expect(first).toMatch(/^uploads\/owner-1\/pdfs\/resume-1\/public-[0-9a-f]+\.pdf$/);
+		expect(first).toMatch(/^uploads\/owner-1\/pdfs\/resume-1\/v2\/pdf-[0-9a-f]+\.pdf$/);
 
 		// An edit renders the new version and drops the old file.
 		resume.data.basics.name = "Ada Lovelace";
@@ -243,6 +244,29 @@ describe("createPublicResumePdf", () => {
 		expect(mocks.renderPdf).toHaveBeenCalledTimes(2);
 		expect([...mocks.files.keys()]).toHaveLength(1);
 		expect(mocks.files.has(first ?? "")).toBe(false);
+	});
+
+	it("preserves other deployments' cached PDFs when publishing a new export", async () => {
+		const resume = found(buildResume());
+		const legacyHash = createHash("sha256").update(JSON.stringify(resume.data)).digest("hex").slice(0, 32);
+		const folder = "uploads/owner-1/pdfs/resume-1";
+		const legacyKey = `${folder}/public-${legacyHash}.pdf`;
+		const nextKey = `${folder}/v3/pdf-example.pdf`;
+		const olderPdf = new TextEncoder().encode("%PDF from another version");
+		mocks.files.set(legacyKey, olderPdf);
+		mocks.files.set(nextKey, olderPdf);
+
+		const { body } = await createPublicResumePdf({
+			...input,
+			requestHeaders: new Headers({ "if-none-match": `"${legacyHash}"` }),
+		});
+
+		expect(await body?.text()).toBe("%PDF");
+		const [newKey] = [...mocks.files.keys()].filter((key) => key !== legacyKey && key !== nextKey);
+		expect(newKey).toMatch(new RegExp(`^${folder}/v2/pdf-[0-9a-f]+\\.pdf$`));
+		expect(newKey?.includes("/public-")).toBe(false);
+		expect(mocks.files.get(legacyKey)).toBe(olderPdf);
+		expect(mocks.files.get(nextKey)).toBe(olderPdf);
 	});
 
 	it("confirms a visitor's copy is current only after the access checks pass", async () => {

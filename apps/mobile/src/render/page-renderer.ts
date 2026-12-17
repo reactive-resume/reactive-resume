@@ -205,6 +205,8 @@ export const pageRenderer: PageRenderer = {
 		const key = await hash(
 			JSON.stringify([
 				scope,
+				// The cached PDF is also the file used for downloads. Refresh exports made before the font repair.
+				"embedded-fonts-v2",
 				request.kind,
 				request.id,
 				request.revision,

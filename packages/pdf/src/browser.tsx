@@ -11,6 +11,8 @@ import { loadFonts } from "./forme/fonts";
 import { assertPdfFonts, lostCharacters, renderResume, resumeFontRequests } from "./forme/render";
 
 export type CreateResumePdfBlobOptions = {
+	/** Only for transient previews. Downloads, print and file-level checks must keep export repairs. */
+	previewOnly?: boolean | undefined;
 	data: ResumeData;
 	fontMirrorUrl?: string | undefined;
 	template?: Template | undefined;
