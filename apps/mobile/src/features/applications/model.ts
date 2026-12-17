@@ -8,6 +8,7 @@ import type {
 } from "@reactive-resume/schema/applications/data";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { applicationStageSince, getNextStep, latestOfferHints } from "@reactive-resume/schema/applications/next-step";
 import { computeOutcomes } from "@reactive-resume/schema/applications/outcomes";
 
@@ -231,7 +232,7 @@ export function stageDate(app: Pick<ApplicationRow, "activity" | "appliedAt" | "
 		.filter((item) => item.type === "stage" && item.stage === status)
 		.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
 	if (entry) return new Date(entry.at);
-	if (status === "applied" && app.status !== "saved") return new Date(app.appliedAt);
+	if (status === "applied" && hasApplicationSubmission(app)) return new Date(app.appliedAt);
 	return null;
 }
 
