@@ -43,6 +43,7 @@ export const readers = {
 	connectedApps: client.auth.connections.list,
 	lanes: client.applications.lanes.get,
 	webAccess: client.webAccess.status,
+	aiCapabilities: client.ai.capabilities,
 };
 export type Resource = keyof typeof readers;
 export type ResourceInput<K extends Resource> = Parameters<(typeof readers)[K]>[0];

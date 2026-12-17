@@ -8,6 +8,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mocks = vi.hoisted(() => ({
 	start: vi.fn(async () => ({ id: "thread-1" })),
+	send: vi.fn(async function* () {
+		yield 'data: {"type":"start","messageId":"reply"}\n\n';
+		yield 'data: {"type":"finish"}\n\n';
+	}),
 	navigate: vi.fn(),
 	webSearch: true,
 }));
@@ -27,9 +31,25 @@ vi.mock("@/libs/orpc/client", () => {
 	});
 	return {
 		client: { agent: { threads: { start: mocks.start } } },
+		streamClient: { agent: { messages: { send: mocks.send } } },
 		orpc: {
+			agent: {
+				threads: {
+					list: {
+						key: () => ["threads"],
+						queryKey: () => ["threads"],
+						queryOptions: () =>
+							query("threads", () => [
+								{ id: "thread-1", scope: "career", aiProviderId: "provider-1", title: "New conversation" },
+							]),
+					},
+					get: { queryOptions: () => query("thread", () => ({ messages: [], thread: {}, interrupted: [] })) },
+				},
+			},
+			documents: { list: { queryOptions: () => query("documents", () => []) } },
 			webAccess: {
 				status: {
+					key: () => ["web-access"],
 					queryOptions: () => query("web-access", () => ({ search: mocks.webSearch })),
 				},
 			},
@@ -39,8 +59,9 @@ vi.mock("@/libs/orpc/client", () => {
 				},
 			},
 			career: {
-				facts: { queryOptions: () => query("facts", () => []) },
-				stories: { queryOptions: () => query("stories", () => []) },
+				facts: { key: () => ["facts"], queryOptions: () => query("facts", () => []) },
+				stories: { key: () => ["stories"], queryOptions: () => query("stories", () => []) },
+				profile: { queryOptions: () => query("profile", () => ({ memoryMode: "off" })) },
 				opportunities: { queryOptions: () => query("opportunities", () => []) },
 			},
 		},
@@ -72,19 +93,20 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 });
 
 import { CoachInvitation } from "./career-page";
-import { takePrompt } from "./coach-thread";
+import { CoachPage } from "./coach";
+import { dropPrompt, takePrompt } from "./coach-thread";
 
 function mount() {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	render(
+	const wrap = (children: ReactNode) => (
 		<QueryClientProvider client={queryClient}>
-			<I18nProvider i18n={i18n}>
-				<CoachInvitation />
-			</I18nProvider>
-		</QueryClientProvider>,
+			<I18nProvider i18n={i18n}>{children}</I18nProvider>
+		</QueryClientProvider>
 	);
+	const view = render(wrap(<CoachInvitation />));
+	return () => view.rerender(wrap(<CoachPage conversationId="thread-1" offerIds={[]} />));
 }
 
 async function send(text: string) {
@@ -108,7 +130,36 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	dropPrompt("thread-1");
+	vi.unstubAllGlobals();
 	vi.clearAllMocks();
+});
+
+it("sends the selected context exactly once when storage is unavailable and conversations are still loading", async () => {
+	const openThread = mount();
+	vi.stubGlobal("localStorage", {
+		getItem: () => null,
+		setItem: () => {
+			throw new Error("Storage unavailable");
+		},
+	});
+	fireEvent.click(await screen.findByRole("button", { name: "Web research", pressed: false }));
+	fireEvent.click(screen.getByRole("button", { name: "Knowledge", pressed: true }));
+	fireEvent.click(screen.getByRole("button", { name: "Applications", pressed: true }));
+	expect(screen.queryByText(/The coach can see your applications/)).toBeNull();
+	await send("Find public openings");
+	expect(localStorage.getItem("career-context:thread-1")).toBeNull();
+	openThread();
+	await waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(1), { timeout: 2500 });
+	expect(mocks.send).toHaveBeenCalledWith(
+		expect.objectContaining({
+			threadId: "thread-1",
+			context: expect.objectContaining({ web: true, application: false, memory: false }),
+			message: expect.objectContaining({ role: "user", parts: [{ type: "text", text: "Find public openings" }] }),
+		}),
+		expect.anything(),
+	);
+	expect(takePrompt("thread-1")).toBeUndefined();
 });
 
 it("lets the first message sent from Career use web research", async () => {

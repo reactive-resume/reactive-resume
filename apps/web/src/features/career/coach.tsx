@@ -73,6 +73,10 @@ const chipsKey = (id: string) => `career-context:${id}`;
 
 function readChips(id: string | null): Chips {
 	if (!id) return DEFAULT_CHIPS;
+	// Career hands off the sender's choices in memory. Storage can be blocked, full or stale.
+	const context = takePrompt(id)?.used.context;
+	if (context)
+		return { application: context.applications, memory: context.preferences, web: context.web, offers: true };
 	try {
 		const raw = localStorage.getItem(chipsKey(id));
 		return raw ? { ...DEFAULT_CHIPS, ...(JSON.parse(raw) as Partial<Chips>) } : DEFAULT_CHIPS;
@@ -136,18 +140,23 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 
 	// The conversation shown: the URL's, or the one just created here while the URL catches up. Arriving at the thread
 	// that was just created keeps the chat mounted, so its first answer keeps streaming.
-	const [session, setSession] = useState({ key: 0, created: null as string | null, url: conversationId });
+	const [session, setSession] = useState(() => ({
+		key: 0,
+		created: null as string | null,
+		url: conversationId,
+		prompt: takePrompt(conversationId ?? null),
+	}));
 	if (session.url !== conversationId) {
 		const same = conversationId !== undefined && conversationId === session.created;
 		setSession({
 			key: same ? session.key : session.key + 1,
 			created: same ? session.created : null,
 			url: conversationId,
+			prompt: takePrompt(conversationId ?? null),
 		});
 	}
 	const threadId = conversationId ?? session.created;
-	// A first message written on Career's page, sent as this conversation opens.
-	const initialPrompt = takePrompt(threadId);
+	// Hold the first message through loading and retries, scoped to the conversation opened from Career.
 	useEffect(() => dropPrompt(threadId), [threadId]);
 	const offerIds = routeOfferIds.length > 0 ? routeOfferIds : readOfferIds(threadId);
 	useEffect(() => {
@@ -490,7 +499,8 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 						key={session.key}
 						draftKey={`career-coach:${threadId ?? "new"}`}
 						threadId={threadId}
-						initialPrompt={initialPrompt}
+						initialPrompt={session.prompt}
+						onInitialPromptSent={() => setSession((current) => ({ ...current, prompt: undefined }))}
 						createThread={createThread}
 						onThreadCreated={onThreadCreated}
 						applicationId={null}

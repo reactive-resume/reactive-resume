@@ -164,7 +164,7 @@ export function CoachInvitation() {
 					JSON.stringify({ ...chips, web: context.web, offers: true }),
 				);
 			} catch {
-				// A convenience: the conversation page falls back to its defaults.
+				// The in-memory handoff keeps the selected context even without browser storage.
 			}
 			handOffPrompt(thread.id, { text, attachments, used: usedFor(knowledge, context) });
 			void navigate({ to: "/dashboard/career/coach/{-$conversationId}", params: { conversationId: thread.id } });
@@ -184,14 +184,16 @@ export function CoachInvitation() {
 			<h2 id="career-coach-title" className="pt-2 t-section-title">
 				<Trans>What's on your mind about your search?</Trans>
 			</h2>
-			<p className="pt-1.5 text-sm text-ink-2">
-				{chips.memory
-					? plural(facts, {
-							one: "The coach can see your applications, documents and # Knowledge fact.",
-							other: "The coach can see your applications, documents and # Knowledge facts.",
-						})
-					: t`The coach can see your applications and documents. Knowledge is off for this message.`}
-			</p>
+			{chips.application && (
+				<p className="pt-1.5 text-sm text-ink-2">
+					{chips.memory
+						? plural(facts, {
+								one: "The coach can see your applications, documents and # Knowledge fact.",
+								other: "The coach can see your applications, documents and # Knowledge facts.",
+							})
+						: t`The coach can see your applications and documents. Knowledge is off for this message.`}
+				</p>
+			)}
 			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
 			<div className="mt-5 [&>div]:p-0!">
 				<Composer

@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import z from "zod";
 import { AGENT_ATTACHMENT_TYPES } from "@reactive-resume/ai/tools/agent-tool-contracts";
-import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
+import { canRetryWebSearch } from "@reactive-resume/ai/types";
 import { canUseCareerStory } from "@reactive-resume/schema/career-practice";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
@@ -177,6 +177,7 @@ type CoachThreadProps = {
 	variant: "page" | "sheet";
 	/** A first message written elsewhere (Career's composer) for a thread that already exists: sent as it opens. */
 	initialPrompt?: Prompt | undefined;
+	onInitialPromptSent?: () => void;
 	/** Questions that stay above the composer once a conversation has started (W12); one click sends it. */
 	suggestions?: readonly string[];
 };
@@ -252,7 +253,10 @@ export function CoachThread(props: CoachThreadProps) {
 			threadId={props.threadId}
 			knowledge={knowledge}
 			prompt={prompt}
-			onPromptSent={() => setPrompt(null)}
+			onPromptSent={() => {
+				setPrompt(null);
+				if (props.initialPrompt) props.onInitialPromptSent?.();
+			}}
 		/>
 	);
 }
@@ -476,9 +480,9 @@ export function Composer(props: ComposerProps) {
 export function useWebSearch(provider: RouterOutput["aiProviders"]["list"][number] | undefined) {
 	const status = useQuery(orpc.webAccess.status.queryOptions());
 	const failure = status.data?.testResult?.search.error;
-	const eligible = !!provider && supportsNativeWebSearch(provider) && (failure === "auth" || failure === "quota");
+	const eligible = canRetryWebSearch(provider, failure);
 	const capabilities = useQuery({ ...orpc.ai.capabilities.queryOptions(), enabled: eligible });
-	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider.label : undefined;
+	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider?.label : undefined;
 	return { status, canSearch: status.data?.search === true || !!fallbackLabel, fallbackLabel };
 }
 
