@@ -291,6 +291,15 @@ cp .env.example .env    # then set APP_URL, AUTH_SECRET and ENCRYPTION_SECRET
 docker compose up -d --build
 ```
 
+<Warning>
+  Before replacing a Compose file that used `postgres:latest`, check the **running** database version with `docker
+  compose exec postgres postgres --version` and [back up the database](#back-up-your-data). The repository pins
+  PostgreSQL 18 for new installations. If your volume already uses PostgreSQL 19, keep `image: postgres:19` in the
+  `postgres` service before you start it again. If the service is stopped, check the existing volume's `PG_VERSION` file
+  or your deployment records first. Changing an image tag does not migrate a database. Follow the [PostgreSQL upgrade
+  guide](https://www.postgresql.org/docs/current/upgrading.html) for a planned major upgrade.
+</Warning>
+
 To update, pull the latest code and rebuild only the app service:
 
 ```bash

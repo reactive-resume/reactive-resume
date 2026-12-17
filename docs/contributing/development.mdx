@@ -38,6 +38,11 @@ Run every command from the repository root unless a step says otherwise.
     </Step>
 
     <Step title="Start the infrastructure services">
+      Using an existing database volume? Check the running major version with
+      `docker compose -f compose.dev.yml exec postgres postgres --version` before recreating the service.
+      Keep that major in `compose.dev.yml` (for example, `postgres:19` for a PostgreSQL 19 volume).
+      New volumes use PostgreSQL 18. See [updating an existing database](/self-hosting/docker#build-from-the-repository).
+
       ```bash
       docker compose -f compose.dev.yml up -d postgres redis seaweedfs seaweedfs_create_bucket
       docker compose -f compose.dev.yml ps
