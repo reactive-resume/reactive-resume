@@ -3,6 +3,7 @@ import z from "zod";
 import { applicationReviewSchema } from "@reactive-resume/ai/application-review";
 import { askUserQuestionInputSchema, proposeEditsOutputSchema } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
+import { aiDeadline } from "../ai/generate-json";
 import { generateCareer } from "../career/generate";
 import { draftLetterBody } from "../cover-letters/draft";
 import { coverLetterService } from "../cover-letters/service";
@@ -20,7 +21,7 @@ export const prepareOutput = applicationReviewSchema;
 export async function prepareApplication(
 	input: z.infer<typeof prepareInput> & { userId: string; locale: string; signal?: AbortSignal | undefined },
 ) {
-	const signal = AbortSignal.any([AbortSignal.timeout(240_000), ...(input.signal ? [input.signal] : [])]);
+	const signal = aiDeadline(input.signal);
 	const tailoring = await reviewApplicationResume({ userId: input.userId, id: input.id, signal });
 	const [application, resume] = await Promise.all([
 		applicationService.getById({ id: input.id, userId: input.userId }),
