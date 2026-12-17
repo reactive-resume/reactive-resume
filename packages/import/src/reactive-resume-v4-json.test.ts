@@ -274,7 +274,7 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 
 // ─── Bug #2726-B: Skill / Language levels incorrectly clamped to max ──────────
 
-describe("parseReactiveResumeV4JSON – skill level scaling (v4: 0-10 → v5: 0-5)", () => {
+describe("parseReactiveResumeV4JSON – skill levels (v4 and v5 both use 0-5)", () => {
 	function makeWithSkills(items: Array<{ id: string; visible: boolean; name: string; level: number }>) {
 		return makeV4Base({
 			skills: {
@@ -288,29 +288,29 @@ describe("parseReactiveResumeV4JSON – skill level scaling (v4: 0-10 → v5: 0-
 		});
 	}
 
-	it("scales level 8 → 4 (not 5)", () => {
+	it("keeps level 4 as 4", () => {
 		const result = parseReactiveResumeV4JSON(
-			JSON.stringify(makeWithSkills([{ id: "s2", visible: true, name: "React", level: 8 }])),
+			JSON.stringify(makeWithSkills([{ id: "s2", visible: true, name: "React", level: 4 }])),
 		);
 		expect(result.sections.skills.items[0]?.level).toBe(4);
 	});
 
-	it("scales level 5 → 3 (rounds 2.5 up)", () => {
+	it("keeps level 5 as 5", () => {
 		const result = parseReactiveResumeV4JSON(
 			JSON.stringify(makeWithSkills([{ id: "s4", visible: true, name: "Node", level: 5 }])),
 		);
-		expect(result.sections.skills.items[0]?.level).toBe(3);
+		expect(result.sections.skills.items[0]?.level).toBe(5);
 	});
 
-	it("clamps level above 10 to 5", () => {
+	it("clamps level above 5 to 5", () => {
 		const result = parseReactiveResumeV4JSON(
-			JSON.stringify(makeWithSkills([{ id: "s7", visible: true, name: "C++", level: 15 }])),
+			JSON.stringify(makeWithSkills([{ id: "s7", visible: true, name: "C++", level: 7 }])),
 		);
 		expect(result.sections.skills.items[0]?.level).toBe(5);
 	});
 });
 
-describe("parseReactiveResumeV4JSON – language level scaling (v4: 0-10 → v5: 0-5)", () => {
+describe("parseReactiveResumeV4JSON – language levels (v4 and v5 both use 0-5)", () => {
 	function makeWithLanguages(items: Array<{ id: string; visible: boolean; name: string; level: number }>) {
 		return makeV4Base({
 			languages: {
@@ -324,9 +324,9 @@ describe("parseReactiveResumeV4JSON – language level scaling (v4: 0-10 → v5:
 		});
 	}
 
-	it("scales level 6 → 3 (not 5)", () => {
+	it("keeps level 3 as 3", () => {
 		const result = parseReactiveResumeV4JSON(
-			JSON.stringify(makeWithLanguages([{ id: "l2", visible: true, name: "French", level: 6 }])),
+			JSON.stringify(makeWithLanguages([{ id: "l2", visible: true, name: "French", level: 3 }])),
 		);
 		expect(result.sections.languages.items[0]?.level).toBe(3);
 	});

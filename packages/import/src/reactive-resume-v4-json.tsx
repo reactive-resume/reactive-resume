@@ -349,8 +349,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 							iconColor: "",
 							name: item.name ?? "",
 							proficiency: item.description ?? "",
-							// v4 stored skill level as 0-10; scale down to v5's 0-5 range
-							level: Math.round(clamp(item.level ?? 0, 0, 10) / 2),
+							level: clamp(item.level ?? 0, 0, 5),
 							keywords: item.keywords ?? [],
 						})),
 				},
@@ -362,8 +361,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 							...itemBase(item),
 							language: item.name ?? "",
 							fluency: item.description ?? "",
-							// v4 stored language level as 0-10; scale down to v5's 0-5 range
-							level: Math.round(clamp(item.level ?? 0, 0, 10) / 2),
+							level: clamp(item.level ?? 0, 0, 5),
 						})),
 				},
 				interests: {
