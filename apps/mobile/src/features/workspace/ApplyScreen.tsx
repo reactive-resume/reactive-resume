@@ -53,8 +53,13 @@ export function ApplyScreen() {
 	const answersLine =
 		answerCount === 1 ? t`1 answer saved` : answerCount ? t`${answerCount} answers saved` : t`No answers yet`;
 	const copy = async (text: string) => {
-		await Clipboard.setStringAsync(text);
-		showToast({ message: t`Copied` });
+		let copied = false;
+		try {
+			copied = await Clipboard.setStringAsync(text);
+		} catch {
+			// A rejected write and a false result both mean the clipboard is unchanged.
+		}
+		showToast({ message: copied ? t`Copied` : t`Couldn't copy to the clipboard. Try again.` });
 	};
 
 	return (
