@@ -363,6 +363,51 @@ section[type="experience"] field[name="company"] {
 }
 ```
 
+Each section type has its own field names. A field is only on the page when the entry has a value for it.
+
+| Section type     | Field names                                                              |
+| ---------------- | ------------------------------------------------------------------------ |
+| `summary`        | `content`                                                                |
+| `profiles`       | `network`, `username`                                                    |
+| `experience`     | `company`, `position`, `location`, `period`, `description`               |
+| `education`      | `school`, `area`, `degree`, `grade`, `location`, `period`, `description` |
+| `projects`       | `name`, `period`, `description`                                          |
+| `skills`         | `name`, `proficiency`, `keywords`                                        |
+| `languages`      | `language`, `fluency`                                                    |
+| `interests`      | `name`, `keywords`                                                       |
+| `awards`         | `title`, `date`, `awarder`, `description`                                |
+| `certifications` | `title`, `date`, `issuer`, `description`                                 |
+| `publications`   | `title`, `date`, `publisher`, `description`                              |
+| `volunteer`      | `organization`, `location`, `period`, `description`                      |
+| `references`     | `name`, `position`, `phone`, `description`                               |
+
+For example, to stop skill names from printing in bold:
+
+```css
+section[type="skills"] field[name="name"] {
+  font-weight: normal;
+}
+```
+
+In the header, each `contact-item` has a `name` of `email`, `phone`, `location`, `website` or `custom` (for custom
+fields), so `contact-item[name="email"]` targets the email address.
+
+Icons appear in contact items, section headings, entry headers (on skills, profiles and interests) and skill or
+language levels. They accept `color`, `opacity` and `font-size`, which sets the icon's size:
+
+```css
+header icon {
+  color: var(--resume-primary-color);
+}
+
+section-heading icon {
+  font-size: 12pt;
+}
+```
+
+`display: none` doesn't apply to icons. To hide them, use the icon settings in **Design → Page** instead (see
+[Selecting page format](/guides/selecting-page-format#show-or-hide-icons-and-link-underlines)).
+
 ### Control page breaks and page size
 
 Start a section on a new page, keep entries whole, or set a custom page size. Review the downloaded PDF after each
