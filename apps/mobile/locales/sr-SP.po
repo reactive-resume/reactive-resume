@@ -1151,9 +1151,9 @@ msgstr "послато"
 msgid "Applied"
 msgstr "Пријављено"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Резиме"
 msgid "Resume + letter · 2 files"
 msgstr "Биографија + писмо · 2 датотеке"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Биографија и писмо послати {0}"
@@ -6202,7 +6202,7 @@ msgstr "Биографија је измењена. Прегледајте пр�
 msgid "Resume language"
 msgstr "Језик биографије"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Биографија послата {0}"
@@ -6617,7 +6617,7 @@ msgstr "Шаље оглас и биографију у {0}, који може н
 msgid "Sent before"
 msgstr "Послато раније"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Послато {0}"
@@ -7060,7 +7060,7 @@ msgstr "Предложи радна места из мог резимеа"
 msgid "Suggest the {0} edit again"
 msgstr "Поново предложи измену у {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Предложено за {0}"

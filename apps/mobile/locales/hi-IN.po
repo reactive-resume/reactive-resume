@@ -1151,9 +1151,9 @@ msgstr "आवेदन भेजा"
 msgid "Applied"
 msgstr "आवेदन किया"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "रेज़्यूमे"
 msgid "Resume + letter · 2 files"
 msgstr "रिज़्यूमे + पत्र · 2 फ़ाइलें"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "{0} को रिज़्यूमे और पत्र भेजे गए"
@@ -6202,7 +6202,7 @@ msgstr "रिज़्यूमे बदल गया है। प्रस�
 msgid "Resume language"
 msgstr "रिज़्यूमे की भाषा"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "{0} को रिज़्यूमे भेजा गया"
@@ -6617,7 +6617,7 @@ msgstr "विज्ञापन और रिज़्यूमे {0} को �
 msgid "Sent before"
 msgstr "पहले भेजा गया"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0} को भेजा गया"
@@ -7060,7 +7060,7 @@ msgstr "मेरे रेज़्यूमे से पद सुझाए�
 msgid "Suggest the {0} edit again"
 msgstr "{0} बदलाव फिर सुझाएँ"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0} के लिए सुझाया गया"

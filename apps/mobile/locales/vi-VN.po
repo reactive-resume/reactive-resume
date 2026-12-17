@@ -1151,9 +1151,9 @@ msgstr "đã ứng tuyển"
 msgid "Applied"
 msgstr "Đã ứng tuyển"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Sơ yếu lý lịch"
 msgid "Resume + letter · 2 files"
 msgstr "CV + thư · 2 tệp"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV và thư đã gửi {0}"
@@ -6202,7 +6202,7 @@ msgstr "CV đã thay đổi. Xem lại đề xuất."
 msgid "Resume language"
 msgstr "Ngôn ngữ của sơ yếu lý lịch"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV đã gửi {0}"
@@ -6617,7 +6617,7 @@ msgstr "Gửi tin và CV đến {0}, nơi có thể tính phí"
 msgid "Sent before"
 msgstr "Đã gửi trước đây"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Gửi ngày {0}"
@@ -7060,7 +7060,7 @@ msgstr "Gợi ý vị trí từ sơ yếu lý lịch của tôi"
 msgid "Suggest the {0} edit again"
 msgstr "Gợi ý lại chỉnh sửa ở {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Đề xuất cho {0}"

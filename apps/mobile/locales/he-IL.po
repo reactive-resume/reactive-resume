@@ -1151,9 +1151,9 @@ msgstr "הוגשה"
 msgid "Applied"
 msgstr "הוגש"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "קורות חיים"
 msgid "Resume + letter · 2 files"
 msgstr "קורות חיים + מכתב · 2 קבצים"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "קורות חיים ומכתב נשלחו ב־{0}"
@@ -6202,7 +6202,7 @@ msgstr "קורות החיים השתנו. יש לבדוק שוב את ההצעו
 msgid "Resume language"
 msgstr "שפת קורות החיים"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "קורות חיים נשלחו ב־{0}"
@@ -6617,7 +6617,7 @@ msgstr "שולח את המודעה וקורות החיים אל {0}, שעשוי 
 msgid "Sent before"
 msgstr "נשלח בעבר"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "נשלח ב־{0}"
@@ -7060,7 +7060,7 @@ msgstr "הצעת תפקידים לפי קורות החיים שלי"
 msgid "Suggest the {0} edit again"
 msgstr "הצעה חוזרת של השינוי {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "מוצע עבור {0}"

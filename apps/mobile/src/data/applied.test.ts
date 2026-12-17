@@ -3,6 +3,7 @@ jest.mock("@/data/client", () => ({ dataClient: {} }));
 jest.mock("@/auth/session", () => ({ getAccountScope: () => "alex" }));
 jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: { getItemSync: () => null } }));
 import { changedSinceLinked, createAppliedGate } from "./applied";
+import { setNow, setTimeZone } from "./clock";
 test("changed since compares document identity and revision; unknown links are never preselected", () => {
 	expect(changedSinceLinked({ id: "resume", revision: "2" }, { id: "resume", revision: "1" })).toBe(true);
 	expect(changedSinceLinked({ id: "resume", revision: "2" }, { id: "resume", revision: "2" })).toBe(false);
@@ -29,4 +30,20 @@ test("Applied checks reviewed versions before invoking the server's immutable su
 		expect.objectContaining({ status: "applied", resumeId: "resume", coverLetterId: null }),
 		{ context: { scope: "alex" } },
 	);
+});
+
+test("Applied sends the account date even when the device has entered the next day", async () => {
+	const update = jest.fn(async () => ({ status: "applied" }));
+	const gate = createAppliedGate({
+		applications: { getById: async () => ({ id: "lumen", resumeId: null, coverLetterId: null }), update },
+	} as unknown as Parameters<typeof createAppliedGate>[0]);
+	setNow("2026-11-30T01:30:00Z");
+	setTimeZone("UTC");
+	try {
+		await gate.markApplied("lumen", { resumeVersion: null, letterVersion: null }, "America/Halifax");
+		expect(update).toHaveBeenCalledWith(expect.objectContaining({ stageEnteredAt: "2026-11-29" }), expect.anything());
+	} finally {
+		setNow();
+		setTimeZone();
+	}
 });

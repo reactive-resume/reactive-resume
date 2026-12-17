@@ -1151,9 +1151,9 @@ msgstr "আবেদন করা হয়েছে"
 msgid "Applied"
 msgstr "আবেদন করা হয়েছে"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "জীবনবৃত্তান্ত"
 msgid "Resume + letter · 2 files"
 msgstr "জীবনবৃত্তান্ত + চিঠি · ২টি ফাইল"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "জীবনবৃত্তান্ত ও চিঠি পাঠানো {0}"
@@ -6202,7 +6202,7 @@ msgstr "জীবনবৃত্তান্ত বদলেছে। প্র�
 msgid "Resume language"
 msgstr "জীবনবৃত্তান্তের ভাষা"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "জীবনবৃত্তান্ত পাঠানো {0}"
@@ -6617,7 +6617,7 @@ msgstr "বিজ্ঞপ্তি ও জীবনবৃত্তান্ত 
 msgid "Sent before"
 msgstr "আগে পাঠানো"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0}-এ পাঠানো"
@@ -7060,7 +7060,7 @@ msgstr "আমার জীবনবৃত্তান্ত থেকে পদ
 msgid "Suggest the {0} edit again"
 msgstr "{0} সম্পাদনাটি আবার প্রস্তাব করুন"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0}-এর জন্য প্রস্তাবিত"

@@ -63,7 +63,7 @@ export function ApplyScreen() {
 				title={t`Apply`}
 				subtitle={
 					<PageSubtitle status>
-						{sent && sentOn ? t`Sent on ${longDay(sentOn, ws.zone)}` : t`Before you apply`}
+						{sent && sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Before you apply`}
 					</PageSubtitle>
 				}
 				footer={
@@ -134,7 +134,7 @@ export function ApplyScreen() {
 						<SectionHeading title={t`Next`} />
 						<ListRow
 							title={t`Follow up`}
-							secondary={t`Suggested for ${longWeekday(followUp, ws.zone)}`}
+							secondary={t`Suggested for ${longWeekday(followUp, "UTC")}`}
 							leading={<IconTile icon="envelope-simple" />}
 							trailing="caret"
 							last

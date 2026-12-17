@@ -1151,9 +1151,9 @@ msgstr "poslano"
 msgid "Applied"
 msgstr "Prijavljeno"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Življenjepis"
 msgid "Resume + letter · 2 files"
 msgstr "Življenjepis + pismo · 2 datoteki"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Življenjepis in pismo poslana {0}"
@@ -6202,7 +6202,7 @@ msgstr "Življenjepis se je spremenil. Znova preglejte predloge."
 msgid "Resume language"
 msgstr "Jezik življenjepisa"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Življenjepis poslan {0}"
@@ -6617,7 +6617,7 @@ msgstr "Pošlje oglas in življenjepis v {0}, ki lahko storitev zaračuna"
 msgid "Sent before"
 msgstr "Poslano prej"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Poslano {0}"
@@ -7060,7 +7060,7 @@ msgstr "Predlagaj delovna mesta iz mojega življenjepisa"
 msgid "Suggest the {0} edit again"
 msgstr "Znova predlagaj spremembo v {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Predlagano za {0}"

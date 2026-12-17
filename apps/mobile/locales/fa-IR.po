@@ -1151,9 +1151,9 @@ msgstr "ارسال‌شده"
 msgid "Applied"
 msgstr "ارسال‌شده"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "رزومه"
 msgid "Resume + letter · 2 files"
 msgstr "رزومه + نامه · ۲ فایل"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "رزومه و نامه در {0} ارسال شد"
@@ -6202,7 +6202,7 @@ msgstr "رزومه تغییر کرده است. پیشنهادها را دوبا�
 msgid "Resume language"
 msgstr "زبان رزومه"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "رزومه در {0} ارسال شد"
@@ -6617,7 +6617,7 @@ msgstr "آگهی و رزومه را به {0} می‌فرستد؛ ممکن است
 msgid "Sent before"
 msgstr "قبلاً ارسال‌شده"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "ارسال‌شده در {0}"
@@ -7060,7 +7060,7 @@ msgstr "پیشنهاد موقعیت شغلی بر اساس رزومه‌ام"
 msgid "Suggest the {0} edit again"
 msgstr "پیشنهاد دوبارهٔ ویرایش {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "پیشنهادشده برای {0}"

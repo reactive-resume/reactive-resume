@@ -1151,9 +1151,9 @@ msgstr "지원됨"
 msgid "Applied"
 msgstr "지원함"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "이력서"
 msgid "Resume + letter · 2 files"
 msgstr "이력서 + 자기소개서 · 파일 2개"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "이력서 및 자기소개서 {0} 전송됨"
@@ -6202,7 +6202,7 @@ msgstr "이력서가 변경되었습니다. 제안을 다시 검토하세요."
 msgid "Resume language"
 msgstr "이력서 언어"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "이력서 {0} 전송됨"
@@ -6617,7 +6617,7 @@ msgstr "공고와 이력서를 {0}에 전송하며 요금이 발생할 수 있�
 msgid "Sent before"
 msgstr "이전에 보냄"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0}에 보냄"
@@ -7060,7 +7060,7 @@ msgstr "이력서에서 직무 제안"
 msgid "Suggest the {0} edit again"
 msgstr "{0} 수정 다시 제안"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0}용 추천"

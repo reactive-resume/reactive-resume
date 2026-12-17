@@ -1151,9 +1151,9 @@ msgstr "beküldve"
 msgid "Applied"
 msgstr "Jelentkezve"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Önéletrajz"
 msgid "Resume + letter · 2 files"
 msgstr "Önéletrajz + levél · 2 fájl"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Önéletrajz és levél elküldve: {0}"
@@ -6202,7 +6202,7 @@ msgstr "Az önéletrajz megváltozott. Nézd át újra a javaslatokat."
 msgid "Resume language"
 msgstr "Az önéletrajz nyelve"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Önéletrajz elküldve: {0}"
@@ -6617,7 +6617,7 @@ msgstr "Elküldi a hirdetést és az önéletrajzot ide: {0}, ami díjköteles l
 msgid "Sent before"
 msgstr "Korábban elküldve"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Elküldve: {0}"
@@ -7060,7 +7060,7 @@ msgstr "Munkakörök javaslata az önéletrajzomból"
 msgid "Suggest the {0} edit again"
 msgstr "A(z) {0} módosításának újbóli javaslata"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Ehhez javasolt: {0}"

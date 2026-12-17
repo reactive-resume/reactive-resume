@@ -1151,9 +1151,9 @@ msgstr "inskickad"
 msgid "Applied"
 msgstr "Ansökt"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + brev · 2 filer"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV och brev skickade {0}"
@@ -6202,7 +6202,7 @@ msgstr "CV:t har ändrats. Granska förslagen igen."
 msgid "Resume language"
 msgstr "CV:ns språk"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV skickat {0}"
@@ -6617,7 +6617,7 @@ msgstr "Skickar annonsen och CV:t till {0}, som kan ta betalt"
 msgid "Sent before"
 msgstr "Skickat tidigare"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Skickat {0}"
@@ -7060,7 +7060,7 @@ msgstr "Föreslå roller utifrån mitt CV"
 msgid "Suggest the {0} edit again"
 msgstr "Föreslå ändringen i {0} igen"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Föreslaget för {0}"
