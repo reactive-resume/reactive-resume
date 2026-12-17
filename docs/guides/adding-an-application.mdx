@@ -38,27 +38,6 @@ Saving a job and preparing a resume manually work without an AI connection or an
 
 On Android and iPhone, **Applications → Save job** opens the same preparation choice after you review the posting. Under **More details**, **Resume** lets you change the source. **Save and prepare resume** copies the selected resume for the saved job and opens **Write**; with a usable AI connection, it also opens the assistant's preparation suggestions. Nothing is generated until you choose a suggestion. Without a resume, the existing copy step lets you import or create one. If copying fails after the job is saved, that step opens for the same saved job so you can continue. Leaving an unsaved native form still asks before discarding it. When adding a job inside another document picker, **Save job** returns the job to that picker.
 
-<Frame caption="Web reference: a fictional posting and source resume, ready for Save and prepare resume. Android and iPhone reuse the same copy service; this image shows the web dialog.">
-  <img
-    src="/images/guides/adding-an-application/save-prepare-review.png"
-    alt="Save a job dialog with posting text, Role and Company fields, stage choices, Location, Salary, a resume selector, and Save job and Save and prepare resume buttons"
-  />
-</Frame>
-
-<Frame caption="An unread link offers Read posting; it does not claim the page has already been checked.">
-  <img
-    src="/images/guides/adding-an-application/save-job-unread.png"
-    alt="Save a job dialog with an unread fictional posting link, Read posting button, empty role and company fields, and guidance to read the posting to fill them"
-  />
-</Frame>
-
-<Frame caption="The same unread-link guidance at phone width in the web app.">
-  <img
-    src="/images/guides/adding-an-application/save-job-unread-phone.png"
-    alt="Phone-width web Save a job dialog with Read posting guidance before a link has been read"
-  />
-</Frame>
-
 ## Capture from your browser
 
 In **Save a job**, follow the **browser helper** link in the capture guidance. Unzip the download, open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, choose **Load unpacked**, and select the unzipped folder. This helper supports current desktop Chrome and Edge. Other browsers, restricted pages, and embedded frames can use URL or pasted-text import.
@@ -181,13 +160,6 @@ time appear when available, and do not guarantee the posting is current.
 When a page publishes structured job data, its own title and company are kept over anything a model suggests, and escaped line breaks in its description are decoded. The employer's exact title is what their application system and emails use. Application forms, their buttons and selectors, and equal-opportunity or veteran boilerplate are left out of the saved description; the role's own text is kept.
 
 AI enrichment is optional. If it fails, the retrieved description is retained so you can complete the fields manually. When you pasted the posting text yourself and AI couldn't read it, the text stays in **Job link or posting text** and is saved from there; no second **Saved description** box appears. One status explains the failure. In the web dialog, the save actions stay at the bottom while you scroll the fields.
-
-<Frame caption="An unsuccessful optional AI read keeps one warning and the original posting. The web save actions stay visible while the fields scroll.">
-  <img
-    src="/images/guides/adding-an-application/posting-ai-recovery.png"
-    alt="Scrolled web Save a job dialog with the retained fictional posting, one AI failure warning, manually completed Tools Engineer and Fictional Studio fields, and visible Save job and Save and prepare resume buttons"
-  />
-</Frame>
 
 <Note>
   Only public HTTP(S) pages can be read. If a page requires sign-in or can't be retrieved, paste its description in
