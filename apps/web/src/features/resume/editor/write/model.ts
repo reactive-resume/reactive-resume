@@ -11,7 +11,7 @@ import { createEntry } from "@reactive-resume/resume/entries";
 import { nextFreeSectionTitle } from "@reactive-resume/resume/section-title";
 import { sectionTypeSchema } from "@reactive-resume/schema/resume/data";
 import { hasUnreadableDateText } from "@reactive-resume/schema/resume/dates";
-import { generateId, stripHtml } from "@reactive-resume/utils/string";
+import { generateId, richTextPreview, stripHtml } from "@reactive-resume/utils/string";
 
 type Data = ResumeData | WritableDraft<ResumeData>;
 
@@ -174,7 +174,7 @@ export function summarizeSection(
 	section: WriteSection,
 ): { names: string[]; printed: number; hidden: number; text: string } {
 	if (section.kind === "summary")
-		return { names: [], printed: 0, hidden: 0, text: stripHtml(data.summary.content).replace(/\s+/g, " ").trim() };
+		return { names: [], printed: 0, hidden: 0, text: richTextPreview(data.summary.content) };
 	const entries = getEntries(data, section);
 	const printed = entries.filter((entry) => !entry.hidden && !isDraftEntry(section.type, entry));
 	return {
