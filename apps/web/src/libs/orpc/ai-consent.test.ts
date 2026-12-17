@@ -116,6 +116,7 @@ it("binds a manual posting approval to no AI and refuses AI-only actions without
 it.each([
 	["speak", "tts-1", "text to read aloud"],
 	["transcribe", "whisper-1", "your recording"],
+	["transcribe", "gpt-transcribe", "your recording"],
 ])("discloses and binds actual voice operation %s", async (operation, model, scope) => {
 	vi.mocked(confirmOperation).mockResolvedValue(true);
 	const approval = await authorizeAiRequest(
@@ -191,7 +192,7 @@ it("cancels queued voice approval before dispatch", async () => {
 	await expect(
 		authorizeAiRequest(
 			["career", "voice", "transcribe"],
-			{ providerId: provider.id, model: "whisper-1" },
+			{ providerId: provider.id, model: "gpt-transcribe" },
 			consentApi,
 			controller.signal,
 		),

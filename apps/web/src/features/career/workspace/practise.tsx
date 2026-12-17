@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { m } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
-import { AI_VOICE_MODELS } from "@reactive-resume/ai/types";
+import { aiVoiceModels } from "@reactive-resume/ai/types";
 import { threePracticeQuestions } from "@reactive-resume/schema/career-practice";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
@@ -1122,8 +1122,7 @@ type VoiceChoice = { providerId: string; label: string; model: string; models: r
 function useVoiceSettings() {
 	const providerState = useHasUsableAiProvider();
 	const { usableProviders } = providerState;
-	const capable = (kind: VoiceKind) =>
-		usableProviders.filter((provider) => (AI_VOICE_MODELS[provider.provider]?.[kind].length ?? 0) > 0);
+	const capable = (kind: VoiceKind) => usableProviders.filter((provider) => aiVoiceModels(provider, kind).length > 0);
 	const transcribers = capable("transcription");
 	const readers = capable("speech");
 	const [stored, setStored] = useState<StoredVoice>(() => {
@@ -1150,7 +1149,7 @@ function useVoiceSettings() {
 	): VoiceChoice => {
 		const provider = list.find((item) => item.id === id) ?? (id === BROWSER ? undefined : list[0]);
 		if (!provider) return { providerId: BROWSER, label: t`Your browser`, model: "", models: [] };
-		const models = AI_VOICE_MODELS[provider.provider]?.[kind] ?? [];
+		const models = aiVoiceModels(provider, kind);
 		return {
 			providerId: provider.id,
 			label: provider.label,

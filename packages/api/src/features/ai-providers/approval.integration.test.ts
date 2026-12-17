@@ -1083,17 +1083,26 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 			});
 			expect(requests).toHaveLength(0);
 			const transcription = createRouterClient(voice, {
-				context: context(aiDestination(provider, { kind: "transcription", model: "whisper-1" })),
+				context: context(aiDestination(provider, { kind: "transcription", model: "gpt-transcribe" })),
 			});
 			expect(
 				await transcription.transcribe({
 					providerId: provider.id,
-					model: "whisper-1",
+					model: "gpt-transcribe",
 					audio: new File(["fictional-recording"], "recording.webm", { type: "audio/webm" }),
 				}),
 			).toMatchObject({ text: "Fictional transcript" });
-			expect(requests[0]?.body).toContain("whisper-1");
+			expect(requests[0]?.body).toContain("gpt-transcribe");
 			expect(requests[0]?.body).toContain("fictional-recording");
+			requests.length = 0;
+			await expect(
+				transcription.transcribe({
+					providerId: provider.id,
+					model: "whisper-1",
+					audio: new File([marker], "recording.webm", { type: "audio/webm" }),
+				}),
+			).rejects.toMatchObject({ code: "CONFLICT" });
+			expect(requests).toHaveLength(0);
 		});
 		it.each(["unchanged", "application off", "answer cleared"] as const)(
 			"re-projects coach answers at the final SDK dispatch: %s",
