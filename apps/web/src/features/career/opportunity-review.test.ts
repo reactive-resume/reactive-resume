@@ -1,17 +1,41 @@
-import { expect, it } from "vite-plus/test";
-import { pendingOpportunitiesForQuery } from "./opportunity-review";
+// @vitest-environment happy-dom
+import { act, renderHook } from "@testing-library/react";
+import { expect, it, vi } from "vite-plus/test";
+import { useRoleReview } from "./opportunity-review";
 
-const source = (query: string) => ({ query, checkedAt: "2026-12-13T00:00:00.000Z" });
+vi.mock("@/libs/orpc/client", () => ({
+	orpc: { career: { opportunities: { queryOptions: () => ({}) } } },
+}));
+vi.mock("@tanstack/react-query", () => ({
+	useQuery: () => ({
+		data: [
+			{ id: "first", firstSeenAt: "2026-10-01", discoverySource: { query: "Lisbon" }, trackedApplicationId: null },
+			{ id: "latest", firstSeenAt: "2026-10-02", discoverySource: null, trackedApplicationId: null },
+		],
+	}),
+}));
 
-it("returns only untracked opportunities with discovery provenance for the selected query", () => {
-	const rows = [
-		{ id: "matching", discoverySource: source("roles in Lisbon"), trackedApplicationId: null },
-		{ id: "tracked", discoverySource: source("roles in Lisbon"), trackedApplicationId: "application" },
-		{ id: "other-query", discoverySource: source("roles in Porto"), trackedApplicationId: null },
-		{ id: "unknown-query", discoverySource: null, trackedApplicationId: null },
-	];
-
-	expect(pendingOpportunitiesForQuery("roles in Lisbon", rows).map((row) => row.id)).toEqual(["matching"]);
-	expect(pendingOpportunitiesForQuery("roles in Lisbon", rows.slice(1))).toEqual([]);
-	expect(pendingOpportunitiesForQuery("roles in Lisbon", undefined)).toEqual([]);
+it("moves focus to matching roles on every request and restores the full list in newest-first order", () => {
+	const { result } = renderHook(() => useRoleReview(true));
+	const target = document.createElement("section");
+	target.tabIndex = -1;
+	target.scrollIntoView = vi.fn();
+	document.body.append(target);
+	result.current.target.current = target;
+	try {
+		act(() => result.current.show("Lisbon"));
+		expect(document.activeElement).toBe(target);
+		expect(result.current.roles.map((row) => row.id)).toEqual(["first"]);
+		act(() => result.current.show("Lisbon"));
+		expect(target.scrollIntoView).toHaveBeenCalledTimes(2);
+		act(() => result.current.setHidden(["first"]));
+		expect(result.current.queries.has("Lisbon")).toBe(false);
+		expect(result.current.roles).toEqual([]);
+		act(() => result.current.setHidden([]));
+		expect(result.current.queries.has("Lisbon")).toBe(true);
+		act(() => result.current.show(null));
+		expect(result.current.roles.map((row) => row.id)).toEqual(["latest", "first"]);
+	} finally {
+		target.remove();
+	}
 });

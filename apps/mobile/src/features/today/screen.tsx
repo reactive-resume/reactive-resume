@@ -1,8 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { pendingOpportunities } from "@reactive-resume/schema/career-schedule";
 import { AccountAvatar, CollectionState, DocumentPlaceholders, useOpenDocument } from "../documents/shared";
 import { zoneCity } from "../settings/PreferencesScreen";
 import { chooseHero, todaySteps } from "./model";
@@ -13,6 +15,7 @@ import {
 	undoStep,
 	usePlatformActions,
 	useAccount,
+	useApplicationActions,
 	useCareerSchedules,
 	useDataBackend,
 	useDocuments,
@@ -39,8 +42,10 @@ import {
 	TabScreen,
 	Text,
 	TextLink,
+	layout,
 	motion,
 	useFadeUp,
+	useMotionPolicy,
 } from "@/ui";
 import { curve } from "@/ui/motion";
 
@@ -64,10 +69,17 @@ function FirstRunPart({ index, children }: FirstRunPartProps) {
 export function TodayScreen() {
 	const today = useToday();
 	const actions = usePlatformActions();
+	const { selectOpportunity } = useApplicationActions();
+	const scroll = useRef<Animated.ScrollView>(null);
+	const rolesTop = useRef(0);
+	const { top } = useSafeAreaInsets();
+	const { reduced } = useMotionPolicy();
+	const [roleReview, setRoleReview] = useState<{ query: string | null }>();
+	const roleQuery = roleReview?.query ?? null;
+	const [tracking, setTracking] = useState(false);
 	const [selectingRoles, setSelectingRoles] = useState(false);
 	const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 	const [roleId, setRoleId] = useState<string>();
-	const selectedRole = today.model.newRoles.find((role) => role.id === roleId);
 	const documents = useDocuments();
 	const account = useAccount();
 	const schedules = useCareerSchedules();
@@ -159,7 +171,31 @@ export function TodayScreen() {
 			: preset === "discovery-paused" && savedDiscovery
 				? { ...savedDiscovery, enabled: false }
 				: savedDiscovery;
-	const roles = preset?.startsWith("discovery-") ? [] : (today.opportunities.data ?? []);
+	const available = preset?.startsWith("discovery-") ? undefined : today.opportunities.data;
+	const { roles, queries } = useMemo(() => pendingOpportunities(available, roleQuery), [available, roleQuery]);
+	const selectedRole = roles.find((role) => role.id === roleId);
+	const reviewRoles = (query: string | null) => {
+		setSelectedRoles([]);
+		setSelectingRoles(false);
+		setRoleReview({ query });
+	};
+	useEffect(() => {
+		if (!roleReview) return;
+		scroll.current?.scrollTo({ y: Math.max(0, rolesTop.current - top - layout.topBar), animated: !reduced });
+	}, [roleReview, top, reduced]);
+	const track = async (id: string) => {
+		if (tracking) return;
+		setTracking(true);
+		try {
+			await selectOpportunity(id);
+			setRoleId(undefined);
+			showToast({ message: t`Saved to Applications` });
+		} catch {
+			showToast({ message: t`Couldn't save this role to Applications. Try again.` });
+		} finally {
+			setTracking(false);
+		}
+	};
 	const guest = session.status === "guest";
 	const [failure, setFailure] = useState(false);
 	useEffect(() => {
@@ -179,6 +215,7 @@ export function TodayScreen() {
 	return (
 		<>
 			<TabScreen
+				scrollRef={scroll}
 				title={t`Today`}
 				subtitle={
 					firstRun
@@ -381,37 +418,46 @@ export function TodayScreen() {
 										/>
 									</SwipeRow>
 								))}
-								{notifications.map((notice, index) => (
-									<SwipeRow
-										key={notice.id}
-										start={{
-											key: "done",
-											label: t`Done`,
-											icon: "check",
-											tone: "accent",
-											onCommit: () => {
-												void complete(notice.id);
-											},
-										}}
-									>
-										<ListRow
-											wrapTitle
-											wrapSecondary
+								{notifications.map((notice, index) => {
+									const query = notice.notice.type === "opportunities" ? notice.notice.query : null;
+									const matching = query !== null && !today.opportunities.isError && queries.has(query);
+									const open =
+										query !== null
+											? matching
+												? () => reviewRoles(query)
+												: undefined
+											: () =>
+													router.push(
+														notice.applicationId
+															? `/applications/${notice.applicationId}/${notice.notice.type === "briefing" ? "prepare" : "messages"}`
+															: "/career",
+													);
+									return (
+										<SwipeRow
 											key={notice.id}
-											title={notice.title}
-											secondary={notice.body}
-											trailing="caret"
-											last={index === notifications.length - 1}
-											onPress={() =>
-												router.push(
-													notice.applicationId
-														? `/applications/${notice.applicationId}/${notice.notice.type === "briefing" ? "prepare" : "messages"}`
-														: "/career",
-												)
-											}
-										/>
-									</SwipeRow>
-								))}
+											start={{
+												key: "done",
+												label: t`Done`,
+												icon: "check",
+												tone: "accent",
+												onCommit: () => void complete(notice.id),
+											}}
+										>
+											<ListRow
+												wrapTitle
+												wrapSecondary
+												title={notice.title}
+												secondary={notice.body}
+												trailing={open ? "caret" : undefined}
+												last={index === notifications.length - 1}
+												onPress={open}
+												accessibilityHint={matching ? t`See matching roles` : undefined}
+											>
+												{matching && <Text variant="linkSmall" color="accentText">{t`See matching roles`}</Text>}
+											</ListRow>
+										</SwipeRow>
+									);
+								})}
 							</>
 						) : null}
 						{upcoming.length ? (
@@ -443,17 +489,45 @@ export function TodayScreen() {
 								)}
 							</>
 						) : null}
-						<SectionHeading
-							title={t`New roles`}
-							count={fake && roles.length ? t`4 today` : String(roles.length)}
-							action={selectingRoles ? t`Done` : t`Select`}
-							onAction={() => {
-								// Done ends the selection; Select starts an empty one.
-								setSelectedRoles([]);
-								setSelectingRoles(!selectingRoles);
+						<View
+							onLayout={(event) => {
+								rolesTop.current = event.nativeEvent.layout.y;
 							}}
-						/>
-						{roles.length ? (
+						>
+							<SectionHeading
+								title={roleQuery === null ? t`New roles` : t`Matching roles`}
+								count={fake && roles.length && roleQuery === null ? t`4 today` : String(roles.length)}
+								action={selectingRoles ? t`Done` : roles.length ? t`Select` : undefined}
+								onAction={() => {
+									setSelectedRoles([]);
+									setSelectingRoles(!selectingRoles);
+								}}
+							/>
+							{roleQuery !== null && (
+								<View
+									style={{
+										paddingHorizontal: layout.screenMargin,
+										flexDirection: "row",
+										alignItems: "center",
+										gap: 12,
+									}}
+								>
+									<View style={{ flex: 1 }}>
+										<Text variant="ui" color="ink2">
+											{roleQuery}
+										</Text>
+									</View>
+									<TextLink label={t`See all`} onPress={() => reviewRoles(null)} />
+								</View>
+							)}
+						</View>
+						{today.opportunities.isError ? (
+							<CollectionState
+								message={t`Couldn't load Today. Try again.`}
+								action={t`Retry`}
+								onPress={() => void today.opportunities.refetch()}
+							/>
+						) : roles.length ? (
 							roles.map((role) => (
 								<ListRow
 									wrapTitle
@@ -484,6 +558,8 @@ export function TodayScreen() {
 									last
 								/>
 							))
+						) : roleQuery !== null ? (
+							<CollectionState message={t`No matching roles left to review.`} />
 						) : (
 							<CollectionState
 								message={
@@ -552,15 +628,10 @@ export function TodayScreen() {
 							{selectedRole.company} · {selectedRole.location}
 						</Text>
 						<Text variant="body">{selectedRole.snippet}</Text>
-						<Button
-							label={t`Track in Applications`}
-							onPress={() => {
-								setRoleId(undefined);
-								router.push(`/applications/new?opportunityId=${selectedRole.id}`);
-							}}
-						/>
+						<Button label={t`Track in Applications`} disabled={tracking} onPress={() => void track(selectedRole.id)} />
 						<Button
 							label={t`Not for me`}
+							disabled={tracking}
 							onPress={() => {
 								void actions
 									.write("stories-and-facts", "career.dismissOpportunity", { id: selectedRole.id })

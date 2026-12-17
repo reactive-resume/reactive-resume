@@ -4,7 +4,7 @@
 //   SheetScreen  a route presented as the design-system bottom sheet
 import { t } from "@lingui/core/macro";
 import { useIsFocused, useRouter, useScrollToTop } from "expo-router";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -24,18 +24,7 @@ import { STORYBOARD } from "@/dev/storyboard/harness";
 
 type ScrollHandle = { scrollToEnd: (o?: { animated?: boolean }) => void };
 
-export function TabScreen({
-	title,
-	subtitle,
-	actions,
-	avatar,
-	refreshing = false,
-	onRefresh,
-	children,
-	footer,
-	overlay,
-	bottomPadding = 24,
-}: {
+type TabScreenProps = {
 	title: string;
 	subtitle?: string | undefined;
 	/** At most two icon buttons. The same nodes appear in the collapsed bar. */
@@ -49,11 +38,28 @@ export function TabScreen({
 	/** Drawn over the whole screen, above the bar: sheets a tab opens in place (J1's Move…, J2's stages). */
 	overlay?: ReactNode;
 	bottomPadding?: number;
-}) {
+	/** Lets a tab jump to one of its own sections without changing dock re-tap behavior. */
+	scrollRef?: RefObject<Animated.ScrollView | null>;
+};
+
+export function TabScreen({
+	title,
+	subtitle,
+	actions,
+	avatar,
+	refreshing = false,
+	onRefresh,
+	children,
+	footer,
+	overlay,
+	bottomPadding = 24,
+	scrollRef,
+}: TabScreenProps) {
 	const collapse = useTitleCollapse();
-	const scroll = useRef<ScrollHandle | null>(null);
+	const fallback = useRef<Animated.ScrollView>(null);
+	const scroll = scrollRef ?? fallback;
 	// Re-tapping the selected tab in the dock scrolls back to the top.
-	useScrollToTop(scroll as never);
+	useScrollToTop(scroll);
 	return (
 		<DockScene>
 			<Screen>
@@ -61,7 +67,7 @@ export function TabScreen({
 					refreshing={refreshing}
 					onRefresh={onRefresh ?? (() => {})}
 					scrollOffset={collapse.scrollY}
-					scrollRef={scroll as never}
+					scrollRef={scroll}
 					showsVerticalScrollIndicator={!STORYBOARD}
 					contentContainerStyle={{ paddingBottom: bottomPadding }}
 				>

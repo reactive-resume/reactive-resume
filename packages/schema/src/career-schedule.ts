@@ -44,3 +44,29 @@ export function firstFutureLead(
 	}
 	return null;
 }
+
+type DiscoveryResult = {
+	id: string;
+	discoverySource: { query: string } | null;
+	trackedApplicationId: string | null;
+};
+
+/**
+ * Notices record a search, not a snapshot of its results. An undoable dismissal hides the role immediately.
+ * Keep older roles without a source in the full list and keep other searches available while filtering.
+ */
+export function pendingOpportunities<T extends DiscoveryResult>(
+	rows: readonly T[] | undefined,
+	query: string | null,
+	hidden?: ReadonlySet<string>,
+) {
+	const roles: T[] = [];
+	const queries = new Set<string>();
+	for (const row of rows ?? []) {
+		if (row.trackedApplicationId || hidden?.has(row.id)) continue;
+		const source = row.discoverySource?.query;
+		if (source !== undefined) queries.add(source);
+		if (query === null || query === source) roles.push(row);
+	}
+	return { roles, queries };
+}
