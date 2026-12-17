@@ -1151,9 +1151,9 @@ msgstr "odesláno"
 msgid "Applied"
 msgstr "Podáno"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Životopis"
 msgid "Resume + letter · 2 files"
 msgstr "Životopis + dopis · 2 soubory"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Životopis a dopis odeslány {0}"
@@ -6202,7 +6202,7 @@ msgstr "Životopis se změnil. Znovu zkontrolujte návrhy."
 msgid "Resume language"
 msgstr "Jazyk životopisu"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Životopis odeslán {0}"
@@ -6617,7 +6617,7 @@ msgstr "Odešle inzerát a životopis poskytovateli {0}, který může účtovat
 msgid "Sent before"
 msgstr "Dříve odesláno"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Odesláno {0}"
@@ -7060,7 +7060,7 @@ msgstr "Navrhnout pracovní pozice podle mého životopisu"
 msgid "Suggest the {0} edit again"
 msgstr "Znovu navrhnout úpravu {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Navrženo pro {0}"

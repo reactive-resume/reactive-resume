@@ -31,7 +31,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
-import { isInterview, interviewKindOf } from "../interviews";
+import { dayKey, isInterview, interviewKindOf } from "../interviews";
 import {
 	getCategoryLane,
 	getDisplayLane,
@@ -727,7 +727,9 @@ function MarkAppliedDialog({ application, lane, onClose }: MarkAppliedDialogProp
 	const id = useId();
 	const invalidate = useInvalidateApplications();
 	const { mode } = useApplicationLanes();
-	const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+	const { timeZone } = useCareerTime();
+	// Account calendar day. en-CA with no zone follows this browser, which can be a different day.
+	const [date, setDate] = useState(() => dayKey(new Date(), timeZone));
 	const [resumeId, setResumeId] = useState(application.resumeId ?? "");
 	const [coverLetterId, setCoverLetterId] = useState(application.coverLetterId ?? "");
 	const [resumeFileSent, setResumeFileSent] = useState(true);

@@ -1151,9 +1151,9 @@ msgstr "आवेदन दिइयो"
 msgid "Applied"
 msgstr "आवेदन गरियो"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "बायोडाटा"
 msgid "Resume + letter · 2 files"
 msgstr "बायोडाटा + पत्र · 2 फाइल"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "बायोडाटा र पत्र पठाइयो {0}"
@@ -6202,7 +6202,7 @@ msgstr "बायोडाटा बदलियो। प्रस्ताव 
 msgid "Resume language"
 msgstr "बायोडाटाको भाषा"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "बायोडाटा पठाइयो {0}"
@@ -6617,7 +6617,7 @@ msgstr "विज्ञापन र बायोडाटा {0} मा जा�
 msgid "Sent before"
 msgstr "पहिले पठाएको"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "पठाइयो {0}"
@@ -7060,7 +7060,7 @@ msgstr "मेरो बायोडाटाबाट पदहरू सुझ
 msgid "Suggest the {0} edit again"
 msgstr "{0} को सम्पादन फेरि सुझाव दिनुहोस्"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0} का लागि सुझाव"

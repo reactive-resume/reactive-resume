@@ -1151,9 +1151,9 @@ msgstr "応募済み"
 msgid "Applied"
 msgstr "応募済み"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "レジュメ"
 msgid "Resume + letter · 2 files"
 msgstr "履歴書＋レター · 2ファイル"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "履歴書とレターを{0}に送信"
@@ -6202,7 +6202,7 @@ msgstr "履歴書が変更されました。提案を再度確認してくださ
 msgid "Resume language"
 msgstr "履歴書の言語"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "履歴書を{0}に送信"
@@ -6617,7 +6617,7 @@ msgstr "求人情報と履歴書を{0}に送信します。料金が発生する
 msgid "Sent before"
 msgstr "以前に送信済み"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0}に送信"
@@ -7060,7 +7060,7 @@ msgstr "レジュメから職種を提案"
 msgid "Suggest the {0} edit again"
 msgstr "{0}への編集をもう一度提案"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0}向けのおすすめ"

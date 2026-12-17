@@ -1151,9 +1151,9 @@ msgstr "已投遞"
 msgid "Applied"
 msgstr "已申請"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "履歷"
 msgid "Resume + letter · 2 files"
 msgstr "履歷 + 求職信 · 2 個檔案"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "履歷和求職信已傳送於{0}"
@@ -6202,7 +6202,7 @@ msgstr "履歷已變更。請重新檢查建議。"
 msgid "Resume language"
 msgstr "履歷語言"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "履歷已傳送於{0}"
@@ -6617,7 +6617,7 @@ msgstr "將徵才資訊和履歷傳送給 {0}，可能收費"
 msgid "Sent before"
 msgstr "以前傳送過"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "傳送於{0}"
@@ -7060,7 +7060,7 @@ msgstr "根據我的履歷推薦職位"
 msgid "Suggest the {0} edit again"
 msgstr "再次建議對 {0} 的修改"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "為{0}推薦"

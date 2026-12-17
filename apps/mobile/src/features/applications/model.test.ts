@@ -82,3 +82,7 @@ test("weeks start on Monday and Reopen returns to the stage before Closed", () =
 		"offer",
 	);
 });
+
+test("whole-day stages do not shift forward in zones more than twelve hours ahead", () => {
+	expect(rowLine(row({}), { now, zone: "Pacific/Auckland", offers: new Map() })).toBe("Applied 4 Nov");
+});

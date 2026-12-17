@@ -71,8 +71,8 @@ export function workStatus(app: Application, items: readonly SavedItem[], at: Da
 	const applyLine =
 		app.status !== "saved" && sentOn
 			? app.sentCoverLetterVersionId || app.coverLetterId
-				? t`Resume and letter sent ${dayMonth(sentOn, zone)}`
-				: t`Resume sent ${dayMonth(sentOn, zone)}`
+				? t`Resume and letter sent ${dayMonth(sentOn, "UTC")}`
+				: t`Resume sent ${dayMonth(sentOn, "UTC")}`
 			: t`Documents, answers and where to apply`;
 	const upcoming = nextInterview(app, at);
 	const prepLine = latest("briefing")
@@ -138,7 +138,7 @@ export function DetailScreen() {
 	const appliedOn = stageDate(app, "applied");
 	const timeline = [
 		t`Saved ${dayMonth(savedOn, zone)}`,
-		...(appliedOn && app.status !== "saved" ? [t`Applied ${dayMonth(appliedOn, zone)}`] : []),
+		...(appliedOn && app.status !== "saved" ? [t`Applied ${dayMonth(appliedOn, "UTC")}`] : []),
 	].join(" · ");
 	const subtitle = [app.role, app.location].filter(Boolean).join(" · ");
 

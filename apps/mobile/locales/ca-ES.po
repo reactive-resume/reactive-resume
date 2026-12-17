@@ -1151,9 +1151,9 @@ msgstr "presentada"
 msgid "Applied"
 msgstr "Sol·licitada"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Currículum vitae"
 msgid "Resume + letter · 2 files"
 msgstr "Currículum + carta · 2 fitxers"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Currículum i carta enviats {0}"
@@ -6202,7 +6202,7 @@ msgstr "El currículum ha canviat. Torna a revisar les propostes."
 msgid "Resume language"
 msgstr "Idioma del currículum"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Currículum enviat {0}"
@@ -6617,7 +6617,7 @@ msgstr "Envia l'anunci i el currículum a {0}, que pot cobrar"
 msgid "Sent before"
 msgstr "Enviat abans"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Enviat el {0}"
@@ -7060,7 +7060,7 @@ msgstr "Suggereix llocs de treball a partir del meu currículum"
 msgid "Suggest the {0} edit again"
 msgstr "Torna a suggerir el canvi {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Suggerit per a {0}"

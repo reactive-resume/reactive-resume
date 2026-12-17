@@ -6,7 +6,14 @@ import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { PIPELINE, stageLabel } from "./model";
-import { closeApplication, moveToTrash, reopenApplication, restore, useDataActions } from "@/data";
+import {
+	closeApplication,
+	moveToTrash,
+	reopenApplication,
+	restore,
+	useApplicationTimeZone,
+	useDataActions,
+} from "@/data";
 import { now, zonedParts } from "@/data/clock";
 import { allApplicationTrash } from "@/data/trash";
 import { haptic, showToast } from "@/ui";
@@ -28,10 +35,11 @@ export function useApplicationActions() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const { write } = useDataActions();
+	const zone = useApplicationTimeZone();
 	const refresh = () => queryClient.invalidateQueries();
 
 	const setStage = (id: string, status: Exclude<ApplicationStatus, "applied" | "closed">) =>
-		write("applications", "applications.update", { id, status, stageEnteredAt: zonedParts(now()).date });
+		write("applications", "applications.update", { id, status, stageEnteredAt: zonedParts(now(), zone).date });
 
 	/** Move one application: Applied opens the sent step; others move at once with a toast and Undo. */
 	async function moveTo(app: Moveable, status: ApplicationStatus) {
@@ -46,7 +54,7 @@ export function useApplicationActions() {
 		}
 		const previous = app.status;
 		try {
-			if (previous === "closed") await reopenApplication(app.id, status);
+			if (previous === "closed") await reopenApplication(app.id, status, zone);
 			else await setStage(app.id, status);
 			await refresh();
 		} catch (error) {
@@ -98,7 +106,7 @@ export function useApplicationActions() {
 		if (status === "closed") return;
 		try {
 			for (const app of moving)
-				if (app.status === "closed") await reopenApplication(app.id, status);
+				if (app.status === "closed") await reopenApplication(app.id, status, zone);
 				else await setStage(app.id, status);
 			await refresh();
 			showToast({ message: t`Moved to ${stageLabel(status)}.` });
@@ -137,7 +145,7 @@ export function useApplicationActions() {
 	}
 
 	async function close(id: string, reason: ClosedReason, note?: string, before?: ApplicationStatus, toast = true) {
-		await closeApplication(id, reason, note);
+		await closeApplication(id, reason, note, zone);
 		await refresh();
 		if (reason === "accepted") haptic("success");
 		if (toast)
@@ -151,7 +159,7 @@ export function useApplicationActions() {
 	async function reopen(id: string, before?: ApplicationStatus | null) {
 		const status = before && before !== "applied" && before !== "closed" ? before : undefined;
 		try {
-			await reopenApplication(id, status);
+			await reopenApplication(id, status, zone);
 			await refresh();
 		} catch {
 			showToast({ message: t`Couldn't reopen the application. Try again.` });

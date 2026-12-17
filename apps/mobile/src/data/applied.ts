@@ -67,7 +67,7 @@ export function createAppliedGate(api: AppliedApi = client) {
 			}
 			return candidates;
 		},
-		async markApplied(applicationId: string, selection: SentSelection): Promise<Application> {
+		async markApplied(applicationId: string, selection: SentSelection, zone?: string): Promise<Application> {
 			const scope = getAccountScope();
 			if (!scope) throw new Error("Sign in again.");
 			const { application, resume, letter } = await read(applicationId);
@@ -88,7 +88,7 @@ export function createAppliedGate(api: AppliedApi = client) {
 				{
 					id: application.id,
 					status: "applied",
-					stageEnteredAt: zonedParts(now()).date,
+					stageEnteredAt: zonedParts(now(), zone).date,
 					resumeId: selection.resumeVersion?.id ?? null,
 					coverLetterId: selection.letterVersion?.id ?? null,
 					resumeFileUrl: null,

@@ -7,7 +7,14 @@ import { now, timeZone } from "./clock";
 import { useConnectivity } from "./connectivity";
 import { useLocalValue } from "./local-state";
 import { useConversations, useCareerLibrary } from "./platform";
-import { useApplications, useCareerOffers, useDataBackend, useDocuments, useNotifications } from "./provider";
+import {
+	useAccount,
+	useApplications,
+	useCareerOffers,
+	useDataBackend,
+	useDocuments,
+	useNotifications,
+} from "./provider";
 import { assertDataScope } from "./scope";
 import { matching, useRecentSearches, type SearchCommand } from "./search";
 import { useFirstRun, rankToday, useNotificationCompletion } from "./today";
@@ -169,6 +176,13 @@ export function useSettings() {
 			await query.refetch();
 		},
 	};
+}
+
+/** The saved account day follows the person when travelling. Offline, prefer the last home setting. */
+export function useApplicationTimeZone() {
+	const account = useAccount();
+	const settings = useSettings();
+	return account.data?.timezone ?? settings.data?.homeTimeZone ?? timeZone();
 }
 
 /** File checker is separate from builder lint; the server reads the PDF without storing it. */

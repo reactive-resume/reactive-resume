@@ -1151,9 +1151,9 @@ msgstr "υποβλήθηκε"
 msgid "Applied"
 msgstr "Υποβλήθηκε"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -6189,7 +6189,7 @@ msgstr "Βιογραφικό σημείωμα"
 msgid "Resume + letter · 2 files"
 msgstr "Βιογραφικό + επιστολή · 2 αρχεία"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Στάλθηκαν βιογραφικό και επιστολή {0}"
@@ -6202,7 +6202,7 @@ msgstr "Το βιογραφικό άλλαξε. Ελέγξτε ξανά τις �
 msgid "Resume language"
 msgstr "Γλώσσα βιογραφικού"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Στάλθηκε βιογραφικό {0}"
@@ -6617,7 +6617,7 @@ msgstr "Στέλνει την αγγελία και το βιογραφικό σ
 msgid "Sent before"
 msgstr "Στάλθηκε παλιότερα"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Στάλθηκε στις {0}"
@@ -7060,7 +7060,7 @@ msgstr "Πρόταση θέσεων βάσει του βιογραφικού μ�
 msgid "Suggest the {0} edit again"
 msgstr "Πρόταση της αλλαγής {0} ξανά"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Προτείνεται για {0}"
