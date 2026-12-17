@@ -1,9 +1,10 @@
 name: reactive_resume
 
+# Update tags and multi-platform digests together in compose.yml and compose.dev.yml, including for patch releases.
 services:
   postgres:
     # Keep the major version that initialized an existing volume. For a PostgreSQL 19 volume, use postgres:19.
-    image: postgres:18
+    image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
     restart: unless-stopped
     networks:
       - data_network
@@ -25,7 +26,7 @@ services:
       retries: 3
 
   redis:
-    image: redis:latest
+    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
     restart: unless-stopped
     command: redis-server --appendonly yes
     networks:
@@ -45,7 +46,7 @@ services:
       retries: 3
 
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:4.58@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
     restart: unless-stopped
     command: server -s3 -filer -dir=/data -ip=0.0.0.0
     networks:
@@ -67,7 +68,7 @@ services:
       retries: 3
 
   seaweedfs_create_bucket:
-    image: amazon/aws-cli:latest
+    image: amazon/aws-cli:2.44.2@sha256:8e55a5c3781f1955396e0192a05385a2f654796a17f77dee5180ea34a7dac315
     restart: on-failure
     environment:
       - AWS_ACCESS_KEY_ID=seaweedfs
@@ -85,7 +86,7 @@ services:
         condition: service_healthy
 
   reactive_resume:
-    # image: ghcr.io/reactive-resume/reactive-resume:latest
+    # image: ghcr.io/reactive-resume/reactive-resume:v6.1.2@sha256:ffc7537f113a2283de72d5d8f5f6a108b918d68bf647a27b620ebcd55a0167ba
     build:
       context: .
       dockerfile: Dockerfile
