@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -1240,6 +1241,61 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		});
 		expect((await storedEdit(ids.threadId)).edit.status).toBe("accepted");
 		expect(await read()).toBe("<p>Anchor</p>");
+	});
+
+	it("moves to a copy that reads the same even when the source was stored without current defaults", async () => {
+		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+		const baseId = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+		if (!baseId) throw new Error("Missing base resume");
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+
+		// A resume imported from an export, or written by an older release, is stored without optional defaults that
+		// reading fills in. The copy the app makes for the move is stored in the current shape, so the stored JSON differs.
+		const { data } = await resumes.getById({ userId, id: baseId });
+		const stored = structuredClone(data);
+		delete stored.summary.showHeading;
+		for (const section of Object.values(stored.sections)) delete section.showHeading;
+		await db.update(tables.resume).set({ data: stored }).where(eq(tables.resume.id, baseId));
+
+		const copy = await documents.copyForJob({ userId, resumeId: baseId });
+		expect(await agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy })).toMatchObject({
+			sourceResumeId: baseId,
+			workingResumeId: copy,
+		});
+	});
+
+	it.each(["source", "copy"])("rejects a move when the %s is being edited", async (side) => {
+		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+		const source = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+		if (!source) throw new Error("Missing base resume");
+		const copy = await documents.copyForJob({ userId, resumeId: source });
+		const holder = await pool.connect();
+		let move: Promise<unknown> = Promise.resolve();
+		try {
+			await holder.query("BEGIN");
+			const pid = (await holder.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0]?.pid;
+			if (!pid) throw new Error("Missing lock holder");
+			await holder.query(
+				"UPDATE resume SET data = jsonb_set(data, '{summary,content}', to_jsonb($1::text)) WHERE id=$2",
+				["<p>Changed while moving</p>", side === "source" ? source : copy],
+			);
+			move = agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy }).catch((error: unknown) => error);
+			await vi.waitFor(async () => {
+				const blocked = await admin.query(
+					"select pid from pg_stat_activity where $1=any(pg_blocking_pids(pid)) and query ilike '%select%resume%for share%'",
+					[pid],
+				);
+				expect(blocked.rowCount).toBe(1);
+			});
+			await holder.query("COMMIT");
+			await expect(move).resolves.toMatchObject({ code: "CONFLICT" });
+			expect((await agent.threads.get({ id: ids.threadId, userId })).thread.workingResumeId).toBe(source);
+		} finally {
+			await holder.query("ROLLBACK");
+			holder.release();
+			await move;
+		}
 	});
 
 	it("refuses a current app's acceptance of tailoring this resume can't take, writing nothing", async () => {
