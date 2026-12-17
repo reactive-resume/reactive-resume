@@ -114,7 +114,8 @@ it("binds a manual posting approval to no AI and refuses AI-only actions without
 	).rejects.toThrow();
 });
 it.each([
-	["speak", "voxtral-mini-tts-latest", "text to read aloud"],
+	["speak", "tts-1", "text to read aloud"],
+	["transcribe", "whisper-1", "your recording"],
 	["transcribe", "gpt-transcribe", "your recording"],
 ])("discloses and binds actual voice operation %s", async (operation, model, scope) => {
 	vi.mocked(confirmOperation).mockResolvedValue(true);

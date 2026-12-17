@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ORPCError, createRouterClient } from "@orpc/server";
-import { transcribe } from "ai";
+import { generateSpeech, transcribe } from "ai";
 import { careerVoiceRouter } from "./voice";
 
 const mocks = vi.hoisted(() => ({
@@ -115,6 +115,41 @@ describe("career voice transcription", () => {
 		expect(transcribe).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ model: expect.objectContaining({ modelId: model }) }),
 		);
+	});
+
+	it("honours a legacy model until its shutdown and never silently substitutes a different one", async () => {
+		const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-02-25T23:59:59Z"));
+		try {
+			const request = { ...input(), model: "whisper-1" };
+			await client.transcribe(request);
+			expect(transcribe).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ model: expect.objectContaining({ modelId: request.model }) }),
+			);
+			now.mockReturnValue(Date.parse("2027-02-26T00:00:00Z"));
+			await expect(client.transcribe(request)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			expect(transcribe).toHaveBeenCalledTimes(1);
+		} finally {
+			now.mockRestore();
+		}
+	});
+
+	it("keeps read-aloud requests working through the speech transition", async () => {
+		const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-05T23:59:59Z"));
+		try {
+			const request = { providerId: provider.id, model: "tts-1", text: "Test question" };
+			vi.mocked(generateSpeech).mockResolvedValue({
+				audio: { base64: "AQ==", mediaType: "audio/mp3" },
+			} as Awaited<ReturnType<typeof generateSpeech>>);
+			await expect(client.speak(request)).resolves.toMatchObject({ audio: "AQ==" });
+			expect(generateSpeech).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ model: expect.objectContaining({ modelId: request.model }), voice: "alloy" }),
+			);
+			now.mockReturnValue(Date.parse("2027-01-06T00:00:00Z"));
+			await expect(client.speak(request)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			expect(generateSpeech).toHaveBeenCalledTimes(1);
+		} finally {
+			now.mockRestore();
+		}
 	});
 
 	it("uses the selected audio model and persists only its owned transcript text", async () => {

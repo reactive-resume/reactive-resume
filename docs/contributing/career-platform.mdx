@@ -163,14 +163,19 @@ Notifications are written in English for now. Each one is stored as what happene
 
 On **Practice**, choose **Speak**. Voice starts with the default connection when it supports speech, otherwise another usable speech connection; **Voice settings** chooses another, or a different model.
 
-| Provider          | Transcribes answers                                     | Reads questions aloud                                                               |
-| ----------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| OpenAI            | `gpt-transcribe`                                        | —                                                                                   |
-| Google Gemini     | `gemini-3.5-transcribe`                                 | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-flash-preview-tts` |
-| Mistral           | `voxtral-mini-latest`                                   | `voxtral-mini-tts-latest`                                                           |
-| xAI               | `grok-voice-transcribe-2.0`                             | Grok's speech model                                                                 |
-| Groq              | `whisper-large-v3-turbo`, `whisper-large-v3`            | —                                                                                   |
-| Vercel AI Gateway | `openai/gpt-transcribe`, `google/gemini-3.5-transcribe` | `google/gemini-3.8-flash-tts`                                                       |
+| Provider          | Transcribes answers                                                                                          | Reads questions aloud                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| OpenAI            | `gpt-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe`, `whisper-1`                                 | `gpt-4o-mini-tts`, `tts-1`                                                          |
+| Google Gemini     | `gemini-3.5-transcribe`                                                                                      | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-2.5-flash-preview-tts` |
+| Mistral           | `voxtral-mini-latest`                                                                                        | `voxtral-mini-tts-latest`                                                           |
+| xAI               | `grok-voice-transcribe-2.0`                                                                                  | Grok's speech model                                                                 |
+| Groq              | `whisper-large-v3-turbo`, `whisper-large-v3`                                                                 | —                                                                                   |
+| Vercel AI Gateway | `openai/gpt-transcribe`, `openai/gpt-4o-mini-transcribe`, `google/gemini-3.5-transcribe`, `openai/whisper-1` | `openai/tts-1`, `google/gemini-3.8-flash-tts`                                       |
+
+The first transcription model is the default for new selections on the web and for recordings in the mobile app. A saved web choice stays selected while available. The app follows [OpenAI’s shutdown dates](https://developers.openai.com/api/docs/deprecations) at midnight UTC for direct OpenAI and Vercel AI Gateway connections. Custom endpoints can keep serving older models.
+
+- On January 6, 2027, OpenAI read-aloud models leave the list. The web app uses another available speech connection or the browser. [OpenAI’s replacement uses the Realtime API](https://developers.openai.com/api/docs/guides/text-to-speech), which Practice does not use.
+- On February 26, 2027, the older OpenAI transcription models leave the list. Practice keeps using [`gpt-transcribe`](https://developers.openai.com/api/docs/guides/speech-to-text) or [`openai/gpt-transcribe` via the gateway](https://vercel.com/ai-gateway/models/openai/gpt-transcribe).
 
 Speech calls are billed separately from text coaching and may use tokens on the connection's account; the page says so where they happen. Without a connection for a job, the browser does it: its own voice reads questions aloud (every major browser), and its dictation turns your answer into text (Chrome, Edge and Safari; not Firefox). Browser speech is free, but depending on the browser, its maker may process the audio. Where neither is available, typing remains a complete alternative.
 
