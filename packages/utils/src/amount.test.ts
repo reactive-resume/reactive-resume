@@ -37,3 +37,10 @@ it("keeps monetary precision and safe bounds while accepting finite percentage d
 	expect(parseDecimal(`0.${"0".repeat(323)}1`, "en-US")).toBeUndefined();
 	expect(parseDecimal(`0.${"0".repeat(323)}5`, "en-US")).toBe(Number.MIN_VALUE);
 });
+
+it("rejects pasted rows, tabs, and invalid grouping in localized money", () => {
+	for (const text of ["12\n345", "12\t345", "1 2,50", "1  234", "12 345,678"]) {
+		expect(parseAmount(text, "fr-FR"), text).toBeUndefined();
+	}
+	expect(parseAmount("12 345.67", "en-US")).toBeUndefined();
+});
