@@ -1096,6 +1096,10 @@ msgstr "リンクを知っている人は誰でもあなたの履歴書を閲覧
 msgid "API key"
 msgstr "APIキー"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "APIキー（任意）"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "基本給"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "ベースURL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "ベースURL（必須）"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3062,8 +3070,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ブラウザで Reactive Resume を開くアドレスを入力します。アプリは、続行する前に、アプリのサインインを許可する Reactive Resume サーバーであることを確認します。"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "サービスの API ベース URL を入力して、もう一度テストしてください。"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "認証情報、クエリパラメーター、フラグメントを含まない API ベース URL を入力してください。"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7285,8 +7298,8 @@ msgid "Test failed"
 msgstr "テストに失敗しました"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "このキーで{host}に短いリクエストを1回送信します。"
+msgid "Test sends one short request to {host}."
+msgstr "テストでは、{host} に短いリクエストを 1 件送信します。"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx

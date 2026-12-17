@@ -3,7 +3,12 @@ import type { AIProvider } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId, useState } from "react";
-import { AI_PROVIDER_KEY_URLS, getAIProviderSetupProblem, isAPIKeyOptional } from "@reactive-resume/ai/defaults";
+import {
+	AI_PROVIDER_KEY_URLS,
+	getAIProviderSetupProblem,
+	isAPIKeyOptional,
+	isOpenAICompatibleProvider,
+} from "@reactive-resume/ai/defaults";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@reactive-resume/ui/components/collapsible";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
@@ -60,7 +65,7 @@ export function ProviderFieldsForm({
 	const [urlTouched, setUrlTouched] = useState(false);
 	const set = (patch: Partial<ProviderFields>) => onChange({ ...value, ...patch });
 	const defaults = providerDefaults(provider);
-	const compatible = provider === "openai-compatible";
+	const compatible = isOpenAICompatibleProvider(provider);
 	const [advanced, setAdvanced] = useState(
 		Boolean(!compatible && keyOptional && value.baseURL.trim() && value.baseURL.trim() !== defaults.baseURL),
 	);
@@ -69,7 +74,9 @@ export function ProviderFieldsForm({
 	const problem = getAIProviderSetupProblem(provider, value, Boolean(keyOptional && !keyAgain));
 	const explanation =
 		problem === "baseURL"
-			? t`Enter an http:// or https:// base URL.`
+			? provider === "openai-responses-compatible"
+				? t`Enter the API base URL without credentials, query parameters or fragments.`
+				: t`Enter an http:// or https:// base URL.`
 			: problem === "apiKey"
 				? t`Enter an API key for this provider.`
 				: problem === "model"
@@ -88,7 +95,7 @@ export function ProviderFieldsForm({
 				aria-describedby={urlError ? `${id}-url-error` : undefined}
 				placeholder={defaults.baseURL || "https://gateway.example.com/v1"}
 				onBlur={() => setUrlTouched(true)}
-				onChange={(event) => set({ baseURL: event.target.value })}
+				onChange={(event) => set({ baseURL: event.target.value, ...(compatible ? { apiKey: "" } : {}) })}
 				{...secretInputProps}
 			/>
 			{urlError && (
@@ -255,6 +262,7 @@ export function ProviderFieldsForm({
 
 	return (
 		<div className="grid gap-[18px]">
+			{compatible && urlField}
 			{keyField}
 			<ProviderModel
 				id={`${id}-model`}
@@ -266,10 +274,7 @@ export function ProviderFieldsForm({
 			<div className="-my-2 grid">
 				{taskModelsFold}
 				{compatible ? (
-					<div className="grid gap-[18px] pt-2.5">
-						{urlField}
-						{nameField}
-					</div>
+					<div className="grid gap-[18px] pt-2.5">{nameField}</div>
 				) : (
 					<Collapsible open={advanced} onOpenChange={setAdvanced}>
 						<CollapsibleTrigger className={foldClassName}>

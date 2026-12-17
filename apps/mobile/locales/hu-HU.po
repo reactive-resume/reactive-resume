@@ -1096,6 +1096,10 @@ msgstr "A link birtokában bárki megtekintheti az önéletrajzát."
 msgid "API key"
 msgstr "API kulcs"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API-kulcs (nem kötelező)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "Alapbér"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Alap URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Alap-URL (kötelező)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3062,8 +3070,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Adja meg a címet, ahol a Reactive Resume-ot böngészőben megnyitja. Folytatás előtt az alkalmazás ellenőrzi, hogy ez egy Reactive Resume-szerver, amely engedi az alkalmazásból történő bejelentkezést."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Add meg a szolgáltatásod API-alap URL-jét, és teszteld újra."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Add meg az API alap-URL-jét hitelesítési adatok, lekérdezési paraméterek és töredékazonosító nélkül."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7285,8 +7298,8 @@ msgid "Test failed"
 msgstr "Sikertelen teszt"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "A teszt egy rövid kérést küld ide: {host}, ezzel a kulccsal."
+msgid "Test sends one short request to {host}."
+msgstr "A teszt egy rövid kérést küld erre a címre: {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx

@@ -119,6 +119,13 @@ export const providerOptions: AIProviderOption[] = [
 		defaultBaseURL: AI_PROVIDER_DEFAULT_BASE_URLS["openai-compatible"],
 		defaultModel: AI_PROVIDER_DEFAULT_MODELS["openai-compatible"],
 	},
+	{
+		value: "openai-responses-compatible",
+		label: "OpenAI Responses-compatible",
+		keywords: ["compatible", "custom", "gateway", "responses"],
+		defaultBaseURL: AI_PROVIDER_DEFAULT_BASE_URLS["openai-responses-compatible"],
+		defaultModel: AI_PROVIDER_DEFAULT_MODELS["openai-responses-compatible"],
+	},
 ];
 
 // Prefill Base URL + Model from the provider's known defaults when the provider changes.

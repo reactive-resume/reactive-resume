@@ -86,6 +86,25 @@ describe("web font mirror configuration", () => {
 	});
 });
 
+describe("server Responses gateway", () => {
+	beforeEach(() => {
+		vi.stubEnv("AI_PROVIDER", "openai-responses-compatible");
+		vi.stubEnv("AI_MODEL", "test-model");
+	});
+
+	it("requires an explicit base URL", async () => {
+		await expect(import("./server")).rejects.toThrow("requires AI_BASE_URL");
+	});
+	it("accepts a keyless service", async () => {
+		vi.stubEnv("AI_BASE_URL", "https://gateway.example.test/v1");
+		expect((await import("./server")).env.AI_API_KEY).toBeUndefined();
+	});
+	it("rejects secrets in a URL shared with clients", async () => {
+		vi.stubEnv("AI_BASE_URL", "https://gateway.example.test/v1?token=value");
+		await expect(import("./server")).rejects.toThrow("without credentials");
+	});
+});
+
 describe("server web access configuration", () => {
 	it.each([
 		{ WEB_ACCESS_API_KEY: "test-key" },

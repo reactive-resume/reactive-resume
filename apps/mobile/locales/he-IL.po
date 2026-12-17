@@ -1096,6 +1096,10 @@ msgstr "כל מי שיש לו את הקישור יוכל לראות את קור�
 msgid "API key"
 msgstr "מפתח API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "מפתח API (לא חובה)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "שכר בסיס"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "כתובת אתר בסיסית"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "כתובת URL בסיסית (חובה)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3062,8 +3070,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "הזן את הכתובת שבה אתה פותח את Reactive Resume בדפדפן. האפליקציה בודקת שזהו שרת Reactive Resume שמאפשר כניסה לאפליקציה לפני שתמשיך."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "הזן את כתובת ה-URL הבסיסית של ה-API של השירות שלך ובדוק שוב."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "יש להזין את כתובת ה-URL הבסיסית של ה-API ללא פרטי התחברות, פרמטרים של שאילתה או מזהי מקטעים."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7285,8 +7298,8 @@ msgid "Test failed"
 msgstr "הבדיקה נכשלה"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "הבדיקה שולחת בקשה קצרה אחת אל {host} עם המפתח הזה."
+msgid "Test sends one short request to {host}."
+msgstr "במהלך הבדיקה נשלחת בקשה קצרה אחת אל {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx

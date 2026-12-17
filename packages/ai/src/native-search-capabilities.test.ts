@@ -18,7 +18,14 @@ describe("native search destination", () => {
 	});
 
 	it("does not assume a compatible API or gateway supports provider tools", () => {
-		for (const provider of ["openai-compatible", "vercel-ai-gateway", "openrouter", "ollama", "deepseek"] as const) {
+		for (const provider of [
+			"openai-compatible",
+			"openai-responses-compatible",
+			"vercel-ai-gateway",
+			"openrouter",
+			"ollama",
+			"deepseek",
+		] as const) {
 			expect(supportsNativeWebSearch({ provider })).toBe(false);
 		}
 		expect(isDirectAiProvider({ provider: "openai", baseURL: "https://api.openai.com.evil.test/v1" })).toBe(false);
