@@ -1,5 +1,6 @@
 name: reactive_resume
 
+# Update tags and multi-platform digests together in compose.yml and compose.dev.yml, including for patch releases.
 services:
   postgres:
     # Keep the major version that initialized an existing volume. For a PostgreSQL 19 volume, use postgres:19.
@@ -21,7 +22,7 @@ services:
       retries: 3
 
   redis:
-    image: redis:8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
+    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
     restart: unless-stopped
     command: redis-server --appendonly yes
     volumes:
