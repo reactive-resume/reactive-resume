@@ -58,6 +58,7 @@ Sharing controls belong to resume metadata, outside the resume's `data` object:
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isPublic`            | Publishes or unpublishes the web page. Publishing a page that was not public makes the resume primary when the account has no primary resume and the request doesn't set `isPrimary`. |
 | `showDownloadButtons` | Allows visitors to download the public PDF. The owner keeps download access.                                                                                                          |
+| `allowWordDownload`   | Allows visitors to download the public Word file. Defaults to `false`.                                                                                                                |
 | `showInSearchEngines` | Opts a published, non-password-protected resume into search indexing. Defaults to `false`.                                                                                            |
 | `hideContactDetails`  | Redacts dedicated contact fields from public representations. Defaults to `false`.                                                                                                    |
 | `isPrimary`           | Selects the account's resume for `/<username>` and its verified domain. Only a published resume can become primary.                                                                   |
