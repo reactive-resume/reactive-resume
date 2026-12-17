@@ -2,6 +2,7 @@ name: reactive_resume
 
 services:
   postgres:
+    # Keep the major version that initialized an existing volume. For a PostgreSQL 19 volume, use postgres:19.
     image: postgres:18
     restart: unless-stopped
     networks:
