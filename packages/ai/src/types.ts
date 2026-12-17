@@ -52,6 +52,14 @@ export function supportsNativeWebSearch(input: { provider: AIProvider; baseURL?:
 	);
 }
 
+/** Only a rejected key or exhausted quota can trigger an opt-in retry with the AI provider. */
+export function canRetryWebSearch(
+	provider: Parameters<typeof supportsNativeWebSearch>[0] | undefined,
+	failure: string | null | undefined,
+) {
+	return (failure === "auth" || failure === "quota") && !!provider && supportsNativeWebSearch(provider);
+}
+
 // Names for the provider picker, consent prompts and connection errors.
 export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	openai: "OpenAI",

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { type CoachMessage, SearchApproval, useCoachResearch } from "./coach-research";
 import { useCareerLeaveGuard } from "./shared";
 import {
 	screenTexts,
@@ -60,13 +61,14 @@ function ScopedCoachScreen() {
 	);
 	const stream = useCoachStream(threadId);
 	const conversation = useConversation(threadId);
-	const [pending, setPending] = useState<string>();
+	type Pending = Parameters<typeof stream.send>[0] & { draft?: string };
+	const [pending, setPending] = useState<Pending>();
 	const busy = stream.status === "streaming" || stream.status === "reconnecting" || pending !== undefined;
 	const [renaming, setRenaming] = useState(false);
 	const [title, setTitle] = useState("");
 	const [deleting, setDeleting] = useState(false);
 	const sending = useRef(false);
-	const dispatched = useRef<string | undefined>(undefined);
+	const dispatched = useRef<Pending | undefined>(undefined);
 	const { backend } = useDataBackend();
 	const fake = backend.kind === "fake";
 	const router = useRouter();
@@ -75,6 +77,7 @@ function ScopedCoachScreen() {
 	const provider = threadId
 		? providers.data?.find((p) => p.id === conversation.data?.thread.aiProviderId && p.enabled)
 		: (providers.data?.find((p) => p.enabled && p.isDefault) ?? providers.data?.find((p) => p.enabled));
+	const research = useCoachResearch(provider);
 	// Unsent text survives leaving the screen (draft recovery), so leaving never asks to discard it.
 	const draft = useCoachDraft((Array.isArray(params.thread) ? params.thread[0] : params.thread) || undefined);
 	const value = draft.text;
@@ -115,8 +118,8 @@ function ScopedCoachScreen() {
 			haptic("error");
 		}
 	};
-	const send = async () => {
-		if (!provider || blocked || sending.current || !value.trim()) return;
+	const send = async (answer?: CoachMessage) => {
+		if (!provider || blocked || sending.current || (answer ? !research.enabled : !value.trim())) return;
 		sending.current = true;
 		setError(false);
 		try {
@@ -124,11 +127,21 @@ function ScopedCoachScreen() {
 			if (!(await ensureApproved("chat", connection))) return;
 			if ((knowledge || applications) && !(await ensureApproved("resume-and-facts", connection))) return;
 			if (applications && !(await ensureApproved("posting", connection))) return;
-			if (!threadId) {
+			if (!threadId && !answer) {
 				const thread = await actions.run("agent.threads.start", { scope: "career", aiProviderId: provider.id });
 				setThreadId(thread.id);
 			}
-			setPending(value);
+			// Keep the selected context while a new conversation loads its connection.
+			setPending({
+				...(answer ? {} : { draft: value }),
+				message: answer ?? { id: `${Date.now()}`, role: "user", parts: [{ type: "text", text: value }] },
+				context: {
+					memory: knowledge,
+					application: applications,
+					web: research.enabled,
+					...(params.offers ? { offerIds: params.offers.split(",").slice(0, 2) } : {}),
+				},
+			});
 			haptic("light");
 		} catch {
 			setError(true);
@@ -139,20 +152,13 @@ function ScopedCoachScreen() {
 	};
 	useEffect(() => {
 		if (!threadId || pending === undefined || dispatched.current === pending) return;
-		const text = pending;
+		const { draft: text, ...request } = pending;
 		dispatched.current = pending;
 		void stream
-			.send({
-				message: { id: `${Date.now()}`, role: "user", parts: [{ type: "text", text }] },
-				context: {
-					memory: knowledge,
-					application: applications,
-					...(params.offers ? { offerIds: params.offers.split(",").slice(0, 2) } : {}),
-				},
-			})
+			.send(request)
 			.then(() => {
 				// Sent: the draft goes, unless the person has typed something new meanwhile.
-				if (draftRef.current.text === text) draftRef.current.clear();
+				if (text !== undefined && draftRef.current.text === text) draftRef.current.clear();
 			})
 			.catch(() => {
 				setError(true);
@@ -162,7 +168,8 @@ function ScopedCoachScreen() {
 				setPending(undefined);
 				dispatched.current = undefined;
 			});
-	}, [threadId, pending, stream, params.offers, knowledge, applications]);
+	}, [threadId, pending, stream]);
+	const latestMessage = conversation.data?.messages.at(-1);
 	// Each question settles near the top (a saved thread opens on its last one); the reply is followed only while the
 	// reader stays at the bottom.
 	const lastQuestion = conversation.data?.messages.findLast((message) => message.role === "user")?.id;
@@ -207,6 +214,7 @@ function ScopedCoachScreen() {
 								{applications ? (
 									<ContextChip label={t`Applications`} icon="briefcase" onRemove={() => setApplications(false)} />
 								) : null}
+								{research.chip}
 							</>
 						}
 					/>
@@ -397,6 +405,17 @@ function ScopedCoachScreen() {
 								{stream.text}
 							</Text>
 						) : null}
+						{research.enabled &&
+							!blocked &&
+							latestMessage?.role === "assistant" &&
+							!conversation.data?.isReadOnly &&
+							!conversation.data?.thread.activeRunId && (
+								<SearchApproval
+									key={latestMessage.id}
+									message={latestMessage}
+									onRespond={(answer) => void send(answer)}
+								/>
+							)}
 						{busy ? (
 							<>
 								<WorkingLabel steps={[t`Thinking`, t`Still working`]} />

@@ -20,6 +20,8 @@ import {
 	useCoachKnowledge,
 	useConversationDate,
 	usedFor,
+	useWebSearch,
+	WebResearchChip,
 } from "./coach-thread";
 import { useProfile } from "./knowledge/preferences";
 import { CareerLoadError } from "./load-state";
@@ -126,22 +128,29 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 
 // ---- The coach, as an invitation ----
 
-type Chips = { application: boolean; memory: boolean };
+type Chips = { application: boolean; memory: boolean; web: boolean };
 
 /** A question, what the coach can see, a composer, then starters that say what they use. Sending opens the conversation (C4). */
-function CoachInvitation() {
+export function CoachInvitation() {
 	const navigate = useNavigate();
 	const providers = useHasUsableAiProvider();
 	const knowledge = useCoachKnowledge(null);
 	const starters = useStarters();
-	const [chips, setChips] = useState<Chips>({ application: true, memory: true });
+	const [chips, setChips] = useState<Chips>({ application: true, memory: true, web: false });
 	const [providerId, setProviderId] = useState<string | null>(null);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [sending, setSending] = useState(false);
 	const usable = providers.usableProviders;
 	const provider = usable.find((item) => item.id === providerId) ?? usable[0];
+	const web = useWebSearch(provider);
 	const blocked = !provider || (chips.memory && (knowledge.isPending || knowledge.isError));
-	const context = { document: true, posting: true, application: chips.application, memory: chips.memory, web: false };
+	const context = {
+		document: true,
+		posting: true,
+		application: chips.application,
+		memory: chips.memory,
+		web: chips.web && web.canSearch,
+	};
 
 	/** Starts the conversation here, leaves the message for its page and opens it; false keeps the text in the box. */
 	const send = async (text: string, attachments: Parameters<typeof handOffPrompt>[1]["attachments"] = []) => {
@@ -150,9 +159,12 @@ function CoachInvitation() {
 		try {
 			const thread = await client.agent.threads.start({ scope: "career", aiProviderId: provider.id });
 			try {
-				localStorage.setItem(`career-context:${thread.id}`, JSON.stringify({ ...chips, web: false, offers: true }));
+				localStorage.setItem(
+					`career-context:${thread.id}`,
+					JSON.stringify({ ...chips, web: context.web, offers: true }),
+				);
 			} catch {
-				// A convenience: the conversation page falls back to its defaults.
+				// The in-memory handoff keeps the selected context even without browser storage.
 			}
 			handOffPrompt(thread.id, { text, attachments, used: usedFor(knowledge, context) });
 			void navigate({ to: "/dashboard/career/coach/{-$conversationId}", params: { conversationId: thread.id } });
@@ -172,14 +184,16 @@ function CoachInvitation() {
 			<h2 id="career-coach-title" className="pt-2 t-section-title">
 				<Trans>What's on your mind about your search?</Trans>
 			</h2>
-			<p className="pt-1.5 text-sm text-ink-2">
-				{chips.memory
-					? plural(facts, {
-							one: "The coach can see your applications, documents and # Knowledge fact.",
-							other: "The coach can see your applications, documents and # Knowledge facts.",
-						})
-					: t`The coach can see your applications and documents. Knowledge is off for this message.`}
-			</p>
+			{chips.application && (
+				<p className="pt-1.5 text-sm text-ink-2">
+					{chips.memory
+						? plural(facts, {
+								one: "The coach can see your applications, documents and # Knowledge fact.",
+								other: "The coach can see your applications, documents and # Knowledge facts.",
+							})
+						: t`The coach can see your applications and documents. Knowledge is off for this message.`}
+				</p>
+			)}
 			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
 			<div className="mt-5 [&>div]:p-0!">
 				<Composer
@@ -210,6 +224,12 @@ function CoachInvitation() {
 								onPressedChange={(memory) => setChips({ ...chips, memory })}
 								label={t`Knowledge`}
 								tooltip={t`Facts, stories and preferences that are switched on in Knowledge`}
+							/>
+							<WebResearchChip
+								status={web.status}
+								fallbackLabel={web.fallbackLabel}
+								pressed={chips.web}
+								onPressedChange={(web) => setChips({ ...chips, web })}
 							/>
 						</>
 					}
