@@ -23,7 +23,7 @@ import {
 	ToolLoopAgent,
 	wrapLanguageModel,
 } from "ai";
-import { and, asc, count, desc, eq, getColumns, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { isEqual } from "es-toolkit";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { agentWebSources } from "@reactive-resume/ai/tools/agent-tool-contracts";
@@ -1172,58 +1172,41 @@ const REPOINT_REFUSED =
 	"This conversation can move only once, from the resume it started on to a copy of it that reads the same.";
 
 /**
- * When a resume conversation may move to `targetId`, in SQL over the thread row: it is still on the resume it started on
- * (working = source, so it moves once), it is a resume conversation (no letter), and the target is another of this
- * account's resumes, not in Trash. The content is checked separately, in the shape both resumes read as (see
- * readsLikeSource).
+ * A copy can include defaults missing from an older source. Compare both as the editor reads them and hold their
+ * rows until the thread moves, so a concurrent edit cannot invalidate the comparison.
  */
-function repointableTo(targetId: string, userId: string) {
-	return sql`${schema.agentThread.scope} = 'document'
-		and ${schema.agentThread.coverLetterId} is null
-		and ${schema.agentThread.workingResumeId} = ${schema.agentThread.sourceResumeId}
-		and exists (
-			select 1 from ${schema.resume} target, ${schema.resume} source
-			where target.id = ${targetId} and target.user_id = ${userId} and target.trashed_at is null and target.archived_at is null
-				and source.id = ${schema.agentThread.sourceResumeId} and source.user_id = ${userId}
-				and target.id <> source.id
-		)`;
-}
-
-/**
- * Whether the target reads the same as the resume the conversation started on. Compared in the current data shape, not
- * as stored: a resume can be stored without optional defaults that reading fills in (one imported from an export or
- * written by an older release), while the copy the app makes for the move is stored in the current shape. Comparing the
- * stored JSON would then refuse the app's own copy though both read identically.
- */
-async function readsLikeSource(sourceId: string | null, targetData: unknown, userId: string) {
-	if (!sourceId) return false;
-	const [source] = await db
-		.select({ data: schema.resume.data })
-		.from(schema.resume)
-		.where(and(eq(schema.resume.id, sourceId), eq(schema.resume.userId, userId)));
-	if (!source) return false;
-	try {
-		return isEqual(parseStoredResumeData(source.data), parseStoredResumeData(targetData));
-	} catch {
-		return false;
-	}
-}
-
-/** The reason a re-point is refused, before anything is written. Another account's resume reads as not found. */
-async function assertRepointable(thread: typeof schema.agentThread.$inferSelect, targetId: string, userId: string) {
-	const [target] = await db
+async function repointableTo(tx: DbOrTx, sourceId: string | null, targetId: string, userId: string) {
+	if (!sourceId || sourceId === targetId) throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
+	const resumes = await tx
 		.select({ id: schema.resume.id, data: schema.resume.data })
 		.from(schema.resume)
-		.where(and(eq(schema.resume.id, targetId), eq(schema.resume.userId, userId), isLive(schema.resume)));
+		.where(
+			and(
+				eq(schema.resume.userId, userId),
+				inArray(schema.resume.id, [sourceId, targetId]),
+				or(eq(schema.resume.id, sourceId), isLive(schema.resume)),
+			),
+		)
+		.orderBy(asc(schema.resume.id))
+		.for("share");
+	const source = resumes.find((row) => row.id === sourceId);
+	const target = resumes.find((row) => row.id === targetId);
 	if (!target) throw new ORPCError("NOT_FOUND", { message: "That resume isn't available." });
-	const [allowed] = await db
-		.select({ id: schema.agentThread.id })
-		.from(schema.agentThread)
-		.where(and(eq(schema.agentThread.id, thread.id), repointableTo(targetId, userId)));
-	if (!allowed) throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
-	// The write re-checks that the conversation moved only once and that the target is live; content is read here.
-	if (!(await readsLikeSource(thread.sourceResumeId, target.data, userId)))
-		throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
+	let same = false;
+	try {
+		same = !!source && isEqual(parseStoredResumeData(source.data), parseStoredResumeData(target.data));
+	} catch {
+		// Unreadable data cannot establish that the pending edits apply to the copy.
+	}
+	if (!same) throw new ORPCError("CONFLICT", { message: REPOINT_REFUSED });
+
+	// Check the thread in the write itself, so two simultaneous moves can only succeed once.
+	return and(
+		eq(schema.agentThread.scope, "document"),
+		isNull(schema.agentThread.coverLetterId),
+		eq(schema.agentThread.sourceResumeId, sourceId),
+		eq(schema.agentThread.workingResumeId, sourceId),
+	);
 }
 
 /** A document's name, locked state and whether the user owns it, or null when it's gone. */
@@ -1410,31 +1393,34 @@ export const agentService = {
 			assertAgentEnvironment();
 
 			const thread = await getThread({ id: input.id, userId: input.userId });
-			if (input.workingResumeId) await assertRepointable(thread, input.workingResumeId, input.userId);
 			// Renaming needs no working connection; switching models checks the new one.
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({ id: input.aiProviderId, userId: input.userId })
 				: null;
 
-			const [updated] = await db
-				.update(schema.agentThread)
-				.set({
-					...(provider ? { aiProviderId: provider.id } : {}),
-					...(input.title ? { title: input.title } : {}),
-					...(input.workingResumeId ? { workingResumeId: input.workingResumeId } : {}),
-				})
-				.where(
-					and(
-						eq(schema.agentThread.id, input.id),
+			const update = async (writer: DbOrTx) => {
+				const move = input.workingResumeId
+					? await repointableTo(writer, thread.sourceResumeId, input.workingResumeId, input.userId)
+					: undefined;
+				return writer
+					.update(schema.agentThread)
+					.set({
+						...(provider ? { aiProviderId: provider.id } : {}),
+						...(input.title ? { title: input.title } : {}),
+						...(input.workingResumeId ? { workingResumeId: input.workingResumeId } : {}),
+					})
+					.where(
 						and(
+							eq(schema.agentThread.id, input.id),
 							eq(schema.agentThread.userId, input.userId),
+							isNull(schema.agentThread.deletedAt),
 							availableApplicationContext(input.userId, schema.agentThread.applicationId),
+							move,
 						),
-						// Checked again in the write: two re-points at once move the conversation once.
-						input.workingResumeId ? repointableTo(input.workingResumeId, input.userId) : undefined,
-					),
-				)
-				.returning();
+					)
+					.returning();
+			};
+			const [updated] = await (input.workingResumeId ? db.transaction(update) : update(db));
 			if (!updated)
 				throw input.workingResumeId
 					? new ORPCError("CONFLICT", { message: REPOINT_REFUSED })

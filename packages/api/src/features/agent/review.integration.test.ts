@@ -1265,6 +1265,39 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		});
 	});
 
+	it.each(["source", "copy"])("rejects a move when the %s is being edited", async (side) => {
+		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+		const source = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+		if (!source) throw new Error("Missing base resume");
+		const copy = await documents.copyForJob({ userId, resumeId: source });
+		const holder = await pool.connect();
+		let move: Promise<unknown> = Promise.resolve();
+		try {
+			await holder.query("BEGIN");
+			const pid = (await holder.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0]?.pid;
+			if (!pid) throw new Error("Missing lock holder");
+			await holder.query(
+				"UPDATE resume SET data = jsonb_set(data, '{summary,content}', to_jsonb($1::text)) WHERE id=$2",
+				["<p>Changed while moving</p>", side === "source" ? source : copy],
+			);
+			move = agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy }).catch((error: unknown) => error);
+			await vi.waitFor(async () => {
+				const blocked = await admin.query(
+					"select pid from pg_stat_activity where $1=any(pg_blocking_pids(pid)) and query ilike '%select%resume%for share%'",
+					[pid],
+				);
+				expect(blocked.rowCount).toBe(1);
+			});
+			await holder.query("COMMIT");
+			await expect(move).resolves.toMatchObject({ code: "CONFLICT" });
+			expect((await agent.threads.get({ id: ids.threadId, userId })).thread.workingResumeId).toBe(source);
+		} finally {
+			await holder.query("ROLLBACK");
+			holder.release();
+			await move;
+		}
+	});
+
 	it("refuses a current app's acceptance of tailoring this resume can't take, writing nothing", async () => {
 		// Tailored for the job, on a resume that isn't that job's copy.
 		const tailored = await proposalsOn("resume", [{ id: "tailored", after: "<p>Tailored for Northwind</p>" }], "job-a");
