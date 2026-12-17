@@ -44,8 +44,10 @@ function checksum(font: DataView, start: number, length: number) {
 
 /** Work around Forme 0.34's TrueType subset writer until the engine fixes its embedded font tables. */
 export async function repairEmbeddedFonts(pdf: Uint8Array, sourceFonts: readonly Uint8Array[]) {
-	const { PDFDocument, PDFDict, PDFName, PDFRawStream, PDFRef, decodePDFRawStream } = await import("pdf-lib");
-	const document = await PDFDocument.load(pdf, { updateMetadata: false });
+	const { ParseSpeeds, PDFDocument, PDFDict, PDFName, PDFRawStream, PDFRef, decodePDFRawStream } =
+		await import("pdf-lib");
+	// Keep the render responsive on large files without waiting on a timer every 50 objects in a normal resume.
+	const document = await PDFDocument.load(pdf, { updateMetadata: false, parseSpeed: ParseSpeeds.Fast });
 	const profiles = new Map<string, Uint8Array>();
 	for (const bytes of sourceFonts) {
 		const font = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -69,7 +71,12 @@ export async function repairEmbeddedFonts(pdf: Uint8Array, sourceFonts: readonly
 		repaired.add(ref.objectNumber);
 	}
 	return repaired.size
-		? document.save({ addDefaultPage: false, updateFieldAppearances: false, useObjectStreams: false })
+		? document.save({
+				addDefaultPage: false,
+				updateFieldAppearances: false,
+				useObjectStreams: false,
+				objectsPerTick: ParseSpeeds.Fast,
+			})
 		: pdf;
 }
 

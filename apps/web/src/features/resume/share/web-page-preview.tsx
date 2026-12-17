@@ -82,6 +82,7 @@ export function WebPagePreview() {
 		let current = true;
 		let pageMap: PageMap | undefined;
 		void createResumePdfBlob(debouncedData, undefined, {
+			previewOnly: true,
 			onPageMap: (map) => {
 				pageMap = map;
 			},

@@ -121,7 +121,7 @@ function useResumeThumbnail(
 							.fetchQuery(orpc.resume.getById.queryOptions({ input: { id: resume.id } }))
 							.then(({ data }) => {
 								signal.throwIfAborted();
-								return createResumePdfBlob(data);
+								return createResumePdfBlob(data, undefined, { previewOnly: true });
 							});
 				signal.throwIfAborted();
 				const image = await createPdfFirstPageImage(pdf, size, signal);

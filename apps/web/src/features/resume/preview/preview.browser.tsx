@@ -183,6 +183,7 @@ export function ResumePreviewClient({
 				let pageMap: PageMap | undefined;
 				let lost: string[] | null = null;
 				const blob = await createResumePdfBlob(resumeData, renderOptions, {
+					previewOnly: true,
 					onPageMap: (map) => {
 						pageMap = map;
 					},

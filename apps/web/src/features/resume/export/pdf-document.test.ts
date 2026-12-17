@@ -48,6 +48,18 @@ describe("createResumePdfBlob", () => {
 			expect.objectContaining({ fontMirrorUrl: "https://fonts.example/second" }),
 		);
 	});
+	it("keeps previews distinct from downloads through the worker and its fallback", async () => {
+		mocks.renderHere.mockResolvedValue(new Blob(["%PDF"]));
+		stubWorker((request, worker) => {
+			expect(request.previewOnly).toBe(true);
+			worker.dispatchEvent(new Event("error"));
+		});
+		const { createResumePdfBlob } = await import("./pdf-document");
+		await createResumePdfBlob(sampleResumeData, undefined, { previewOnly: true });
+		expect(mocks.renderHere).toHaveBeenLastCalledWith(expect.objectContaining({ previewOnly: true }));
+		await createResumePdfBlob(sampleResumeData);
+		expect(mocks.renderHere).toHaveBeenLastCalledWith(expect.objectContaining({ previewOnly: false }));
+	});
 	it("renders on the main thread when the worker can't start", async () => {
 		const blob = new Blob(["%PDF"], { type: "application/pdf" });
 		mocks.renderHere.mockImplementation(({ onPageMap }) => {

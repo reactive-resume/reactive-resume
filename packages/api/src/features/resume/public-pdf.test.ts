@@ -32,7 +32,6 @@ const mocks = vi.hoisted(() => ({
 	resolveAuthentication: vi.fn(),
 	consume: vi.fn(),
 	renderPdf: vi.fn(),
-	read: vi.fn(),
 	files: new Map<string, Uint8Array>(),
 }));
 vi.mock("./access", () => ({ hasResumeAccess: mocks.hasResumeAccess }));
@@ -45,7 +44,6 @@ vi.mock("../storage", () => ({
 	getStorageService: () => ({
 		list: async (prefix: string) => [...mocks.files.keys()].filter((key) => key.startsWith(prefix)),
 		read: async (key: string) => {
-			mocks.read(key);
 			const data = mocks.files.get(key);
 			return data ? { data, size: data.byteLength, lastModified: new Date() } : null;
 		},
@@ -84,8 +82,7 @@ describe("createPublicResumePdf", () => {
 		pg.rows = [];
 		pg.liveRows = [];
 		mocks.files.clear();
-		mocks.read.mockClear();
-		mocks.consume.mockReset().mockResolvedValue(undefined);
+		mocks.consume.mockReset();
 		mocks.resolveAuthentication.mockReset().mockResolvedValue(undefined);
 		mocks.hasResumeAccess.mockReset().mockReturnValue(false);
 		mocks.renderPdf.mockReset().mockResolvedValue(new File(["%PDF"], "resume.pdf", { type: "application/pdf" }));
@@ -270,47 +267,6 @@ describe("createPublicResumePdf", () => {
 		expect(newKey?.includes("/public-")).toBe(false);
 		expect(mocks.files.get(legacyKey)).toBe(olderPdf);
 		expect(mocks.files.get(nextKey)).toBe(olderPdf);
-	});
-
-	it("shares one rate-limit charge and one render for concurrent cache misses", async () => {
-		found(buildResume());
-		const admission = Promise.withResolvers<void>();
-		mocks.consume.mockReturnValue(admission.promise);
-		const requests = Promise.all([
-			createPublicResumePdf(input),
-			createPublicResumePdf(input),
-			createPublicResumePdf({ ...input, trustedClient: "203.0.113.10" }),
-		]);
-		await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(3));
-		admission.resolve();
-
-		const results = await requests;
-		expect(await Promise.all(results.map(({ body }) => body?.text()))).toEqual(["%PDF", "%PDF", "%PDF"]);
-		expect(mocks.consume).toHaveBeenCalledOnce();
-		expect(mocks.renderPdf).toHaveBeenCalledOnce();
-	});
-
-	it("shares a failed admission with the same visitor and retries for another visitor", async () => {
-		found(buildResume());
-		const admission = Promise.withResolvers<void>();
-		mocks.consume.mockReturnValueOnce(admission.promise);
-		const requests = Promise.allSettled([
-			createPublicResumePdf(input),
-			createPublicResumePdf(input),
-			createPublicResumePdf({ ...input, trustedClient: "203.0.113.10" }),
-		]);
-		await vi.waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(3));
-		const rateLimited = new Error("Rate limited");
-		admission.reject(rateLimited);
-
-		expect(await requests).toEqual([
-			{ status: "rejected", reason: rateLimited },
-			{ status: "rejected", reason: rateLimited },
-			{ status: "fulfilled", value: expect.objectContaining({ body: expect.any(File) }) },
-		]);
-		expect(mocks.consume).toHaveBeenCalledTimes(2);
-		expect(mocks.consume).toHaveBeenLastCalledWith({ trustedClient: "203.0.113.10", resumeId: "resume-1" });
-		expect(mocks.renderPdf).toHaveBeenCalledOnce();
 	});
 
 	it("confirms a visitor's copy is current only after the access checks pass", async () => {

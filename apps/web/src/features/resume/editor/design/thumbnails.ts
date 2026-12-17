@@ -49,7 +49,9 @@ export function useTemplateThumbnail(template: Template, data: ResumeData, enabl
 		queryKey: [QUERY_KEY, resumeId, template, hash],
 		queryFn: ({ signal }) =>
 			enqueueThumbnailRender(async () => {
-				const pdf = await createResumePdfBlob({ ...data, metadata: { ...data.metadata, template } });
+				const pdf = await createResumePdfBlob({ ...data, metadata: { ...data.metadata, template } }, undefined, {
+					previewOnly: true,
+				});
 				return URL.createObjectURL(await createPdfFirstPageImage(pdf, SIZE, signal));
 			}, signal),
 		enabled: enabled && hasContent,

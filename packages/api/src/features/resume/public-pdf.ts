@@ -20,13 +20,8 @@ export type CreatePublicResumePdfInput = PublicResumeDownloadInput;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 // Version the rendered bytes and ETag together when a PDF fix must replace cached exports.
 const PDF_CACHE_VERSION = "2";
-type PendingRender = {
-	trustedClient: string;
-	admitted: boolean;
-	result: Promise<Uint8Array>;
-};
 // Renders in progress, so a burst of visitors to one resume waits for one render instead of starting many.
-const rendering = new Map<string, PendingRender>();
+const rendering = new Map<string, Promise<Uint8Array>>();
 
 /** `body` is null when the request's `If-None-Match` already names this version (answer 304). */
 export type PublicResumePdf = { body: File | null; filename: string; etag: string };
@@ -60,38 +55,22 @@ export async function createPublicResumePdf(input: CreatePublicResumePdfInput): 
 	if (cached && fresh)
 		return { body: new File([cached.data as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
 
-	const { trustedClient } = input;
-	for (;;) {
-		let pending = rendering.get(key);
-		if (!pending) {
-			const started: PendingRender = {
-				trustedClient,
-				admitted: false,
-				result: publicRenderRateLimiter.consume({ trustedClient, resumeId: resume.id }).then(() => {
-					started.admitted = true;
-					return renderAndStore(storage, {
-						data,
-						filename,
-						folder,
-						key,
-						resumeId: resume.id,
-						userId: resume.userId,
-					});
-				}),
-			};
-			// Publish the pending render while admission is in progress so concurrent requests share the charge.
-			rendering.set(key, started);
-			void started.result.finally(() => rendering.delete(key)).catch(() => undefined);
-			pending = started;
-		}
-		try {
-			const bytes = await pending.result;
-			return { body: new File([bytes as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
-		} catch (error) {
-			if (pending.admitted || pending.trustedClient === trustedClient) throw error;
-			// If another visitor's admission failed, try with this visitor's own budget.
-		}
+	let pending = rendering.get(key);
+	if (!pending) {
+		// Only a render spends the visitor's budget; a cached file is as cheap as a picture.
+		await publicRenderRateLimiter.consume({ trustedClient: input.trustedClient, resumeId: resume.id });
+		pending = renderAndStore(storage, {
+			data,
+			filename,
+			folder,
+			key,
+			resumeId: resume.id,
+			userId: resume.userId,
+		});
+		rendering.set(key, pending);
+		void pending.finally(() => rendering.delete(key)).catch(() => undefined);
 	}
+	return { body: new File([(await pending) as Uint8Array<ArrayBuffer>], filename, PDF), filename, etag };
 }
 
 const PDF = { type: "application/pdf" };

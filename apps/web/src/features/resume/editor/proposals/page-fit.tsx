@@ -20,6 +20,7 @@ export function ProposalPageFit({ resumeId, proposals }: ProposalPageFitProps) {
 			return measureProposalPageFit(data, proposals, async (candidate) => {
 				let map: PageMap | undefined;
 				await createResumePdfBlob(candidate, undefined, {
+					previewOnly: true,
 					onPageMap: (value) => {
 						map = value;
 					},
