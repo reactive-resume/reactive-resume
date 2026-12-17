@@ -46,6 +46,25 @@ describe("htmlToMarkdown", () => {
 			"See [Tom & Jerry](https://x.com/)",
 		);
 	});
+
+	it("keeps angle brackets that are part of the text in lists and links", () => {
+		const item = (text: string) => `<li><p>${text}</p></li>`;
+		expect(
+			htmlToMarkdown(
+				`<ul>${item("Cut p95 latency to &lt;100 ms")}${item("Hired 4 engineers")}${item("Grew revenue by &gt;50%")}</ul>`,
+			),
+		).toBe("- Cut p95 latency to <100 ms\n- Hired 4 engineers\n- Grew revenue by >50%");
+		expect(htmlToMarkdown(`<ul><li><p>Java</p><ol>${item("List&lt;String&gt;")}</ol></li></ul>`)).toBe(
+			"- Java\n\n  1. List<String>",
+		);
+		expect(htmlToMarkdown('<p><a href="https://x.com">Map&lt;K, V&gt;</a></p>')).toBe("[Map<K, V>](https://x.com/)");
+	});
+
+	it("decodes entities once at any depth", () => {
+		const html = "<p>&amp;lt;b&amp;gt;</p>";
+		expect(htmlToMarkdown(html)).toBe("&lt;b&gt;");
+		expect(htmlToMarkdown(`<ul><li>${html}</li></ul>`)).toBe("- &lt;b&gt;");
+	});
 });
 
 describe("buildMarkdown", () => {

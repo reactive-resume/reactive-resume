@@ -409,7 +409,6 @@ const ENTITIES: Record<string, string> = {
 	"&gt;": ">",
 	"&quot;": '"',
 	"&#39;": "'",
-	"&nbsp;": " ",
 };
 
 /**
@@ -418,9 +417,14 @@ const ENTITIES: Record<string, string> = {
 export function htmlToMarkdown(html: string): string {
 	if (!html) return "";
 	assertRichTextComplexity(html);
-	return convertHtml(html, { remaining: 2_000_000 });
+	// Decoded last, and once: a "<" decoded inside a list item or link would be stripped as a tag further out.
+	return convertHtml(html, { remaining: 2_000_000 }).replace(
+		/&#39;|&quot;|&amp;|&lt;|&gt;/g,
+		(entity) => ENTITIES[entity] ?? entity,
+	);
 }
 
+/** Converts the tags and leaves the text's entities encoded, so it can run again on its own output. */
 function convertHtml(html: string, budget: { remaining: number }): string {
 	const charge = (text: string) => {
 		budget.remaining -= text.length;
@@ -461,7 +465,7 @@ function convertHtml(html: string, budget: { remaining: number }): string {
 			.replace(/<br\s*\/?>/gi, "\n")
 			.replace(/<\/(p|div|h[1-6]|ul|ol)>/gi, "\n\n")
 			.replace(/<(?!\/?u>)[^<>]+>/g, "")
-			.replace(/&#39;|&nbsp;|&quot;|&amp;|&lt;|&gt;/g, (m) => ENTITIES[m] ?? m)
+			.replace(/&nbsp;/g, " ")
 			.replace(/(?<![ \t])[ \t]+\n/g, "\n")
 			.replace(/\n{3,}/g, "\n\n")
 			.trim(),
