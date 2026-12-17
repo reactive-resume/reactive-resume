@@ -42,3 +42,10 @@ export function factSourceLine(kind: CareerSource["kind"]) {
 			return t`Added by you`;
 	}
 }
+
+/** Use the same locale for editing and saving. Leave unknown amounts blank, and avoid rounding old values. */
+export function amountEntry(value: number | null | undefined, locale: string) {
+	return value == null
+		? ""
+		: new Intl.NumberFormat(locale, { useGrouping: false, maximumSignificantDigits: 21 }).format(value);
+}

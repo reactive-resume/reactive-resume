@@ -1,9 +1,11 @@
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { offerTermsSchema, type OfferTerms } from "@reactive-resume/schema/career";
-import { betterBase, betterLeave } from "./model";
+import { parseAmount } from "@reactive-resume/utils/amount";
+import { amountEntry, betterBase, betterLeave } from "./model";
 import { ResourceState } from "./shared";
 import { useDataBackend } from "@/data";
 import { useApplications, useOfferComparison, useCareerActions } from "@/data";
@@ -46,7 +48,7 @@ function ScopedOffersScreen() {
 	);
 	const addTerms = (applicationId: string) => {
 		setEditError(false);
-		setFields({ currency: "EUR", period: "year" });
+		setFields({ base: "", variable: "", currency: "EUR", period: "year" });
 		setEditingId(`new:${applicationId}`);
 	};
 	const { colors } = useTheme();
@@ -102,7 +104,12 @@ function ScopedOffersScreen() {
 		setFields(
 			Object.fromEntries(
 				["base", "variable", "currency", "period", "equity", "location", "leave", "startDate", "respondBy"].map(
-					(key) => [key, String(data[key as keyof typeof data] ?? "")],
+					(key) => [
+						key,
+						key === "base" || key === "variable"
+							? amountEntry(data[key], i18n.locale)
+							: String(data[key as keyof typeof data] ?? ""),
+					],
 				),
 			),
 		);
@@ -299,8 +306,8 @@ function ScopedOffersScreen() {
 									if (editingId?.startsWith("new:") && !saving) {
 										const parsed = offerTermsSchema.safeParse({
 											...fields,
-											base: fields.base ? Number(fields.base) : null,
-											variable: fields.variable ? Number(fields.variable) : null,
+											base: parseAmount(fields.base ?? "", i18n.locale),
+											variable: parseAmount(fields.variable ?? "", i18n.locale),
 											startDate: fields.startDate || null,
 											respondBy: fields.respondBy || null,
 										});
@@ -318,8 +325,8 @@ function ScopedOffersScreen() {
 									const parsed = offerTermsSchema.safeParse({
 										...offer.data,
 										...fields,
-										base: fields.base ? Number(fields.base) : null,
-										variable: fields.variable ? Number(fields.variable) : null,
+										base: parseAmount(fields.base ?? "", i18n.locale),
+										variable: parseAmount(fields.variable ?? "", i18n.locale),
 										startDate: fields.startDate || null,
 										respondBy: fields.respondBy || null,
 									});
