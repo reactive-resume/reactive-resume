@@ -159,6 +159,7 @@ Additional app workflows have REST endpoints:
 | PDF, JSON Resume, Reactive Resume v4/current, LinkedIn imports                          | `POST /resumes/file-imports`                                                     |
 | PDF import preview without saving                                                       | `POST /resumes/file-previews`                                                    |
 | PDF, Word, OpenDocument, Markdown and JSON exports                                      | `GET /resumes/{id}/exports/{format}`, `GET /cover-letters/{id}/exports/{format}` |
+| PDF renders of resume or cover letter data you send, saved or not                       | `POST /resumes/pdf-renders`, `POST /cover-letters/pdf-renders`                   |
 | Editor content checks and job-term matching                                             | `GET /resumes/{id}/checks`, `POST /resumes/{id}/job-matches`                     |
 | Public PDF readability checker                                                          | `POST /pdf-checks`                                                               |
 | File uploads and deletion                                                               | `POST /files`, `DELETE /files`                                                   |
@@ -182,7 +183,7 @@ curl "https://rxresu.me/api/openapi/resumes/RESUME_ID/exports/docx" \
   -H "x-api-key: YOUR_API_KEY" -o resume.docx
 ```
 
-Exports accept `pdf`, `docx`, `md` or `json` and return a downloadable file. They enforce document ownership. The public checker accepts a multipart `file` (PDF, maximum 25 MB) and optional `jobDescription` text. It stores nothing, examines at most 30 pages and reports truncation or skipped checks. Parsing has a 45-second deadline. Hosting-provider request limits still apply.
+Exports accept `pdf`, `docx`, `odt`, `md` or `json` and return a downloadable file. They enforce document ownership. PDF renders take resume `data` or a cover `letter` (with optional `words` to localize its greetings) in a JSON body of at most 4 MiB, return the PDF and store nothing. The public checker accepts a multipart `file` (PDF, maximum 25 MB) and optional `jobDescription` text. It stores nothing, examines at most 30 pages and reports truncation or skipped checks. Parsing has a 45-second deadline. Hosting-provider request limits still apply.
 
 ## Pagination and partial updates
 
@@ -239,6 +240,7 @@ REST data responses use `Cache-Control: no-store`. Uploaded profile images are p
 | Changes to one resume, document or application (create, update, patch, lock, duplicate, delete) | 300 per minute                                                |
 | PDF downloads of one resume (`GET /resumes/{id}/pdf`)                                           | 5 per minute                                                  |
 | PDF downloads across all your resumes                                                           | 30 per minute                                                 |
+| PDF renders per account (`/resumes/pdf-renders`, `/cover-letters/pdf-renders`)                  | 60 per minute                                                 |
 | Public PDF checks per client address                                                            | 5 per minute                                                  |
 | REST request body size (before endpoint-specific limits)                                        | 40 MiB                                                        |
 | AI requests per account (voice transcription and speech count separately)                       | 20 per minute                                                 |
