@@ -97,6 +97,14 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 			toastError(error, t`Couldn't update saved answers. Try again.`, { allowServerMessage: true });
 		}
 	};
+	const copy = async (text: string) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			toast.add({ description: t`Answer copied` });
+		} catch {
+			toast.add({ type: "error", description: t`Couldn't copy to the clipboard. Try again.` });
+		}
+	};
 	const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.career.answers.list.key() });
 	const submit = () =>
 		run(async () => {
@@ -307,14 +315,7 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 											<Icon name="dots-three" />
 										</DropdownMenuTrigger>
 										<DropdownMenuContent>
-											<DropdownMenuItem
-												onClick={() =>
-													void run(async () => {
-														await navigator.clipboard.writeText(row.answer);
-														toast.add({ description: t`Answer copied` });
-													})
-												}
-											>
+											<DropdownMenuItem onClick={() => void copy(row.answer)}>
 												<Trans>Copy</Trans>
 											</DropdownMenuItem>
 											<DropdownMenuItem onClick={() => open("delete", row)}>
