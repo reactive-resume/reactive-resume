@@ -74,7 +74,9 @@ export function ProviderFieldsForm({
 	const problem = getAIProviderSetupProblem(provider, value, Boolean(keyOptional && !keyAgain));
 	const explanation =
 		problem === "baseURL"
-			? t`Enter an http:// or https:// base URL.`
+			? provider === "openai-responses-compatible"
+				? t`Enter the API base URL without credentials, query parameters or fragments.`
+				: t`Enter an http:// or https:// base URL.`
 			: problem === "apiKey"
 				? t`Enter an API key for this provider.`
 				: problem === "model"
@@ -93,7 +95,7 @@ export function ProviderFieldsForm({
 				aria-describedby={urlError ? `${id}-url-error` : undefined}
 				placeholder={defaults.baseURL || "https://gateway.example.com/v1"}
 				onBlur={() => setUrlTouched(true)}
-				onChange={(event) => set({ baseURL: event.target.value })}
+				onChange={(event) => set({ baseURL: event.target.value, ...(compatible ? { apiKey: "" } : {}) })}
 				{...secretInputProps}
 			/>
 			{urlError && (
@@ -260,6 +262,7 @@ export function ProviderFieldsForm({
 
 	return (
 		<div className="grid gap-[18px]">
+			{compatible && urlField}
 			{keyField}
 			<ProviderModel
 				id={`${id}-model`}
@@ -271,10 +274,7 @@ export function ProviderFieldsForm({
 			<div className="-my-2 grid">
 				{taskModelsFold}
 				{compatible ? (
-					<div className="grid gap-[18px] pt-2.5">
-						{urlField}
-						{nameField}
-					</div>
+					<div className="grid gap-[18px] pt-2.5">{nameField}</div>
 				) : (
 					<Collapsible open={advanced} onOpenChange={setAdvanced}>
 						<CollapsibleTrigger className={foldClassName}>

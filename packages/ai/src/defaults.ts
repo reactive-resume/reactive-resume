@@ -72,6 +72,14 @@ export const isOpenAICompatibleProvider = (provider: AIProvider | undefined) =>
 export const isAPIKeyOptional = (provider: AIProvider | undefined) =>
 	provider === "ollama" || isOpenAICompatibleProvider(provider);
 
+/** Base URLs are shared with clients. Send credentials only through the separate key field.
+ * The Responses SDK appends /responses to the URL, so a query or fragment would change the destination. */
+export function isAIProviderBaseURL(provider: AIProvider, url: URL) {
+	if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+	if (url.username || url.password) return false;
+	return provider !== "openai-responses-compatible" || !/[?#]/.test(url.href);
+}
+
 /** Form syntax only; the server still enforces endpoint policy and saved-key protection. */
 export function getAIProviderSetupProblem(
 	provider: AIProvider,
@@ -82,8 +90,7 @@ export function getAIProviderSetupProblem(
 	if (!baseURL && isOpenAICompatibleProvider(provider)) return "baseURL";
 	if (baseURL) {
 		try {
-			const url = new URL(baseURL);
-			if (url.protocol !== "https:" && url.protocol !== "http:") return "baseURL";
+			if (!isAIProviderBaseURL(provider, new URL(baseURL))) return "baseURL";
 		} catch {
 			return "baseURL";
 		}

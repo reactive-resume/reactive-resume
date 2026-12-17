@@ -1096,6 +1096,10 @@ msgstr "Jokainen, jolla on linkki, voi nähdä ansioluettelosi."
 msgid "API key"
 msgstr "API avain"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API-avain (valinnainen)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "Peruspalkka"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Perus-URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Perus-URL (pakollinen)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3054,8 +3062,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Kirjoita osoite, jota käytät Reactive Resume:n avaamiseen selaimessa. Ennen kuin jatkat, mobiilisovellus varmistaa, että tämä on Reactive Resume-palvelin, jossa mobiilisisäänkirjautuminen on käytössä."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Syötä palvelusi API-perusosoite ja testaa uudelleen."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Syötä API:n perus-URL ilman kirjautumistietoja, kyselyparametreja tai fragmentteja."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7257,8 +7270,8 @@ msgid "Test failed"
 msgstr "Testi epäonnistui"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Testi lähettää yhden lyhyen pyynnön kohteeseen {host} tällä avaimella."
+msgid "Test sends one short request to {host}."
+msgstr "Testi lähettää yhden lyhyen pyynnön osoitteeseen {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx

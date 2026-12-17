@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
-import { isAPIKeyOptional, isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
+import { isAIProviderBaseURL, isAPIKeyOptional, isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
 import { aiProviderSchema } from "@reactive-resume/ai/types";
 import { findWorkspaceRoot } from "@reactive-resume/utils/monorepo.node";
 import { deploymentEnvironment } from "./deployment";
@@ -280,6 +280,14 @@ if (env.AI_AGENT_STEP_TIMEOUT_MS > env.AI_AGENT_RUN_TIMEOUT_MS) {
 	throw new Error(
 		"AI_AGENT_STEP_TIMEOUT_MS must not exceed AI_AGENT_RUN_TIMEOUT_MS. Raise both for slow local models.",
 	);
+}
+
+if (
+	env.AI_PROVIDER === "openai-responses-compatible" &&
+	env.AI_BASE_URL &&
+	!isAIProviderBaseURL(env.AI_PROVIDER, new URL(env.AI_BASE_URL))
+) {
+	throw new Error("Set AI_BASE_URL to the service base URL without credentials, query parameters or fragments.");
 }
 
 if (isOpenAICompatibleProvider(env.AI_PROVIDER) && !env.AI_BASE_URL) {

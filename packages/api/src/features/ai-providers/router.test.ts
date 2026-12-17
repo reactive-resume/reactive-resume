@@ -12,6 +12,7 @@ describe("AI provider router input", () => {
 		};
 		expect(providerInput.safeParse(input).success).toBe(true);
 		expect(providerInput.safeParse({ ...input, provider: "openai-compatible" }).success).toBe(true);
+		expect(providerInput.safeParse({ ...input, provider: "openai-responses-compatible" }).success).toBe(true);
 		expect(providerInput.safeParse({ ...input, provider: "openai" }).success).toBe(false);
 	});
 	it("does not default baseURL on switch-only updates", () => {

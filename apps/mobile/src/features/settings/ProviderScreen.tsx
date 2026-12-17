@@ -10,10 +10,11 @@ import {
 	AI_PROVIDER_DEFAULT_BASE_URLS,
 	AI_PROVIDER_DEFAULT_MODELS,
 	getAIProviderSetupProblem,
+	isAPIKeyOptional,
+	isOpenAICompatibleProvider,
 } from "@reactive-resume/ai/defaults";
-import { isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
 import { AI_PROVIDER_DISPLAY_NAMES, type AIProvider } from "@reactive-resume/ai/types";
-import { providerTestError } from "./providers";
+import { type Provider, providerCredential, providerName, providerTestError } from "./providers";
 import { useAIProviders, useAIProviderActions, useDataBackend } from "@/data";
 import {
 	Button,
@@ -32,9 +33,7 @@ import {
 	useFadeUp,
 } from "@/ui";
 
-const providers = (Object.keys(AI_PROVIDER_DISPLAY_NAMES) as AIProvider[]).filter(
-	(p) => !isOpenAICompatibleProvider(p),
-);
+const providers = Object.keys(AI_PROVIDER_DISPLAY_NAMES) as AIProvider[];
 
 export function ProviderScreen() {
 	const { scope } = useDataBackend();
@@ -62,14 +61,15 @@ export function ProviderScreen() {
 function ScopedProviderScreen() {
 	const router = useRouter();
 	const actions = useAIProviderActions();
-	const [savedId, setSavedId] = useState<string>();
+	const [lastSaved, setLastSaved] = useState<Provider>();
 	const [deleting, setDeleting] = useState(false);
 
 	const list = useAIProviders();
 	const params = useLocalSearchParams<{ id: string; filled?: string }>();
 
 	const fake = useDataBackend().backend.kind === "fake";
-	const existing = list.data?.find((p) => p.id === (params.id === "new" && fake ? params.filled : params.id));
+	const existing =
+		lastSaved ?? list.data?.find((p) => p.id === (params.id === "new" && fake ? params.filled : params.id));
 	const [provider, setProvider] = useState<AIProvider>((existing?.provider as AIProvider | undefined) ?? "openai");
 	const [name, setName] = useState(existing?.label ?? "");
 	const [apiKey, setApiKey] = useState("");
@@ -80,9 +80,13 @@ function ScopedProviderScreen() {
 	const [testing, setTesting] = useState(false);
 	const [picking, setPicking] = useState<Rect | null>(null);
 	const field = useRef<HostInstance>(null);
-	const savedKey = !!existing && !apiKey;
-	// The saved key never goes to a new address.
-	const keyMoved = savedKey && ((existing?.baseURL ?? "") !== baseURL.trim() || existing?.provider !== provider);
+	const compatible = isOpenAICompatibleProvider(provider);
+	const { changed: keyMoved, key } = providerCredential(existing, provider, baseURL, apiKey);
+	const savedKey = !!existing && !keyMoved && key === undefined;
+	const resetTest = () => {
+		setProblem(null);
+		setResult(null);
+	};
 	const host = (() => {
 		try {
 			return new URL(baseURL.trim() || AI_PROVIDER_DEFAULT_BASE_URLS[provider]).host;
@@ -92,23 +96,25 @@ function ScopedProviderScreen() {
 	})();
 
 	const check = () => {
-		const next = getAIProviderSetupProblem(provider, { apiKey, model, baseURL }, savedKey && !keyMoved);
+		const next = getAIProviderSetupProblem(provider, { apiKey, model, baseURL }, savedKey);
 		setProblem(next);
 		return next === null;
 	};
 
 	const persist = async () => {
 		const input = {
-			label: name.trim() || AI_PROVIDER_DISPLAY_NAMES[provider],
+			label: name.trim() || providerName(provider),
 			provider,
 			model: model.trim(),
 			baseURL: baseURL.trim(),
 		};
-		const id = existing?.id ?? savedId;
-		const saved = id
-			? await actions.update({ ...input, id, ...(apiKey ? { apiKey } : {}) })
-			: await actions.create({ ...input, apiKey });
-		setSavedId(saved.id);
+		const saved = existing
+			? await actions.update({ ...input, id: existing.id, ...(key !== undefined ? { apiKey: key } : {}) })
+			: await actions.create({ ...input, apiKey: apiKey.trim() });
+		// Test also saves. Re-sending the same key on Save would invalidate the successful test.
+		setLastSaved(saved);
+		setBaseURL(saved.baseURL ?? "");
+		setApiKey("");
 		return saved;
 	};
 	const test = async () => {
@@ -147,6 +153,30 @@ function ScopedProviderScreen() {
 		}
 	};
 
+	const urlField = (
+		<TextField
+			label={compatible ? t`Base URL (required)` : t`Base URL`}
+			value={baseURL}
+			editable={!testing}
+			onChangeText={(next) => {
+				if (next.trim() !== baseURL.trim()) setApiKey("");
+				setBaseURL(next);
+				resetTest();
+			}}
+			placeholder={compatible ? "https://gateway.example.com/v1" : t`Optional`}
+			keyboardType="url"
+			autoCapitalize="none"
+			autoCorrect={false}
+			error={
+				problem === "baseURL"
+					? provider === "openai-responses-compatible"
+						? t`Enter the API base URL without credentials, query parameters or fragments.`
+						: t`Enter an http:// or https:// base URL.`
+					: undefined
+			}
+			testID="provider-base-url"
+		/>
+	);
 	const keyError =
 		problem === "apiKey"
 			? keyMoved
@@ -182,7 +212,7 @@ function ScopedProviderScreen() {
 								label: t`Delete`,
 								tone: "danger",
 								onPress: () => {
-									const id = existing?.id ?? savedId;
+									const id = existing?.id;
 									if (id)
 										void actions
 											.delete({ id })
@@ -201,9 +231,13 @@ function ScopedProviderScreen() {
 										key={p}
 										label={AI_PROVIDER_DISPLAY_NAMES[p]}
 										onPress={() => {
-											setProvider(p);
-											setModel(AI_PROVIDER_DEFAULT_MODELS[p]);
-											setResult(null);
+											if (p !== provider) {
+												setProvider(p);
+												setModel(AI_PROVIDER_DEFAULT_MODELS[p]);
+												setBaseURL("");
+												setApiKey("");
+												resetTest();
+											}
 											setPicking(null);
 										}}
 									/>
@@ -218,34 +252,39 @@ function ScopedProviderScreen() {
 				<View ref={field} collapsable={false}>
 					<TextField
 						label={t`Provider`}
-						value={AI_PROVIDER_DISPLAY_NAMES[provider]}
+						value={providerName(provider)}
 						trailingIcon="caret-down"
 						testID="provider-kind"
-						onPress={() => field.current?.measureInWindow((x, y, width, height) => setPicking({ x, y, width, height }))}
+						onPress={() =>
+							!testing && field.current?.measureInWindow((x, y, width, height) => setPicking({ x, y, width, height }))
+						}
 					/>
 				</View>
 				<TextField
 					label={t`Name`}
+					editable={!testing}
 					value={name}
 					onChangeText={setName}
-					placeholder={AI_PROVIDER_DISPLAY_NAMES[provider]}
+					placeholder={providerName(provider)}
 				/>
+				{compatible && urlField}
 				<View style={{ gap: 8 }}>
 					<TextField
-						label={t`API key`}
+						label={isAPIKeyOptional(provider) ? t`API key (optional)` : t`API key`}
+						editable={!testing}
 						value={apiKey}
 						onChangeText={(next) => {
 							setApiKey(next);
-							setResult(null);
+							resetTest();
 						}}
-						savedValue={existing ? `sk-•••••••••••••${existing.apiKeyPreview.slice(-4)}` : undefined}
+						savedValue={savedKey && existing.apiKeyPreview ? `••••${existing.apiKeyPreview.slice(-4)}` : undefined}
 						secureTextEntry
 						autoCapitalize="none"
 						autoCorrect={false}
 						// An API key isn't an account password. iOS offers Passwords AutoFill and "Save Password?" for any secure
 						// field unless it is marked as a one-time code ("none" still prompts).
 						textContentType="oneTimeCode"
-						accessibilityHint={existing ? t`Leave empty to keep the saved key` : undefined}
+						accessibilityHint={savedKey && existing.apiKeyPreview ? t`Leave empty to keep the saved key` : undefined}
 						error={keyError}
 						testID="provider-key"
 					/>
@@ -254,28 +293,23 @@ function ScopedProviderScreen() {
 				<TextField
 					label={t`Model`}
 					value={model}
-					onChangeText={setModel}
-					trailingIcon="caret-down"
+					editable={!testing}
+					onChangeText={(next) => {
+						setModel(next);
+						resetTest();
+					}}
 					autoCapitalize="none"
 					autoCorrect={false}
 					error={problem === "model" ? t`Enter a model ID.` : undefined}
 					testID="provider-model"
 				/>
-				<TextField
-					label={t`Base URL`}
-					value={baseURL}
-					onChangeText={setBaseURL}
-					placeholder={t`Optional`}
-					keyboardType="url"
-					autoCapitalize="none"
-					autoCorrect={false}
-					error={problem === "baseURL" ? t`Enter an http:// or https:// base URL.` : undefined}
-					testID="provider-base-url"
-				/>
+				{!compatible && urlField}
 			</Form>
 			<View style={{ paddingTop: 16, paddingHorizontal: 24 }}>
 				<Text variant="ui" color="ink3">
-					{t`Test sends one short request to ${host} with this key.`}
+					{host
+						? t`Test sends one short request to ${host}.`
+						: t`Enter the API base URL of your service and test again.`}
 				</Text>
 			</View>
 			{existing && params.id !== "new" ? (

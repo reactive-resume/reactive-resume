@@ -1096,6 +1096,10 @@ msgstr "知道該連結的任何人都可以查看您的簡歷。"
 msgid "API key"
 msgstr "API鑰匙"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API 金鑰（選填）"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "基本薪資"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "基本 URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "基礎 URL（必填）"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3054,8 +3062,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "請輸入您在瀏覽器中開啟 Reactive Resume 的地址。繼續前，應用程式會確認這是允許應用程式登入的 Reactive Resume 伺服器。"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "請輸入服務的 API 基礎 URL 後再測試一次。"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "請輸入 API 基底網址，不得包含登入資訊、查詢參數或片段。"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7257,8 +7270,8 @@ msgid "Test failed"
 msgstr "測試失敗"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "測試會使用此金鑰向 {host} 傳送一個簡短請求。"
+msgid "Test sends one short request to {host}."
+msgstr "測試會向 {host} 傳送一次簡短要求。"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx

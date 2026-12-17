@@ -52,8 +52,7 @@ export function supportsNativeWebSearch(input: { provider: AIProvider; baseURL?:
 	);
 }
 
-// Brand names, used when a message has to name the provider outside a translated UI string. Every
-// such message opens with this value, so the generic fallback is capitalised to match.
+// Names for the provider picker, consent prompts and connection errors.
 export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	openai: "OpenAI",
 	anthropic: "Anthropic",
@@ -70,8 +69,8 @@ export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	cerebras: "Cerebras",
 	perplexity: "Perplexity",
 	ollama: "Ollama",
-	"openai-compatible": "The provider",
-	"openai-responses-compatible": "The provider",
+	"openai-compatible": "OpenAI-compatible",
+	"openai-responses-compatible": "OpenAI Responses-compatible",
 };
 
 /**

@@ -10,7 +10,9 @@ const { decryptCredential, encryptCredential } = await import("./credentials");
 
 describe("AI credential encryption", () => {
 	it("round-trips an empty key for a local Ollama provider", () => {
-		expect(decryptCredential(encryptCredential("").encryptedApiKey)).toBe("");
+		const encrypted = encryptCredential("");
+		expect(encrypted.apiKeyPreview).toBe("");
+		expect(decryptCredential(encrypted.encryptedApiKey)).toBe("");
 	});
 	it("explains how to recover a key encrypted under a different secret", () => {
 		const encrypted = encryptCredential("sk-original");

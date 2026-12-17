@@ -9,6 +9,8 @@ it.each([
 	["openai-compatible", " https://gateway.example.test/v1 ", " stub-key ", " stub ", false, null],
 	["openai-compatible", "http://127.0.0.1:8080/v1", "", "stub", false, null],
 	["openai-responses-compatible", "", "stub-key", "stub", false, "baseURL"],
+	["openai-responses-compatible", "https://gateway.example.test/v1", "", "", false, "model"],
+	["openai-responses-compatible", "https://gateway.example.test/v1?token=value", "", "stub", false, "baseURL"],
 	["openai-responses-compatible", "https://gateway.example.test/v1", "", "stub", false, null],
 	["openai", "", "stub-key", "stub", false, null],
 	["openai", "https://api.openai.com/v1", "", "stub", false, "apiKey"],
