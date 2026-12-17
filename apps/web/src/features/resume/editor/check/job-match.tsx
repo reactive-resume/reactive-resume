@@ -471,7 +471,10 @@ function useMakeCopy() {
 			await navigate({
 				to: "/builder/$resumeId",
 				params: { resumeId: copyId },
-				search: { mode: "check", applicationId },
+				search: {
+					mode: "check",
+					applicationId: "applicationId" in job && job.applicationId === applicationId ? applicationId : undefined,
+				},
 			});
 			useEditorStore.setState({ checkTab: "match" });
 			return true;

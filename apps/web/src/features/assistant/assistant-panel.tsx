@@ -376,7 +376,10 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 									navigate({
 										to: "/builder/$resumeId",
 										params: { resumeId: copyId },
-										search: { assistant: threadId, applicationId },
+										search: {
+											assistant: threadId,
+											applicationId: document.posting?.id === applicationId ? applicationId : undefined,
+										},
 									}),
 							});
 							// Recorded by the copy's save once it's applied there.
