@@ -6,7 +6,7 @@ import { generateId } from "@reactive-resume/utils/string";
 import { formatDate, toRangeDates, toSingleDates } from "./date";
 import { rethrowAsImportError } from "./error";
 import { toHtml } from "./html";
-import { parseLevel } from "./level";
+import { parseLanguageLevel } from "./level";
 import { ZipEntryTooLargeError, unzipEntries } from "./zip";
 
 const LINKEDIN_CSVS = new Set([
@@ -272,7 +272,7 @@ export function parseLinkedInExport(zipBytes: Uint8Array): ResumeData {
 				hidden: false,
 				language: lang.Name ?? "",
 				fluency: lang.Proficiency || "",
-				level: parseLevel(lang.Proficiency),
+				level: parseLanguageLevel(lang.Proficiency),
 			})),
 		};
 	}

@@ -7,7 +7,7 @@ import { generateId } from "@reactive-resume/utils/string";
 import { toRangeDates, toSingleDates } from "./date";
 import { rethrowAsImportError, summarizeOtherIssues } from "./error";
 import { arrayToHtmlList, toHtmlDescription } from "./html";
-import { parseLevel } from "./level";
+import { parseLanguageLevel, parseLevel } from "./level";
 
 const createUrl = (url?: string, label?: string): { url: string; label: string } => {
 	if (!url) return { url: "", label: "" };
@@ -244,7 +244,7 @@ function convertJSONResume(jsonResume: JSONResume): ResumeData {
 			hidden: false,
 			language: lang.language || "",
 			fluency: lang.fluency || "",
-			level: parseLevel(lang.fluency),
+			level: parseLanguageLevel(lang.fluency),
 		}));
 
 	// Map interests
