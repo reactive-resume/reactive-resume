@@ -2,7 +2,7 @@ import type { AIProvider, AiVoiceOperation } from "@reactive-resume/ai/types";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { ORPCError } from "@orpc/client";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { isAPIKeyOptional } from "@reactive-resume/ai/defaults";
+import { isAPIKeyOptional, isOpenAICompatibleProvider } from "@reactive-resume/ai/defaults";
 import { aiConfiguredModels } from "@reactive-resume/ai/task-models";
 import { aiProviderSchema } from "@reactive-resume/ai/types";
 import { db } from "@reactive-resume/db/client";
@@ -98,7 +98,7 @@ const normalizeTaskModel = (model: string | null | undefined) => model?.trim() |
 function normalizeBaseUrl(input: { provider: AIProvider; baseURL?: string | null }) {
 	const trimmed = input.baseURL?.trim() ?? "";
 	if (!trimmed) {
-		if (input.provider === "openai-compatible")
+		if (isOpenAICompatibleProvider(input.provider))
 			throw new ORPCError("BAD_REQUEST", { message: "Enter the base URL of your OpenAI-compatible service." });
 		return null;
 	}

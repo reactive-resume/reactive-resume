@@ -1,7 +1,27 @@
 import { emptyProfile, fromFields, toFields } from "./profile-fields";
+import { providerCredential, providerHost, providerName } from "./providers";
 import { signOutFirstAction, failureFromError, totalPending } from "./sign-out";
 
 const counts = { documents: 2, letters: 0, profile: 1, "stories-and-facts": 0, applications: 0 };
+
+describe("AI provider setup", () => {
+	const provider = "openai-responses-compatible";
+	const baseURL = "https://gateway.example.test/v1";
+	const saved = { provider, baseURL } as const;
+
+	it("names Responses gateways and keeps a fallback for newer server provider IDs", () => {
+		expect(providerName(provider)).toBe("OpenAI Responses-compatible");
+		expect(providerName("future-provider")).toBe("future-provider");
+		expect(providerHost(saved)).toBe("gateway.example.test");
+	});
+
+	it("only reuses a saved key for the same destination", () => {
+		expect(providerCredential(saved, provider, baseURL, "").key).toBeUndefined();
+		expect(providerCredential(saved, provider, "https://elsewhere.example.test/v1", "").key).toBe("");
+		expect(providerCredential(saved, "openai-compatible", baseURL, "").key).toBe("");
+		expect(providerCredential(saved, provider, baseURL, " replacement ").key).toBe("replacement");
+	});
+});
 
 describe("S8", () => {
 	it("counts what's queued", () => {

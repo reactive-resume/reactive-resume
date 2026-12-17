@@ -28,6 +28,16 @@ describe("AI provider base URL policy", () => {
 		);
 	});
 
+	it("allows a private Responses gateway only by explicit opt-in without URL credentials", () => {
+		const provider = "openai-responses-compatible";
+		const baseURL = "http://localhost:11434/v1";
+		envMock.FLAG_ALLOW_UNSAFE_AI_BASE_URL = false;
+		expect(() => resolveAiBaseUrl({ provider, baseURL })).toThrow("INVALID_AI_BASE_URL");
+		envMock.FLAG_ALLOW_UNSAFE_AI_BASE_URL = true;
+		expect(resolveAiBaseUrl({ provider, baseURL })).toBe(baseURL);
+		expect(() => resolveAiBaseUrl({ provider, baseURL: "http://user@localhost/v1" })).toThrow("INVALID_AI_BASE_URL");
+	});
+
 	it("rejects non-HTTP schemes even when unsafe provider URLs are enabled", () => {
 		envMock.FLAG_ALLOW_UNSAFE_AI_BASE_URL = true;
 

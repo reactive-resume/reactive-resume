@@ -18,6 +18,7 @@ const AI_PROVIDERS = [
 	"perplexity",
 	"ollama",
 	"openai-compatible",
+	"openai-responses-compatible",
 ] as const;
 
 export type AIProvider = (typeof AI_PROVIDERS)[number];
@@ -51,8 +52,7 @@ export function supportsNativeWebSearch(input: { provider: AIProvider; baseURL?:
 	);
 }
 
-// Brand names, used when a message has to name the provider outside a translated UI string. Every
-// such message opens with this value, so the generic fallback is capitalised to match.
+// Names for the provider picker, consent prompts and connection errors.
 export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	openai: "OpenAI",
 	anthropic: "Anthropic",
@@ -69,7 +69,8 @@ export const AI_PROVIDER_DISPLAY_NAMES: Record<AIProvider, string> = {
 	cerebras: "Cerebras",
 	perplexity: "Perplexity",
 	ollama: "Ollama",
-	"openai-compatible": "The provider",
+	"openai-compatible": "OpenAI-compatible",
+	"openai-responses-compatible": "OpenAI Responses-compatible",
 };
 
 // OpenAI's REST endpoints have separate shutdown dates. Realtime models use a different transport.

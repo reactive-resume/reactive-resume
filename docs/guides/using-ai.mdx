@@ -28,7 +28,7 @@ Personal **AI** settings show a billing reminder before and after you connect a 
   <Step title="Choose the provider and fill in the fields">
     Pick your provider from the **Provider** list. Reactive Resume suggests its usual **Model**. Use **Get an API key** to open that provider's key settings, then paste your key into **API key**. Switching providers clears the typed key. Change the model if you want a different one.
 
-    For a named provider, expand **Name and base URL** only when you want a custom **Name** or **Base URL**. An existing custom address is shown when you edit the connection. For **OpenAI-compatible**, **Base URL (required)** stays visible. Enter an `http://` or `https://` address; an invalid or missing address gets an inline explanation and cannot be saved. The server separately checks which addresses it allows.
+    For a named provider, expand **Name and base URL** only when you want a custom **Name** or **Base URL**. An existing custom address is shown when you edit the connection. For both OpenAI-compatible providers, **Base URL (required)** stays visible. Enter an `http://` or `https://` address; an invalid or missing address gets an inline explanation and cannot be saved. The server separately checks which addresses it allows.
 
     <Frame caption="Add an AI connection in one dialog">
       <img src="/images/guides/using-ai/add-provider-dialog.webp" alt="Add a connection dialog with provider, key, model, task models, name and base URL, and Save and test" />
@@ -108,28 +108,31 @@ Leave either field empty to use the model above. A connection with one model the
 
 Suggestions favor fast, cost-efficient models for everyday AI tasks. They apply when adding a provider; saved models stay as selected. You can enter another model available to your account.
 
-| Provider          | Default model                                        | Default base URL                                   |
-| ----------------- | ---------------------------------------------------- | -------------------------------------------------- |
-| OpenAI            | `gpt-6-luna`                                         | `https://api.openai.com/v1`                        |
-| Anthropic Claude  | `claude-haiku-5-5`                                   | `https://api.anthropic.com/v1`                     |
-| Google Gemini     | `gemini-3.5-flash-lite`                              | `https://generativelanguage.googleapis.com/v1beta` |
-| Vercel AI Gateway | `openai/gpt-6-luna`                                  | `https://ai-gateway.vercel.sh/v3/ai`               |
-| OpenRouter        | `anthropic/claude-haiku-5.5`                         | `https://openrouter.ai/api/v1`                     |
-| Mistral AI        | `mistral-small-latest`                               | `https://api.mistral.ai/v1`                        |
-| Cohere            | `command-r7b-12-2024`                                | `https://api.cohere.com/v2`                        |
-| xAI Grok          | `grok-4.3`                                           | `https://api.x.ai/v1`                              |
-| Groq              | `openai/gpt-oss-20b`                                 | `https://api.groq.com/openai/v1`                   |
-| DeepSeek          | `deepseek-flash`                                     | `https://api.deepseek.com/v1`                      |
-| Together.ai       | `Qwen/Qwen3.8-Flash`                                 | `https://api.together.xyz/v1`                      |
-| Fireworks         | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | `https://api.fireworks.ai/inference/v1`            |
-| Cerebras          | `qwen-3.8-27b`                                       | `https://api.cerebras.ai/v1`                       |
-| Perplexity        | `sonar`                                              | `https://api.perplexity.ai`                        |
-| Ollama            | `gpt-oss:20b-cloud`                                  | `https://ollama.com/api`                           |
-| OpenAI-compatible | none, enter your own                                 | none, enter your own                               |
+| Provider                    | Default model                                        | Default base URL                                   |
+| --------------------------- | ---------------------------------------------------- | -------------------------------------------------- |
+| OpenAI                      | `gpt-6-luna`                                         | `https://api.openai.com/v1`                        |
+| Anthropic Claude            | `claude-haiku-5-5`                                   | `https://api.anthropic.com/v1`                     |
+| Google Gemini               | `gemini-3.5-flash-lite`                              | `https://generativelanguage.googleapis.com/v1beta` |
+| Vercel AI Gateway           | `openai/gpt-6-luna`                                  | `https://ai-gateway.vercel.sh/v3/ai`               |
+| OpenRouter                  | `anthropic/claude-haiku-5.5`                         | `https://openrouter.ai/api/v1`                     |
+| Mistral AI                  | `mistral-small-latest`                               | `https://api.mistral.ai/v1`                        |
+| Cohere                      | `command-r7b-12-2024`                                | `https://api.cohere.com/v2`                        |
+| xAI Grok                    | `grok-4.3`                                           | `https://api.x.ai/v1`                              |
+| Groq                        | `openai/gpt-oss-20b`                                 | `https://api.groq.com/openai/v1`                   |
+| DeepSeek                    | `deepseek-flash`                                     | `https://api.deepseek.com/v1`                      |
+| Together.ai                 | `Qwen/Qwen3.8-Flash`                                 | `https://api.together.xyz/v1`                      |
+| Fireworks                   | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | `https://api.fireworks.ai/inference/v1`            |
+| Cerebras                    | `qwen-3.8-27b`                                       | `https://api.cerebras.ai/v1`                       |
+| Perplexity                  | `sonar`                                              | `https://api.perplexity.ai`                        |
+| Ollama                      | `gpt-oss:20b-cloud`                                  | `https://ollama.com/api`                           |
+| OpenAI-compatible           | none, enter your own                                 | none, enter your own                               |
+| OpenAI Responses-compatible | none, enter your own                                 | none, enter your own                               |
 
 Ollama defaults to a cloud model for its hosted base URL. For a local Ollama server, enter the name of a model installed on that server and change the base URL.
 
-Choose **OpenAI-compatible** for any other service that speaks the OpenAI API, such as a company gateway, LiteLLM or a local LM Studio server. It needs a model and a base URL; the API key is optional for endpoints that don't require authentication.
+Choose **OpenAI-compatible** for a service that supports Chat Completions (`/chat/completions`). Choose **OpenAI Responses-compatible** when the service requires the Responses API (`/responses`). Enter the model and the base URL, such as `https://gateway.example.com/v1`. Reactive Resume adds the endpoint path. Leave the API key blank only if your service accepts unauthenticated requests.
+
+For Responses connections, keep credentials, query parameters and fragments out of the base URL. Reactive Resume sends `store: false` with each request. Check the gateway's own retention policy before sharing your data.
 
 The base URL must start with `https://` and point to a public address. On the hosted instance, that means a model running on your own computer (for example, a local Ollama) can't be connected. Self-hosters can allow local and `http://` addresses; see [Environment variables](/self-hosting/environment-variables).
 

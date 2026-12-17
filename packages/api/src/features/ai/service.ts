@@ -15,7 +15,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createPerplexity } from "@ai-sdk/perplexity";
 import { createTogetherAI } from "@ai-sdk/togetherai";
 import { createXai } from "@ai-sdk/xai";
-import { APICallError, createGateway, generateText, LoadAPIKeyError, NoSuchModelError } from "ai";
+import { APICallError, createGateway, generateText, LoadAPIKeyError, NoSuchModelError, wrapLanguageModel } from "ai";
 import { createOllama } from "ollama-ai-provider-v2";
 import { match } from "ts-pattern";
 import { z } from "zod";
@@ -39,12 +39,9 @@ import { aiUsageTransport } from "./usage";
 const aiExtractionTemplate = buildAiExtractionTemplate();
 
 function logAndRethrow(context: string, error: unknown): never {
-	if (error instanceof Error) {
-		console.error(`${context}:`, error);
-		throw error;
-	}
-
-	console.error(`${context}:`, error);
+	// SDK error objects may contain request bodies or a gateway's echo of the credential.
+	console.error(context);
+	if (error instanceof Error) throw error;
 	throw new Error(`An unknown error occurred during ${context}.`);
 }
 
@@ -97,6 +94,7 @@ export function getModel(input: GetModelInput) {
 	const baseURL = resolveAiBaseUrl(input);
 	const settings = { apiKey, baseURL, ...aiUsageTransport(input.usage, provider, model) };
 
+	// `openai-responses-compatible` is for gateways that only expose OpenAI's Responses API, not Chat Completions.
 	return match(provider)
 		.with("openai", () => createOpenAI(settings).chat(model))
 		.with("anthropic", () => createAnthropic(settings).languageModel(model))
@@ -115,6 +113,35 @@ export function getModel(input: GetModelInput) {
 		.with("openai-compatible", () =>
 			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
 		)
+		.with("openai-responses-compatible", () => {
+			// Always pass a string, including for keyless endpoints. An omitted key lets the SDK read OPENAI_API_KEY.
+			const key = apiKey.trim();
+			const gateway = createOpenAI({
+				name: provider,
+				baseURL,
+				apiKey: key,
+				fetch: (input, init) => {
+					const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+					if (!key) headers.delete("authorization");
+					return settings.fetch(input, { ...init, headers, redirect: "error" });
+				},
+			});
+			// Responses defaults to remote storage. Apply the policy before the SDK serializes tool and reasoning turns.
+			return wrapLanguageModel({
+				model: gateway.responses(model),
+				middleware: {
+					specificationVersion: "v4",
+					transformParams: ({ params }) =>
+						Promise.resolve({
+							...params,
+							providerOptions: {
+								...params.providerOptions,
+								openai: { ...params.providerOptions?.openai, store: false },
+							},
+						}),
+				},
+			});
+		})
 		.with("ollama", () => {
 			const ollama = createOllama({
 				name: "ollama",

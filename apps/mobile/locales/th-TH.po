@@ -1096,6 +1096,10 @@ msgstr "ทุกคนที่มีลิงก์จะสามารถด
 msgid "API key"
 msgstr "กุญแจ API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "คีย์ API (ไม่บังคับ)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1363,6 +1367,10 @@ msgstr "เงินเดือนพื้นฐาน"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL พื้นฐาน"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL หลัก (จำเป็น)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -3062,8 +3070,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ป้อนที่อยู่ที่คุณเปิด Reactive Resume ในเบราว์เซอร์ แอปตรวจสอบว่าเป็นเซิร์ฟเวอร์ Reactive Resume ที่อนุญาตให้ลงชื่อเข้าใช้แอปก่อนดำเนินการต่อ"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "ป้อน URL พื้นฐานของ API บริการของคุณแล้วทดสอบอีกครั้ง"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ป้อน URL หลักของ API โดยไม่ใส่ข้อมูลเข้าสู่ระบบ พารามิเตอร์การค้นหา หรือส่วนระบุจุดในหน้า"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -7285,8 +7298,8 @@ msgid "Test failed"
 msgstr "ทดสอบไม่สำเร็จ"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "การทดสอบส่งคำขอสั้นไปที่ {host} ด้วยคีย์นี้"
+msgid "Test sends one short request to {host}."
+msgstr "การทดสอบจะส่งคำขอสั้น ๆ หนึ่งครั้งไปยัง {host}"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
