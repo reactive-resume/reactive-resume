@@ -181,7 +181,7 @@ curl "https://rxresu.me/api/openapi/resumes/RESUME_ID/exports/docx" \
   -H "x-api-key: YOUR_API_KEY" -o resume.docx
 ```
 
-Exports accept `pdf`, `docx`, `md` or `json` and return a downloadable file. They enforce document ownership. PDF renders take resume `data` or a cover `letter` (with optional `words` to localize its greetings) in a JSON body of at most 4 MiB, return the PDF and store nothing. The public checker accepts a multipart `file` (PDF, maximum 25 MB) and optional `jobDescription` text. It stores nothing, examines at most 30 pages and reports truncation or skipped checks. Parsing has a 45-second deadline. Hosting-provider request limits still apply.
+Exports accept `pdf`, `docx`, `odt`, `md` or `json` and return a downloadable file. They enforce document ownership. PDF renders take resume `data` or a cover `letter` (with optional `words` to localize its greetings) in a JSON body of at most 4 MiB, return the PDF and store nothing. The public checker accepts a multipart `file` (PDF, maximum 25 MB) and optional `jobDescription` text. It stores nothing, examines at most 30 pages and reports truncation or skipped checks. Parsing has a 45-second deadline. Hosting-provider request limits still apply.
 
 ## Pagination and partial updates
 
