@@ -106,7 +106,12 @@ export function Activity({
 		onError,
 	});
 
-	const sorted = [...application.activity].sort(byNewest);
+	// Whole-day notes share noon UTC and the API appends in write order. Show newer notes first on ties,
+	// leaving the server's stage ordering and the source array used to prefill follow-ups intact.
+	const sorted = application.activity
+		.map((entry, index) => ({ entry, noteOrder: entry.type === "note" ? index + 1 : 0 }))
+		.sort((a, b) => byNewest(a.entry, b.entry) || b.noteOrder - a.noteOrder)
+		.map(({ entry }) => entry);
 	const anchorId = sorted.find((entry) => isCurrentLaneEvent(entry, application))?.id;
 	// Stage and note entries are whole days, stored at noon UTC; interviews and follow-ups are instants.
 	const formatDay = (value: Date | string, instant: boolean) =>

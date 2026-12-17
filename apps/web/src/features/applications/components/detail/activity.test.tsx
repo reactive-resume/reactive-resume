@@ -87,6 +87,7 @@ it("logs an update on the account's calendar day", async () => {
 			{ id: "older", type: "note", at: new Date("2026-11-28T12:00:00Z"), text: "Older note" },
 			{ id: "legacy", type: "note", at: new Date("2026-11-30T01:15:00Z"), text: "Legacy note" },
 			{ id: "dated", type: "note", at: new Date("2026-11-29T12:00:00Z"), text: "Dated note" },
+			{ id: "later", type: "note", at: new Date("2026-11-29T12:00:00Z"), text: "Second dated note" },
 		],
 	} as Application;
 
@@ -105,6 +106,7 @@ it("logs an update on the account's calendar day", async () => {
 	const rows = screen.getAllByRole("listitem");
 	expect(rows.map((row) => row.textContent)).toEqual([
 		"Mon, Nov 30Legacy note",
+		"Sun, Nov 29Second dated note",
 		"Sun, Nov 29Dated note",
 		"Sat, Nov 28Older note",
 	]);
