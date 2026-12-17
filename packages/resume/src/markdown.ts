@@ -262,6 +262,7 @@ function renderDatedEntries(
 		title: string;
 		subtitle?: string;
 		date?: string;
+		location?: string;
 		description: string;
 		website: ResumeData["basics"]["website"];
 	},
@@ -273,6 +274,7 @@ function renderDatedEntries(
 	for (const item of items) {
 		const entry = map(item as never);
 		blocks.push(entryHeading(entry.title, entry.subtitle, entry.date));
+		blocks.push(italicLine([entry.location]));
 		blocks.push(htmlToMarkdown(entry.description), link(entry.website.label, entry.website.url));
 	}
 	return blocks.filter(Boolean);
@@ -285,6 +287,7 @@ function renderList(
 		label: string;
 		detail?: string;
 		keywords?: string[];
+		description?: string;
 		website?: ResumeData["basics"]["website"];
 	},
 ): string[] {
@@ -298,6 +301,8 @@ function renderList(
 		if (entry.detail) line += ` — ${entry.detail}`;
 		if (entry.keywords && entry.keywords.length > 0) line += `: ${entry.keywords.join(", ")}`;
 		if (entry.website?.url) line += ` (${link(entry.website.label || entry.website.url, entry.website.url)})`;
+		const description = htmlToMarkdown(entry.description ?? "");
+		if (description) line += `\n\n  ${description.replace(/\n(?=.)/g, "\n  ")}`;
 		lines.push(line);
 	}
 	return [heading(section.title), lines.join("\n")].filter(Boolean);
@@ -333,6 +338,7 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 		renderList(s as Sections["references"], (item: Sections["references"]["items"][number]) => ({
 			label: item.name,
 			detail: [item.position, item.phone].filter(Boolean).join(" · "),
+			description: item.description,
 			website: item.website,
 		})),
 	awards: (s) =>
@@ -363,6 +369,7 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 		renderDatedEntries(s as Sections["volunteer"], (item: Sections["volunteer"]["items"][number]) => ({
 			title: item.organization,
 			date: item.period,
+			location: item.location,
 			description: item.description,
 			website: item.website,
 		})),
