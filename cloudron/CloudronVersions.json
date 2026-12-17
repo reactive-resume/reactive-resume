@@ -360,6 +360,51 @@
 			"creationDate": "Mon, 30 Nov 2026 19:01:56 GMT",
 			"ts": "Mon, 30 Nov 2026 19:01:56 GMT",
 			"publishState": "published"
+		},
+		"6.1.3": {
+			"manifest": {
+				"id": "me.rxresu.cloudronapp",
+				"title": "Reactive Resume",
+				"tagline": "Free and open-source resume builder",
+				"description": "Reactive Resume is a free and open-source resume builder for writing resumes and cover letters, checking your work, and tracking job applications.\n\n### Features\n\n- Real-time preview while you edit, with more than a dozen templates and full control over fonts, colors and layout\n- Export to PDF, DOCX and OpenDocument, or share a public link\n- Cover letters and a job application tracker alongside your resumes\n- Import from JSON Resume, LinkedIn and earlier Reactive Resume versions\n- Optional AI assistant with your own provider (OpenAI, Anthropic, Gemini, Ollama and more)\n- Passkeys, two-factor authentication and single sign-on with Cloudron\n- Translated into more than 50 languages\n- No tracking or ads; your data stays on your server\n",
+				"changelog": "* Review matching roles from a saved search and start Career chats with web research.\n* Improve PDF font embedding and skill spacing, resume imports and Markdown exports.\n* Use the account time zone for application dates and timeline notes.\n* Support OpenAI Responses-compatible gateways and restore voice practice.\n",
+				"postInstallMessage": "Open the app and create an account. Anyone who can reach the app can sign up.\n\n<sso>\nCloudron users can also sign in with their Cloudron account.\n</sso>\n\nTo disable sign-ups, add other sign-in providers or set a shared AI provider, set the matching\n[environment variables](https://docs.rxresu.me/self-hosting/environment-variables) with the Cloudron CLI. The app restarts with the new settings:\n\n```\ncloudron env set --app $CLOUDRON-APP-FQDN FLAG_DISABLE_SIGNUPS=true\n```\n",
+				"version": "6.1.3",
+				"manifestVersion": 2,
+				"minBoxVersion": "10.0.0",
+				"httpPort": 3000,
+				"healthCheckPath": "/api/health",
+				"memoryLimit": 1073741824,
+				"optionalSso": true,
+				"addons": {
+					"localstorage": {},
+					"postgresql": {},
+					"redis": {},
+					"sendmail": {
+						"supportsDisplayName": true
+					},
+					"oidc": {
+						"loginRedirectUri": "/api/auth/callback/custom"
+					}
+				},
+				"website": "https://rxresu.me",
+				"documentationUrl": "https://docs.rxresu.me",
+				"forumUrl": "https://github.com/reactive-resume/reactive-resume/discussions",
+				"packageUrl": "https://github.com/reactive-resume/reactive-resume/tree/main/cloudron",
+				"packagerName": "Amruth Pillai",
+				"packagerUrl": "https://github.com/reactive-resume",
+				"iconUrl": "https://rxresu.me/pwa-512x512.png",
+				"tags": ["productivity", "resume", "career"],
+				"mediaLinks": [
+					"https://rxresu.me/screenshots/web/2-resume-dashboard.webp",
+					"https://rxresu.me/screenshots/web/3-builder-screen.webp",
+					"https://rxresu.me/screenshots/web/4-template-gallery.webp"
+				],
+				"dockerImage": "ghcr.io/reactive-resume/reactive-resume:v6.1.3"
+			},
+			"creationDate": "Thu, 17 Dec 2026 11:04:26 GMT",
+			"ts": "Thu, 17 Dec 2026 11:04:26 GMT",
+			"publishState": "published"
 		}
 	}
 }
