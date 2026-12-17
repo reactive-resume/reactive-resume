@@ -3,7 +3,7 @@ name: reactive_resume
 services:
   postgres:
     # Keep the major version that initialized an existing volume. For a PostgreSQL 19 volume, use postgres:19.
-    image: postgres:18
+    image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
     restart: unless-stopped
     environment:
       POSTGRES_DB: postgres
@@ -21,7 +21,7 @@ services:
       retries: 3
 
   redis:
-    image: redis:latest
+    image: redis:8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
     restart: unless-stopped
     command: redis-server --appendonly yes
     volumes:
@@ -36,7 +36,7 @@ services:
       retries: 3
 
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:4.58@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
     restart: unless-stopped
     command: server -s3 -filer -dir=/data -ip=0.0.0.0
     environment:
@@ -54,7 +54,7 @@ services:
       retries: 3
 
   seaweedfs_create_bucket:
-    image: amazon/aws-cli:latest
+    image: amazon/aws-cli:2.44.2@sha256:8e55a5c3781f1955396e0192a05385a2f654796a17f77dee5180ea34a7dac315
     restart: on-failure
     environment:
       AWS_ACCESS_KEY_ID: seaweedfs
