@@ -25,7 +25,7 @@ import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { buildIcs } from "@/features/applications/ics";
-import { interviewTypeLabel, isInterview } from "@/features/applications/interviews";
+import { dayKey, interviewTypeLabel, isInterview } from "@/features/applications/interviews";
 import { useInvalidateApplications } from "@/features/applications/use-application-actions";
 import { toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
@@ -207,6 +207,7 @@ type DebriefFormProps = {
 
 function DebriefForm({ application, round, from, readOnly, onReviewed, hasReview, onAddQuestion }: DebriefFormProps) {
 	const id = useId();
+	const { timeZone } = useCareerTime();
 	const invalidate = useInvalidateApplications();
 	const note = useMutation({
 		...orpc.applications.addNote.mutationOptions(),
@@ -333,6 +334,7 @@ function DebriefForm({ application, round, from, readOnly, onReviewed, hasReview
 									onClick={() =>
 										note.mutate({
 											id: application.id,
+											date: dayKey(new Date(), timeZone),
 											text: [
 												draft.question.trim(),
 												draft.answer.trim(),
@@ -384,6 +386,7 @@ function DebriefForm({ application, round, from, readOnly, onReviewed, hasReview
 										onClick={() =>
 											note.mutate({
 												id: application.id,
+												date: dayKey(new Date(), timeZone),
 												text: [
 													draft.question.trim(),
 													draft.answer.trim(),

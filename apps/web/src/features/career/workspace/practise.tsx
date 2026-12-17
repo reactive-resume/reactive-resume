@@ -45,6 +45,7 @@ import {
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { interviewTypeLabel } from "@/features/applications/components/interview-dialog";
+import { dayKey } from "@/features/applications/interviews";
 import { useInvalidateApplications } from "@/features/applications/use-application-actions";
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
@@ -385,6 +386,7 @@ function Session({
 }: SessionProps) {
 	const id = useId();
 	const invalidate = useInvalidateApplications();
+	const { timeZone } = useCareerTime();
 	// N7: without AI an answer is kept in the application's notes, with its question.
 	const keep = useMutation({
 		...orpc.applications.addNote.mutationOptions(),
@@ -912,7 +914,13 @@ function Session({
 										variant="secondary"
 										disabled={answer.trim().length < 10 || busy || keep.isSuccess}
 										loading={keep.isPending}
-										onClick={() => keep.mutate({ id: applicationId, text: `${question.text}\n\n${answer.trim()}` })}
+										onClick={() =>
+											keep.mutate({
+												id: applicationId,
+												text: `${question.text}\n\n${answer.trim()}`,
+												date: dayKey(new Date(), timeZone),
+											})
+										}
 									>
 										<Trans>Keep this answer</Trans>
 									</Button>
