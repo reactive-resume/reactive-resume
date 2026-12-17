@@ -2,58 +2,63 @@ packages:
   - apps/*
   - packages/*
   - tooling
+update:
+  ignoreDeps:
+    - "@babel/core"
+    - "@babel/plugin-transform-parameters"
+    - "@babel/plugin-transform-unicode-sets-regex"
 catalogMode: prefer
 catalog:
-  "@babel/plugin-transform-parameters": ^8.0.5
-  "@babel/plugin-transform-unicode-sets-regex": ^8.0.1
-  "@better-auth/api-key": "1.7.29"
-  "@better-auth/drizzle-adapter": "1.7.29"
-  "@better-auth/infra": ^0.4.31
-  "@better-auth/oauth-provider": "1.7.29"
-  "@better-auth/passkey": "1.7.29"
-  "@cloudflare/workers-types": ^5.20261129.1
-  "@formatjs/intl-displaynames": ^8.0.5
-  "@orpc/client": ^1.17.2
-  "@orpc/server": ^1.17.2
-  "@types/node": ^26.6.11
+  "@babel/plugin-transform-parameters": ^7.29.20
+  "@babel/plugin-transform-unicode-sets-regex": ^7.29.17
+  "@better-auth/api-key": "1.7.30"
+  "@better-auth/drizzle-adapter": "1.7.30"
+  "@better-auth/infra": ^0.4.36
+  "@better-auth/oauth-provider": "1.7.30"
+  "@better-auth/passkey": "1.7.30"
+  "@cloudflare/workers-types": ^5.20261216.1
+  "@formatjs/intl-displaynames": ^8.0.6
+  "@orpc/client": ^1.17.4
+  "@orpc/server": ^1.17.4
+  "@types/node": ^26.6.12
   "@types/pg": "^8.23.1"
-  "@types/react": "^19.3.3"
+  "@types/react": "^19.3.4"
   "@types/react-dom": "^19.3.0"
-  "@uiw/color-convert": "^2.10.4"
-  "ai": ^7.0.185
+  "@uiw/color-convert": ^2.10.9
+  "ai": ^7.1.10
   "bcryptjs": "^3.0.3"
-  "better-auth": "1.7.29"
-  "drizzle-orm": "1.0.0-rc.4"
-  "es-toolkit": ^1.53.2
+  "better-auth": "1.7.30"
+  "drizzle-orm": "1.0.0-rc.6"
+  "es-toolkit": ^1.54.0
   esbuild: ^0.28.2
   expo-asset: ~58.0.21
-  "fflate": "^0.8.3"
-  "ioredis": "^6.1.0"
+  "fflate": ^0.8.4
+  "ioredis": ^6.2.0
   "jsonrepair": "^3.15.0"
   "pg": "^8.23.1"
-  # Expo 58 / React Native 0.88 uses React 19.3; keep shared packages on one copy.
+  # Expo 58 uses React 19.3; keep shared packages on one copy.
   "react": "19.3.1"
   "ts-pattern": ^5.9.2
   "typescript": "^7.0.2"
-  "tsrs": "7.1.0-beta.tsrs6"
-  "vite-plus": 1.8.0
-  wrangler: ^4.169.1
+  "tsrs": "7.1.0-rc.5"
+  "vite-plus": 1.11.0
+  wrangler: ^4.175.0
   "zod": ^4.6.7
-  "@fontsource-variable/figtree": ^5.3.0
-  "@fontsource-variable/geist-mono": ^5.3.0
-  "@fontsource/instrument-serif": ^5.3.0
+  "@fontsource-variable/figtree": ^5.3.1
+  "@fontsource-variable/geist-mono": ^5.3.1
+  "@fontsource/instrument-serif": ^5.3.1
   "@shadcn/react": ^0.3.1
-  isbot: ^5.2.4
+  isbot: ^5.2.6
   "@resvg/resvg-wasm": ^2.6.2
   htmlparser2: 12.0.0
   mdast-util-from-markdown: 2.1.0
   "@reactive-resume/utils": workspace:*
-  "@formatjs/intl-relativetimeformat": ^13.0.5
-  expo-background-task: ~58.0.13
+  "@formatjs/intl-relativetimeformat": ^13.0.6
+  expo-background-task: ~58.0.15
   expo-quick-actions: ^6.0.2
-  expo-task-manager: ~58.0.14
-  "@testing-library/react-native": ^14.1.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  expo-task-manager: ~58.0.16
+  "@testing-library/react-native": ^14.1.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
   pdf-lib: 1.17.1
@@ -65,46 +70,42 @@ allowBuilds:
   workerd: true
 minimumReleaseAge: 0
 overrides:
-  # enriched-html pins Tiptap 3.27.1 exactly, which has published advisories (@tiptap/core <3.30.5). Its Tiptap
-  # packages peer on each other's exact versions, so they move to the web app's version together.
-  "react-native-enriched-html>@tiptap/core": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-blockquote": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-bold": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-code": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-document": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-heading": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-history": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-image": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-italic": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-link": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-list": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-paragraph": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-strike": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-text": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-text-align": 3.32.0
-  "react-native-enriched-html>@tiptap/extension-underline": 3.32.0
-  "react-native-enriched-html>@tiptap/extensions": 3.32.0
-  "react-native-enriched-html>@tiptap/pm": 3.32.0
-  "react-native-enriched-html>@tiptap/react": 3.32.0
+  # Keep the Harness MCP client and its shared protocol types on the same release.
+  "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/client": 2.5.0
+  "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/core": 2.5.0
+  # Expo fingerprinting, Jest coverage and react-native-svg still pull older parsers.
+  minimatch@10: ^11.0.13
+  css-select@5>css-what: ^8.1.0
   # Keep Better Auth and its plugins on one core peer graph after infra's utils update.
   "@better-auth/utils": 0.5.1
   next@<16.3.8: 16.3.8
-  "@modelcontextprotocol/client@>=2.0.0 <2.2.0": ^2.2.0
-  postcss-selector-parser@<7.1.6: ^7.1.6
   esbuild@>=0.17.0 <0.28.1: ^0.28.1
   postcss@<8.5.10: ^8.5.14
-  samlify@<2.13.0: ^2.13.0
   uuid@<11.1.1: ^11.1.1
-  dompurify@<3.4.17: ^3.4.17
   node-forge@<1.4.1: ^1.4.2
   zod@>=4.0.0 <4.6.6: ^4.6.7
   # Keep plugin imports on the same Vite and Vitest instances as Vite+.
   vite@*: "catalog:"
   vitest@*: "catalog:"
+  # Vite+ ships its own Vite and Vitest; accept them for any declared peer range.
+  "vite:peer": "*"
+  "vitest:peer": "*"
+  # react-native-worklets peers on any version; keep Metro config on the React Native release.
+  "@react-native/metro-config": 0.89.1
+  # drizzle-orm peers on the Workers types; one version keeps a single drizzle-orm instance across packages.
+  "@cloudflare/workers-types": "catalog:"
+  # expo-quick-actions still pulls the SDK 55 require-utils, which already handles TypeScript 7 (SDK 58's declares it).
+  "@expo/require-utils@55>typescript:peer": ^5.0.0 || ^6.0.0 || ^7.0.0
+  # Deprecated transitive packages: Jest's coverage and module walk (glob, inflight), jest-environment-jsdom
+  # (whatwg-encoding) and Wrangler's Cloudflare SDK (node-domexception). All keep their APIs.
+  test-exclude@<8: ^8.0.0
+  glob@<15: ^15.0.3
+  jest-environment-jsdom>jsdom: ^31.1.0
+  cloudflare>formdata-node: ^6.0.3
 patchedDependencies:
   deepmerge@4.3.1: patches/deepmerge@4.3.1.patch
   expo-sharing@58.0.24: patches/expo-sharing@58.0.24.patch
-  react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
+  react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
 skills:
   dirs:
     - .agents/skills
@@ -123,15 +124,6 @@ permissions:
     skills: true
   expo-sqlite:
     skills: true
-  tsdown:
-    skills: true
-peerDependencyRules:
-  allowAny:
-    - vite
-    - vitest
-  allowedVersions:
-    vite: "*"
-    vitest: "*"
 minimumReleaseAgeExclude:
   - vite-plus
   - "@voidzero-dev/*"

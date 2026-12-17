@@ -251,6 +251,13 @@ storage outage, so avoid using it to kill containers.
   </Step>
 </Steps>
 
+<Warning>
+  The first startup after the `rx110_create_request` migration was renamed updates its entry in the Drizzle ledger
+  automatically. If the recorded SQL hash differs, startup stops. Compare the migration with the original release before
+  retrying. After a successful upgrade, restarting an older image that uses the old migration name can replay `CREATE
+  TABLE`. To roll back across this change, restore the matching pre-upgrade backup with the older image.
+</Warning>
+
 Updating from v5? Read [Migrating from v5](/self-hosting/upgrading-to-v6) first. It covers a one-time command for resumes
 that still use the old style editor.
 

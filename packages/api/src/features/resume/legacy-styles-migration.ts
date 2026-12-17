@@ -115,7 +115,7 @@ export async function migrateLegacyStyles(
 				}
 
 				onChange?.({ table: target.table, id: row.id, before: row.stylesheet, after });
-				const updated = await db.execute(sql`
+				const updated = await db.execute<never>(sql`
 					UPDATE ${table}
 					SET ${column} = jsonb_set(${column}, ${stylesheetPath}, ${JSON.stringify(after)}::jsonb)
 					WHERE "id" = ${row.id} AND (${column} #> ${stylesheetPath}) IS NOT DISTINCT FROM ${row.stylesheet}::jsonb
@@ -149,7 +149,7 @@ export async function restoreLegacyStyles(
 			change.before === null
 				? sql`${column} #- ${stylesheetPath}`
 				: sql`jsonb_set(${column}, ${stylesheetPath}, ${change.before}::jsonb)`;
-		const updated = await db.execute(sql`
+		const updated = await db.execute<never>(sql`
 			UPDATE ${table}
 			SET ${column} = ${restored}
 			WHERE "id" = ${change.id} AND (${column} #> ${stylesheetPath}) = ${JSON.stringify(change.after)}::jsonb

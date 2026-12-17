@@ -330,7 +330,7 @@ describe("application list pagination", () => {
 		const { api, resHeaders } = client();
 		await api.list(input);
 		const page = queries().find((query) => !query.sql.includes("count("));
-		expect(page?.params).toEqual(offset === 0 ? ["owner", limit] : ["owner", limit, offset]);
+		expect(page?.params).toEqual(["owner", limit, offset]);
 		expect(resHeaders.get("X-Limit")).toBe(String(limit));
 		expect(resHeaders.get("X-Offset")).toBe(String(offset));
 	});

@@ -75,7 +75,10 @@ export function DescriptionScreen() {
 	const lines = parseLines(html);
 	const title = summary || !section ? t`Summary` : t`Description`;
 
-	useEffect(() => {
+	// A storyboard preset applies once, when it changes.
+	const [appliedPreset, setAppliedPreset] = useState<typeof preset>();
+	if (preset !== appliedPreset) {
+		setAppliedPreset(preset);
 		if (preset)
 			setAsk({
 				status: "ready",
@@ -87,8 +90,7 @@ export function DescriptionScreen() {
 					parts: preset.parts,
 				},
 			});
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- a storyboard preset applies once
-	}, [preset]);
+	}
 
 	const write = (next: Line[], options: { key?: string } = {}) => {
 		const value = serializeLines(next);

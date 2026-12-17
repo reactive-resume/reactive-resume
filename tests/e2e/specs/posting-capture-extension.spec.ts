@@ -76,14 +76,21 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 		await dialog.getByLabel("Role", { exact: true }).fill("Reviewed Session Engineer");
 		await dialog.getByRole("button", { name: "Save job", exact: true }).click();
 		await expect(dialog).not.toBeVisible();
+		// A duplicate refreshes the posting from the captured page without showing the new-job form.
+		await job.locator('script[type="application/ld+json"]').evaluate((script) => {
+			script.textContent = JSON.stringify({
+				...JSON.parse(script.textContent ?? "{}"),
+				title: "Updated Session Engineer",
+			});
+		});
 		popup = await action();
 		dest = context.waitForEvent("page");
 		await popup("document.querySelector('#capture').click()").catch(() => {});
 		review = await dest;
 		dialog = review.getByRole("dialog", { name: "Save a job", exact: true });
-		await expect(dialog.getByRole("button", { name: "Open tracked job" })).toBeVisible();
+		await expect(dialog.getByRole("button", { name: "Open the application" })).toBeVisible();
 		await expect(dialog.getByRole("button", { name: "Save job", exact: true })).toBeDisabled();
-		await dialog.getByLabel("Role", { exact: true }).fill("Updated Session Engineer");
+		await expect(dialog.getByLabel("Role", { exact: true })).toBeHidden();
 		await dialog.getByRole("button", { name: "Update posting details" }).click();
 		await expect(dialog).not.toBeVisible();
 		popup = await action();
@@ -108,6 +115,7 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 		);
 		console.log("BASELINE ACTUAL EXTENSION PASS");
 		await popup.close();
+		await job.goto("https://jobs.example.test/job/selection");
 		await job.evaluate(() => {
 			document.querySelectorAll('script[type="application/ld+json"]').forEach((x) => x.remove());
 			const article = document.querySelector("article");

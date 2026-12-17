@@ -1,1895 +1,1204 @@
 {
-	"version": "8",
-	"dialect": "postgres",
-	"id": "24141f99-af12-49b1-aa09-e9f5c75c083d",
-	"prevIds": ["ce0ad8e6-02da-4a87-a914-7cbe9f3962b9"],
-	"ddl": [
-		{
-			"isRlsEnabled": false,
-			"name": "account",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "apikey",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "passkey",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "resume",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "resume_statistics",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "session",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "two_factor",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "user",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"isRlsEnabled": false,
-			"name": "verification",
-			"entityType": "tables",
-			"schema": "public"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "account_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "'credential'",
-			"generated": null,
-			"identity": null,
-			"name": "provider_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "scope",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id_token",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "password",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "access_token",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "refresh_token",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "access_token_expires_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "refresh_token_expires_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "name",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "start",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "prefix",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "key",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "refill_interval",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "refill_amount",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "last_refill_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "true",
-			"generated": null,
-			"identity": null,
-			"name": "enabled",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "rate_limit_enabled",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "rate_limit_time_window",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "rate_limit_max",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "0",
-			"generated": null,
-			"identity": null,
-			"name": "request_count",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "remaining",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "last_request",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "expires_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "permissions",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "metadata",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "name",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "aaguid",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "public_key",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "credential_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "counter",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "device_type",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "backed_up",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "transports",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "name",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "slug",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 1,
-			"default": "'{}'",
-			"generated": null,
-			"identity": null,
-			"name": "tags",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "is_public",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "is_locked",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "password",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "data",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "0",
-			"generated": null,
-			"identity": null,
-			"name": "views",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "0",
-			"generated": null,
-			"identity": null,
-			"name": "downloads",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "last_viewed_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "last_downloaded_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "resume_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "token",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "ip_address",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_agent",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "expires_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "user_id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "secret",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "backup_codes",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "image",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "name",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "email",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "email_verified",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "username",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "display_username",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"name": "two_factor_enabled",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"type": "uuid",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "id",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "identifier",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "value",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"name": "expires_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "created_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"type": "timestamp with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"name": "updated_at",
-			"entityType": "columns",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "account_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "apikey_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "key",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "apikey_key_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "enabled",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "apikey_enabled_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "passkey_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "resume_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "updated_at",
-					"isExpression": false,
-					"asc": false,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "resume_user_id_updated_at_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "is_public",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "slug",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "resume_is_public_slug_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "resume_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "resume_statistics_resume_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "token",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "session_token_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "expires_at",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "session_expires_at_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "two_factor_user_id_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "secret",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "two_factor_secret_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "email",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "user_email_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "username",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "user_username_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "user"
-		},
-		{
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "identifier",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"concurrently": false,
-			"name": "verification_identifier_index",
-			"entityType": "indexes",
-			"schema": "public",
-			"table": "verification"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "account_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "account"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "apikey_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "apikey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "passkey_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "passkey"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "resume_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["resume_id"],
-			"schemaTo": "public",
-			"tableTo": "resume",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "resume_statistics_resume_id_resume_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "resume_statistics"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "session_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "session"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"name": "two_factor_user_id_user_id_fkey",
-			"entityType": "fks",
-			"schema": "public",
-			"table": "two_factor"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "account_pkey",
-			"schema": "public",
-			"table": "account",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "apikey_pkey",
-			"schema": "public",
-			"table": "apikey",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "passkey_pkey",
-			"schema": "public",
-			"table": "passkey",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "resume_pkey",
-			"schema": "public",
-			"table": "resume",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "resume_statistics_pkey",
-			"schema": "public",
-			"table": "resume_statistics",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "session_pkey",
-			"schema": "public",
-			"table": "session",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "two_factor_pkey",
-			"schema": "public",
-			"table": "two_factor",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "user_pkey",
-			"schema": "public",
-			"table": "user",
-			"entityType": "pks"
-		},
-		{
-			"columns": ["id"],
-			"nameExplicit": false,
-			"name": "verification_pkey",
-			"schema": "public",
-			"table": "verification",
-			"entityType": "pks"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["slug", "user_id"],
-			"nullsNotDistinct": false,
-			"name": "resume_slug_user_id_unique",
-			"entityType": "uniques",
-			"schema": "public",
-			"table": "resume"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["resume_id"],
-			"nullsNotDistinct": false,
-			"name": "resume_statistics_resume_id_key",
-			"schema": "public",
-			"table": "resume_statistics",
-			"entityType": "uniques"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["token"],
-			"nullsNotDistinct": false,
-			"name": "session_token_key",
-			"schema": "public",
-			"table": "session",
-			"entityType": "uniques"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["email"],
-			"nullsNotDistinct": false,
-			"name": "user_email_key",
-			"schema": "public",
-			"table": "user",
-			"entityType": "uniques"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["username"],
-			"nullsNotDistinct": false,
-			"name": "user_username_key",
-			"schema": "public",
-			"table": "user",
-			"entityType": "uniques"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["display_username"],
-			"nullsNotDistinct": false,
-			"name": "user_display_username_key",
-			"schema": "public",
-			"table": "user",
-			"entityType": "uniques"
-		},
-		{
-			"nameExplicit": false,
-			"columns": ["identifier"],
-			"nullsNotDistinct": false,
-			"name": "verification_identifier_key",
-			"schema": "public",
-			"table": "verification",
-			"entityType": "uniques"
-		}
-	],
-	"renames": []
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "24141f99-af12-49b1-aa09-e9f5c75c083d",
+  "prevIds": [
+    "ce0ad8e6-02da-4a87-a914-7cbe9f3962b9"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "account",
+        "access_token_expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.account.access_token_expires_at.type",
+        "s|colprop|public.account.access_token_expires_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.access_token_expires_at"
+      ],
+      "sqlHash": "cb5930b20cbf9b4b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "account",
+        "refresh_token_expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.account.refresh_token_expires_at.type",
+        "s|colprop|public.account.refresh_token_expires_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.refresh_token_expires_at"
+      ],
+      "sqlHash": "466467bc09fce37e"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "account",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.account.created_at.type",
+        "s|colprop|public.account.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.created_at"
+      ],
+      "sqlHash": "57b377f23f7b3550"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "account",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.account.updated_at.type",
+        "s|colprop|public.account.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.updated_at"
+      ],
+      "sqlHash": "7de8e5db016e8e4b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "apikey",
+        "last_refill_at"
+      ],
+      "writes": [
+        "s|colprop|public.apikey.last_refill_at.type",
+        "s|colprop|public.apikey.last_refill_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.last_refill_at"
+      ],
+      "sqlHash": "982b58bad51f8514"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "apikey",
+        "last_request"
+      ],
+      "writes": [
+        "s|colprop|public.apikey.last_request.type",
+        "s|colprop|public.apikey.last_request.default"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.last_request"
+      ],
+      "sqlHash": "b10113b9010b3b35"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "apikey",
+        "expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.apikey.expires_at.type",
+        "s|colprop|public.apikey.expires_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.expires_at"
+      ],
+      "sqlHash": "f2bdb1c6635738ff"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "apikey",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.apikey.created_at.type",
+        "s|colprop|public.apikey.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.created_at"
+      ],
+      "sqlHash": "f22e6265131978bb"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "apikey",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.apikey.updated_at.type",
+        "s|colprop|public.apikey.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.updated_at"
+      ],
+      "sqlHash": "b25ed315258daa9f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "passkey",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.passkey.created_at.type",
+        "s|colprop|public.passkey.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.passkey",
+        "n|sch|public",
+        "n|col|public.passkey.created_at"
+      ],
+      "sqlHash": "501e9750bc859338"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "passkey",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.passkey.updated_at.type",
+        "s|colprop|public.passkey.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.passkey",
+        "n|sch|public",
+        "n|col|public.passkey.updated_at"
+      ],
+      "sqlHash": "760e4860f6cf1c7a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume.created_at.type",
+        "s|colprop|public.resume.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume",
+        "n|sch|public",
+        "n|col|public.resume.created_at"
+      ],
+      "sqlHash": "b6e10de9c88ff05f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume.updated_at.type",
+        "s|colprop|public.resume.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume",
+        "n|sch|public",
+        "n|col|public.resume.updated_at"
+      ],
+      "sqlHash": "a7aca7b736348871"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume_statistics",
+        "last_viewed_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume_statistics.last_viewed_at.type",
+        "s|colprop|public.resume_statistics.last_viewed_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume_statistics",
+        "n|sch|public",
+        "n|col|public.resume_statistics.last_viewed_at"
+      ],
+      "sqlHash": "7a6bba6d31acdab3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume_statistics",
+        "last_downloaded_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume_statistics.last_downloaded_at.type",
+        "s|colprop|public.resume_statistics.last_downloaded_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume_statistics",
+        "n|sch|public",
+        "n|col|public.resume_statistics.last_downloaded_at"
+      ],
+      "sqlHash": "410472e4ef8f29d1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume_statistics",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume_statistics.created_at.type",
+        "s|colprop|public.resume_statistics.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume_statistics",
+        "n|sch|public",
+        "n|col|public.resume_statistics.created_at"
+      ],
+      "sqlHash": "bfc7dece3fcce965"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resume_statistics",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.resume_statistics.updated_at.type",
+        "s|colprop|public.resume_statistics.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.resume_statistics",
+        "n|sch|public",
+        "n|col|public.resume_statistics.updated_at"
+      ],
+      "sqlHash": "7871073d1e634c33"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "session",
+        "expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.session.expires_at.type",
+        "s|colprop|public.session.expires_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.expires_at"
+      ],
+      "sqlHash": "3f8dbd12bf81c50e"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "session",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.session.created_at.type",
+        "s|colprop|public.session.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.created_at"
+      ],
+      "sqlHash": "80c6fbd457434b36"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "session",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.session.updated_at.type",
+        "s|colprop|public.session.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.updated_at"
+      ],
+      "sqlHash": "1a4c4784d0f687e2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "two_factor",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.two_factor.created_at.type",
+        "s|colprop|public.two_factor.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.two_factor",
+        "n|sch|public",
+        "n|col|public.two_factor.created_at"
+      ],
+      "sqlHash": "10ab6528503f02c6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "two_factor",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.two_factor.updated_at.type",
+        "s|colprop|public.two_factor.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.two_factor",
+        "n|sch|public",
+        "n|col|public.two_factor.updated_at"
+      ],
+      "sqlHash": "a4ed00a9a257c1bd"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.user.created_at.type",
+        "s|colprop|public.user.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.created_at"
+      ],
+      "sqlHash": "905cf6b963a23a2f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.user.updated_at.type",
+        "s|colprop|public.user.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.updated_at"
+      ],
+      "sqlHash": "e8f6e92f6e1a94ec"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "verification",
+        "expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.verification.expires_at.type",
+        "s|colprop|public.verification.expires_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.verification",
+        "n|sch|public",
+        "n|col|public.verification.expires_at"
+      ],
+      "sqlHash": "776542783dd35142"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "verification",
+        "created_at"
+      ],
+      "writes": [
+        "s|colprop|public.verification.created_at.type",
+        "s|colprop|public.verification.created_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.verification",
+        "n|sch|public",
+        "n|col|public.verification.created_at"
+      ],
+      "sqlHash": "0581b8e10bdda68c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "verification",
+        "updated_at"
+      ],
+      "writes": [
+        "s|colprop|public.verification.updated_at.type",
+        "s|colprop|public.verification.updated_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.verification",
+        "n|sch|public",
+        "n|col|public.verification.updated_at"
+      ],
+      "sqlHash": "1b3b269dcaca5e60"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "apikey",
+        "apikey_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.apikey_user_id_index",
+        "n|idx|public.apikey_user_id_index",
+        "e|idx|public.apikey_user_id_index",
+        "n|rel|public.apikey_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "apikey",
+        "apikey_key_index"
+      ],
+      "writes": [
+        "s|idx|public.apikey_key_index",
+        "n|idx|public.apikey_key_index",
+        "e|idx|public.apikey_key_index",
+        "n|rel|public.apikey_key_index"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "apikey",
+        "apikey_enabled_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.apikey_enabled_user_id_index",
+        "n|idx|public.apikey_enabled_user_id_index",
+        "e|idx|public.apikey_enabled_user_id_index",
+        "n|rel|public.apikey_enabled_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.apikey",
+        "n|sch|public",
+        "n|col|public.apikey.enabled",
+        "n|col|public.apikey.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resume",
+        "resume_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.resume_user_id_index",
+        "n|idx|public.resume_user_id_index",
+        "e|idx|public.resume_user_id_index",
+        "n|rel|public.resume_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.resume",
+        "n|sch|public",
+        "n|col|public.resume.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resume",
+        "resume_user_id_updated_at_index"
+      ],
+      "writes": [
+        "s|idx|public.resume_user_id_updated_at_index",
+        "n|idx|public.resume_user_id_updated_at_index",
+        "e|idx|public.resume_user_id_updated_at_index",
+        "n|rel|public.resume_user_id_updated_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.resume",
+        "n|sch|public",
+        "n|col|public.resume.user_id",
+        "n|col|public.resume.updated_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resume_statistics",
+        "resume_statistics_resume_id_index"
+      ],
+      "writes": [
+        "s|idx|public.resume_statistics_resume_id_index",
+        "n|idx|public.resume_statistics_resume_id_index",
+        "e|idx|public.resume_statistics_resume_id_index",
+        "n|rel|public.resume_statistics_resume_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.resume_statistics",
+        "n|sch|public",
+        "n|col|public.resume_statistics.resume_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "session",
+        "session_expires_at_index"
+      ],
+      "writes": [
+        "s|idx|public.session_expires_at_index",
+        "n|idx|public.session_expires_at_index",
+        "e|idx|public.session_expires_at_index",
+        "n|rel|public.session_expires_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "two_factor",
+        "two_factor_secret_index"
+      ],
+      "writes": [
+        "s|idx|public.two_factor_secret_index",
+        "n|idx|public.two_factor_secret_index",
+        "e|idx|public.two_factor_secret_index",
+        "n|rel|public.two_factor_secret_index"
+      ],
+      "reads": [
+        "n|tbl|public.two_factor",
+        "n|sch|public",
+        "n|col|public.two_factor.secret"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user",
+        "user_email_index"
+      ],
+      "writes": [
+        "s|idx|public.user_email_index",
+        "n|idx|public.user_email_index",
+        "e|idx|public.user_email_index",
+        "n|rel|public.user_email_index"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user",
+        "user_username_index"
+      ],
+      "writes": [
+        "s|idx|public.user_username_index",
+        "n|idx|public.user_username_index",
+        "e|idx|public.user_username_index",
+        "n|rel|public.user_username_index"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user.username"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "verification",
+        "verification_identifier_index"
+      ],
+      "writes": [
+        "s|idx|public.verification_identifier_index",
+        "n|idx|public.verification_identifier_index",
+        "e|idx|public.verification_identifier_index",
+        "n|rel|public.verification_identifier_index"
+      ],
+      "reads": [
+        "n|tbl|public.verification",
+        "n|sch|public",
+        "n|col|public.verification.identifier"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "apikey",
+        "name": "apikey_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "apikey",
+        "name": "apikey_key_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "apikey",
+        "name": "apikey_enabled_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "enabled",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resume",
+        "name": "resume_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resume",
+        "name": "resume_user_id_updated_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "updated_at",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resume_statistics",
+        "name": "resume_statistics_resume_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "resume_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session",
+        "name": "session_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "two_factor",
+        "name": "two_factor_secret_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "secret",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "user_email_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "user_username_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "username",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "verification",
+        "name": "verification_identifier_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "identifier",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"account\",\"access_token_expires_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"account\",\"refresh_token_expires_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"account\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"account\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"apikey\",\"last_refill_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"apikey\",\"last_request\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"apikey\",\"expires_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"apikey\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"apikey\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"passkey\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"passkey\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume_statistics\",\"last_viewed_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume_statistics\",\"last_downloaded_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume_statistics\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"resume_statistics\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"session\",\"expires_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"session\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"session\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"two_factor\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"two_factor\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"verification\",\"expires_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"verification\",\"created_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"verification\",\"updated_at\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    }
+  ]
 }

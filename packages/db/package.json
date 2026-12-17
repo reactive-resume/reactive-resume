@@ -9,6 +9,7 @@
 		"./client": {
 			"default": "./src/client.ts"
 		},
+		"./migrate": "./src/migrate.ts",
 		"./redis": {
 			"default": "./src/redis.ts"
 		},
@@ -18,7 +19,7 @@
 	},
 	"scripts": {
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "drizzle-kit migrate",
+		"db:migrate": "drizzle-kit check && node migrate.ts",
 		"db:studio": "drizzle-kit studio",
 		"typecheck": "tsrs --noEmit",
 		"test": "vp test run --passWithNoTests",
@@ -36,7 +37,7 @@
 	"devDependencies": {
 		"@reactive-resume/config": "workspace:*",
 		"@types/pg": "catalog:",
-		"drizzle-kit": "1.0.0-rc.4",
+		"drizzle-kit": "1.0.0-rc.6",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"

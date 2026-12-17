@@ -88,7 +88,8 @@ try {
 	assert.equal((await rpc("resume/getById", { id })).name, "Deployment Smoke");
 	await rpc("resume/update", { id, isPublic: true });
 	const publicPage = await checked(await request(`/${username}/deployment-smoke`, {}, false));
-	assert.ok((await publicPage.text()).includes(`${base}/${username}/deployment-smoke`));
+	// Publishing the first resume makes it primary, even when reached through its full slug.
+	assert.ok((await publicPage.text()).includes(`<link rel="canonical" href="${base}/${username}">`));
 	const pdf = await checked(await request(`/api/resumes/${username}/deployment-smoke/pdf`, {}, false));
 	assert.equal(
 		Buffer.from(await pdf.arrayBuffer())

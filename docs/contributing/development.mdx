@@ -161,7 +161,9 @@ pnpm exec vp fmt --check apps/web/src/features/resume
 | `pnpm db:migrate`  | Apply pending migrations without starting the app                           |
 | `pnpm db:studio`   | Open Drizzle Studio at [local.drizzle.studio](https://local.drizzle.studio) |
 
-All three load `.env.local` before calling Drizzle Kit, which doesn't read `.env` files by itself.
+All three root commands load `.env.local`. Use `pnpm db:migrate` for upgrades. It checks the snapshot history with
+Drizzle Kit and runs the same migration code as server startup. Calling `drizzle-kit migrate` directly bypasses the
+compatibility step for the renamed `rx110_create_request` migration and can replay its `CREATE TABLE` statement.
 
 To change the schema:
 

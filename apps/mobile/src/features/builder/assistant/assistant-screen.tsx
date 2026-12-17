@@ -80,9 +80,11 @@ export function AssistantScreen() {
 	const [answer, setAnswer] = useState("");
 	// A link to the open assistant hands over a new request: it replaces what the composer holds.
 	const handed = ask ?? prompt;
-	useEffect(() => {
+	const [lastHanded, setLastHanded] = useState(handed);
+	if (handed !== lastHanded) {
+		setLastHanded(handed);
 		if (handed) setMessage(handed);
-	}, [handed]);
+	}
 	const [resume, setResume] = useState(true);
 	const [posting, setPosting] = useState(true);
 	const [failed, setFailed] = useState(false);
@@ -110,6 +112,8 @@ export function AssistantScreen() {
 				setThreadId(thread.id);
 			}
 			haptic("light");
+			setSent((list) => [...list, text]);
+			if (message === text) setMessage("");
 			setPending(text);
 		} catch {
 			setFailed(true);
@@ -123,8 +127,6 @@ export function AssistantScreen() {
 		if (!threadId || pending === undefined || dispatched.current === pending) return;
 		const text = pending;
 		dispatched.current = text;
-		setSent((list) => [...list, text]);
-		if (message === text) setMessage("");
 		void stream
 			.send({
 				message: { id: `${Date.now()}`, role: "user", parts: [{ type: "text", text }] },
@@ -140,7 +142,7 @@ export function AssistantScreen() {
 				setPending(undefined);
 				dispatched.current = undefined;
 			});
-	}, [threadId, pending, stream, message, resume, posting]);
+	}, [threadId, pending, stream, resume, posting]);
 	// B19's Translate into… sends its request at once: the copy is translated by the assistant.
 	const autoSent = useRef(false);
 	useEffect(() => {

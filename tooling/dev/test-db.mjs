@@ -36,7 +36,7 @@ async function withAdmin(callback) {
 	}
 }
 
-// Creates any missing database, then applies pending migrations to each one through Drizzle Kit, like `pnpm db:migrate`.
+// Creates any missing database, then applies pending migrations to each one through the same runner as `pnpm db:migrate`.
 export async function ensureDatabases(names) {
 	await withAdmin(async (admin) => {
 		const { rows } = await admin.query("SELECT datname FROM pg_database WHERE datname = ANY($1)", [names]);

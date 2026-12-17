@@ -9,13 +9,76 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
+import { migrateDatabase } from "./migrate";
 import * as schema from "./schema";
 
 const migrationsFolder = fileURLToPath(new URL("../../../migrations", import.meta.url));
 const v6Migration = "20261001042749_v6_release";
 
-// Needs CREATE DATABASE permission; owns and deletes two disposable databases, never the supplied database.
+// Needs CREATE DATABASE permission; owns and deletes disposable databases, never the supplied database.
 describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("database migrations", () => {
+	it("renames the applied create_request migration atomically and preserves existing rows on concurrent upgrades", async () => {
+		const databaseUrl = process.env.COVER_LETTER_TEST_DATABASE_URL;
+		if (!databaseUrl) throw new Error("COVER_LETTER_TEST_DATABASE_URL is required");
+		const admin = new Pool({ connectionString: databaseUrl });
+		const baseline = await mkdtemp(path.join(tmpdir(), "rr-create-request-"));
+		const databaseName = `migration_test_${randomUUID().replaceAll("-", "")}`;
+		await admin.query(`CREATE DATABASE "${databaseName}"`);
+		const url = new URL(databaseUrl);
+		url.pathname = `/${databaseName}`;
+		const pool = new Pool({ connectionString: url.toString(), max: 2 });
+		const db = drizzle({ client: pool });
+		const oldName = "20261101043047_rx110_create_request";
+		const newName = "20261101090001_rx110_create_request";
+		const ledger = async () =>
+			(await pool.query("SELECT * FROM drizzle.__drizzle_migrations WHERE name IN ($1, $2)", [oldName, newName])).rows;
+		try {
+			// Recreate the published history up to the rename, leaving the next ALTER pending.
+			for (const name of await readdir(migrationsFolder)) {
+				if (name <= newName)
+					await symlink(path.join(migrationsFolder, name), path.join(baseline, name === newName ? oldName : name));
+			}
+			await migrate(db, { migrationsFolder: baseline });
+			const [original] = await ledger();
+			expect(original.name).toBe(oldName);
+			await pool.query(
+				`INSERT INTO "user" (id,name,email,username,display_username) VALUES ('owner','Owner','owner@example.test','owner','owner')`,
+			);
+			await pool.query("INSERT INTO create_request (id,user_id,fingerprint) VALUES ('request','owner','unchanged')");
+
+			await pool.query("UPDATE drizzle.__drizzle_migrations SET hash = 'unexpected' WHERE name = $1", [oldName]);
+			await expect(migrateDatabase(db, migrationsFolder)).rejects.toThrow("SQL hash");
+			expect(await ledger()).toEqual([{ ...original, hash: "unexpected" }]);
+			await pool.query("UPDATE drizzle.__drizzle_migrations SET hash = $1 WHERE name = $2", [original.hash, oldName]);
+
+			await pool.query("INSERT INTO drizzle.__drizzle_migrations (hash, name) VALUES ($1, $2)", [
+				original.hash,
+				newName,
+			]);
+			await expect(migrateDatabase(db, migrationsFolder)).rejects.toThrow("Ambiguous migration history");
+			expect(await ledger()).toHaveLength(2);
+			await pool.query("DELETE FROM drizzle.__drizzle_migrations WHERE name = $1", [newName]);
+
+			// A failing pending migration must leave the old release able to start.
+			await pool.query("ALTER TABLE create_request ADD COLUMN application_id text");
+			await expect(migrateDatabase(db, migrationsFolder)).rejects.toThrow("application_id");
+			expect(await ledger()).toEqual([original]);
+			await pool.query("ALTER TABLE create_request DROP COLUMN application_id");
+
+			await Promise.all([migrateDatabase(db, migrationsFolder), migrateDatabase(db, migrationsFolder)]);
+			await migrateDatabase(db, migrationsFolder);
+			expect(await ledger()).toEqual([{ ...original, name: newName }]);
+			expect((await pool.query("SELECT id, fingerprint, application_id FROM create_request")).rows).toEqual([
+				{ id: "request", fingerprint: "unchanged", application_id: null },
+			]);
+		} finally {
+			await pool.end();
+			await admin.query(`DROP DATABASE "${databaseName}"`);
+			await admin.end();
+			await rm(baseline, { recursive: true, force: true });
+		}
+	}, 30_000);
+
 	it("freezes Last edited at updated_at for documents that existed before edited_at, and only content edits move it", async () => {
 		const databaseUrl = process.env.COVER_LETTER_TEST_DATABASE_URL;
 		if (!databaseUrl) throw new Error("COVER_LETTER_TEST_DATABASE_URL is required");
@@ -46,7 +109,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("database migration
 			await pool.query(`UPDATE resume SET updated_at='2025-02-02T00:00:00Z' WHERE id='b-resume'`);
 			await pool.query(`UPDATE cover_letter SET updated_at='2025-03-04T00:00:00Z' WHERE id='a-letter'`);
 
-			await migrate(db, { migrationsFolder });
+			await migrateDatabase(db, migrationsFolder);
 
 			const baseline = (
 				await pool.query(
@@ -206,7 +269,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("database migration
 							);
 						}
 					}
-					await migrate(db, { migrationsFolder });
+					await migrateDatabase(db, migrationsFolder);
 					const actual = await pool.query(
 						`SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,column_name`,
 					);
@@ -328,7 +391,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("database migration
 						});
 					}
 					const before = (await pool.query("SELECT * FROM drizzle.__drizzle_migrations ORDER BY id")).rows;
-					await migrate(db, { migrationsFolder });
+					await migrateDatabase(db, migrationsFolder);
 					expect((await pool.query("SELECT * FROM drizzle.__drizzle_migrations ORDER BY id")).rows).toEqual(before);
 					if (upgrade) {
 						expect((await pool.query("SELECT count(*)::integer AS count FROM cover_letter")).rows[0].count).toBe(2);
