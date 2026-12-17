@@ -2,7 +2,7 @@ import type { RouterOutput } from "@/api/client";
 import { Directory, File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { getResumeExportData } from "@reactive-resume/resume/export-sections";
-import { buildMarkdown, htmlToMarkdown } from "@reactive-resume/resume/markdown";
+import { buildMarkdown, htmlToMarkdown, renderSenderBlock } from "@reactive-resume/resume/markdown";
 import { sanitizeFileName } from "@reactive-resume/utils/file";
 import { generateId, fnv1a } from "@reactive-resume/utils/string";
 import { letterBackup } from "./export-model";
@@ -37,7 +37,16 @@ export async function prepareExport(
 		file.write(JSON.stringify("data" in document ? document.data : letterBackup(document), null, 2));
 	} else if (format === "md") {
 		if ("content" in document)
-			file.write([document.greeting, htmlToMarkdown(document.content), document.signOff].filter(Boolean).join("\n\n"));
+			file.write(
+				[
+					renderSenderBlock(document.style.basics),
+					document.greeting,
+					htmlToMarkdown(document.content),
+					document.signOff,
+				]
+					.filter(Boolean)
+					.join("\n\n"),
+			);
 		else {
 			const { getResumeSectionTitle } = await import("@reactive-resume/pdf/section-title");
 			const data = getResumeExportData(document.data, "resume");

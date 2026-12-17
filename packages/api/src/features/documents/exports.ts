@@ -77,7 +77,10 @@ export async function fileResponse(
 		} else {
 			const { getResumeSectionTitle } = await import("@reactive-resume/pdf/section-title");
 			const resolveTitle = (id: string) => getResumeSectionTitle(data, id);
-			if (format === "md") body = new File([buildMarkdown(data, resolveTitle)], filename, { type: "text/markdown" });
+			if (format === "md")
+				body = new File([buildMarkdown(data, resolveTitle, { includeCoverLetterHeader })], filename, {
+					type: "text/markdown",
+				});
 			else {
 				const blob =
 					format === "odt"
