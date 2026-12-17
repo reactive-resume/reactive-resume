@@ -15,10 +15,11 @@ Saving a job and preparing a resume manually work without an AI connection or an
     on Windows and Linux) and run **Save job**.
   </Step>
   <Step title="Paste the job link or posting">
-    Use **Link or posting text**. Enter a URL under **Job link**, or use **Or paste the posting text**. A single web address counts as a link; anything else counts as posting
-    text. Select **Read it** to retrieve a link's text and any available job details. Reading starts only when you
-    select the button; you can also save the link without reading it. If you close the dialog before saving, what you
-    pasted and what was read are still there when you open it again in the same tab.
+    In **Link or posting text**, enter a URL under **Job link** or paste the posting text. With an AI connection,
+    **Read it** sends the posting to the named provider. For a public link, choose **Reading options → Read the page
+    without AI** to skip the AI step. Without an AI connection, look for **Read the page without AI** below the link.
+    You can also fill in the details and save without reading the link. If you close the dialog before saving, your
+    draft stays in the same tab.
 
     Before reading a link, the guidance says **Read posting to fill the role and company.** This is an invitation to
     read, not a result. An empty form shows manual-entry guidance instead. After reading, review the details found or
@@ -89,7 +90,7 @@ Choose **Disconnect** in the helper to remove its installation setting. Reconnec
 
 ## Import a mobile share
 
-In the current native iOS or Android app, connect to your installation using the existing **Another server** sign-in flow. Use the browser's **Share** action and select **Reactive Resume**. Share one URL or the posting text you deliberately selected. On iOS, choose **Keep for review, then reopen app**, return to your Home Screen, and reopen Reactive Resume yourself within 15 minutes. The Share extension finishes normally; it does not launch the app. Open the app and sign in before sharing; after a day without opening it, open it again before sharing. On Android, selecting Reactive Resume opens the review directly. Review the destination installation and imported text; use **Read it** for a public URL or fill missing fields manually. Save only after correcting the details. Duplicate controls work as above. If the duplicate check is unavailable on an older self-hosted server, saving remains available. Check Applications manually before saving or upgrade the server to enable duplicate detection.
+In the current native iOS or Android app, connect to your installation using the existing **Another server** sign-in flow. Use the browser's **Share** action and select **Reactive Resume**. Share one URL or the posting text you deliberately selected. On iOS, choose **Keep for review, then reopen app**, return to your Home Screen, and reopen Reactive Resume yourself within 15 minutes. The Share extension finishes normally; it does not launch the app. Open the app and sign in before sharing; after a day without opening it, open it again before sharing. On Android, selecting Reactive Resume opens the review directly. Review the destination installation and imported text. For a public URL, select **Read posting** to read without AI, **Read with AI** to use your provider, or fill in the details manually. Save only after correcting the details. Duplicate controls work as above. If the duplicate check is unavailable on an older self-hosted server, saving remains available. Check Applications manually before saving or upgrade the server to enable duplicate detection.
 
 Mobile browsers choose what their share sheet exposes. Many send only a URL, without the page title, description or signed-in page contents. The app receives only the shared payload; it cannot read the browser's session. For a session-only posting, select and share its text, or paste it into **Applications → Save job**. Files and multiple postings are unsupported. A new store build is required for the native receive target; older binaries retain URL/paste import.
 
@@ -110,10 +111,9 @@ If search is available on your installation, the **Save a job** dialog also show
     the dialog; it does not read or save the posting.
   </Step>
   <Step title="Read and review">
-    Select **Read it**, then review **Saved description** and the role, company, location and salary. Correct missing or
-    inaccurate details. If the page cannot be read, use **Paste description instead**. The reason stays above the paste
-    field: a board's list of jobs says to open one posting, and other failures name what to do next. Opening the paste
-    field never pretends the read succeeded.
+    Choose **Read it** to use your AI connection, or **Read the page without AI** for the public page alone. Review
+    **Saved description**, role, company, location and salary. Correct any errors. If the page cannot be read, paste the
+    text into **Pasted description**.
   </Step>
   <Step title="Save the job">
     Choose the appropriate stage, then select **Save job**, **Record application** or **Save and prepare resume**, as
@@ -121,7 +121,7 @@ If search is available on your installation, the **Save a job** dialog also show
   </Step>
 </Steps>
 
-Search sends your search terms to the configured web search service. Reading a link retrieves its public page through the selected web reader or the built-in reader. **Read it** reads structured page details without AI. **Read with AI** is optional and names the connection receiving the posting before you choose it. Saving a job never submits an application or contacts the employer.
+Search sends your terms to the configured web search service. Reading a public link contacts the posting site through the configured or built-in web reader. On the web, **Read it** also sends the posting to your AI connection. Saving a job does not submit an application.
 
 If search fails or finds nothing useful, change your keywords or paste a posting link directly. For searches that run on a schedule, see [Finding roles automatically](/guides/finding-roles-automatically).
 
@@ -168,12 +168,12 @@ Pasted descriptions remain labeled **Pasted description**.
   />
 </Frame>
 
-**Read it** uses structured page details without AI. The app first confirms that your server supports reading without AI. If that check fails, it sends no parse request: retry, update your server, or enter the details manually. Optional **Read with AI** remains a separate choice and uses your selected [AI connection](/guides/using-ai), disclosed beside the button:
+On the web, **Read it** uses your [AI connection](/guides/using-ai). To read a public link without sending the posting to an AI provider, use **Reading options → Read the page without AI**. If no AI connection is available, choose **Read the page without AI** below the link. The app checks that the server supports this option before reading. If the check fails, retry, update your server or fill in the details manually.
 
-| You paste    | Without an AI provider                                                                | With optional Read with AI                                      |
-| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| A job link   | Saves the page text; may fill role, company and location from structured job details. | May also fill salary and a short list of what the job asks for. |
-| Posting text | Saves the text. Fill in the role and company yourself.                                | May fill role, company, location, salary and requirements.      |
+| You paste    | Without AI                                                                               | With AI                                                    |
+| ------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| A job link   | Reads the page text and may fill role, company and location from structured job details. | May also fill salary and list the job requirements.        |
+| Posting text | Keeps the text. Check any details filled from the first line.                            | May fill role, company, location, salary and requirements. |
 
 Pasted text is saved up to 20,000 characters. A link keeps its original address; its description stays empty until you read it or paste text. A long **Saved description** scrolls inside its own box, so the role, company and save buttons stay reachable.
 
@@ -183,9 +183,9 @@ Pasted text is saved up to 20,000 characters. A link keeps its original address;
     alt="Save a job dialog with a long posting in a scrollable text box, a clipped-description warning and the start of the separate Saved description field"
   />
 </Frame>
-Review **Saved description** after reading. If the description is clipped or incomplete, use **Paste description
-instead** to replace it before preparing your resume; the original link is retained. Source details such as retrieval
-time appear when available, and do not guarantee the posting is current.
+Review **Saved description** after reading. If it is clipped or incomplete, paste the missing text into the field before
+preparing your resume. The original link is retained. Source details such as retrieval time appear when available, and
+do not guarantee the posting is current.
 
 When a page publishes structured job data, its own title and company are kept over anything a model suggests, and escaped line breaks in its description are decoded. The employer's exact title is what their application system and emails use. Application forms, their buttons and selectors, and equal-opportunity or veteran boilerplate are left out of the saved description; the role's own text is kept.
 
@@ -200,7 +200,7 @@ AI enrichment is optional. If it fails, the retrieved description is retained so
 
 <Note>
   Only public HTTP(S) pages can be read. If a page requires sign-in or can't be retrieved, paste its description in
-  **Paste description instead**, fill in the role and company, and save. The original link stays with the job.
+  **Pasted description**, fill in the role and company, and save. The original link stays with the job.
 </Note>
 
 ## Add more details
@@ -219,4 +219,4 @@ The Add dialog keeps things short on purpose. Once the application is saved, its
 
 ## Re-read a posting
 
-Reading a different posting replaces values filled by the previous read. Fields you typed or deliberately cleared stay yours, including edits made while the read runs. **Read it** asks you to approve the named web reader and uses no AI. Optional **Read with AI** names the AI connection receiving the posting. Without an AI provider, public links can still use the built-in reader, or you can save the role and company manually. **Set up AI** keeps your input in place. A rejected web key shows **Needs attention** and repair controls; pasting the posting stays available.
+On the web, reading another posting replaces values from the previous read. Fields you typed or deliberately cleared stay yours, including edits made while the read runs. The same reading choices apply each time. Use **Read the page without AI** for a public link if you want to skip the AI step. You can also paste the posting or enter the role and company manually.

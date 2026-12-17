@@ -53,7 +53,7 @@ The native iPhone app opens the relevant tab through a task-named action in appl
 
 In **Knowledge → Facts**, **Pull facts from my resume** proposes visible excerpts from an explicitly selected owned resume on web and native mobile. Review the wording, type and original quotations, then **Save selected facts** to keep shared Knowledge. Nothing is saved by preview or cancellation, and no AI provider is contacted. Saving rejects a changed or trashed source and preserves existing or switched-off Knowledge. [Resume review limits and controls](/guides/building-career-knowledge#start-from-a-resume).
 
-**Today → Coming up → Generate briefing now** uses the default AI connection and the named round's full application context for an interview within 24 hours. It requires ordinary sharing approval and saves a briefing without creating a preparation schedule. **Practice 3 questions**, also linked from Coach as **Practice in [company]'s workspace**, opens the named round without generating. Saved briefing questions and recalled questions come first, with general questions filling the three places. Quick Practice has a separate draft from ordinary Practice; an unavailable named round is not silently replaced. [Immediate preparation](/guides/preparing-for-interview-day#prepare-now-from-today).
+On the web, open an interview from **Today → Coming up** to prepare for that round. **Plan my preparation** uses your default AI connection and saves a briefing without creating a schedule. In a saved coach conversation linked to a job with an upcoming interview, **Practice in [company]'s workspace** opens a three-question practice session without sending chat messages to AI. [Prepare now from Today](/guides/preparing-for-interview-day#prepare-now-from-today).
 
 Interview prep's **Draft story** carries the saved step's title, note and cited active shared facts into an editable Knowledge story on web and native. Review the **Backed by** choices and choose **Save story** to keep it; opening it sends no AI request and saves no story. [Plan handoff](/guides/preparing-for-interview-day#make-a-plan-before-the-day).
 
@@ -127,27 +127,25 @@ In Career → Coach, context controls include:
   />
 </Frame>
 
-Under each answer, **Sent** lists what went with your question: facts, stories, your preferences, application summaries and saved offers. It shows what was shared, not what the answer relied on. When it's the same as for the answer before, it moves behind **What was sent**, next to **Copy**. Before you send, the privacy line counts attached files, and each file is named on its chip in the message box.
+Under each answer, **Sent** lists what went with your question: facts, stories, your preferences, application summaries and saved offers. It shows what was shared, not what the answer relied on. When it's the same as for the answer before, it moves behind **What was sent**, next to **Copy**. Before you send, each attached file is named on its chip in the message box.
 
 If you approve the extra search destination and possible charges in the sharing dialog, a direct OpenAI, Anthropic or Google Gemini connection can retry a web-service key or quota failure. It sends only the approved query and search country to the same AI connection. **Web research** must be on; scheduled discovery is unchanged. Custom endpoints and compatible gateways are excluded, and models may refuse. [Fallback and request-counting details](/guides/using-ai#see-your-ai-usage).
 
 Before each coach web search, review the exact query and select **Search the web** or **Skip**. A proposed story also needs **Save story** approval before it becomes part of Knowledge. When you ask the coach to improve a story you saved, it proposes an update instead: the card asks to update that story, shows what each changed part was, and **Update story** replaces it. These choices work on web and mobile.
 
-**Plan what to ask** on Offers opens the coach with starters about those offers, such as "What should I ask before deciding?". In an interview plan, **Draft story** opens a new story titled after that step, with the step's detail shown above the parts.
+**Talk it through with the coach** on Offers opens the coach with starters about those offers, such as "What should I ask before deciding?". In an interview plan, **Draft story** opens a new story titled after that step, with the step's detail shown above the parts.
 
 Choices persist for that conversation. Earlier messages in the same chat can already contain information shared before a control was turned off.
 
-The privacy line also says what the coach may keep: whether it asks before remembering facts you state, remembers them automatically, or never does. **Change** opens the memory setting. To keep a message yourself in any mode, choose **Remember** under it, review the wording, type and (in a job's workspace) whether it is for that application only, then **Remember**. This saves your own words and sends nothing to an AI connection. A fact remembered automatically in a job's workspace says it is for that application only; **Use for all applications** shares it, and **Undo** forgets it.
+To keep a message yourself in any mode, choose **Remember** under it, review the wording, type and (in a job's workspace) whether it is for that application only, then **Remember**. This saves your own words and sends nothing to an AI connection. A fact remembered automatically in a job's workspace says it is for that application only; **Use for all applications** shares it, and **Undo** forgets it.
 
-When you correct, switch off or forget a fact, the coach stops sending messages written before that change, because they may repeat what you withdrew. The conversation marks where that happened, and the privacy line says those messages aren't sent. Start a new conversation to keep context together.
+When you correct, switch off or forget a fact, the coach stops sending messages written before that change, because they may repeat what you withdrew. The conversation marks where that happened. Start a new conversation to keep context together.
 
 A reply you stop, or one cut short, stays marked after you reopen the conversation. **Continue** asks the coach to carry on from what it said; **Try again** asks again when it had said nothing. An empty reply shows no **Sent** chips.
 
 If the AI connection a conversation used is switched off or removed, the conversation says so and sends nothing until you choose the connection it uses next. This applies to the career coach, a job's coach and the editor assistant. A job's coach has the same **Knowledge** and **Web research** controls and connection menu as Career → Coach. **Change connection** appears only when the provider caused a failure, such as a rejected key or a rate limit; a lost internet connection says so instead.
 
-Workspace buttons such as **Check fit** and **Read it for me** are separate AI actions. Each privacy line comes from the same list of inputs the server builds its request from, naming only the parts this application and your Knowledge actually have: preferences, posting, requirements, notes, contacts, resume, letter, Knowledge, and the action's own question, answer or message. **Read posting** and **Draft from the posting** name their provider before you click. Chat context choices do not turn those inputs off. They use the default usable AI connection. Scheduled preparation requires a selected connection and never falls back to the default. If you delete or switch off its connection, or change its key, model or address, review the paused schedule, choose a tested connection and approve it before enabling work again. [Provider selection](/guides/using-ai#which-provider-is-used) explains this further.
-
-Review **enabled Knowledge** and the connection named after **to** before continuing.
+Workspace buttons such as **Check fit** and **Read it for me** are separate AI actions. Each sends only the parts this application and your Knowledge actually have: preferences, posting, requirements, notes, contacts, resume, letter, Knowledge, and the action's own question, answer or message. Chat context choices do not turn those inputs off. They use the default usable AI connection. Scheduled preparation requires a selected connection and never falls back to the default. If you delete or switch off its connection, or change its key, model or address, review the paused schedule, choose a tested connection and approve it before enabling work again. [Provider selection](/guides/using-ai#which-provider-is-used) explains this further.
 
 <Frame caption="Read the evidence behind the fit check">
   <img
@@ -206,7 +204,7 @@ Text feedback uses your selected text AI connection. Reading questions and trans
 | Raw recording     | Not stored by the Reactive Resume server. Provider processing follows that provider's policies.                                                                                                  |
 | Local audio       | Cleared after successful provider transcription unless you choose to keep it locally for download. A failed transcription keeps it for retry; local audio clears when the answer panel unmounts. |
 
-Speech connections may charge separately from text AI. Browser speech does not use your AI-provider account; the browser maker may process audio for dictation. The page names who handles each action. See [Practice one answer](/guides/preparing-for-interview-day#practice-one-answer).
+Speech connections may charge separately from text AI. Browser speech does not use your AI-provider account; the browser maker may process audio for dictation. See [Practice one answer](/guides/preparing-for-interview-day#practice-one-answer).
 
 ## Your data
 
