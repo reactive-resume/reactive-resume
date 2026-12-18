@@ -38,8 +38,8 @@ export async function generatePresentLabels(catalogDirectory: string) {
  * Server-side text per locale (the web page's interface, account emails), declared for extraction in apps/web
  * (`web-page-text.ts`, `email-text.ts`).
  */
-export const generateMessageCatalog = (catalogDirectory: string, messages: readonly string[]) =>
-	generateCatalog(catalogDirectory, messages);
+export const generateMessageCatalog = (catalogDirectory: string, messages: readonly string[], context?: string) =>
+	generateCatalog(catalogDirectory, messages, context);
 
 const parsedCatalogs = new Map<string, ReturnType<typeof parseCatalogs>>();
 
@@ -60,18 +60,22 @@ async function parseCatalogs(catalogDirectory: string) {
 				sourceLocale: "en-US",
 				filename,
 			});
-			return { locale, messages: Object.values(catalog).filter((message) => !message.obsolete && !message.context) };
+			return { locale, messages: Object.values(catalog).filter((message) => !message.obsolete) };
 		}),
 	);
 }
 
-async function generateCatalog(catalogDirectory: string, titles: readonly string[]) {
+/** Messages with a Lingui context (`msgctxt`) match only when the same context is asked for. */
+async function generateCatalog(catalogDirectory: string, titles: readonly string[], context?: string) {
 	const result: Record<string, Record<string, string>> = {};
 	for (const { locale, messages } of await readCatalogs(catalogDirectory)) {
 		result[locale] = Object.fromEntries(
 			titles.map((title) => {
-				const message = messages.find((message) => message.message === title);
-				if (locale === "en-US" && !message) throw new Error(`Missing source message: ${title}`);
+				const message = messages.find(
+					(message) => message.message === title && (message.context ?? undefined) === context,
+				);
+				if (locale === "en-US" && !message)
+					throw new Error(`Missing source message: ${title}${context ? ` (${context})` : ""}`);
 				return [title, message?.translation?.trim() ? message.translation : title];
 			}),
 		);

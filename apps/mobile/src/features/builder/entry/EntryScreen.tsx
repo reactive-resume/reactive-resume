@@ -88,6 +88,7 @@ export function EntryScreen({ isNew = false }: { isNew?: boolean }) {
 		isNew && section ? createEntry(section.type) : null,
 	);
 	const [picker, setPicker] = useState<null | "start" | "end" | "level">(null);
+	const [choice, setChoice] = useState<Extract<FieldSpec, { kind: "choice" }> | null>(null);
 	const [more, setMore] = useState(false);
 	const entryId = isNew ? createdId : params.item;
 	const stored = data && entryId ? findEntry(data, params.section, entryId) : undefined;
@@ -218,6 +219,19 @@ export function EntryScreen({ isNew = false }: { isNew?: boolean }) {
 						placeholder={t`Not shown`}
 						trailingIcon="caret-down"
 						onPress={locked ? undefined : () => setPicker("level")}
+					/>
+				);
+			}
+			case "choice": {
+				const selected = spec.options.find((option) => option.value === entry[spec.key]);
+				return (
+					<TextField
+						key={spec.key}
+						label={spec.label()}
+						value={selected?.label() ?? ""}
+						placeholder={t`Not set`}
+						trailingIcon="caret-down"
+						onPress={locked ? undefined : () => setChoice(spec)}
 					/>
 				);
 			}
@@ -402,6 +416,28 @@ export function EntryScreen({ isNew = false }: { isNew?: boolean }) {
 								}}
 							/>
 						))}
+					</BottomSheet>
+				) : choice ? (
+					<BottomSheet title={choice.label()} height={360} onClose={() => setChoice(null)}>
+						{[{ value: "", label: () => t`Not set` }, ...choice.options].map((option, i, options) => {
+							const selected = String(entry[choice.key] ?? "") === option.value;
+							return (
+								<ListRow
+									key={option.value}
+									title={option.label()}
+									top={i === 0}
+									last={i === options.length - 1}
+									trailing={selected ? <Icon name="check" size={24} color="accentText" /> : undefined}
+									accessibilityRole="radio"
+									accessibilityState={{ selected }}
+									onPress={() => {
+										haptic("selection");
+										change(choice.key, (e) => (e[choice.key] = option.value));
+										setChoice(null);
+									}}
+								/>
+							);
+						})}
 					</BottomSheet>
 				) : picker ? (
 					<MonthPickerSheet

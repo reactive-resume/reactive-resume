@@ -42,6 +42,7 @@ export default defineConfig({
 						{ base: "workspace", pattern: "packages/pdf/src/html/web-page-catalog.json" },
 						{ base: "workspace", pattern: "packages/pdf/src/section-title-catalog.json" },
 						{ base: "workspace", pattern: "packages/schema/src/resume/{expected,present}-labels.json" },
+						{ base: "workspace", pattern: "packages/schema/src/resume/item-label-catalog.json" },
 						{ base: "workspace", pattern: "packages/utils/src/file-name-words.json" },
 					],
 				},

@@ -140,6 +140,7 @@ it("compares structural snapshots by content across JSONB/date-normalized key or
 			id: "legacy",
 			hidden: false,
 			company: "Kettle",
+			employmentType: "",
 			position: "Designer",
 			location: "",
 			period: "",

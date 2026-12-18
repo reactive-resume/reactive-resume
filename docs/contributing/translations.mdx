@@ -130,10 +130,11 @@ Then regenerate the PDF translations:
 pnpm pdf:translations
 ```
 
-This produces two files from the web catalogs:
+This produces these files from the web catalogs, among others:
 
 - `packages/pdf/src/section-title-catalog.json`: default section titles for PDFs.
 - `packages/schema/src/resume/present-labels.json`: the translated word for "Present" in date ranges.
+- `packages/schema/src/resume/item-label-catalog.json`: the employment types and study modes printed after an entry's position or school.
 
 `pnpm check` and `pnpm build` also regenerate them. Commit the generated files together with the catalog changes. Edit the `.po` files, never the JSON; a test in `tooling/locales` fails when the two drift apart.
 

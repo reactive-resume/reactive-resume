@@ -46,3 +46,37 @@ it("keeps company-level content editable under More options when roles take the 
 	expect(entry.position).toBe("Updated company position");
 	expect(entry.roles[0]?.description).toBe("Role description");
 });
+
+it("writes the employment type and study mode from their selects", () => {
+	i18n.load("en", {});
+	i18n.activate("en");
+	const experience = structuredClone(sampleResumeData.sections.experience.items[0]);
+	const education = structuredClone(sampleResumeData.sections.education.items[0]);
+	if (!experience || !education) throw Error("Missing sample entries");
+	experience.roles = [];
+	const write = vi.fn();
+	const { unmount } = render(
+		<I18nProvider i18n={i18n}>
+			<EntryFields type="experience" entry={experience} write={write} page={{ locale: "en-US" }} locked={false} />
+		</I18nProvider>,
+	);
+	fireEvent.change(screen.getByLabelText("Employment type"), { target: { value: "part-time" } });
+	write.mock.lastCall?.[1](experience);
+	expect(experience.employmentType).toBe("part-time");
+	unmount();
+
+	render(
+		<I18nProvider i18n={i18n}>
+			<EntryFields type="education" entry={education} write={write} page={{ locale: "en-US" }} locked={false} />
+		</I18nProvider>,
+	);
+	const studyMode = screen.getByLabelText("Study mode");
+	expect([...studyMode.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+		"Not set",
+		"Remote",
+		"E-learning",
+	]);
+	fireEvent.change(studyMode, { target: { value: "e-learning" } });
+	write.mock.lastCall?.[1](education);
+	expect(education.educationMode).toBe("e-learning");
+});

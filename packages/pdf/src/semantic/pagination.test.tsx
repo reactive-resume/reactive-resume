@@ -82,6 +82,7 @@ const azurillAuthoredOverflowFixture = () => {
 			id: "manual-continuation",
 			hidden: false,
 			company: "MANUAL FULL WIDTH TOKEN",
+			employmentType: "",
 			position: "Independent authored page",
 			location: "",
 			period: "",

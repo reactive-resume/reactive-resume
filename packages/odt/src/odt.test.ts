@@ -97,3 +97,17 @@ describe("htmlToOdtBlocks", () => {
 		});
 	});
 });
+
+it("prints the employment type after the position and the study mode after the school", () => {
+	const data = structuredClone(sampleResumeData);
+	const [experience] = data.sections.experience.items;
+	const [education] = data.sections.education.items;
+	if (!experience || !education) throw new Error("Missing sample entries");
+	experience.roles = [];
+	experience.employmentType = "full-time";
+	education.educationMode = "e-learning";
+	const text = contentText(data);
+
+	expect(text).toContain(`${experience.position} • Full-time`);
+	expect(text).toContain(`${education.school} • E-learning`);
+});

@@ -34,6 +34,8 @@ You are a strict resume extraction engine for {{FORMAT_HEADER}}. Convert the att
 - `hidden`: default to `false` unless explicitly indicated otherwise.
 - `columns`: default to `1` unless clearly multi-column by content intent.
 - `website`: when missing, use `{ "url": "", "label": "" }`.
+- `employmentType` (experience): `"full-time"` or `"part-time"` only when the source states it; otherwise `""`.
+- `educationMode` (education): `"remote"` or `"e-learning"` only when the source states it; otherwise `""`.
 
 ## Section Mapping
 

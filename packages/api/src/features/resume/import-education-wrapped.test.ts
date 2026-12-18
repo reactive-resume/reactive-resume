@@ -27,6 +27,7 @@ const record = (fields: Partial<Education>): Education => ({
 	id: generateId(),
 	hidden: false,
 	school: "",
+	educationMode: "",
 	degree: "",
 	grade: "",
 	area: "",

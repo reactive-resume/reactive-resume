@@ -31,6 +31,7 @@ const fixture = (entry: EntryHeader, placement: "main" | "sidebar"): ResumeData 
 			id: "experience-1",
 			hidden: false,
 			company: "Analytical Engines",
+			employmentType: "",
 			position: "Engineer",
 			location: "London",
 			period: "1842",
@@ -44,6 +45,7 @@ const fixture = (entry: EntryHeader, placement: "main" | "sidebar"): ResumeData 
 			id: "education-1",
 			hidden: false,
 			school: "Cambridge University",
+			educationMode: "",
 			area: "Mathematics",
 			degree: "BSc",
 			grade: "First",
@@ -150,6 +152,31 @@ describe("entry header layouts", () => {
 			expect(experience).toEqual(lead === "role" ? roleFirst : organizationFirst);
 			expect(education).toEqual(lead === "role" ? roleFirst : organizationFirst);
 			expect(volunteer).toEqual(organizationFirst);
+		},
+	);
+
+	it.each(entryHeaderLayouts)(
+		"%s prints the employment type after the position and the study mode after the school",
+		async (layout) => {
+			const data = fixture({ layout, lead: "organization", accent: "none" }, "main");
+			const [experience] = data.sections.experience.items;
+			const [education] = data.sections.education.items;
+			if (!experience || !education) throw new Error("Missing fixture entries");
+			experience.employmentType = "full-time";
+			education.educationMode = "e-learning";
+			data.sections.experience.items.push({
+				...experience,
+				id: "experience-2",
+				company: "Jacquard Looms",
+				position: "",
+				employmentType: "part-time",
+			});
+
+			const values = await renderTexts("onyx", data);
+			expect(values).toContain("Engineer • Full-time");
+			expect(values).toContain("Cambridge University • E-learning");
+			// Without a position, the employment type still prints in its place.
+			expect(values).toContain("Part-time");
 		},
 	);
 });

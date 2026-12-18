@@ -183,10 +183,16 @@ export const certificationItemSchema = baseItemSchema.extend({
 	description: z.string().describe("The description of the certification. This should be a HTML-formatted string."),
 });
 
+const educationModeSchema = z
+	.enum(["", "remote", "e-learning"])
+	.catch("")
+	.describe("How the education was attended: remote, e-learning, or empty when unspecified.");
+
 export const educationItemSchema = baseItemSchema.extend({
 	school: z
 		.string()
 		.describe("The name of the school or institution. Empty while the entry is a draft, which isn't printed."),
+	educationMode: educationModeSchema,
 	degree: z.string().describe("The degree or qualification obtained."),
 	area: z.string().describe("The area of study or specialization."),
 	grade: z.string().describe("The grade or score achieved."),
@@ -215,10 +221,16 @@ const roleItemSchema = z.object({
 
 export type RoleItem = z.infer<typeof roleItemSchema>;
 
+const employmentTypeSchema = z
+	.enum(["", "full-time", "part-time"])
+	.catch("")
+	.describe("The employment arrangement: full-time, part-time, or empty when unspecified.");
+
 export const experienceItemSchema = baseItemSchema.extend({
 	company: z
 		.string()
 		.describe("The name of the company or organization. Empty while the entry is a draft, which isn't printed."),
+	employmentType: employmentTypeSchema,
 	position: z
 		.string()
 		.describe(
