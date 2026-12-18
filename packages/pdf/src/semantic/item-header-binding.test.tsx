@@ -36,6 +36,7 @@ const buildFixture = (): ResumeData => {
 			id: "experience/1",
 			hidden: false,
 			company: "Braincore",
+			employmentType: "",
 			position: "Automation Engineer",
 			location: "Jakarta",
 			period: "Jan 2024 - Mar 2025",

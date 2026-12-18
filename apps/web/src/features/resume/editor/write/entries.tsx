@@ -12,6 +12,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { FormControl, FormItem, FormLabel } from "@reactive-resume/ui/components/form";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
+import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { PopoverTrigger } from "@reactive-resume/ui/components/popover";
 import { generateId } from "@reactive-resume/utils/string";
 import { useEditorStore } from "../store";
@@ -59,6 +60,56 @@ function Text({
 					target[field] = value;
 				})
 			}
+		/>
+	);
+}
+
+/** A choice bound to one entry field; the empty option leaves it unspecified. */
+function Choice({
+	entry,
+	write,
+	field,
+	label,
+	options,
+}: FieldSetProps & { field: string; label: ReactNode; options: { value: string; label: string }[] }) {
+	return (
+		<FormItem>
+			<FormLabel>{label}</FormLabel>
+			<FormControl
+				render={
+					<NativeSelect
+						value={str(valuesOf(entry)[field])}
+						data-entry-field={field}
+						onChange={(event) => {
+							const { value } = event.target;
+							write(field, (target) => {
+								target[field] = value;
+							});
+						}}
+					>
+						<option value="">{t`Not set`}</option>
+						{options.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</NativeSelect>
+				}
+			/>
+		</FormItem>
+	);
+}
+
+function EmploymentType(props: FieldSetProps) {
+	return (
+		<Choice
+			{...props}
+			field="employmentType"
+			label={<Trans>Employment type</Trans>}
+			options={[
+				{ value: "full-time", label: t({ message: "Full-time", context: "Employment type" }) },
+				{ value: "part-time", label: t({ message: "Part-time", context: "Employment type" }) },
+			]}
 		/>
 	);
 }
@@ -388,6 +439,7 @@ export function EntryFields({
 					{!valuesOf(props.entry).roles?.length && (
 						<>
 							<Text {...props} field="position" label={<Trans>Position</Trans>} wide />
+							<EmploymentType {...props} />
 							<Dates {...props} />
 							<Description {...props} />
 						</>
@@ -397,6 +449,7 @@ export function EntryFields({
 						{Boolean(valuesOf(props.entry).roles?.length) && (
 							<>
 								<Text {...props} field="position" label={<Trans>Position</Trans>} wide />
+								<EmploymentType {...props} />
 								<Dates {...props} />
 								<Description {...props} />
 							</>
@@ -413,6 +466,15 @@ export function EntryFields({
 					<Text {...props} field="area" label={<Trans>Area of study</Trans>} />
 					<Text {...props} field="grade" label={<Trans>Grade</Trans>} />
 					<Text {...props} field="location" label={<Trans>Location</Trans>} />
+					<Choice
+						{...props}
+						field="educationMode"
+						label={<Trans>Study mode</Trans>}
+						options={[
+							{ value: "remote", label: t({ message: "Remote", context: "Study mode" }) },
+							{ value: "e-learning", label: t({ message: "E-learning", context: "Study mode" }) },
+						]}
+					/>
 					<Dates {...props} expectable />
 					<Link {...props} />
 					<Description {...props} placeholder={t`Thesis, honors, relevant courses.`} />

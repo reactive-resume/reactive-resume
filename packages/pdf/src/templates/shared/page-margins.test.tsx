@@ -35,6 +35,7 @@ const renderOverflow = async (
 			id: "experience",
 			hidden: false,
 			company: "Company",
+			employmentType: "",
 			position: "Engineer",
 			location: "City",
 			period: "2020",

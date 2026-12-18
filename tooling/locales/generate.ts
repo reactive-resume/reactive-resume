@@ -32,6 +32,16 @@ const expectedOutput = new URL("../../packages/schema/src/resume/expected-labels
 await writeFile(expectedOutput, `${JSON.stringify(expectedLabels, null, "\t")}\n`);
 console.log(`Updated "Expected" for ${Object.keys(expectedLabels).length} locales.`);
 
+// "Full-time" or "Remote", printed after an entry's position or school.
+const employmentTypes = await generateMessageCatalog(catalogs, ["Full-time", "Part-time"], "Employment type");
+const studyModes = await generateMessageCatalog(catalogs, ["Remote", "E-learning"], "Study mode");
+const itemLabels = Object.fromEntries(
+	Object.entries(employmentTypes).map(([locale, labels]) => [locale, { ...labels, ...studyModes[locale] }]),
+);
+const itemLabelsOutput = new URL("../../packages/schema/src/resume/item-label-catalog.json", import.meta.url);
+await writeFile(itemLabelsOutput, `${JSON.stringify(itemLabels, null, "\t")}\n`);
+console.log(`Updated employment types and study modes for ${Object.keys(itemLabels).length} locales.`);
+
 const webPage = await generateMessageCatalog(catalogs, WEB_PAGE_SOURCE_MESSAGES);
 // English needs no catalog: the page falls back to its source strings.
 delete webPage["en-US"];

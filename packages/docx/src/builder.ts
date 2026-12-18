@@ -330,6 +330,7 @@ export function buildDocument(
 		primaryColorHex: colorHex,
 		// Only the row order carries over: header layouts and accents don't apply to DOCX (plain, ATS-first).
 		lead: entryHeaderOf(data.metadata.design).lead,
+		locale: data.metadata.page.locale,
 	};
 	const showHeader = options.includeCoverLetterHeader || !isCoverLetterOnlyDocument(data);
 	// The header prints once, with the first page, as in the PDF. It sits in a column only when that page splits:

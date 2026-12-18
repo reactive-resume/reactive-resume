@@ -301,6 +301,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 						.map((item) => ({
 							...itemBase(item),
 							company: item.company ?? "",
+							employmentType: "",
 							position: item.position ?? "",
 							location: item.location ?? "",
 							period: item.date ?? "",
@@ -316,6 +317,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 						.map((item) => ({
 							...itemBase(item),
 							school: item.institution ?? "",
+							educationMode: "",
 							degree: item.studyType ?? "",
 							area: item.area ?? "",
 							grade: item.score ?? "",
@@ -457,6 +459,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 						id: item.id || generateId(),
 						hidden: !(item.visible ?? true),
 						company: item.name?.trim() || `#${index + 1}`,
+						employmentType: "",
 						// Only use description as subtitle when item has a name;
 						// otherwise description IS the primary content and goes to the body below
 						position: hasName ? (item.description ?? "") : "",

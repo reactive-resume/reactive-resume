@@ -1822,6 +1822,7 @@ function educationRecords(
 			id: generateId(),
 			hidden: false,
 			school: lead.text,
+			educationMode: "",
 			degree: parts[0] ?? "",
 			grade: parts.slice(1).join(" • "),
 			area: area.text,
@@ -2048,6 +2049,7 @@ function parseGeometryResume(doc: ExtractedDocument) {
 						items: records.map(({ header, body }, index) => ({
 							id: generateId(),
 							hidden: false,
+							employmentType: "",
 							website: { url: "", label: "", inlineLink: false },
 							roles: [],
 							...parsed.sections.experience.items[index],

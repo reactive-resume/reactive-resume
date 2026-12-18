@@ -2,6 +2,7 @@ import type { CustomSectionType } from "./data";
 import { describe, expect, it } from "vite-plus/test";
 import { customSectionSchema, parseResumeData, resumeDataSchema } from "./data";
 import { defaultResumeData } from "./default";
+import { sampleResumeData } from "./sample";
 
 const representativeCustomSectionItemByType = {
 	summary: { id: "summary-item", hidden: false, content: "<p>Summary</p>" },
@@ -80,4 +81,25 @@ it("defaults fields that resumes saved before they existed leave out", () => {
 	expect(resumeDataSchema.parse({ ...legacy, picture: { ...legacy.picture, fit: "stretch" } }).picture.fit).toBe(
 		"cover",
 	);
+});
+
+it("reads a missing or unknown employment type and study mode as unspecified", () => {
+	const data = JSON.parse(JSON.stringify(sampleResumeData));
+	const [experience] = data.sections.experience.items;
+	const [education] = data.sections.education.items;
+	const parse = (employmentType: unknown, educationMode: unknown) => {
+		const parsed = resumeDataSchema.parse({
+			...data,
+			sections: {
+				...data.sections,
+				experience: { ...data.sections.experience, items: [{ ...experience, employmentType }] },
+				education: { ...data.sections.education, items: [{ ...education, educationMode }] },
+			},
+		});
+		return [parsed.sections.experience.items[0]?.employmentType, parsed.sections.education.items[0]?.educationMode];
+	};
+
+	expect(parse(undefined, undefined)).toEqual(["", ""]);
+	expect(parse("freelance", "hybrid")).toEqual(["", ""]);
+	expect(parse("part-time", "e-learning")).toEqual(["part-time", "e-learning"]);
 });

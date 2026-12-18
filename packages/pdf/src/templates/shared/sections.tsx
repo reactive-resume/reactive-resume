@@ -23,6 +23,10 @@ import type {
 import type { ReactNode } from "react";
 import { Children, createContext, Fragment, isValidElement, use } from "react";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
+import {
+	formatPositionWithEmploymentType,
+	formatSchoolWithEducationMode,
+} from "@reactive-resume/schema/resume/item-labels";
 import { View } from "#react-pdf-renderer";
 import { useRender } from "../../context";
 import { HEADING_NODE_PROP } from "../../page-map";
@@ -1105,10 +1109,12 @@ const ExperienceSection = ({ sectionId = "experience", sectionData }: ItemSectio
 			<SectionItems columns={experience.columns}>
 				{items.map((item) => {
 					const roleFirst = leadsWithRole(entry.lead, "experience", item);
-					const hasPosition = Boolean(item.position.trim());
+					// The employment type prints after the position: "Engineer • Full-time".
+					const positionText = formatPositionWithEmploymentType(item, data.metadata.page.locale);
+					const hasPosition = Boolean(positionText);
 					const hasLocation = Boolean(item.location.trim());
 					const company = { field: "company", value: item.company, website: item.website };
-					const position = { field: "position", value: item.position };
+					const position = { field: "position", value: positionText };
 
 					const renderInlineHeader = () => (
 						<InlineItemHeader
@@ -1147,7 +1153,7 @@ const ExperienceSection = ({ sectionId = "experience", sectionData }: ItemSectio
 						const headerTrailingField = hasFirstTrailing ? firstTrailing : secondTrailing;
 						const headerTrailing = item[headerTrailingField];
 						const secondRowTrailing = hasFirstTrailing ? item[secondTrailing] : "";
-						const hasSecond = Boolean((roleFirst ? item.company : item.position).trim());
+						const hasSecond = Boolean((roleFirst ? item.company : positionText).trim());
 						const trailingRuns = (field: "location" | "period", value: string) => (
 							<SemanticTextRuns
 								host={field === "location" ? "experience-location" : "experience-period"}
@@ -1161,7 +1167,7 @@ const ExperienceSection = ({ sectionId = "experience", sectionData }: ItemSectio
 							<>
 								<View style={composeStyles(splitRowStyle)}>
 									{roleFirst ? (
-										<ItemTitle field="position">{item.position}</ItemTitle>
+										<ItemTitle field="position">{positionText}</ItemTitle>
 									) : (
 										<ItemTitle field="company" website={item.website}>
 											{item.company}
@@ -1178,7 +1184,7 @@ const ExperienceSection = ({ sectionId = "experience", sectionData }: ItemSectio
 													{item.company}
 												</ItemTitle>
 											) : (
-												<Text semanticField="position">{item.position}</Text>
+												<Text semanticField="position">{positionText}</Text>
 											))}
 										{hasSplitRowText(secondRowTrailing) && trailingRuns(secondTrailing, secondRowTrailing)}
 									</View>
@@ -1304,7 +1310,9 @@ const EducationSection = ({ sectionId = "education", sectionData }: ItemSectionP
 					const roleFirst = leadsWithRole(entry.lead, "education", item);
 					const hasArea = Boolean(item.area.trim());
 					const hasDegree = Boolean(item.degree.trim());
-					const school = { field: "school", value: item.school, website: item.website };
+					// How it was attended prints after the school: "University • E-learning".
+					const schoolText = formatSchoolWithEducationMode(item, data.metadata.page.locale);
+					const school = { field: "school", value: schoolText, website: item.website };
 					const area = { field: "area", value: item.area };
 
 					const renderInlineHeader = () => (
@@ -1324,7 +1332,7 @@ const EducationSection = ({ sectionId = "education", sectionData }: ItemSectionP
 							}
 							middle={
 								<ItemTitle field="school" website={item.website} bold={!roleFirst}>
-									{item.school}
+									{schoolText}
 								</ItemTitle>
 							}
 							trailing={
@@ -1353,7 +1361,7 @@ const EducationSection = ({ sectionId = "education", sectionData }: ItemSectionP
 						const hasPair = (host: keyof typeof pairs) => pairs[host].some(({ value }) => hasSplitRowText(value));
 						const hasFirst = hasPair(firstHost);
 						const hasSecondPair = hasPair(secondHost);
-						const hasSecond = Boolean((roleFirst ? item.school : item.area).trim());
+						const hasSecond = Boolean((roleFirst ? schoolText : item.area).trim());
 						const pairRuns = (host: keyof typeof pairs) => (
 							<SemanticTextRuns host={host} separator=" • " runs={pairs[host]} style={composeStyles(alignEndStyle)} />
 						);
@@ -1365,7 +1373,7 @@ const EducationSection = ({ sectionId = "education", sectionData }: ItemSectionP
 										<ItemTitle field="area">{item.area}</ItemTitle>
 									) : (
 										<ItemTitle field="school" website={item.website}>
-											{item.school}
+											{schoolText}
 										</ItemTitle>
 									)}
 									{(hasFirst || hasSecondPair) && pairRuns(hasFirst ? firstHost : secondHost)}
@@ -1376,7 +1384,7 @@ const EducationSection = ({ sectionId = "education", sectionData }: ItemSectionP
 										{hasSecond &&
 											(roleFirst ? (
 												<ItemTitle field="school" website={item.website} bold={false}>
-													{item.school}
+													{schoolText}
 												</ItemTitle>
 											) : (
 												<Text semanticField="area">{item.area}</Text>

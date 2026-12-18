@@ -2,6 +2,7 @@
 
 import type { CustomSection, ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { getDefaultSectionIconName } from "@reactive-resume/schema/resume/section-icons";
 import { renderCustomSection, renderSummary, setRenderConfig } from "./section-renderers";
 
@@ -105,5 +106,37 @@ describe("renderCustomSection", () => {
 		};
 		const paragraphs = renderCustomSection(section, HEX);
 		expect(paragraphs).toHaveLength(2);
+	});
+});
+
+describe("employment type and study mode", () => {
+	const textOf = (paragraphs: unknown[]) => JSON.stringify(paragraphs);
+	const [experience] = sampleResumeData.sections.experience.items;
+	const [education] = sampleResumeData.sections.education.items;
+	const section = (type: "experience" | "education", item: unknown): CustomSection => ({
+		id: `custom-${type}`,
+		type,
+		title: "",
+		icon: getDefaultSectionIconName(type),
+		columns: 1,
+		hidden: false,
+		showHeading: true,
+		keepTogether: false,
+		startOnNewPage: false,
+		items: [item as never],
+	});
+
+	it("prints them after the position and the school", () => {
+		if (!experience || !education) throw new Error("Missing sample entries");
+		const position = `${experience.position} • Part-time`;
+		const school = `${education.school} • Remote`;
+
+		expect(
+			textOf(renderCustomSection(section("experience", { ...experience, employmentType: "part-time" }), HEX)),
+		).toContain(position);
+		expect(textOf(renderCustomSection(section("education", { ...education, educationMode: "remote" }), HEX))).toContain(
+			school,
+		);
+		expect(textOf(renderCustomSection(section("experience", experience), HEX))).not.toContain("•");
 	});
 });
