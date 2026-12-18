@@ -16,6 +16,31 @@ import { pageRenderer } from "@/render/page-renderer";
 export type ExportFormat = "pdf" | "docx" | "md" | "json" | "odt";
 type Resume = RouterOutput["resume"]["getById"];
 type Letter = RouterOutput["coverLetters"]["getById"];
+
+/**
+ * The saved letter's linked sender and design, on top of this device's letter. The server resolves a linked
+ * sender and design from the source resume on every read, so the saved copy carries what the page shows. The
+ * letter's own text stays the draft's: a draft with unsaved edits is the letter the user is writing.
+ */
+function withLinkedStyle(draft: Letter, saved: Letter): Letter {
+	if (!saved.senderLinked && !saved.designLinked) return draft;
+	return {
+		...draft,
+		style: {
+			...draft.style,
+			...(saved.senderLinked ? { basics: saved.style.basics, picture: saved.style.picture } : {}),
+			...(saved.designLinked
+				? {
+						metadata: {
+							...saved.style.metadata,
+							// Language belongs to the letter, not to its design.
+							page: { ...saved.style.metadata.page, locale: draft.style.metadata.page.locale },
+						},
+					}
+				: {}),
+		},
+	};
+}
 export async function prepareExport(
 	document: Resume | Letter,
 	kind: "resume" | "letter",
@@ -42,8 +67,10 @@ export async function prepareExport(
 	} else if (format === "md") {
 		if ("content" in document) {
 			// The server resolves a linked letter's sender live on every read; take that read so the export
-			// matches the PDF, falling back to the draft when it can't be made.
-			const letter = await client.coverLetters.getById({ id: document.id }).catch(() => document);
+			// matches the PDF, falling back to the draft when it can't be made. Only the linked parts of that
+			// read are taken: the letter's own text is this device's, edits the user has not saved included.
+			const saved = await client.coverLetters.getById({ id: document.id }).catch(() => null);
+			const letter = saved ? withLinkedStyle(document, saved) : document;
 			const words = await letterWords(letter.style.metadata.page.locale);
 			const data = createCoverLetterResumeData({ ...letter, ...composeCoverLetter(letter, words) });
 			file.write(

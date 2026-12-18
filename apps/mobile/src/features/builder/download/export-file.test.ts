@@ -60,7 +60,10 @@ const senderBasics = () => {
 	return sender;
 };
 
-const structuredLetter = (style = copyCoverLetterStyle(senderBasics())) =>
+const structuredLetter = (
+	style = copyCoverLetterStyle(senderBasics()),
+	links: { senderLinked?: boolean; designLinked?: boolean } = {},
+) =>
 	coverLetterSchema.parse({
 		id: "letter-1",
 		name: "Engine letter",
@@ -75,8 +78,8 @@ const structuredLetter = (style = copyCoverLetterStyle(senderBasics())) =>
 		style,
 		sourceResumeId: null,
 		sourceApplicationId: null,
-		senderLinked: false,
-		designLinked: false,
+		senderLinked: links.senderLinked ?? false,
+		designLinked: links.designLinked ?? false,
 		isLocked: false,
 		revision: 1,
 		createdAt: new Date(0),
@@ -121,15 +124,39 @@ test("a letter's Markdown export composes like the other formats: sender, recipi
 	}
 });
 
-test("a letter's Markdown export takes the server's read, so a linked sender is never stale", async () => {
-	const stale = structuredLetter();
+test("a linked letter's Markdown export takes the server's read, so a linked sender is never stale", async () => {
+	// A linked sender comes live from the source resume: the server resolves it on every read, and the
+	// letter's own revision does not move when the resume changes.
+	const stale = structuredLetter(copyCoverLetterStyle(senderBasics()), { senderLinked: true });
 	const freshStyle = copyCoverLetterStyle(senderBasics());
 	freshStyle.basics.name = "Grace Hopper";
-	const fresh = structuredLetter(freshStyle);
+	const fresh = structuredLetter(freshStyle, { senderLinked: true });
 	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(fresh);
 	const text = await captureMarkdown(stale);
 	expect(text).toContain("# Grace Hopper");
 	expect(text).not.toContain("Ada Lovelace");
+});
+
+test("a letter's Markdown export keeps this device's text, not the saved copy", async () => {
+	// The draft holds an edit the user has not saved: the export is the letter they are writing.
+	const draft = structuredLetter();
+	draft.content = "<p>What I typed and have not saved.</p>";
+	const saved = structuredLetter();
+	saved.content = "<p>The copy on the server.</p>";
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(saved);
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("What I typed and have not saved.");
+	expect(text).not.toContain("The copy on the server.");
+});
+
+test("a letter that owns its sender keeps this device's sender, not the saved copy", async () => {
+	const draft = structuredLetter();
+	const savedStyle = copyCoverLetterStyle(senderBasics());
+	savedStyle.basics.name = "Grace Hopper";
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(structuredLetter(savedStyle));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
 });
 
 test("a letter's Markdown export falls back to the draft when the read fails", async () => {
