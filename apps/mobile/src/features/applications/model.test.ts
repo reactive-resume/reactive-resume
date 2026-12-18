@@ -116,3 +116,23 @@ test("a job closed without applying yields no applied date; a job applied then c
 	});
 	expect(stageDate(closedAfterApply, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
 });
+
+test("a closed job that still carries a recorded sent document keeps its applied date", () => {
+	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
+		id: `${s}-${at}`,
+		type: "stage" as const,
+		stage: s,
+		at: new Date(at),
+		canonicalTransition: true,
+	});
+	// The applied entry was deleted from the timeline, but the sent version it recorded is
+	// locked by the API, so the job was still sent and keeps its applied date.
+	const closedWithSentVersion = row({
+		status: "closed",
+		closedReason: "not-selected",
+		sentResumeVersionId: "version-sent",
+		appliedAt: new Date("2026-11-25T09:00:00Z"),
+		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
+	});
+	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
+});
