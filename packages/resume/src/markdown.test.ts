@@ -157,4 +157,26 @@ describe("buildMarkdown", () => {
 		expect(cover).not.toContain(`_${sampleResumeData.basics.headline}_`);
 		expect(cover).not.toContain("## Cover Letter");
 	});
+
+	it("renders the sender block for a standalone letter export that asks for it", () => {
+		const cover = buildMarkdown(getResumeExportData(withLetter(), "cover-letter"), undefined, {
+			includeCoverLetterHeader: true,
+		});
+
+		expect(cover).toContain(`# ${sampleResumeData.basics.name}`);
+		expect(cover).toContain(`_${sampleResumeData.basics.headline}_`);
+		for (const value of [
+			"david.kowalski@email.com",
+			"+1 (555) 291-4756",
+			"Seattle, WA",
+			"davidkowalski.games",
+			"github.com/dkowalski-dev",
+			"itch.io/dkowalski",
+		]) {
+			expect(cover).toContain(value);
+		}
+		expect(cover.indexOf(`# ${sampleResumeData.basics.name}`)).toBeLessThan(cover.indexOf("Hiring Manager"));
+		expect(cover).toContain("Dear Hiring Manager");
+		expect(cover).not.toContain("## Cover Letter");
+	});
 });
