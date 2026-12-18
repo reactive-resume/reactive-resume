@@ -1,0 +1,13 @@
+diff --git a/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt b/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
+index 4db980ea180b6879f7cb66de6bbc156f54e2b706..74e0d302b888375c27109191593ce79053c7f0b4 100644
+--- a/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
++++ b/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
+@@ -21,7 +21,7 @@ class ExpoAppIconModule : Module() {
+       "isSupported" to true
+     )
+ 
+-    Function("setIcon") { iconName: String? ->
++    Function<Any?, String?>("setIcon") { iconName: String? ->
+       val mainActivityAlias = context.packageName + MAIN_ACTIVITY_ALIAS
+       val currentIcon = if (SharedObject.icon.isNotEmpty()) SharedObject.icon else mainActivityAlias
+ 
