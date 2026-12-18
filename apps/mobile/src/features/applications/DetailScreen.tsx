@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { View } from "react-native";
+import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { useApplicationActions } from "./actions";
 import {
 	CloseOthersSheet,
@@ -69,7 +70,7 @@ export function workStatus(app: Application, items: readonly SavedItem[], at: Da
 			: t`Not checked yet`;
 	const sentOn = stageDate(app, "applied");
 	const applyLine =
-		app.status !== "saved" && sentOn
+		hasApplicationSubmission(app) && sentOn
 			? app.sentCoverLetterVersionId || app.coverLetterId
 				? t`Resume and letter sent ${dayMonth(sentOn, "UTC")}`
 				: t`Resume sent ${dayMonth(sentOn, "UTC")}`
@@ -138,7 +139,7 @@ export function DetailScreen() {
 	const appliedOn = stageDate(app, "applied");
 	const timeline = [
 		t`Saved ${dayMonth(savedOn, zone)}`,
-		...(appliedOn && app.status !== "saved" ? [t`Applied ${dayMonth(appliedOn, "UTC")}`] : []),
+		...(appliedOn && hasApplicationSubmission(app) ? [t`Applied ${dayMonth(appliedOn, "UTC")}`] : []),
 	].join(" · ");
 	const subtitle = [app.role, app.location].filter(Boolean).join(" · ");
 

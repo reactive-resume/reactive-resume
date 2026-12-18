@@ -5,7 +5,7 @@ jest.mock("@lingui/core", () => ({
 			(d.message ?? d.id).replace(/\{(\w+)\}/g, (_, key: string) => String(d.values?.[key] ?? "")),
 	},
 }));
-import { agendaItems, groupByStage, type ApplicationRow, rowLine, stageBeforeClose, weekOf } from "./model";
+import { agendaItems, groupByStage, type ApplicationRow, rowLine, stageBeforeClose, stageDate, weekOf } from "./model";
 
 const now = new Date("2026-11-07T08:41:00Z");
 const zone = "Europe/Berlin";
@@ -85,4 +85,54 @@ test("weeks start on Monday and Reopen returns to the stage before Closed", () =
 
 test("whole-day stages do not shift forward in zones more than twelve hours ahead", () => {
 	expect(rowLine(row({}), { now, zone: "Pacific/Auckland", offers: new Map() })).toBe("Applied 4 Nov");
+});
+
+test("a job closed without applying yields no applied date; a job applied then closed keeps it", () => {
+	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
+		id: `${s}-${at}`,
+		type: "stage" as const,
+		stage: s,
+		at: new Date(at),
+		canonicalTransition: true,
+	});
+	// appliedAt carries the saved timestamp on a saved row; it is not a sent date.
+	const closedFromSaved = row({
+		status: "closed",
+		closedReason: "withdrew",
+		appliedAt: new Date("2026-11-20T09:00:00Z"),
+		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
+	});
+	expect(stageDate(closedFromSaved, "applied")).toBeNull();
+
+	const closedAfterApply = row({
+		status: "closed",
+		closedReason: "not-selected",
+		appliedAt: new Date("2026-11-25T09:00:00Z"),
+		activity: [
+			stage("saved", "2026-11-20T09:00:00Z"),
+			stage("applied", "2026-11-25T09:00:00Z"),
+			stage("closed", "2026-12-01T09:00:00Z"),
+		],
+	});
+	expect(stageDate(closedAfterApply, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
+});
+
+test("a closed job that still carries a recorded sent document keeps its applied date", () => {
+	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
+		id: `${s}-${at}`,
+		type: "stage" as const,
+		stage: s,
+		at: new Date(at),
+		canonicalTransition: true,
+	});
+	// The applied entry was deleted from the timeline, but the sent version it recorded is
+	// locked by the API, so the job was still sent and keeps its applied date.
+	const closedWithSentVersion = row({
+		status: "closed",
+		closedReason: "not-selected",
+		sentResumeVersionId: "version-sent",
+		appliedAt: new Date("2026-11-25T09:00:00Z"),
+		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
+	});
+	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
 });
