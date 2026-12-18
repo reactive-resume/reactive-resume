@@ -61,6 +61,7 @@ const basicsSchema = z.looseObject({
 const workSchema = z.looseObject({
 	name: z.string().optional(),
 	location: z.string().optional(),
+	description: z.string().optional(),
 	position: z.string().optional(),
 	url: optionalUrl,
 	startDate: optionalDate,
@@ -183,6 +184,7 @@ function convertJSONResume(jsonResume: JSONResume): ResumeData {
 			id: generateId(),
 			hidden: false,
 			company: work.name || "",
+			companyDescription: work.description?.trim() || "",
 			position: work.position || "",
 			location: work.location || "",
 			period: "",

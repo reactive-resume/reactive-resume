@@ -2,8 +2,9 @@
 
 import type { CustomSection, ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { getDefaultSectionIconName } from "@reactive-resume/schema/resume/section-icons";
-import { renderCustomSection, renderSummary, setRenderConfig } from "./section-renderers";
+import { renderBuiltInSection, renderCustomSection, renderSummary, setRenderConfig } from "./section-renderers";
 
 const baseConfig = {
 	headingFont: "Inter",
@@ -105,5 +106,21 @@ describe("renderCustomSection", () => {
 		};
 		const paragraphs = renderCustomSection(section, HEX);
 		expect(paragraphs).toHaveLength(2);
+	});
+});
+
+describe("experience", () => {
+	it("prints the company description after the company, with or without roles", () => {
+		const section = structuredClone(sampleResumeData.sections.experience);
+		const [item] = section.items;
+		if (!item) throw new Error("Missing experience fixture");
+		section.items = [item];
+		item.companyDescription = "Independent design studio";
+		const text = () => JSON.stringify(renderBuiltInSection("experience", section, HEX));
+		expect(text()).toContain("Independent design studio");
+		item.roles = [{ id: "role", position: "Lead", period: "2024", description: "" }];
+		expect(text()).toContain("Independent design studio");
+		item.companyDescription = "  ";
+		expect(text()).not.toContain('"  "');
 	});
 });

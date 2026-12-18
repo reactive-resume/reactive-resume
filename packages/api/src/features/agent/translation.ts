@@ -25,6 +25,7 @@ const TEXT_FIELDS = new Set([
 	"label",
 	"name",
 	"company",
+	"companyDescription",
 	"school",
 	"organization",
 	"awarder",

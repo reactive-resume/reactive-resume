@@ -1,5 +1,6 @@
+import { customSectionItemDefinitionByType } from "@reactive-resume/schema/resume/data";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { sortEntriesByDate } from "./model";
+import { sectionMeta, sortEntriesByDate } from "./model";
 
 test("sorts publications newest first and names entries with unreadable dates by title", () => {
 	const data = structuredClone(sampleResumeData);
@@ -65,4 +66,10 @@ test("sorts custom publications without changing built-in entries and falls back
 	expect(custom.items.map((entry) => entry.id)).toEqual(["dated", "undated"]);
 	expect(unresolved).toEqual(["undated"]);
 	expect(data.sections.publications.items).toEqual(builtin);
+});
+
+test("asks for an experience entry's company description under More fields", () => {
+	const keys = sectionMeta.experience.more.flatMap((field) => (field.kind === "text" ? [field.key] : []));
+	expect(keys).toContain("companyDescription");
+	expect(Object.keys(customSectionItemDefinitionByType.experience.schema.shape)).toEqual(expect.arrayContaining(keys));
 });

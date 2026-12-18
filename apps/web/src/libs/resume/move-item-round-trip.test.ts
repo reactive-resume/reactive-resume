@@ -8,6 +8,7 @@ const company = (id: string) => ({
 	id,
 	hidden: false,
 	company: `Company ${id}`,
+	companyDescription: "",
 	position: `Position ${id}`,
 	location: "",
 	period: "",

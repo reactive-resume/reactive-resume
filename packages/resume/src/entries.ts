@@ -12,6 +12,7 @@ export function createEntry(type: CustomSectionType): CustomSectionItem {
 		profiles: { icon: "", iconColor: "", network: "", username: "", website: website() },
 		experience: {
 			company: "",
+			companyDescription: "",
 			position: "",
 			location: "",
 			period: "",

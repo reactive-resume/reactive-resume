@@ -18,6 +18,7 @@ const fixture = (): ResumeData => {
 		id: `experience-${index}`,
 		hidden: false,
 		company: `Company ${index}`,
+		companyDescription: "",
 		position,
 		location: "London",
 		period: `201${index}`,

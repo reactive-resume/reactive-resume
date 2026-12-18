@@ -24,6 +24,7 @@ function makeResume(mutate: (data: ResumeData) => void = () => undefined): Resum
 				id: "kettle",
 				hidden: false,
 				company: "Studio Kettle",
+				companyDescription: "",
 				position: "Junior Designer",
 				location: "Lisbon",
 				period: "2016 - 2019",
@@ -124,6 +125,7 @@ describe("fragments split off by an import (J2-02)", () => {
 				hidden: false,
 				company:
 					"Built accessible services for global customers, mentored four engineers, and reduced processing time by",
+				companyDescription: "",
 				position: "",
 				location: "",
 				period: "",

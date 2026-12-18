@@ -46,3 +46,22 @@ it("keeps company-level content editable under More options when roles take the 
 	expect(entry.position).toBe("Updated company position");
 	expect(entry.roles[0]?.description).toBe("Role description");
 });
+
+it("edits an experience entry's company description under More options", () => {
+	i18n.load("en", {});
+	i18n.activate("en");
+	const entry = structuredClone(sampleResumeData.sections.experience.items[0]);
+	if (!entry) throw Error("Missing sample experience");
+	entry.companyDescription = "";
+	const write = vi.fn();
+	render(
+		<I18nProvider i18n={i18n}>
+			<EntryFields type="experience" entry={entry} write={write} page={{ locale: "en-GB" }} locked={false} />
+		</I18nProvider>,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "More options" }));
+	fireEvent.change(screen.getByLabelText("Company description"), { target: { value: "Independent design studio" } });
+	expect(write.mock.lastCall?.[0]).toBe("companyDescription");
+	write.mock.lastCall?.[1]?.(entry);
+	expect(entry.companyDescription).toBe("Independent design studio");
+});

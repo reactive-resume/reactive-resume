@@ -1022,9 +1022,11 @@ const ExperienceItemContent = ({ item, header, entry, splitRowStyle, alignEndSty
 	const itemNodeKey = useSemanticNodeKey();
 	const renderedChildKeys = useRenderedChildKeys(itemNodeKey);
 	const headerNodeKey = itemNodeKey ? semanticNodeKeys.itemHeader(itemNodeKey) : undefined;
+	const companyDescriptionNodeKey = itemNodeKey ? semanticNodeKeys.field(itemNodeKey, "companyDescription") : undefined;
 	const descriptionNodeKey = itemNodeKey ? semanticNodeKeys.field(itemNodeKey, "description") : undefined;
 	const websiteNodeKey = itemNodeKey ? semanticNodeKeys.link(itemNodeKey, "website") : undefined;
 	const headerExists = useSemanticNodeExists(headerNodeKey);
+	const companyDescriptionExists = useSemanticNodeExists(companyDescriptionNodeKey);
 	const descriptionExists = useSemanticNodeExists(descriptionNodeKey);
 	const websiteExists = useSemanticNodeExists(websiteNodeKey);
 	const roleEntries = item.roles.map((role) => ({
@@ -1059,6 +1061,19 @@ const ExperienceItemContent = ({ item, header, entry, splitRowStyle, alignEndSty
 	const entries = [
 		...(headerExists && headerNodeKey
 			? [{ nodeKey: headerNodeKey, value: <Fragment key={headerNodeKey}>{header}</Fragment> }]
+			: []),
+		// A short line about the company, under its name and above the roles.
+		...(companyDescriptionExists && companyDescriptionNodeKey
+			? [
+					{
+						nodeKey: companyDescriptionNodeKey,
+						value: (
+							<Fragment key={companyDescriptionNodeKey}>
+								<Small semanticField="companyDescription">{item.companyDescription}</Small>
+							</Fragment>
+						),
+					},
+				]
 			: []),
 		...roleEntries,
 		...(descriptionExists && descriptionNodeKey

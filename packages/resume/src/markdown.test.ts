@@ -134,6 +134,16 @@ describe("buildMarkdown", () => {
 		expect(buildMarkdown(data)).toContain("## Testimonials\n\n- **Alex Example**\n\n  Excellent collaborator.\n");
 	});
 
+	it("prints an experience entry's company description under its heading", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.experience.items[0];
+		if (!item) throw new Error("Missing experience fixture");
+		item.companyDescription = "Independent design studio";
+		const md = buildMarkdown(data);
+		expect(md.indexOf("Independent design studio")).toBeGreaterThan(md.indexOf(`### ${item.company}`));
+		item.roles = [{ id: "role", position: "Lead", period: "", description: "" }];
+		expect(buildMarkdown(data)).toContain("Independent design studio");
+	});
 	// Section titles are stored empty and resolved by the caller; mimic that with a simple resolver.
 	const resolveTitle = (sectionId: string) =>
 		({ summary: "Summary", experience: "Experience", education: "Education" })[sectionId];
