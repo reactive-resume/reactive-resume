@@ -52,6 +52,7 @@ export function educationSource({ kind }: (typeof educationCases)[number]): Resu
 		id: school,
 		hidden: false,
 		school,
+		educationMode: "" as const,
 		degree,
 		area,
 		grade,

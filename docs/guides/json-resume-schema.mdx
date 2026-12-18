@@ -530,6 +530,16 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"type": "string",
 										"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 									},
+									"employmentType": {
+										"default": "",
+										"description": "The employment arrangement: full-time, part-time, or empty when unspecified.",
+										"type": "string",
+										"enum": [
+											"",
+											"full-time",
+											"part-time"
+										]
+									},
 									"position": {
 										"type": "string",
 										"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -716,6 +726,7 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 									"id",
 									"hidden",
 									"company",
+									"employmentType",
 									"position",
 									"location",
 									"period",
@@ -792,6 +803,16 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 									"school": {
 										"type": "string",
 										"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+									},
+									"educationMode": {
+										"default": "",
+										"description": "How the education was attended: remote, e-learning, or empty when unspecified.",
+										"type": "string",
+										"enum": [
+											"",
+											"remote",
+											"e-learning"
+										]
 									},
 									"degree": {
 										"type": "string",
@@ -903,6 +924,7 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 									"id",
 									"hidden",
 									"school",
+									"educationMode",
 									"degree",
 									"area",
 									"grade",
@@ -2620,6 +2642,16 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 											"type": "string",
 											"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 										},
+										"employmentType": {
+											"default": "",
+											"description": "The employment arrangement: full-time, part-time, or empty when unspecified.",
+											"type": "string",
+											"enum": [
+												"",
+												"full-time",
+												"part-time"
+											]
+										},
 										"position": {
 											"type": "string",
 											"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -2806,6 +2838,7 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"id",
 										"hidden",
 										"company",
+										"employmentType",
 										"position",
 										"location",
 										"period",
@@ -2894,6 +2927,16 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"school": {
 											"type": "string",
 											"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+										},
+										"educationMode": {
+											"default": "",
+											"description": "How the education was attended: remote, e-learning, or empty when unspecified.",
+											"type": "string",
+											"enum": [
+												"",
+												"remote",
+												"e-learning"
+											]
 										},
 										"degree": {
 											"type": "string",
@@ -3005,6 +3048,7 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"id",
 										"hidden",
 										"school",
+										"educationMode",
 										"degree",
 										"area",
 										"grade",

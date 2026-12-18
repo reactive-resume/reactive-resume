@@ -27,6 +27,7 @@ function makeData(): ResumeData {
 			id: "kettle",
 			hidden: false,
 			company: "Studio Kettle",
+			employmentType: "",
 			position: "Junior Designer",
 			location: "Lisbon",
 			period: "2016 - 2019",

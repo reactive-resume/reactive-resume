@@ -68,6 +68,7 @@ const buildIssueFixture = (): ResumeData => {
 			id: "item-1",
 			hidden: false,
 			company: "Analytical Engines",
+			employmentType: "",
 			position: "Engineer",
 			location: "London",
 			period: "1842",

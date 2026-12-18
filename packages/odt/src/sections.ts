@@ -1,6 +1,11 @@
 import type { OdtBlock, OdtInline, SectionTitleResolver } from "./types";
 import type { EntryHeader, ResumeData, SectionType } from "@reactive-resume/schema/resume/data";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
+import {
+	formatPositionWithEmploymentType,
+	formatSchoolWithEducationMode,
+	getEmploymentTypeLabel,
+} from "@reactive-resume/schema/resume/item-labels";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { htmlToOdtBlocks } from "./html-to-odt";
 import { paragraph, text } from "./types";
@@ -40,21 +45,26 @@ const byLead = (lead: Lead, organization: string, role: string): [string, string
 	lead === "role" && role.trim() ? [role, organization] : [organization, role];
 
 /** Each built-in item type to its blocks, mirroring the DOCX and Markdown exports. */
-const renderItem: { [T in SectionType]: (item: ItemOf<T>, section: Sections[T], lead: Lead) => OdtBlock[] } = {
-	experience: (item, _section, lead) => {
+const renderItem: {
+	[T in SectionType]: (item: ItemOf<T>, section: Sections[T], lead: Lead, locale: string) => OdtBlock[];
+} = {
+	experience: (item, _section, lead, locale) => {
 		const roles = item.roles.filter((role) => role.position.trim());
 		return [
 			roles.length > 0
-				? entryHeading(item.company, undefined, item.period)
-				: entryHeading(...byLead(lead, item.company, item.position), item.period),
+				? entryHeading(item.company, getEmploymentTypeLabel(item.employmentType, locale), item.period)
+				: entryHeading(...byLead(lead, item.company, formatPositionWithEmploymentType(item, locale)), item.period),
 			...meta(item.location),
 			...roles.flatMap((role) => [entryHeading(role.position, role.period), ...htmlToOdtBlocks(role.description)]),
 			...htmlToOdtBlocks(item.description),
 			...website(item.website),
 		];
 	},
-	education: (item, _section, lead) => [
-		entryHeading(...byLead(lead, item.school, [item.degree, item.area].filter(Boolean).join(", ")), item.period),
+	education: (item, _section, lead, locale) => [
+		entryHeading(
+			...byLead(lead, formatSchoolWithEducationMode(item, locale), [item.degree, item.area].filter(Boolean).join(", ")),
+			item.period,
+		),
 		...meta(item.grade ? `Grade: ${item.grade}` : ""),
 		...meta(item.location),
 		...htmlToOdtBlocks(item.description),
@@ -118,17 +128,24 @@ const heading = (section: HeadedSection, title: string): OdtBlock[] =>
 	section.showHeading !== false && title ? [{ type: "heading", level: 1, children: [text(title)] }] : [];
 
 /** A built-in-typed section's heading and visible items; nothing when the section or every item is hidden. */
-function renderItems<T extends SectionType>(type: T, section: Sections[T], title: string, lead: Lead): OdtBlock[] {
+function renderItems<T extends SectionType>(
+	type: T,
+	section: Sections[T],
+	title: string,
+	lead: Lead,
+	locale: string,
+): OdtBlock[] {
 	const items = (section.items as ItemOf<T>[]).filter((item) => !item.hidden);
 	if (section.hidden || items.length === 0) return [];
-	const render = renderItem[type] as (item: ItemOf<T>, section: Sections[T], lead: Lead) => OdtBlock[];
-	return [...heading(section, title), ...items.flatMap((item) => render(item, section, lead))];
+	const render = renderItem[type] as (item: ItemOf<T>, section: Sections[T], lead: Lead, locale: string) => OdtBlock[];
+	return [...heading(section, title), ...items.flatMap((item) => render(item, section, lead, locale))];
 }
 
 /** Renders any section id (summary, built-in or custom) under its locale-aware title. */
 export function renderSection(sectionId: string, data: ResumeData, resolveTitle?: SectionTitleResolver): OdtBlock[] {
 	const titleOf = (stored: string) => resolveTitle?.(sectionId)?.trim() || stored;
 	const { lead } = entryHeaderOf(data.metadata.design);
+	const { locale } = data.metadata.page;
 
 	if (sectionId === "summary") {
 		const { summary } = data;
@@ -138,7 +155,7 @@ export function renderSection(sectionId: string, data: ResumeData, resolveTitle?
 
 	if (sectionId in data.sections) {
 		const section = data.sections[sectionId as SectionType];
-		return renderItems(sectionId as SectionType, section, titleOf(section.title), lead);
+		return renderItems(sectionId as SectionType, section, titleOf(section.title), lead, locale);
 	}
 
 	const custom = data.customSections.find((candidate) => candidate.id === sectionId);
@@ -157,5 +174,5 @@ export function renderSection(sectionId: string, data: ResumeData, resolveTitle?
 	}
 
 	// Other custom sections share a built-in type's item shape, so they reuse its renderer.
-	return renderItems(custom.type, custom as unknown as Sections[SectionType], titleOf(custom.title), lead);
+	return renderItems(custom.type, custom as unknown as Sections[SectionType], titleOf(custom.title), lead, locale);
 }

@@ -80,7 +80,9 @@ export type FieldSpec =
 	| { kind: "level" }
 	| { kind: "keywords" }
 	| { kind: "website" }
-	| { kind: "description"; label: () => string };
+	| { kind: "description"; label: () => string }
+	/** One of a few values; an empty value leaves it unspecified. */
+	| { kind: "choice"; key: string; label: () => string; options: readonly { value: string; label: () => string }[] };
 
 const text = (
 	key: string,
@@ -97,6 +99,24 @@ const date: FieldSpec = { kind: "dates", single: true };
 const description: FieldSpec = { kind: "description", label: () => t`Description` };
 const website: FieldSpec = { kind: "website" };
 const location = text("location", () => t`Location`);
+const employmentType: FieldSpec = {
+	kind: "choice",
+	key: "employmentType",
+	label: () => t`Employment type`,
+	options: [
+		{ value: "full-time", label: () => t({ message: "Full-time", context: "Employment type" }) },
+		{ value: "part-time", label: () => t({ message: "Part-time", context: "Employment type" }) },
+	],
+};
+const educationMode: FieldSpec = {
+	kind: "choice",
+	key: "educationMode",
+	label: () => t`Study mode`,
+	options: [
+		{ value: "remote", label: () => t({ message: "Remote", context: "Study mode" }) },
+		{ value: "e-learning", label: () => t({ message: "E-learning", context: "Study mode" }) },
+	],
+};
 
 export const sectionMeta: Record<CustomSectionType, SectionMeta> = {
 	summary: {
@@ -132,7 +152,14 @@ export const sectionMeta: Record<CustomSectionType, SectionMeta> = {
 		placeholder: () => t`New experience`,
 		untitled: () => t`Untitled experience`,
 		primary: "company",
-		fields: [text("company", () => t`Company`), text("position", () => t`Position`), dates, location, description],
+		fields: [
+			text("company", () => t`Company`),
+			text("position", () => t`Position`),
+			employmentType,
+			dates,
+			location,
+			description,
+		],
 		more: [website],
 	},
 	education: {
@@ -149,7 +176,7 @@ export const sectionMeta: Record<CustomSectionType, SectionMeta> = {
 			location,
 			description,
 		],
-		more: [text("grade", () => t`Grade`), website],
+		more: [text("grade", () => t`Grade`), educationMode, website],
 	},
 	projects: {
 		title: () => t`Projects`,

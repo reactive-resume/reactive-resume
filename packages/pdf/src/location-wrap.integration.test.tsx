@@ -22,6 +22,7 @@ const buildData = (location: string): ResumeData => {
 			id: "experience/1",
 			hidden: false,
 			company: "Acme",
+			employmentType: "",
 			position: "Engineer",
 			location,
 			period: "Jan 2024 - Mar 2025",

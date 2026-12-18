@@ -7,6 +7,11 @@ import type {
 	SectionType,
 } from "@reactive-resume/schema/resume/data";
 import { BorderStyle, ExternalHyperlink, HeadingLevel, Paragraph, TabStopPosition, TabStopType, TextRun } from "docx";
+import {
+	formatPositionWithEmploymentType,
+	formatSchoolWithEducationMode,
+	getEmploymentTypeLabel,
+} from "@reactive-resume/schema/resume/item-labels";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { htmlToParagraphs } from "./html-to-docx";
 
@@ -21,6 +26,8 @@ type RenderConfig = {
 	primaryColorHex: string;
 	/** Entries → Row order. Missing means organization first. */
 	lead?: EntryHeader["lead"];
+	/** The resume's locale, for printed labels such as the employment type. Missing means English. */
+	locale?: string;
 };
 
 /** Module-level typography/color/row-order config, set by the builder before rendering. */
@@ -175,13 +182,20 @@ const renderExperience = (section: Sections["experience"], colorHex: string) =>
 		const roles = item.roles.filter((role) => role.position.trim());
 		if (roles.length === 0)
 			return [
-				titleAndSubtitle(...byLead(item.company, item.position), item.period),
+				titleAndSubtitle(
+					...byLead(item.company, formatPositionWithEmploymentType(item, config.locale ?? "en-US")),
+					item.period,
+				),
 				...locationLine(item.location),
 				...itemTrailer(item),
 			];
 
 		return [
-			titleAndSubtitle(item.company, "", item.period),
+			titleAndSubtitle(
+				item.company,
+				getEmploymentTypeLabel(item.employmentType, config.locale ?? "en-US"),
+				item.period,
+			),
 			...locationLine(item.location),
 			...roles.flatMap((role) => [
 				new Paragraph({
@@ -199,7 +213,13 @@ const renderExperience = (section: Sections["experience"], colorHex: string) =>
 
 const renderEducation = (section: Sections["education"], colorHex: string) =>
 	renderEntries(section, colorHex, (item, baseRun) => [
-		titleAndSubtitle(...byLead(item.school, [item.degree, item.area].filter(Boolean).join(", ")), item.period),
+		titleAndSubtitle(
+			...byLead(
+				formatSchoolWithEducationMode(item, config.locale ?? "en-US"),
+				[item.degree, item.area].filter(Boolean).join(", "),
+			),
+			item.period,
+		),
 		...(item.grade
 			? [new Paragraph({ children: [new TextRun({ text: `Grade: ${item.grade}`, italics: true, ...baseRun })] })]
 			: []),

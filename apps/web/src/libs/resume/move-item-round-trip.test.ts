@@ -8,6 +8,7 @@ const company = (id: string) => ({
 	id,
 	hidden: false,
 	company: `Company ${id}`,
+	employmentType: "" as const,
 	position: `Position ${id}`,
 	location: "",
 	period: "",
