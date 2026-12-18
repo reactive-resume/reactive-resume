@@ -19,6 +19,8 @@ type RtlStyleHelpers = {
 	anchorToColumnStart: (offset?: number | string) => Style;
 	/** Left and right padding for a column, given as the template draws it: `start` on its own left. */
 	columnInset: (start: number, end: number) => Pick<Style, "paddingLeft" | "paddingRight">;
+	/** The page's left and right margins as `columnInset` takes them: `start` is the margin on the template's own left. */
+	columnMargins: (margins: { paddingLeft: number; paddingRight: number }) => { start: number; end: number };
 };
 
 export function createRtlStyleHelpers(rtl: boolean, columnsReversed = rtl): RtlStyleHelpers {
@@ -27,6 +29,8 @@ export function createRtlStyleHelpers(rtl: boolean, columnsReversed = rtl): RtlS
 		anchorToColumnStart: (offset = 0) => (columnsReversed ? { right: offset } : { left: offset }),
 		columnInset: (start, end) =>
 			columnsReversed ? { paddingLeft: end, paddingRight: start } : { paddingLeft: start, paddingRight: end },
+		columnMargins: ({ paddingLeft, paddingRight }) =>
+			columnsReversed ? { start: paddingRight, end: paddingLeft } : { start: paddingLeft, end: paddingRight },
 		rtl,
 		pageDirection: rtl ? "rtl" : "ltr",
 		row: rtl ? "row-reverse" : "row",

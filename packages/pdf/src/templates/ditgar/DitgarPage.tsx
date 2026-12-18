@@ -90,7 +90,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
+				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -106,7 +106,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 					<View
 						style={composeStyles(styles.sidebarColumn, {
 							width: `${metadata.layout.sidebarWidth}%`,
-							marginTop: -metrics.page.paddingVertical,
+							marginTop: -metrics.page.paddingTop,
 						})}
 					>
 						{showHeader && <Header styles={styles} colors={colors} />}
@@ -124,7 +124,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 					</View>
 				)}
 
-				<View style={composeStyles(styles.mainColumn, { marginTop: -metrics.page.paddingVertical })}>
+				<View style={composeStyles(styles.mainColumn, { marginTop: -metrics.page.paddingTop })}>
 					{featuredSummarySection && (
 						<SemanticRegionTemplatePartView
 							region="featured"
@@ -248,26 +248,32 @@ const useDitgarTemplate = (): DitgarTemplate => {
 				backgroundColor: primaryTint,
 			},
 			sidebarContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
 			},
 			mainColumn: {
 				flex: 1,
 			},
 			mainContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
 			},
 			specialContainer: {
 				backgroundColor: primaryTint,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.headerGap,
 			},
 			header: {
 				backgroundColor: primary,
 				color: background,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.headerGap,
 				rowGap: metrics.gapY(0.5),
 			},
 			headerTitle: {},

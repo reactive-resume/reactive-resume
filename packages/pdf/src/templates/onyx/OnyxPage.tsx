@@ -99,8 +99,10 @@ const useOnyxTemplate = (): OnyxTemplate => {
 			...base,
 			page: {
 				...base.page,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingRight: metrics.page.paddingRight,
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 				rowGap: metrics.sectionGap,
 			},
 			section: {
@@ -125,7 +127,7 @@ const useOnyxTemplate = (): OnyxTemplate => {
 				columnGap: metrics.gapX(1),
 				borderBottomWidth: 1,
 				borderBottomColor: primary,
-				paddingBottom: metrics.page.paddingVertical,
+				paddingBottom: metrics.headerGap,
 			},
 			headerTitle: {
 				flex: 1,
