@@ -100,7 +100,7 @@ test("a letter's Markdown export composes like the other formats: sender, recipi
 	const letter = structuredLetter();
 	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(letter);
 	const text = await captureMarkdown(letter);
-	expect(dataClient.coverLetters.getById).toHaveBeenCalledWith({ id: "letter-1" });
+	expect(dataClient.coverLetters.getById).toHaveBeenCalledWith({ id: "letter-1" }, { signal: expect.any(AbortSignal) });
 	for (const value of [
 		"# Ada Lovelace",
 		"_Analytical Engineer_",
@@ -207,6 +207,9 @@ test("a letter's Markdown export falls back to the draft when the read never ans
 		const pending = captureMarkdown(letter);
 		await jest.advanceTimersByTimeAsync(10_000);
 		const text = await pending;
+		// The deadline also cancels the read, so repeated exports leave nothing pending.
+		const signal = jest.mocked(dataClient.coverLetters.getById).mock.calls.at(-1)?.[1]?.signal;
+		expect(signal?.aborted).toBe(true);
 		expect(text).toContain("# Ada Lovelace");
 		expect(text).toContain("Dana Reyes");
 	} finally {

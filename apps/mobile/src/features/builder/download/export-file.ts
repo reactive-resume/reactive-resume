@@ -75,13 +75,18 @@ export async function prepareExport(
 			// The server resolves a linked letter's sender live on every read; take that read so the export
 			// matches the PDF, falling back to the draft when it can't be made. Only the linked parts of that
 			// read are taken: the letter's own text is this device's, edits the user has not saved included.
-			// A read that never answers must not hold the export, so it is bounded by a deadline.
+			// A read that never answers must not hold the export, so it is bounded by a deadline; the deadline
+			// cancels the read itself, so repeated exports leave nothing pending.
 			const savedReadTimeout = 10_000;
+			const savedReadAbort = new AbortController();
 			let savedReadTimer: ReturnType<typeof setTimeout> | undefined;
 			const saved = await Promise.race([
-				client.coverLetters.getById({ id: document.id }).catch(() => null),
+				client.coverLetters.getById({ id: document.id }, { signal: savedReadAbort.signal }).catch(() => null),
 				new Promise<null>((resolve) => {
-					savedReadTimer = setTimeout(() => resolve(null), savedReadTimeout);
+					savedReadTimer = setTimeout(() => {
+						savedReadAbort.abort();
+						resolve(null);
+					}, savedReadTimeout);
 				}),
 			]).finally(() => clearTimeout(savedReadTimer));
 			const letter = saved ? withLinkedStyle(document, saved) : document;
