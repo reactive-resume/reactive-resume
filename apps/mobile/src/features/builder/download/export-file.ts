@@ -21,15 +21,21 @@ type Letter = RouterOutput["coverLetters"]["getById"];
  * The saved letter's linked sender and design, on top of this device's letter. The server resolves a linked
  * sender and design from the source resume on every read, so the saved copy carries what the page shows. The
  * letter's own text stays the draft's: a draft with unsaved edits is the letter the user is writing.
+ *
+ * The saved copy only wins where the draft agrees: a draft that owns its sender keeps it, and a draft that
+ * points at another resume is not the letter the server resolved.
  */
 function withLinkedStyle(draft: Letter, saved: Letter): Letter {
-	if (!saved.senderLinked && !saved.designLinked) return draft;
+	const sameResume = saved.sourceResumeId === draft.sourceResumeId;
+	const senderLinked = draft.senderLinked && saved.senderLinked && sameResume;
+	const designLinked = draft.designLinked && saved.designLinked && sameResume;
+	if (!senderLinked && !designLinked) return draft;
 	return {
 		...draft,
 		style: {
 			...draft.style,
-			...(saved.senderLinked ? { basics: saved.style.basics, picture: saved.style.picture } : {}),
-			...(saved.designLinked
+			...(senderLinked ? { basics: saved.style.basics, picture: saved.style.picture } : {}),
+			...(designLinked
 				? {
 						metadata: {
 							...saved.style.metadata,

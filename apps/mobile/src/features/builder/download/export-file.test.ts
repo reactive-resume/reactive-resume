@@ -62,7 +62,7 @@ const senderBasics = () => {
 
 const structuredLetter = (
 	style = copyCoverLetterStyle(senderBasics()),
-	links: { senderLinked?: boolean; designLinked?: boolean } = {},
+	links: { senderLinked?: boolean; designLinked?: boolean; sourceResumeId?: string | null } = {},
 ) =>
 	coverLetterSchema.parse({
 		id: "letter-1",
@@ -76,7 +76,7 @@ const structuredLetter = (
 		recipientCompany: "Acme Corp",
 		letterDate: "2026-12-18",
 		style,
-		sourceResumeId: null,
+		sourceResumeId: links.sourceResumeId ?? null,
 		sourceApplicationId: null,
 		senderLinked: links.senderLinked ?? false,
 		designLinked: links.designLinked ?? false,
@@ -127,14 +127,46 @@ test("a letter's Markdown export composes like the other formats: sender, recipi
 test("a linked letter's Markdown export takes the server's read, so a linked sender is never stale", async () => {
 	// A linked sender comes live from the source resume: the server resolves it on every read, and the
 	// letter's own revision does not move when the resume changes.
-	const stale = structuredLetter(copyCoverLetterStyle(senderBasics()), { senderLinked: true });
+	const stale = structuredLetter(copyCoverLetterStyle(senderBasics()), {
+		senderLinked: true,
+		sourceResumeId: "resume-1",
+	});
 	const freshStyle = copyCoverLetterStyle(senderBasics());
 	freshStyle.basics.name = "Grace Hopper";
-	const fresh = structuredLetter(freshStyle, { senderLinked: true });
+	const fresh = structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" });
 	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(fresh);
 	const text = await captureMarkdown(stale);
 	expect(text).toContain("# Grace Hopper");
 	expect(text).not.toContain("Ada Lovelace");
+});
+
+test("a linked letter's Markdown export keeps the draft's sender while it points at another resume", async () => {
+	// The picker changes the draft's source resume before the save lands: the saved letter still resolves
+	// the previous resume, whose sender is not this letter's sender.
+	const draft = structuredLetter(copyCoverLetterStyle(senderBasics()), {
+		senderLinked: true,
+		sourceResumeId: "resume-2",
+	});
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	jest
+		.mocked(dataClient.coverLetters.getById)
+		.mockResolvedValue(structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" }));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
+});
+
+test("a letter that owns its sender keeps it even when the saved letter is linked", async () => {
+	const draft = structuredLetter();
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	jest
+		.mocked(dataClient.coverLetters.getById)
+		.mockResolvedValue(structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" }));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
 });
 
 test("a letter's Markdown export keeps this device's text, not the saved copy", async () => {
