@@ -1,6 +1,16 @@
 jest.mock("@reactive-resume/utils/file", () => ({ sanitizeFileName: (value: string) => value }));
 jest.mock("uuid", () => ({ validate: () => false, v5: () => "test", v7: () => "test" }));
 jest.mock("@/render/page-renderer", () => ({ pageRenderer: { render: jest.fn() } }));
+jest.mock("@/data/client", () => ({ dataClient: { coverLetters: { getById: jest.fn() } } }));
+jest.mock("@/render/letter-words", () => ({
+	letterWords: jest.fn(async () => ({
+		greeting: (name: string) => `Dear ${name},`,
+		teamGreeting: "Dear hiring team,",
+		hiringTeam: "Hiring team",
+		signOff: "Kind regards,",
+		formatDate: (date: string) => date,
+	})),
+}));
 jest.mock("expo-file-system", () => ({
 	Directory: Object.assign(
 		jest.fn(() => ({ create: jest.fn() })),
@@ -15,6 +25,7 @@ import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { deliverExports, prepareExport } from "./export-file";
+import { dataClient } from "@/data/client";
 
 test("two-file export picks one folder and writes both files", async () => {
 	const createFile = jest.fn((name: string) => ({ uri: `file:///selected/${name}` }));
@@ -35,9 +46,7 @@ test("a cancelled folder picker never claims or writes a saved file", async () =
 	expect(copy).not.toHaveBeenCalled();
 });
 
-test("a letter's Markdown export leads with the sender block, like the other formats", async () => {
-	const written: string[] = [];
-	jest.mocked(File).mockImplementation(() => ({ write: (text: string) => written.push(text) }) as unknown as File);
+const senderBasics = () => {
 	const sender = structuredClone(defaultResumeData);
 	Object.assign(sender.basics, {
 		name: "Ada Lovelace",
@@ -48,14 +57,22 @@ test("a letter's Markdown export leads with the sender block, like the other for
 		website: { url: "https://example.com", label: "Portfolio" },
 		customFields: [{ id: "social", icon: "link", text: "Ada on GitHub", link: "https://github.com/example" }],
 	});
-	const letter = coverLetterSchema.parse({
+	return sender;
+};
+
+const structuredLetter = (style = copyCoverLetterStyle(senderBasics())) =>
+	coverLetterSchema.parse({
 		id: "letter-1",
 		name: "Engine letter",
 		recipient: "",
 		content: "<p>I build analytical engines.</p>",
-		greeting: "Dear Dana,",
-		signOff: "Kind regards,\nAda Lovelace",
-		style: copyCoverLetterStyle(sender),
+		greeting: null,
+		signOff: null,
+		layout: "structured",
+		recipientName: "Dana Reyes",
+		recipientCompany: "Acme Corp",
+		letterDate: "2026-12-18",
+		style,
 		sourceResumeId: null,
 		sourceApplicationId: null,
 		senderLinked: false,
@@ -65,15 +82,60 @@ test("a letter's Markdown export leads with the sender block, like the other for
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	});
-	await prepareExport(letter, "letter", "md", "Engine letter");
+
+const captureMarkdown = async (document: Parameters<typeof prepareExport>[0]) => {
+	const written: string[] = [];
+	jest.mocked(File).mockImplementation(() => ({ write: (text: string) => written.push(text) }) as unknown as File);
+	await prepareExport(document, "letter", "md", "Engine letter");
 	expect(written).toHaveLength(1);
 	const [text] = written;
 	if (text === undefined) throw new Error("Missing exported Markdown");
-	expect(text).toContain("# Ada Lovelace");
-	expect(text).toContain("_Analytical Engineer_");
-	for (const value of ["ada@example.com", "+44 1234 567890", "London", "Portfolio", "Ada on GitHub"]) {
+	return text;
+};
+
+test("a letter's Markdown export composes like the other formats: sender, recipient, greeting, body, sign-off", async () => {
+	const letter = structuredLetter();
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(letter);
+	const text = await captureMarkdown(letter);
+	expect(dataClient.coverLetters.getById).toHaveBeenCalledWith({ id: "letter-1" });
+	for (const value of [
+		"# Ada Lovelace",
+		"_Analytical Engineer_",
+		"ada@example.com",
+		"+44 1234 567890",
+		"London",
+		"Portfolio",
+		"Ada on GitHub",
+		"Dana Reyes",
+		"Acme Corp",
+		"2026-12-18",
+		"Dear Dana,",
+		"I build analytical engines.",
+		"Kind regards,",
+	]) {
 		expect(text).toContain(value);
 	}
-	expect(text.indexOf("# Ada Lovelace")).toBeLessThan(text.indexOf("Dear Dana,"));
-	expect(text.endsWith("I build analytical engines.\n\nKind regards,\nAda Lovelace")).toBe(true);
+	const order = ["# Ada Lovelace", "Dana Reyes", "Dear Dana,", "I build analytical engines.", "Kind regards,"];
+	for (let index = 1; index < order.length; index++) {
+		expect(text.indexOf(order[index - 1] ?? "")).toBeLessThan(text.indexOf(order[index] ?? ""));
+	}
+});
+
+test("a letter's Markdown export takes the server's read, so a linked sender is never stale", async () => {
+	const stale = structuredLetter();
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	const fresh = structuredLetter(freshStyle);
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(fresh);
+	const text = await captureMarkdown(stale);
+	expect(text).toContain("# Grace Hopper");
+	expect(text).not.toContain("Ada Lovelace");
+});
+
+test("a letter's Markdown export falls back to the draft when the read fails", async () => {
+	const letter = structuredLetter();
+	jest.mocked(dataClient.coverLetters.getById).mockRejectedValue(new Error("offline"));
+	const text = await captureMarkdown(letter);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).toContain("Dana Reyes");
 });

@@ -156,15 +156,6 @@ function renderHeader(basics: ResumeData["basics"]): string[] {
 	return blocks;
 }
 
-/**
- * The sender block a standalone letter export leads with — the same Markdown `buildMarkdown` emits when
- * the cover-letter header is requested. For paths that serialize a letter's own fields instead of building
- * its resume-shaped data (the native app's letter Markdown export).
- */
-export function renderSenderBlock(basics: ResumeData["basics"]): string {
-	return renderHeader(basics).join("\n\n");
-}
-
 // --- Shared helpers ---
 
 // Like the DOCX, ODT and PDF exports, only web, mail and phone links survive; anything else keeps its label as text.
