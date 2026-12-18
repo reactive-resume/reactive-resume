@@ -198,3 +198,19 @@ test("a letter's Markdown export falls back to the draft when the read fails", a
 	expect(text).toContain("# Ada Lovelace");
 	expect(text).toContain("Dana Reyes");
 });
+
+test("a letter's Markdown export falls back to the draft when the read never answers", async () => {
+	jest.useFakeTimers();
+	try {
+		const letter = structuredLetter();
+		jest.mocked(dataClient.coverLetters.getById).mockReturnValue(new Promise(() => {}));
+		const pending = captureMarkdown(letter);
+		await jest.advanceTimersByTimeAsync(10_000);
+		const text = await pending;
+		expect(text).toContain("# Ada Lovelace");
+		expect(text).toContain("Dana Reyes");
+	} finally {
+		jest.clearAllTimers();
+		jest.useRealTimers();
+	}
+});
