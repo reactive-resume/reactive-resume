@@ -236,13 +236,10 @@ export function stageDate(
 		.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
 	if (entry) return new Date(entry.at);
 	if (status !== "applied" || !hasApplicationSubmission(app)) return null;
-	// Deleting the Applied entry recomputes appliedAt from the oldest remaining canonical
-	// timeline entry; that artifact (often the saved date) is not the sent date.
-	const appliedAt = new Date(app.appliedAt).getTime();
-	const oldest = app.activity
-		.filter((item) => item.type !== "stage" || item.canonicalTransition !== false)
-		.reduce((min, item) => Math.min(min, new Date(item.at).getTime()), Number.POSITIVE_INFINITY);
-	return appliedAt === oldest ? null : new Date(appliedAt);
+	// Sent rows show the stored appliedAt unconditionally, the same value the web prints at
+	// every sent surface. Whether it is a real submission date or a recomputed timeline
+	// fallback cannot be told apart client-side — that distinction needs a server marker.
+	return new Date(app.appliedAt);
 }
 
 export type AgendaItem = {

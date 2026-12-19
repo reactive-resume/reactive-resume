@@ -137,7 +137,7 @@ test("a closed job that still carries a recorded sent document keeps its applied
 	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
 });
 
-test("a recomputed appliedAt after the applied entry was deleted is not shown as the sent date", () => {
+test("a sent job whose applied entry was deleted shows its stored appliedAt, like the web", () => {
 	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
 		id: `${s}-${at}`,
 		type: "stage" as const,
@@ -146,8 +146,8 @@ test("a recomputed appliedAt after the applied entry was deleted is not shown as
 		canonicalTransition: true,
 	});
 	// The API recomputes appliedAt from the oldest remaining entry when the applied entry is
-	// deleted, so it now carries the saved date. The job was still sent (the locked sent
-	// version proves it), but the recomputed value must not render as the sent date.
+	// deleted. The web prints that stored value unconditionally, so mobile shows the same
+	// date rather than claiming the job was never sent.
 	const closedWithSentVersion = row({
 		status: "closed",
 		closedReason: "not-selected",
@@ -155,5 +155,5 @@ test("a recomputed appliedAt after the applied entry was deleted is not shown as
 		appliedAt: new Date("2026-11-20T09:00:00Z"),
 		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
 	});
-	expect(stageDate(closedWithSentVersion, "applied")).toBeNull();
+	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-20T09:00:00Z"));
 });
