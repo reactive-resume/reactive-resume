@@ -227,13 +227,22 @@ function sortTime(app: ApplicationRow, { now, offers }: ListContext) {
 }
 
 /** When the application entered a stage, from its stage history (the applied date for Applied). */
-export function stageDate(app: Pick<ApplicationRow, "activity" | "appliedAt" | "status">, status: ApplicationStatus) {
+export function stageDate(
+	app: Pick<ApplicationRow, "activity" | "appliedAt" | "status" | "sentResumeVersionId" | "sentCoverLetterVersionId">,
+	status: ApplicationStatus,
+) {
 	const entry = app.activity
 		.filter((item) => item.type === "stage" && item.stage === status)
 		.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
 	if (entry) return new Date(entry.at);
-	if (status === "applied" && hasApplicationSubmission(app)) return new Date(app.appliedAt);
-	return null;
+	if (status !== "applied" || !hasApplicationSubmission(app)) return null;
+	// Deleting the Applied entry recomputes appliedAt from the oldest remaining canonical
+	// timeline entry; that artifact (often the saved date) is not the sent date.
+	const appliedAt = new Date(app.appliedAt).getTime();
+	const oldest = app.activity
+		.filter((item) => item.type !== "stage" || item.canonicalTransition !== false)
+		.reduce((min, item) => Math.min(min, new Date(item.at).getTime()), Number.POSITIVE_INFINITY);
+	return appliedAt === oldest ? null : new Date(appliedAt);
 }
 
 export type AgendaItem = {

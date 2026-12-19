@@ -215,7 +215,8 @@ export type AiMetadata = z.infer<typeof aiMetadataSchema>;
  * A recorded sent document confirms it as well: the API locks a sent version once it exists
  * ("Recorded submitted documents cannot be replaced") and deleting a timeline entry cannot
  * remove it, so a closed job that was applied earlier stays sent even after the applied
- * entry is gone. Mirrors `hasSubmitted` in the API service.
+ * entry is gone. Mirrors `hasSubmitted` in the API service, minus the server-only
+ * `submittedAt` marker, which the application DTO does not expose.
  */
 export function hasApplicationSubmission(application: {
 	status: ApplicationStatus;
