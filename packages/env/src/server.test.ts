@@ -20,6 +20,7 @@ beforeEach(() => {
 		"STORAGE_HEALTHCHECK_TIMEOUT_MS",
 		"AI_AGENT_STEP_TIMEOUT_MS",
 		"AI_AGENT_RUN_TIMEOUT_MS",
+		"AI_AGENT_MAX_OUTPUT_TOKENS",
 		"VERCEL",
 	])
 		vi.stubEnv(name, undefined);
@@ -231,6 +232,24 @@ describe("Assistant timeout budgets", () => {
 		),
 	)("rejects invalid %s %s", async (name, value) => {
 		vi.stubEnv(name, value);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
+	});
+});
+
+describe("Assistant output token limit", () => {
+	it.each([undefined, ""])("is unset when blank, so endpoints keep their own default (%s)", async (value) => {
+		vi.stubEnv("AI_AGENT_MAX_OUTPUT_TOKENS", value);
+		expect((await import("./server")).env.AI_AGENT_MAX_OUTPUT_TOKENS).toBeUndefined();
+	});
+
+	it("accepts a configured per-step limit in tokens", async () => {
+		vi.stubEnv("AI_AGENT_MAX_OUTPUT_TOKENS", "4096");
+		expect((await import("./server")).env.AI_AGENT_MAX_OUTPUT_TOKENS).toBe(4_096);
+	});
+
+	it.each(["0", "-1", "1.5", "not-a-number"])("rejects invalid limit %s", async (value) => {
+		vi.stubEnv("AI_AGENT_MAX_OUTPUT_TOKENS", value);
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
 	});

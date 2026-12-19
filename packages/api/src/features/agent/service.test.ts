@@ -56,13 +56,13 @@ vi.mock("../applications/service", () => ({ assertApplicationVersion: vi.fn() })
 
 vi.mock("@reactive-resume/db/client", () => ({ db: dbMock }));
 // Deliberately different from the defaults, so the tests prove the configured budgets are used.
-vi.mock("@reactive-resume/env/server", () => ({
-	env: {
-		AUTH_SECRET: "test-auth-secret",
-		AI_AGENT_STEP_TIMEOUT_MS: 45_000,
-		AI_AGENT_RUN_TIMEOUT_MS: 90_000,
-	},
+const envMock = vi.hoisted(() => ({
+	AUTH_SECRET: "test-auth-secret",
+	AI_AGENT_STEP_TIMEOUT_MS: 45_000,
+	AI_AGENT_RUN_TIMEOUT_MS: 90_000,
+	AI_AGENT_MAX_OUTPUT_TOKENS: undefined as number | undefined,
 }));
+vi.mock("@reactive-resume/env/server", () => ({ env: envMock }));
 vi.mock("@reactive-resume/db/redis", () => ({
 	getRedis: () => cancellationRedisMock,
 	redisKey: (...parts: string[]) => ["test", ...parts].join(":"),
@@ -232,6 +232,7 @@ vi.mock("@reactive-resume/utils/string", async (importOriginal) => ({
 vi.mock("@orpc/server", () => ({ streamToEventIterator: vi.fn() }));
 
 beforeEach(() => {
+	envMock.AI_AGENT_MAX_OUTPUT_TOKENS = undefined;
 	cancellationRedisMock.get.mockReset().mockResolvedValue(null);
 	cancellationRedisMock.set.mockReset().mockResolvedValue("OK");
 	cancellationRedisMock.exists.mockReset().mockResolvedValue(1);
@@ -442,6 +443,8 @@ describe("agentService.messages.send", () => {
 		await send();
 		const { getAgentModel } = await import("../ai/service");
 		expect(vi.mocked(getAgentModel).mock.calls.at(-1)?.[0]).toMatchObject({ model: "capable-stub" });
+		// Local endpoints keep their model's own output limit, such as Ollama's num_predict.
+		expect(vi.mocked(ToolLoopAgent).mock.calls.at(-1)?.[0].maxOutputTokens).toBeUndefined();
 		expect(JSON.stringify(vi.mocked(convertToModelMessages).mock.calls.at(-1)?.[0])).toContain(
 			"private-marker@example.test",
 		);
@@ -558,6 +561,10 @@ describe("agentService.messages.send", () => {
 			expect(execute).toHaveBeenCalledTimes(approved ? 1 : 0);
 			if (approved) expect(execute).toHaveBeenCalledWith({ query: "exact query" }, expect.anything());
 		}
+		// Operators can still set an explicit per-step limit for local endpoints.
+		envMock.AI_AGENT_MAX_OUTPUT_TOKENS = 6_000;
+		await send();
+		expect(vi.mocked(ToolLoopAgent).mock.calls.at(-1)?.[0].maxOutputTokens).toBe(6_000);
 	});
 
 	it("continues approvals with only their original scoped turn and rejects a changed context", async () => {
@@ -1720,7 +1727,9 @@ describe("agentService.messages.stop", () => {
 
 			expect(capturedSignal).toBeDefined();
 			expect(capturedSignal?.aborted).toBe(false);
-			expect(vi.mocked(ToolLoopAgent)).toHaveBeenCalledWith(expect.objectContaining({ timeout: { stepMs: 45_000 } }));
+			expect(vi.mocked(ToolLoopAgent)).toHaveBeenCalledWith(
+				expect.objectContaining({ timeout: { stepMs: 45_000 }, maxOutputTokens: 8_192 }),
+			);
 
 			if (action === "stop") {
 				await agentService.messages.stop({
