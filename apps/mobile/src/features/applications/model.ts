@@ -232,13 +232,15 @@ export function stageDate(
 	status: ApplicationStatus,
 ) {
 	const entry = app.activity
-		.filter((item) => item.type === "stage" && item.stage === status)
+		.filter((item) => item.type === "stage" && item.stage === status && item.canonicalTransition !== false)
 		.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
+	if (entry?.type === "stage" && entry.dateUnknown) return null;
 	if (entry) return new Date(entry.at);
 	if (status !== "applied" || !hasApplicationSubmission(app)) return null;
-	// Sent rows show the stored appliedAt unconditionally, the same value the web prints at
-	// every sent surface. Whether it is a real submission date or a recomputed timeline
-	// fallback cannot be told apart client-side — that distinction needs a server marker.
+	// Sent rows show the stored appliedAt, the value the web prints on its workspace and editor
+	// surfaces (its SentDocuments panel leaves the date blank when canonical history cannot date
+	// the submission). Whether it is a real submission date or a recomputed timeline fallback
+	// cannot be told apart client-side — a shared answer needs a server marker.
 	return new Date(app.appliedAt);
 }
 

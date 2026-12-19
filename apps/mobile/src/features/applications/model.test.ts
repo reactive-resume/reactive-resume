@@ -137,6 +137,37 @@ test("a closed job that still carries a recorded sent document keeps its applied
 	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
 });
 
+test("undated or non-canonical applied entries do not pose as the sent date, matching the web", () => {
+	const stage = (
+		s: "saved" | "applied" | "closed",
+		at: string,
+		flags?: { canonicalTransition?: boolean; dateUnknown?: boolean },
+	) => ({
+		id: `${s}-${at}`,
+		type: "stage" as const,
+		stage: s,
+		at: new Date(at),
+		...flags,
+	});
+	// Imports record the write time, not the transition; the web leaves the sent date blank for these.
+	const imported = row({
+		appliedAt: new Date("2026-11-04T12:00:00Z"),
+		activity: [stage("applied", "2026-11-30T09:00:00Z", { canonicalTransition: true, dateUnknown: true })],
+	});
+	expect(stageDate(imported, "applied")).toBeNull();
+
+	// A same-stage lane move is not a milestone; the real applied date stands.
+	const laneMoved = row({
+		appliedAt: new Date("2026-11-04T12:00:00Z"),
+		activity: [
+			stage("saved", "2026-11-01T09:00:00Z"),
+			stage("applied", "2026-11-04T12:00:00Z", { canonicalTransition: true }),
+			stage("applied", "2026-11-20T09:00:00Z", { canonicalTransition: false }),
+		],
+	});
+	expect(stageDate(laneMoved, "applied")).toEqual(new Date("2026-11-04T12:00:00Z"));
+});
+
 test("a sent job whose applied entry was deleted shows its stored appliedAt, like the web", () => {
 	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
 		id: `${s}-${at}`,
