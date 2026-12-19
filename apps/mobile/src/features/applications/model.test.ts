@@ -117,7 +117,7 @@ test("a job closed without applying yields no applied date; a job applied then c
 	expect(stageDate(closedAfterApply, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
 });
 
-test("a closed job that still carries a recorded sent document keeps its applied date", () => {
+test("a closed job that still carries a recorded sent document stays sent but shows no date, like the web", () => {
 	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
 		id: `${s}-${at}`,
 		type: "stage" as const,
@@ -125,8 +125,10 @@ test("a closed job that still carries a recorded sent document keeps its applied
 		at: new Date(at),
 		canonicalTransition: true,
 	});
-	// The applied entry was deleted from the timeline, but the sent version it recorded is
-	// locked by the API, so the job was still sent and keeps its applied date.
+	// The applied entry was deleted from the timeline; the sent version it recorded is locked by
+	// the API, so the job was still sent. With no dated applied entry left, the shared
+	// applicationSentAt rule yields no date — the screens show "Sent" without one, like the
+	// web's "—", instead of trusting the stored appliedAt.
 	const closedWithSentVersion = row({
 		status: "closed",
 		closedReason: "not-selected",
@@ -134,7 +136,7 @@ test("a closed job that still carries a recorded sent document keeps its applied
 		appliedAt: new Date("2026-11-25T09:00:00Z"),
 		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
 	});
-	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-25T09:00:00Z"));
+	expect(stageDate(closedWithSentVersion, "applied")).toBeNull();
 });
 
 test("undated or non-canonical applied entries do not pose as the sent date, matching the web", () => {
@@ -168,7 +170,7 @@ test("undated or non-canonical applied entries do not pose as the sent date, mat
 	expect(stageDate(laneMoved, "applied")).toEqual(new Date("2026-11-04T12:00:00Z"));
 });
 
-test("a sent job whose applied entry was deleted shows its stored appliedAt, like the web", () => {
+test("a sent job whose applied entry was deleted does not show the recomputed appliedAt, like the web", () => {
 	const stage = (s: "saved" | "applied" | "closed", at: string) => ({
 		id: `${s}-${at}`,
 		type: "stage" as const,
@@ -177,8 +179,8 @@ test("a sent job whose applied entry was deleted shows its stored appliedAt, lik
 		canonicalTransition: true,
 	});
 	// The API recomputes appliedAt from the oldest remaining entry when the applied entry is
-	// deleted. The web prints that stored value unconditionally, so mobile shows the same
-	// date rather than claiming the job was never sent.
+	// deleted, so the stored value here is the saved date. applicationSentAt withholds it on
+	// closed rows, and the phone does the same instead of dating a send that never happened.
 	const closedWithSentVersion = row({
 		status: "closed",
 		closedReason: "not-selected",
@@ -186,5 +188,5 @@ test("a sent job whose applied entry was deleted shows its stored appliedAt, lik
 		appliedAt: new Date("2026-11-20T09:00:00Z"),
 		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
 	});
-	expect(stageDate(closedWithSentVersion, "applied")).toEqual(new Date("2026-11-20T09:00:00Z"));
+	expect(stageDate(closedWithSentVersion, "applied")).toBeNull();
 });

@@ -69,7 +69,7 @@ export function ApplyScreen() {
 				title={t`Apply`}
 				subtitle={
 					<PageSubtitle status>
-						{sent && sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Before you apply`}
+						{sent ? (sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Sent`) : t`Before you apply`}
 					</PageSubtitle>
 				}
 				footer={

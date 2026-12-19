@@ -69,12 +69,15 @@ export function workStatus(app: Application, items: readonly SavedItem[], at: Da
 			? t`${fit.data.requirements.filter((r) => r.status !== "missing").length} of ${fit.data.requirements.length} requirements have evidence`
 			: t`Not checked yet`;
 	const sentOn = stageDate(app, "applied");
-	const applyLine =
-		hasApplicationSubmission(app) && sentOn
+	const applyLine = !hasApplicationSubmission(app)
+		? t`Documents, answers and where to apply`
+		: sentOn
 			? app.sentCoverLetterVersionId || app.coverLetterId
 				? t`Resume and letter sent ${dayMonth(sentOn, "UTC")}`
 				: t`Resume sent ${dayMonth(sentOn, "UTC")}`
-			: t`Documents, answers and where to apply`;
+			: app.sentCoverLetterVersionId || app.coverLetterId
+				? t`Resume and letter sent`
+				: t`Resume sent`;
 	const upcoming = nextInterview(app, at);
 	const prepLine = latest("briefing")
 		? t`Briefing ready`
