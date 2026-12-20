@@ -30,6 +30,14 @@ describe("writableResumeDataSchema", () => {
 		).toBe(false);
 	});
 
+	it("accepts experience entries saved before they had a company description", () => {
+		const data = structuredClone(sampleResumeData) as Record<string, unknown> & typeof sampleResumeData;
+		for (const item of data.sections.experience.items as Record<string, unknown>[]) delete item.companyDescription;
+		const parsed = writableResumeDataSchema.safeParse(data);
+		expect(parsed.success).toBe(true);
+		expect(parsed.data?.sections.experience.items.every((item) => item.companyDescription === "")).toBe(true);
+	});
+
 	it("preserves historical stylesheet normalization", () => {
 		const source = { languageVersion: 1, text: "@version 1;\nname { color: red; }\n" };
 		const data = {

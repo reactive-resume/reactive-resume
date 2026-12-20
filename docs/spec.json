@@ -1,7 +1,7 @@
 {
 	"info": {
 		"title": "Reactive Resume",
-		"version": "6.1.2",
+		"version": "6.1.3",
 		"description": "Reactive Resume API. Mutations do not support Idempotency-Key. Do not automatically retry POST, PUT, PATCH or DELETE requests after a timeout: first read the resource to determine whether the operation succeeded. Existing enum values and response shapes are retained for compatibility.",
 		"license": {
 			"name": "MIT",
@@ -2408,6 +2408,7 @@
 																	},
 																	"companyDescription": {
 																		"type": "string",
+																		"default": "",
 																		"description": "A short line about what the company or organization does, printed under its name. Optional."
 																	},
 																	"position": {
@@ -2583,7 +2584,6 @@
 																	"id",
 																	"hidden",
 																	"company",
-																	"companyDescription",
 																	"position",
 																	"location",
 																	"period",
@@ -4234,6 +4234,7 @@
 																		},
 																		"companyDescription": {
 																			"type": "string",
+																			"default": "",
 																			"description": "A short line about what the company or organization does, printed under its name. Optional."
 																		},
 																		"position": {
@@ -4409,7 +4410,6 @@
 																		"id",
 																		"hidden",
 																		"company",
-																		"companyDescription",
 																		"position",
 																		"location",
 																		"period",
@@ -7016,6 +7016,7 @@
 																	},
 																	"companyDescription": {
 																		"type": "string",
+																		"default": "",
 																		"description": "A short line about what the company or organization does, printed under its name. Optional."
 																	},
 																	"position": {
@@ -7191,7 +7192,6 @@
 																	"id",
 																	"hidden",
 																	"company",
-																	"companyDescription",
 																	"position",
 																	"location",
 																	"period",
@@ -8842,6 +8842,7 @@
 																		},
 																		"companyDescription": {
 																			"type": "string",
+																			"default": "",
 																			"description": "A short line about what the company or organization does, printed under its name. Optional."
 																		},
 																		"position": {
@@ -9017,7 +9018,6 @@
 																		"id",
 																		"hidden",
 																		"company",
-																		"companyDescription",
 																		"position",
 																		"location",
 																		"period",
@@ -39325,6 +39325,7 @@
 																					},
 																					"companyDescription": {
 																						"type": "string",
+																						"default": "",
 																						"description": "A short line about what the company or organization does, printed under its name. Optional."
 																					},
 																					"position": {
@@ -39500,7 +39501,6 @@
 																					"id",
 																					"hidden",
 																					"company",
-																					"companyDescription",
 																					"position",
 																					"location",
 																					"period",
@@ -41151,6 +41151,7 @@
 																						},
 																						"companyDescription": {
 																							"type": "string",
+																							"default": "",
 																							"description": "A short line about what the company or organization does, printed under its name. Optional."
 																						},
 																						"position": {
@@ -41288,7 +41289,6 @@
 																						"id",
 																						"hidden",
 																						"company",
-																						"companyDescription",
 																						"position",
 																						"location",
 																						"period",
@@ -47107,6 +47107,7 @@
 																						},
 																						"companyDescription": {
 																							"type": "string",
+																							"default": "",
 																							"description": "A short line about what the company or organization does, printed under its name. Optional."
 																						},
 																						"position": {
@@ -47244,7 +47245,6 @@
 																						"id",
 																						"hidden",
 																						"company",
-																						"companyDescription",
 																						"position",
 																						"location",
 																						"period",
@@ -48895,6 +48895,7 @@
 																							},
 																							"companyDescription": {
 																								"type": "string",
+																								"default": "",
 																								"description": "A short line about what the company or organization does, printed under its name. Optional."
 																							},
 																							"position": {
@@ -49004,7 +49005,6 @@
 																							"id",
 																							"hidden",
 																							"company",
-																							"companyDescription",
 																							"position",
 																							"location",
 																							"period",
@@ -84820,6 +84820,7 @@
 																					},
 																					"companyDescription": {
 																						"type": "string",
+																						"default": "",
 																						"description": "A short line about what the company or organization does, printed under its name. Optional."
 																					},
 																					"position": {
@@ -84995,7 +84996,6 @@
 																					"id",
 																					"hidden",
 																					"company",
-																					"companyDescription",
 																					"position",
 																					"location",
 																					"period",
@@ -86646,6 +86646,7 @@
 																						},
 																						"companyDescription": {
 																							"type": "string",
+																							"default": "",
 																							"description": "A short line about what the company or organization does, printed under its name. Optional."
 																						},
 																						"position": {
@@ -86821,7 +86822,6 @@
 																						"id",
 																						"hidden",
 																						"company",
-																						"companyDescription",
 																						"position",
 																						"location",
 																						"period",
@@ -91761,6 +91761,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -91936,7 +91937,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -93587,6 +93587,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -93762,7 +93763,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -97804,6 +97804,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -97979,7 +97980,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -99630,6 +99630,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -99805,7 +99806,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -102497,6 +102497,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -102672,7 +102673,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -104323,6 +104323,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -104498,7 +104499,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -107490,6 +107490,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -107665,7 +107666,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -109316,6 +109316,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -109491,7 +109492,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -112390,6 +112390,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -112565,7 +112566,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -114216,6 +114216,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -114391,7 +114392,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -116785,7 +116785,7 @@
 					{
 						"lang": "bash",
 						"label": "cURL",
-						"source": "curl --request POST \"https://rxresu.me/api/openapi/resumes/import\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"data\": {\n    \"picture\": {\n      \"hidden\": true,\n      \"url\": \"<string>\",\n      \"size\": 123,\n      \"rotation\": 123,\n      \"aspectRatio\": 123,\n      \"borderRadius\": 123,\n      \"borderColor\": \"<string>\",\n      \"borderWidth\": 123,\n      \"shadowColor\": \"<string>\",\n      \"shadowWidth\": 123\n    },\n    \"basics\": {\n      \"name\": \"<string>\",\n      \"headline\": \"<string>\",\n      \"email\": \"<string>\",\n      \"phone\": \"<string>\",\n      \"location\": \"<string>\",\n      \"website\": {\n        \"url\": \"<string>\",\n        \"label\": \"<string>\"\n      },\n      \"customFields\": [\n        {\n          \"id\": \"<string>\",\n          \"icon\": \"<string>\",\n          \"text\": \"<string>\",\n          \"link\": \"<string>\"\n        }\n      ]\n    },\n    \"summary\": {\n      \"title\": \"<string>\",\n      \"icon\": \"<string>\",\n      \"columns\": 123,\n      \"hidden\": true,\n      \"keepTogether\": true,\n      \"startOnNewPage\": true,\n      \"content\": \"<string>\"\n    },\n    \"sections\": {\n      \"profiles\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"network\": \"<string>\",\n            \"username\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            }\n          }\n        ]\n      },\n      \"experience\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"company\": \"<string>\",\n            \"companyDescription\": \"<string>\",\n            \"position\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\",\n            \"roles\": [\n              {\n                \"id\": \"<string>\",\n                \"position\": \"<string>\",\n                \"period\": \"<string>\",\n                \"description\": \"<string>\"\n              }\n            ]\n          }\n        ]\n      },\n      \"education\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"school\": \"<string>\",\n            \"degree\": \"<string>\",\n            \"area\": \"<string>\",\n            \"grade\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"projects\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"skills\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"proficiency\": \"<string>\",\n            \"level\": 123,\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"languages\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"language\": \"<string>\",\n            \"fluency\": \"<string>\",\n            \"level\": 123\n          }\n        ]\n      },\n      \"interests\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"awards\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"awarder\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"certifications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"issuer\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"publications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"publisher\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"volunteer\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"organization\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"references\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"position\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"phone\": \"<string>\",\n            \"description\": \"<string>\"\n          }\n        ]\n      }\n    },\n    \"customSections\": [\n      {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"id\": \"<string>\",\n        \"type\": \"cover-letter\",\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"recipient\": \"<string>\",\n            \"content\": \"<string>\"\n          }\n        ]\n      }\n    ],\n    \"metadata\": {\n      \"template\": \"azurill\",\n      \"layout\": {\n        \"sidebarWidth\": 123,\n        \"pages\": [\n          {\n            \"fullWidth\": true,\n            \"main\": [\n              \"<string>\"\n            ],\n            \"sidebar\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"page\": {\n        \"gapX\": 123,\n        \"gapY\": 123,\n        \"marginX\": 123,\n        \"marginY\": 123,\n        \"format\": \"a4\",\n        \"locale\": \"<string>\",\n        \"hideLinkUnderline\": true,\n        \"hideIcons\": true,\n        \"hideSectionIcons\": true\n      },\n      \"design\": {\n        \"level\": {\n          \"icon\": \"<string>\",\n          \"type\": \"hidden\"\n        },\n        \"colors\": {\n          \"primary\": \"<string>\",\n          \"text\": \"<string>\",\n          \"background\": \"<string>\"\n        }\n      },\n      \"typography\": {\n        \"body\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        },\n        \"heading\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        }\n      },\n      \"notes\": \"<string>\",\n      \"styleRules\": [\n        \"<string>\"\n      ]\n    }\n  }\n}'"
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/resumes/import\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"data\": {\n    \"picture\": {\n      \"hidden\": true,\n      \"url\": \"<string>\",\n      \"size\": 123,\n      \"rotation\": 123,\n      \"aspectRatio\": 123,\n      \"borderRadius\": 123,\n      \"borderColor\": \"<string>\",\n      \"borderWidth\": 123,\n      \"shadowColor\": \"<string>\",\n      \"shadowWidth\": 123\n    },\n    \"basics\": {\n      \"name\": \"<string>\",\n      \"headline\": \"<string>\",\n      \"email\": \"<string>\",\n      \"phone\": \"<string>\",\n      \"location\": \"<string>\",\n      \"website\": {\n        \"url\": \"<string>\",\n        \"label\": \"<string>\"\n      },\n      \"customFields\": [\n        {\n          \"id\": \"<string>\",\n          \"icon\": \"<string>\",\n          \"text\": \"<string>\",\n          \"link\": \"<string>\"\n        }\n      ]\n    },\n    \"summary\": {\n      \"title\": \"<string>\",\n      \"icon\": \"<string>\",\n      \"columns\": 123,\n      \"hidden\": true,\n      \"keepTogether\": true,\n      \"startOnNewPage\": true,\n      \"content\": \"<string>\"\n    },\n    \"sections\": {\n      \"profiles\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"network\": \"<string>\",\n            \"username\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            }\n          }\n        ]\n      },\n      \"experience\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"company\": \"<string>\",\n            \"position\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\",\n            \"roles\": [\n              {\n                \"id\": \"<string>\",\n                \"position\": \"<string>\",\n                \"period\": \"<string>\",\n                \"description\": \"<string>\"\n              }\n            ]\n          }\n        ]\n      },\n      \"education\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"school\": \"<string>\",\n            \"degree\": \"<string>\",\n            \"area\": \"<string>\",\n            \"grade\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"projects\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"skills\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"proficiency\": \"<string>\",\n            \"level\": 123,\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"languages\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"language\": \"<string>\",\n            \"fluency\": \"<string>\",\n            \"level\": 123\n          }\n        ]\n      },\n      \"interests\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"awards\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"awarder\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"certifications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"issuer\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"publications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"publisher\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"volunteer\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"organization\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"references\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"position\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"phone\": \"<string>\",\n            \"description\": \"<string>\"\n          }\n        ]\n      }\n    },\n    \"customSections\": [\n      {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"id\": \"<string>\",\n        \"type\": \"cover-letter\",\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"recipient\": \"<string>\",\n            \"content\": \"<string>\"\n          }\n        ]\n      }\n    ],\n    \"metadata\": {\n      \"template\": \"azurill\",\n      \"layout\": {\n        \"sidebarWidth\": 123,\n        \"pages\": [\n          {\n            \"fullWidth\": true,\n            \"main\": [\n              \"<string>\"\n            ],\n            \"sidebar\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"page\": {\n        \"gapX\": 123,\n        \"gapY\": 123,\n        \"marginX\": 123,\n        \"marginY\": 123,\n        \"format\": \"a4\",\n        \"locale\": \"<string>\",\n        \"hideLinkUnderline\": true,\n        \"hideIcons\": true,\n        \"hideSectionIcons\": true\n      },\n      \"design\": {\n        \"level\": {\n          \"icon\": \"<string>\",\n          \"type\": \"hidden\"\n        },\n        \"colors\": {\n          \"primary\": \"<string>\",\n          \"text\": \"<string>\",\n          \"background\": \"<string>\"\n        }\n      },\n      \"typography\": {\n        \"body\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        },\n        \"heading\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        }\n      },\n      \"notes\": \"<string>\",\n      \"styleRules\": [\n        \"<string>\"\n      ]\n    }\n  }\n}'"
 					}
 				]
 			}
@@ -117281,6 +117281,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -117456,7 +117457,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -119107,6 +119107,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -119282,7 +119283,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -121960,6 +121960,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -122135,7 +122136,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -123786,6 +123786,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -123961,7 +123962,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -126642,6 +126642,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -126817,7 +126818,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -128468,6 +128468,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -128643,7 +128644,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -131374,6 +131374,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -131549,7 +131550,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -133200,6 +133200,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -133375,7 +133376,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -136814,6 +136814,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -136989,7 +136990,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -138640,6 +138640,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -138815,7 +138816,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -141636,6 +141636,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -141811,7 +141812,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -143462,6 +143462,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -143637,7 +143638,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -150041,6 +150041,7 @@
 																					},
 																					"companyDescription": {
 																						"type": "string",
+																						"default": "",
 																						"description": "A short line about what the company or organization does, printed under its name. Optional."
 																					},
 																					"position": {
@@ -150216,7 +150217,6 @@
 																					"id",
 																					"hidden",
 																					"company",
-																					"companyDescription",
 																					"position",
 																					"location",
 																					"period",
@@ -151867,6 +151867,7 @@
 																						},
 																						"companyDescription": {
 																							"type": "string",
+																							"default": "",
 																							"description": "A short line about what the company or organization does, printed under its name. Optional."
 																						},
 																						"position": {
@@ -152042,7 +152043,6 @@
 																						"id",
 																						"hidden",
 																						"company",
-																						"companyDescription",
 																						"position",
 																						"location",
 																						"period",
@@ -154670,6 +154670,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -154845,7 +154846,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -156496,6 +156496,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -156671,7 +156672,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -159518,7 +159518,7 @@
 					{
 						"lang": "bash",
 						"label": "cURL",
-						"source": "curl --request POST \"https://rxresu.me/api/openapi/resumes/imports\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"data\": {\n    \"picture\": {\n      \"hidden\": true,\n      \"url\": \"<string>\",\n      \"size\": 123,\n      \"rotation\": 123,\n      \"aspectRatio\": 123,\n      \"borderRadius\": 123,\n      \"borderColor\": \"<string>\",\n      \"borderWidth\": 123,\n      \"shadowColor\": \"<string>\",\n      \"shadowWidth\": 123\n    },\n    \"basics\": {\n      \"name\": \"<string>\",\n      \"headline\": \"<string>\",\n      \"email\": \"<string>\",\n      \"phone\": \"<string>\",\n      \"location\": \"<string>\",\n      \"website\": {\n        \"url\": \"<string>\",\n        \"label\": \"<string>\"\n      },\n      \"customFields\": [\n        {\n          \"id\": \"<string>\",\n          \"icon\": \"<string>\",\n          \"text\": \"<string>\",\n          \"link\": \"<string>\"\n        }\n      ]\n    },\n    \"summary\": {\n      \"title\": \"<string>\",\n      \"icon\": \"<string>\",\n      \"columns\": 123,\n      \"hidden\": true,\n      \"keepTogether\": true,\n      \"startOnNewPage\": true,\n      \"content\": \"<string>\"\n    },\n    \"sections\": {\n      \"profiles\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"network\": \"<string>\",\n            \"username\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            }\n          }\n        ]\n      },\n      \"experience\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"company\": \"<string>\",\n            \"companyDescription\": \"<string>\",\n            \"position\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\",\n            \"roles\": [\n              {\n                \"id\": \"<string>\",\n                \"position\": \"<string>\",\n                \"period\": \"<string>\",\n                \"description\": \"<string>\"\n              }\n            ]\n          }\n        ]\n      },\n      \"education\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"school\": \"<string>\",\n            \"degree\": \"<string>\",\n            \"area\": \"<string>\",\n            \"grade\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"projects\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"skills\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"proficiency\": \"<string>\",\n            \"level\": 123,\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"languages\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"language\": \"<string>\",\n            \"fluency\": \"<string>\",\n            \"level\": 123\n          }\n        ]\n      },\n      \"interests\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"awards\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"awarder\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"certifications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"issuer\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"publications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"publisher\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"volunteer\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"organization\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"references\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"position\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"phone\": \"<string>\",\n            \"description\": \"<string>\"\n          }\n        ]\n      }\n    },\n    \"customSections\": [\n      {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"id\": \"<string>\",\n        \"type\": \"cover-letter\",\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"recipient\": \"<string>\",\n            \"content\": \"<string>\"\n          }\n        ]\n      }\n    ],\n    \"metadata\": {\n      \"template\": \"azurill\",\n      \"layout\": {\n        \"sidebarWidth\": 123,\n        \"pages\": [\n          {\n            \"fullWidth\": true,\n            \"main\": [\n              \"<string>\"\n            ],\n            \"sidebar\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"page\": {\n        \"gapX\": 123,\n        \"gapY\": 123,\n        \"marginX\": 123,\n        \"marginY\": 123,\n        \"format\": \"a4\",\n        \"locale\": \"<string>\",\n        \"hideLinkUnderline\": true,\n        \"hideIcons\": true,\n        \"hideSectionIcons\": true\n      },\n      \"design\": {\n        \"level\": {\n          \"icon\": \"<string>\",\n          \"type\": \"hidden\"\n        },\n        \"colors\": {\n          \"primary\": \"<string>\",\n          \"text\": \"<string>\",\n          \"background\": \"<string>\"\n        }\n      },\n      \"typography\": {\n        \"body\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        },\n        \"heading\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        }\n      },\n      \"notes\": \"<string>\",\n      \"styleRules\": [\n        \"<string>\"\n      ]\n    }\n  }\n}'"
+						"source": "curl --request POST \"https://rxresu.me/api/openapi/resumes/imports\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"data\": {\n    \"picture\": {\n      \"hidden\": true,\n      \"url\": \"<string>\",\n      \"size\": 123,\n      \"rotation\": 123,\n      \"aspectRatio\": 123,\n      \"borderRadius\": 123,\n      \"borderColor\": \"<string>\",\n      \"borderWidth\": 123,\n      \"shadowColor\": \"<string>\",\n      \"shadowWidth\": 123\n    },\n    \"basics\": {\n      \"name\": \"<string>\",\n      \"headline\": \"<string>\",\n      \"email\": \"<string>\",\n      \"phone\": \"<string>\",\n      \"location\": \"<string>\",\n      \"website\": {\n        \"url\": \"<string>\",\n        \"label\": \"<string>\"\n      },\n      \"customFields\": [\n        {\n          \"id\": \"<string>\",\n          \"icon\": \"<string>\",\n          \"text\": \"<string>\",\n          \"link\": \"<string>\"\n        }\n      ]\n    },\n    \"summary\": {\n      \"title\": \"<string>\",\n      \"icon\": \"<string>\",\n      \"columns\": 123,\n      \"hidden\": true,\n      \"keepTogether\": true,\n      \"startOnNewPage\": true,\n      \"content\": \"<string>\"\n    },\n    \"sections\": {\n      \"profiles\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"network\": \"<string>\",\n            \"username\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            }\n          }\n        ]\n      },\n      \"experience\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"company\": \"<string>\",\n            \"position\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\",\n            \"roles\": [\n              {\n                \"id\": \"<string>\",\n                \"position\": \"<string>\",\n                \"period\": \"<string>\",\n                \"description\": \"<string>\"\n              }\n            ]\n          }\n        ]\n      },\n      \"education\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"school\": \"<string>\",\n            \"degree\": \"<string>\",\n            \"area\": \"<string>\",\n            \"grade\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"projects\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"skills\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"proficiency\": \"<string>\",\n            \"level\": 123,\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"languages\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"language\": \"<string>\",\n            \"fluency\": \"<string>\",\n            \"level\": 123\n          }\n        ]\n      },\n      \"interests\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"icon\": \"<string>\",\n            \"iconColor\": \"<string>\",\n            \"name\": \"<string>\",\n            \"keywords\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"awards\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"awarder\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"certifications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"issuer\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"publications\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"title\": \"<string>\",\n            \"publisher\": \"<string>\",\n            \"date\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"volunteer\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"organization\": \"<string>\",\n            \"location\": \"<string>\",\n            \"period\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"description\": \"<string>\"\n          }\n        ]\n      },\n      \"references\": {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"name\": \"<string>\",\n            \"position\": \"<string>\",\n            \"website\": {\n              \"url\": \"<string>\",\n              \"label\": \"<string>\",\n              \"inlineLink\": true\n            },\n            \"phone\": \"<string>\",\n            \"description\": \"<string>\"\n          }\n        ]\n      }\n    },\n    \"customSections\": [\n      {\n        \"title\": \"<string>\",\n        \"icon\": \"<string>\",\n        \"columns\": 123,\n        \"hidden\": true,\n        \"keepTogether\": true,\n        \"startOnNewPage\": true,\n        \"id\": \"<string>\",\n        \"type\": \"cover-letter\",\n        \"items\": [\n          {\n            \"id\": \"<string>\",\n            \"hidden\": true,\n            \"recipient\": \"<string>\",\n            \"content\": \"<string>\"\n          }\n        ]\n      }\n    ],\n    \"metadata\": {\n      \"template\": \"azurill\",\n      \"layout\": {\n        \"sidebarWidth\": 123,\n        \"pages\": [\n          {\n            \"fullWidth\": true,\n            \"main\": [\n              \"<string>\"\n            ],\n            \"sidebar\": [\n              \"<string>\"\n            ]\n          }\n        ]\n      },\n      \"page\": {\n        \"gapX\": 123,\n        \"gapY\": 123,\n        \"marginX\": 123,\n        \"marginY\": 123,\n        \"format\": \"a4\",\n        \"locale\": \"<string>\",\n        \"hideLinkUnderline\": true,\n        \"hideIcons\": true,\n        \"hideSectionIcons\": true\n      },\n      \"design\": {\n        \"level\": {\n          \"icon\": \"<string>\",\n          \"type\": \"hidden\"\n        },\n        \"colors\": {\n          \"primary\": \"<string>\",\n          \"text\": \"<string>\",\n          \"background\": \"<string>\"\n        }\n      },\n      \"typography\": {\n        \"body\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        },\n        \"heading\": {\n          \"fontFamily\": \"<string>\",\n          \"fontWeights\": [\n            \"100\"\n          ],\n          \"fontSize\": 123,\n          \"lineHeight\": 123\n        }\n      },\n      \"notes\": \"<string>\",\n      \"styleRules\": [\n        \"<string>\"\n      ]\n    }\n  }\n}'"
 					}
 				]
 			}
@@ -160003,6 +160003,7 @@
 																			},
 																			"companyDescription": {
 																				"type": "string",
+																				"default": "",
 																				"description": "A short line about what the company or organization does, printed under its name. Optional."
 																			},
 																			"position": {
@@ -160178,7 +160179,6 @@
 																			"id",
 																			"hidden",
 																			"company",
-																			"companyDescription",
 																			"position",
 																			"location",
 																			"period",
@@ -161829,6 +161829,7 @@
 																				},
 																				"companyDescription": {
 																					"type": "string",
+																					"default": "",
 																					"description": "A short line about what the company or organization does, printed under its name. Optional."
 																				},
 																				"position": {
@@ -162004,7 +162005,6 @@
 																				"id",
 																				"hidden",
 																				"company",
-																				"companyDescription",
 																				"position",
 																				"location",
 																				"period",
@@ -169635,6 +169635,7 @@
 																					},
 																					"companyDescription": {
 																						"type": "string",
+																						"default": "",
 																						"description": "A short line about what the company or organization does, printed under its name. Optional."
 																					},
 																					"position": {
@@ -169810,7 +169811,6 @@
 																					"id",
 																					"hidden",
 																					"company",
-																					"companyDescription",
 																					"position",
 																					"location",
 																					"period",
@@ -171461,6 +171461,7 @@
 																						},
 																						"companyDescription": {
 																							"type": "string",
+																							"default": "",
 																							"description": "A short line about what the company or organization does, printed under its name. Optional."
 																						},
 																						"position": {
@@ -171636,7 +171637,6 @@
 																						"id",
 																						"hidden",
 																						"company",
-																						"companyDescription",
 																						"position",
 																						"location",
 																						"period",
@@ -178803,6 +178803,7 @@
 																	},
 																	"companyDescription": {
 																		"type": "string",
+																		"default": "",
 																		"description": "A short line about what the company or organization does, printed under its name. Optional."
 																	},
 																	"position": {
@@ -178978,7 +178979,6 @@
 																	"id",
 																	"hidden",
 																	"company",
-																	"companyDescription",
 																	"position",
 																	"location",
 																	"period",
@@ -180629,6 +180629,7 @@
 																		},
 																		"companyDescription": {
 																			"type": "string",
+																			"default": "",
 																			"description": "A short line about what the company or organization does, printed under its name. Optional."
 																		},
 																		"position": {
@@ -180804,7 +180805,6 @@
 																		"id",
 																		"hidden",
 																		"company",
-																		"companyDescription",
 																		"position",
 																		"location",
 																		"period",
@@ -183410,6 +183410,7 @@
 																	},
 																	"companyDescription": {
 																		"type": "string",
+																		"default": "",
 																		"description": "A short line about what the company or organization does, printed under its name. Optional."
 																	},
 																	"position": {
@@ -183585,7 +183586,6 @@
 																	"id",
 																	"hidden",
 																	"company",
-																	"companyDescription",
 																	"position",
 																	"location",
 																	"period",
@@ -185236,6 +185236,7 @@
 																		},
 																		"companyDescription": {
 																			"type": "string",
+																			"default": "",
 																			"description": "A short line about what the company or organization does, printed under its name. Optional."
 																		},
 																		"position": {
@@ -185411,7 +185412,6 @@
 																		"id",
 																		"hidden",
 																		"company",
-																		"companyDescription",
 																		"position",
 																		"location",
 																		"period",
@@ -189137,7 +189137,6 @@
 												"id",
 												"hidden",
 												"company",
-												"companyDescription",
 												"position",
 												"location",
 												"period",
@@ -191233,7 +191232,6 @@
 													"id",
 													"hidden",
 													"company",
-													"companyDescription",
 													"position",
 													"location",
 													"period",

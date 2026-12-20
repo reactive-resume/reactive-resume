@@ -144,6 +144,14 @@ describe("buildMarkdown", () => {
 		item.roles = [{ id: "role", position: "Lead", period: "", description: "" }];
 		expect(buildMarkdown(data)).toContain("Independent design studio");
 	});
+
+	it("renders experience entries read straight from storage without a company description", () => {
+		const data = structuredClone(sampleResumeData);
+		for (const item of data.sections.experience.items as Partial<(typeof data.sections.experience.items)[number]>[])
+			delete item.companyDescription;
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["experience"], sidebar: [] }];
+		expect(() => buildMarkdown(data)).not.toThrow();
+	});
 	// Section titles are stored empty and resolved by the caller; mimic that with a simple resolver.
 	const resolveTitle = (sectionId: string) =>
 		({ summary: "Summary", experience: "Experience", education: "Education" })[sectionId];

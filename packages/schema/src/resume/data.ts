@@ -221,6 +221,7 @@ export const experienceItemSchema = baseItemSchema.extend({
 		.describe("The name of the company or organization. Empty while the entry is a draft, which isn't printed."),
 	companyDescription: z
 		.string()
+		.default("")
 		.catch("")
 		.describe("A short line about what the company or organization does, printed under its name. Optional."),
 	position: z

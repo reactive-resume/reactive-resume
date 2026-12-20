@@ -219,7 +219,7 @@ function renderExperience(section: Sections["experience"]): string[] {
 			blocks.push(
 				entryHeading(item.company, undefined, item.period),
 				italicLine([item.location]),
-				item.companyDescription.trim(),
+				(item.companyDescription ?? "").trim(),
 			);
 			for (const role of roles) {
 				blocks.push(italicLine([role.position, role.period]), htmlToMarkdown(role.description));
@@ -228,7 +228,7 @@ function renderExperience(section: Sections["experience"]): string[] {
 			blocks.push(
 				entryHeading(item.company, item.position, item.period),
 				italicLine([item.location]),
-				item.companyDescription.trim(),
+				(item.companyDescription ?? "").trim(),
 			);
 		}
 		blocks.push(htmlToMarkdown(item.description));
