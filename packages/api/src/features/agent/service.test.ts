@@ -565,6 +565,19 @@ describe("agentService.messages.send", () => {
 		envMock.AI_AGENT_MAX_OUTPUT_TOKENS = 6_000;
 		await send();
 		expect(vi.mocked(ToolLoopAgent).mock.calls.at(-1)?.[0].maxOutputTokens).toBe(6_000);
+
+		// Local Anthropic endpoints keep the 8192 guard: the Anthropic SDK would otherwise fall back to 4096.
+		envMock.AI_AGENT_MAX_OUTPUT_TOKENS = undefined;
+		aiProvidersServiceMock.getRunnableById.mockResolvedValue({
+			id: "provider-1",
+			provider: "anthropic",
+			model: "stub",
+			capableModel: "capable-stub",
+			apiKey: "secret",
+			baseURL: "http://127.0.0.1:11434",
+		});
+		await send();
+		expect(vi.mocked(ToolLoopAgent).mock.calls.at(-1)?.[0].maxOutputTokens).toBe(8_192);
 	});
 
 	it("continues approvals with only their original scoped turn and rejects a changed context", async () => {

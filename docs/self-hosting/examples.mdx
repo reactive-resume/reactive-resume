@@ -431,7 +431,9 @@ accepts public `https://` provider addresses, so you turn on a flag that allows 
 
 Any server with an OpenAI-compatible API works the same way: choose **OpenAI-compatible** and enter its address, such
 as `http://llama-server:8080/v1`.
-Local and plain-HTTP endpoints use the model's own output limit, such as Ollama's `num_predict`. Set
+Local and plain-HTTP endpoints normally use the model's own output limit, such as Ollama's `num_predict` (local
+Anthropic endpoints keep the 8192 cap because that SDK supplies a 4096 fallback; HTTPS hostnames that resolve to
+private addresses are treated as remote). Set
 [`AI_AGENT_MAX_OUTPUT_TOKENS`](/self-hosting/environment-variables#ai-and-redis) to cap or raise it for the Assistant.
 
 ## Run a private instance

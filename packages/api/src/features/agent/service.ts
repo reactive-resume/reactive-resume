@@ -906,13 +906,17 @@ async function supersedeEarlierEdits(
 
 /**
  * Local endpoints keep their model's own output limit, such as Ollama's `num_predict`; remote providers keep the
- * Assistant's default guard. Setting AI_AGENT_MAX_OUTPUT_TOKENS overrides both.
+ * Assistant's default guard. Local Anthropic endpoints keep the guard because the Anthropic SDK supplies a 4096
+ * fallback when no limit is sent. Setting AI_AGENT_MAX_OUTPUT_TOKENS overrides both.
  */
 function agentMaxOutputTokens(provider: {
 	provider: Parameters<typeof getModel>[0]["provider"];
 	baseURL?: string | null;
 }) {
-	return env.AI_AGENT_MAX_OUTPUT_TOKENS ?? (isLocalAiBaseUrl(provider) ? undefined : DEFAULT_AGENT_MAX_OUTPUT_TOKENS);
+	return (
+		env.AI_AGENT_MAX_OUTPUT_TOKENS ??
+		(isLocalAiBaseUrl(provider) && provider.provider !== "anthropic" ? undefined : DEFAULT_AGENT_MAX_OUTPUT_TOKENS)
+	);
 }
 
 function createAgent(input: {
