@@ -30,6 +30,16 @@ describe("writableResumeDataSchema", () => {
 		).toBe(false);
 	});
 
+	it("accepts entries saved before employment type and study mode existed", () => {
+		const data = structuredClone(sampleResumeData);
+		for (const item of data.sections.experience.items as Record<string, unknown>[]) delete item.employmentType;
+		for (const item of data.sections.education.items as Record<string, unknown>[]) delete item.educationMode;
+		const parsed = writableResumeDataSchema.safeParse(data);
+		expect(parsed.success).toBe(true);
+		expect(parsed.data?.sections.experience.items.every((item) => item.employmentType === "")).toBe(true);
+		expect(parsed.data?.sections.education.items.every((item) => item.educationMode === "")).toBe(true);
+	});
+
 	it("preserves historical stylesheet normalization", () => {
 		const source = { languageVersion: 1, text: "@version 1;\nname { color: red; }\n" };
 		const data = {

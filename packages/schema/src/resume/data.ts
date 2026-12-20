@@ -185,6 +185,7 @@ export const certificationItemSchema = baseItemSchema.extend({
 
 const educationModeSchema = z
 	.enum(["", "remote", "e-learning"])
+	.default("")
 	.catch("")
 	.describe("How the education was attended: remote, e-learning, or empty when unspecified.");
 
@@ -223,6 +224,7 @@ export type RoleItem = z.infer<typeof roleItemSchema>;
 
 const employmentTypeSchema = z
 	.enum(["", "full-time", "part-time"])
+	.default("")
 	.catch("")
 	.describe("The employment arrangement: full-time, part-time, or empty when unspecified.");
 

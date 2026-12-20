@@ -1,7 +1,7 @@
 {
 	"info": {
 		"title": "Reactive Resume",
-		"version": "6.1.2",
+		"version": "6.1.3",
 		"description": "Reactive Resume API. Mutations do not support Idempotency-Key. Do not automatically retry POST, PUT, PATCH or DELETE requests after a timeout: first read the resource to determine whether the operation succeeded. Existing enum values and response shapes are retained for compatibility.",
 		"license": {
 			"name": "MIT",
@@ -2406,6 +2406,16 @@
 																		"type": "string",
 																		"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																	},
+																	"employmentType": {
+																		"enum": [
+																			"",
+																			"full-time",
+																			"part-time"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																	},
 																	"position": {
 																		"type": "string",
 																		"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -2650,6 +2660,16 @@
 																	"school": {
 																		"type": "string",
 																		"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																	},
+																	"educationMode": {
+																		"enum": [
+																			"",
+																			"remote",
+																			"e-learning"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																	},
 																	"degree": {
 																		"type": "string",
@@ -4227,6 +4247,16 @@
 																			"type": "string",
 																			"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																		},
+																		"employmentType": {
+																			"enum": [
+																				"",
+																				"full-time",
+																				"part-time"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																		},
 																		"position": {
 																			"type": "string",
 																			"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -4484,6 +4514,16 @@
 																		"school": {
 																			"type": "string",
 																			"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																		},
+																		"educationMode": {
+																			"enum": [
+																				"",
+																				"remote",
+																				"e-learning"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																		},
 																		"degree": {
 																			"type": "string",
@@ -7004,6 +7044,16 @@
 																		"type": "string",
 																		"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																	},
+																	"employmentType": {
+																		"enum": [
+																			"",
+																			"full-time",
+																			"part-time"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																	},
 																	"position": {
 																		"type": "string",
 																		"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -7248,6 +7298,16 @@
 																	"school": {
 																		"type": "string",
 																		"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																	},
+																	"educationMode": {
+																		"enum": [
+																			"",
+																			"remote",
+																			"e-learning"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																	},
 																	"degree": {
 																		"type": "string",
@@ -8825,6 +8885,16 @@
 																			"type": "string",
 																			"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																		},
+																		"employmentType": {
+																			"enum": [
+																				"",
+																				"full-time",
+																				"part-time"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																		},
 																		"position": {
 																			"type": "string",
 																			"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -9082,6 +9152,16 @@
 																		"school": {
 																			"type": "string",
 																			"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																		},
+																		"educationMode": {
+																			"enum": [
+																				"",
+																				"remote",
+																				"e-learning"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																		},
 																		"degree": {
 																			"type": "string",
@@ -39303,6 +39383,16 @@
 																						"type": "string",
 																						"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																					},
+																					"employmentType": {
+																						"enum": [
+																							"",
+																							"full-time",
+																							"part-time"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																					},
 																					"position": {
 																						"type": "string",
 																						"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -39547,6 +39637,16 @@
 																					"school": {
 																						"type": "string",
 																						"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																					},
+																					"educationMode": {
+																						"enum": [
+																							"",
+																							"remote",
+																							"e-learning"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																					},
 																					"degree": {
 																						"type": "string",
@@ -41124,6 +41224,16 @@
 																							"type": "string",
 																							"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																						},
+																						"employmentType": {
+																							"enum": [
+																								"",
+																								"full-time",
+																								"part-time"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																						},
 																						"position": {
 																							"type": "string",
 																							"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -41343,6 +41453,16 @@
 																						"school": {
 																							"type": "string",
 																							"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																						},
+																						"educationMode": {
+																							"enum": [
+																								"",
+																								"remote",
+																								"e-learning"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																						},
 																						"degree": {
 																							"type": "string",
@@ -47075,6 +47195,16 @@
 																							"type": "string",
 																							"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																						},
+																						"employmentType": {
+																							"enum": [
+																								"",
+																								"full-time",
+																								"part-time"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																						},
 																						"position": {
 																							"type": "string",
 																							"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -47281,6 +47411,16 @@
 																						"school": {
 																							"type": "string",
 																							"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																						},
+																						"educationMode": {
+																							"enum": [
+																								"",
+																								"remote",
+																								"e-learning"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																						},
 																						"degree": {
 																							"type": "string",
@@ -48858,6 +48998,16 @@
 																								"type": "string",
 																								"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																							},
+																							"employmentType": {
+																								"enum": [
+																									"",
+																									"full-time",
+																									"part-time"
+																								],
+																								"type": "string",
+																								"default": "",
+																								"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																							},
 																							"position": {
 																								"type": "string",
 																								"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -49049,6 +49199,16 @@
 																							"school": {
 																								"type": "string",
 																								"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																							},
+																							"educationMode": {
+																								"enum": [
+																									"",
+																									"remote",
+																									"e-learning"
+																								],
+																								"type": "string",
+																								"default": "",
+																								"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																							},
 																							"degree": {
 																								"type": "string",
@@ -84778,6 +84938,16 @@
 																						"type": "string",
 																						"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																					},
+																					"employmentType": {
+																						"enum": [
+																							"",
+																							"full-time",
+																							"part-time"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																					},
 																					"position": {
 																						"type": "string",
 																						"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -85022,6 +85192,16 @@
 																					"school": {
 																						"type": "string",
 																						"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																					},
+																					"educationMode": {
+																						"enum": [
+																							"",
+																							"remote",
+																							"e-learning"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																					},
 																					"degree": {
 																						"type": "string",
@@ -86599,6 +86779,16 @@
 																							"type": "string",
 																							"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																						},
+																						"employmentType": {
+																							"enum": [
+																								"",
+																								"full-time",
+																								"part-time"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																						},
 																						"position": {
 																							"type": "string",
 																							"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -86856,6 +87046,16 @@
 																						"school": {
 																							"type": "string",
 																							"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																						},
+																						"educationMode": {
+																							"enum": [
+																								"",
+																								"remote",
+																								"e-learning"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																						},
 																						"degree": {
 																							"type": "string",
@@ -91709,6 +91909,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -91953,6 +92163,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -93530,6 +93750,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -93787,6 +94017,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -97742,6 +97982,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -97986,6 +98236,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -99563,6 +99823,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -99820,6 +100090,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -102425,6 +102705,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -102669,6 +102959,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -104246,6 +104546,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -104503,6 +104813,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -107408,6 +107728,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -107652,6 +107982,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -109229,6 +109569,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -109486,6 +109836,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -112298,6 +112658,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -112542,6 +112912,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -114119,6 +114499,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -114376,6 +114766,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -117179,6 +117579,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -117423,6 +117833,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -119000,6 +119420,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -119257,6 +119687,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -121848,6 +122288,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -122092,6 +122542,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -123669,6 +124129,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -123926,6 +124396,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -126520,6 +127000,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -126764,6 +127254,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -128341,6 +128841,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -128598,6 +129108,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -131242,6 +131762,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -131486,6 +132016,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -133063,6 +133603,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -133320,6 +133870,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -136672,6 +137232,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -136916,6 +137486,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -138493,6 +139073,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -138750,6 +139340,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -141484,6 +142084,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -141728,6 +142338,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -143305,6 +143925,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -143562,6 +144192,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -149879,6 +150519,16 @@
 																						"type": "string",
 																						"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																					},
+																					"employmentType": {
+																						"enum": [
+																							"",
+																							"full-time",
+																							"part-time"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																					},
 																					"position": {
 																						"type": "string",
 																						"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -150123,6 +150773,16 @@
 																					"school": {
 																						"type": "string",
 																						"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																					},
+																					"educationMode": {
+																						"enum": [
+																							"",
+																							"remote",
+																							"e-learning"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																					},
 																					"degree": {
 																						"type": "string",
@@ -151700,6 +152360,16 @@
 																							"type": "string",
 																							"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																						},
+																						"employmentType": {
+																							"enum": [
+																								"",
+																								"full-time",
+																								"part-time"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																						},
 																						"position": {
 																							"type": "string",
 																							"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -151957,6 +152627,16 @@
 																						"school": {
 																							"type": "string",
 																							"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																						},
+																						"educationMode": {
+																							"enum": [
+																								"",
+																								"remote",
+																								"e-learning"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																						},
 																						"degree": {
 																							"type": "string",
@@ -154498,6 +155178,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -154742,6 +155432,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -156319,6 +157019,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -156576,6 +157286,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -159821,6 +160541,16 @@
 																				"type": "string",
 																				"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																			},
+																			"employmentType": {
+																				"enum": [
+																					"",
+																					"full-time",
+																					"part-time"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																			},
 																			"position": {
 																				"type": "string",
 																				"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -160065,6 +160795,16 @@
 																			"school": {
 																				"type": "string",
 																				"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																			},
+																			"educationMode": {
+																				"enum": [
+																					"",
+																					"remote",
+																					"e-learning"
+																				],
+																				"type": "string",
+																				"default": "",
+																				"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																			},
 																			"degree": {
 																				"type": "string",
@@ -161642,6 +162382,16 @@
 																					"type": "string",
 																					"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																				},
+																				"employmentType": {
+																					"enum": [
+																						"",
+																						"full-time",
+																						"part-time"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																				},
 																				"position": {
 																					"type": "string",
 																					"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -161899,6 +162649,16 @@
 																				"school": {
 																					"type": "string",
 																					"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																				},
+																				"educationMode": {
+																					"enum": [
+																						"",
+																						"remote",
+																						"e-learning"
+																					],
+																					"type": "string",
+																					"default": "",
+																					"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																				},
 																				"degree": {
 																					"type": "string",
@@ -169443,6 +170203,16 @@
 																						"type": "string",
 																						"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																					},
+																					"employmentType": {
+																						"enum": [
+																							"",
+																							"full-time",
+																							"part-time"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																					},
 																					"position": {
 																						"type": "string",
 																						"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -169687,6 +170457,16 @@
 																					"school": {
 																						"type": "string",
 																						"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																					},
+																					"educationMode": {
+																						"enum": [
+																							"",
+																							"remote",
+																							"e-learning"
+																						],
+																						"type": "string",
+																						"default": "",
+																						"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																					},
 																					"degree": {
 																						"type": "string",
@@ -171264,6 +172044,16 @@
 																							"type": "string",
 																							"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																						},
+																						"employmentType": {
+																							"enum": [
+																								"",
+																								"full-time",
+																								"part-time"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																						},
 																						"position": {
 																							"type": "string",
 																							"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -171521,6 +172311,16 @@
 																						"school": {
 																							"type": "string",
 																							"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																						},
+																						"educationMode": {
+																							"enum": [
+																								"",
+																								"remote",
+																								"e-learning"
+																							],
+																							"type": "string",
+																							"default": "",
+																							"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																						},
 																						"degree": {
 																							"type": "string",
@@ -178601,6 +179401,16 @@
 																		"type": "string",
 																		"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																	},
+																	"employmentType": {
+																		"enum": [
+																			"",
+																			"full-time",
+																			"part-time"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																	},
 																	"position": {
 																		"type": "string",
 																		"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -178845,6 +179655,16 @@
 																	"school": {
 																		"type": "string",
 																		"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																	},
+																	"educationMode": {
+																		"enum": [
+																			"",
+																			"remote",
+																			"e-learning"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																	},
 																	"degree": {
 																		"type": "string",
@@ -180422,6 +181242,16 @@
 																			"type": "string",
 																			"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																		},
+																		"employmentType": {
+																			"enum": [
+																				"",
+																				"full-time",
+																				"part-time"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																		},
 																		"position": {
 																			"type": "string",
 																			"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -180679,6 +181509,16 @@
 																		"school": {
 																			"type": "string",
 																			"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																		},
+																		"educationMode": {
+																			"enum": [
+																				"",
+																				"remote",
+																				"e-learning"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																		},
 																		"degree": {
 																			"type": "string",
@@ -183198,6 +184038,16 @@
 																		"type": "string",
 																		"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																	},
+																	"employmentType": {
+																		"enum": [
+																			"",
+																			"full-time",
+																			"part-time"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																	},
 																	"position": {
 																		"type": "string",
 																		"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -183442,6 +184292,16 @@
 																	"school": {
 																		"type": "string",
 																		"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																	},
+																	"educationMode": {
+																		"enum": [
+																			"",
+																			"remote",
+																			"e-learning"
+																		],
+																		"type": "string",
+																		"default": "",
+																		"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																	},
 																	"degree": {
 																		"type": "string",
@@ -185019,6 +185879,16 @@
 																			"type": "string",
 																			"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 																		},
+																		"employmentType": {
+																			"enum": [
+																				"",
+																				"full-time",
+																				"part-time"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "The employment arrangement: full-time, part-time, or empty when unspecified."
+																		},
 																		"position": {
 																			"type": "string",
 																			"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -185276,6 +186146,16 @@
 																		"school": {
 																			"type": "string",
 																			"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+																		},
+																		"educationMode": {
+																			"enum": [
+																				"",
+																				"remote",
+																				"e-learning"
+																			],
+																			"type": "string",
+																			"default": "",
+																			"description": "How the education was attended: remote, e-learning, or empty when unspecified."
 																		},
 																		"degree": {
 																			"type": "string",
@@ -188726,6 +189606,16 @@
 													"type": "string",
 													"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 												},
+												"employmentType": {
+													"default": "",
+													"description": "The employment arrangement: full-time, part-time, or empty when unspecified.",
+													"type": "string",
+													"enum": [
+														"",
+														"full-time",
+														"part-time"
+													]
+												},
 												"position": {
 													"type": "string",
 													"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -188988,6 +189878,16 @@
 												"school": {
 													"type": "string",
 													"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+												},
+												"educationMode": {
+													"default": "",
+													"description": "How the education was attended: remote, e-learning, or empty when unspecified.",
+													"type": "string",
+													"enum": [
+														"",
+														"remote",
+														"e-learning"
+													]
 												},
 												"degree": {
 													"type": "string",
@@ -190816,6 +191716,16 @@
 														"type": "string",
 														"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 													},
+													"employmentType": {
+														"default": "",
+														"description": "The employment arrangement: full-time, part-time, or empty when unspecified.",
+														"type": "string",
+														"enum": [
+															"",
+															"full-time",
+															"part-time"
+														]
+													},
 													"position": {
 														"type": "string",
 														"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -191090,6 +192000,16 @@
 													"school": {
 														"type": "string",
 														"description": "The name of the school or institution. Empty while the entry is a draft, which isn't printed."
+													},
+													"educationMode": {
+														"default": "",
+														"description": "How the education was attended: remote, e-learning, or empty when unspecified.",
+														"type": "string",
+														"enum": [
+															"",
+															"remote",
+															"e-learning"
+														]
 													},
 													"degree": {
 														"type": "string",
