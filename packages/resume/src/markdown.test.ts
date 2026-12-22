@@ -1,6 +1,8 @@
+import type { SectionType } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { copyCoverLetterStyle, createCoverLetterResumeData } from "./cover-letter";
+import { createEntry } from "./entries";
 import { getResumeExportData } from "./export-sections";
 import { buildMarkdown, htmlToMarkdown } from "./markdown";
 
@@ -132,6 +134,32 @@ describe("buildMarkdown", () => {
 		});
 		data.metadata.layout.pages = [{ fullWidth: true, main: ["custom-references"], sidebar: [] }];
 		expect(buildMarkdown(data)).toContain("## Testimonials\n\n- **Alex Example**\n\n  Excellent collaborator.\n");
+	});
+
+	it.each(Object.keys(sampleResumeData.sections) as SectionType[])(
+		"leaves out %s and its heading while its only entry is a draft",
+		(type) => {
+			const data = structuredClone(sampleResumeData);
+			Object.assign(data.sections[type], { items: [createEntry(type)] });
+			data.metadata.layout.pages = [{ fullWidth: true, main: [type], sidebar: [] }];
+			expect(buildMarkdown(data, () => "Section heading")).not.toContain("Section heading");
+		},
+	);
+
+	it("prints named entries without the drafts beside them in built-in and custom sections", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.projects.items[0];
+		if (!item) throw new Error("Missing project fixture");
+		data.sections.projects.items = [
+			{ ...item, id: "draft", name: " ", description: "<p>Draft text</p>" },
+			{ ...item, id: "named", name: "Named project", description: "<p>Finished text</p>" },
+		];
+		data.customSections.push({ ...data.sections.projects, id: "custom-projects", type: "projects" });
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["projects", "custom-projects"], sidebar: [] }];
+
+		const markdown = buildMarkdown(data);
+		expect(markdown).not.toContain("Draft text");
+		expect(markdown.split("Finished text")).toHaveLength(3);
 	});
 
 	// Section titles are stored empty and resolved by the caller; mimic that with a simple resolver.

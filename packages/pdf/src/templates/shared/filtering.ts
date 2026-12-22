@@ -1,11 +1,10 @@
 import type { CustomSectionType, Summary } from "@reactive-resume/schema/resume/data";
+import { printedEntries } from "@reactive-resume/resume/entries";
 
 type HiddenItem = {
 	hidden: boolean;
 	[key: string]: unknown;
 };
-
-type TitleBackedSectionType = Exclude<CustomSectionType, "summary" | "cover-letter">;
 
 type ItemSectionLike<T extends HiddenItem = HiddenItem> = {
 	hidden: boolean;
@@ -23,21 +22,6 @@ type FilterableData = {
 	customSections: CustomSectionLike[];
 };
 
-const primaryTitleFields = {
-	profiles: "network",
-	experience: "company",
-	education: "school",
-	projects: "name",
-	skills: "name",
-	languages: "language",
-	interests: "name",
-	awards: "title",
-	certifications: "title",
-	publications: "title",
-	volunteer: "organization",
-	references: "name",
-} satisfies Record<TitleBackedSectionType, string>;
-
 const isItemSection = (section: unknown): section is ItemSectionLike => {
 	return typeof section === "object" && section !== null && "items" in section;
 };
@@ -48,18 +32,6 @@ const isSummarySection = (section: unknown): section is Summary => {
 
 const hasText = (value: unknown): value is string => {
 	return typeof value === "string" && value.trim().length > 0;
-};
-
-const getPrimaryTitleField = (sectionType?: string): string | undefined => {
-	return primaryTitleFields[sectionType as TitleBackedSectionType];
-};
-
-const hasValidPrimaryTitle = (item: HiddenItem, sectionType?: string): boolean => {
-	const titleField = getPrimaryTitleField(sectionType);
-
-	if (!titleField) return true;
-
-	return hasText((item as Record<string, unknown>)[titleField]);
 };
 
 const hasVisibleExperienceRole = (role: unknown): boolean => {
@@ -83,14 +55,9 @@ const filterExperienceRoles = <T extends HiddenItem>(item: T, sectionType?: stri
 };
 
 export const filterItems = <T extends HiddenItem>(items: T[], sectionType?: string): T[] => {
-	const visibleItems: T[] = [];
-
-	for (const item of items) {
-		if (item.hidden || !hasValidPrimaryTitle(item, sectionType)) continue;
-		visibleItems.push(filterExperienceRoles(item, sectionType));
-	}
-
-	return visibleItems;
+	return printedEntries(sectionType as CustomSectionType, items).map((item) =>
+		filterExperienceRoles(item, sectionType),
+	);
 };
 
 export const hasVisibleItems = (section: ItemSectionLike, sectionType?: string): boolean => {

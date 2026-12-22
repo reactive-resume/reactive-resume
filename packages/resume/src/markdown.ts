@@ -9,6 +9,7 @@ import type {
 import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career";
 import { assertResumeRenderBudget, assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
+import { printedEntries } from "./entries";
 import { isCoverLetterOnlyDocument } from "./export-sections";
 
 type Sections = ResumeData["sections"];
@@ -184,7 +185,7 @@ type ResumeStructure = Pick<ResumeData, "basics" | "customSections"> & {
 	sections: { [K in keyof ResumeData["sections"]]?: ResumeData["sections"][K] | undefined };
 };
 
-/** Structured companion to Markdown: the same hidden-content policy, with no private document metadata. */
+/** Structured companion to Markdown, with no private document metadata. Hidden content is left out; drafts stay. */
 export function getVisibleResumeStructure(data: ResumeStructure) {
 	const sections: Record<string, unknown> = {};
 	for (const [id, section] of Object.entries(data.sections)) {
@@ -376,7 +377,8 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 };
 
 function renderBuiltInSection(type: SectionType, section: Sections[SectionType]): string[] {
-	return sectionRenderers[type]?.(section) ?? [];
+	const items = printedEntries<Sections[SectionType]["items"][number]>(type, section.items);
+	return sectionRenderers[type]?.({ ...section, items } as Sections[SectionType]) ?? [];
 }
 
 function renderCustomSection(section: CustomSection): string[] {
