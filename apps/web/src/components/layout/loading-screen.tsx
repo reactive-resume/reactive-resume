@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { useRouter } from "@tanstack/react-router";
 import { BrandIcon } from "@reactive-resume/ui/components/brand-icon";
@@ -9,6 +10,8 @@ export function LoadingScreen() {
 	// hides the moment React renders, so there it appears at full opacity instead of blinking the logo.
 	const router = useRouter({ warn: false });
 	const hasNavigated = router?.state.resolvedLocation !== undefined;
+	// The root route can still be loading its first catalog. Keep the spinner's default label until then.
+	const label = i18n.locale ? { "aria-label": t`Loading` } : {};
 
 	return (
 		<div
@@ -18,7 +21,7 @@ export function LoadingScreen() {
 			)}
 		>
 			<BrandIcon variant="icon" className="size-12" />
-			<Spinner aria-label={t`Loading`} className="size-6" />
+			<Spinner {...label} className="size-6" />
 		</div>
 	);
 }
