@@ -43,7 +43,7 @@ export function Preparation({ application, disabled }: PreparationProps) {
 	const now = useNow();
 	const openDialog = useDialogStore((state) => state.openDialog);
 	const invalidate = useInvalidateApplications();
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const documents = useQuery(orpc.documents.choices.queryOptions());
 	const connection = useDefaultProvider();
 	const workspace = useWorkspace(application.id);
 	const [posting, setPosting] = useState<string | null>(null);

@@ -2,15 +2,13 @@ import type { Application } from "../types";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { useInvalidateApplications } from "../use-application-actions";
+import { useUpdateDetails } from "../use-update-details";
 import { DraftRecovery } from "@/features/career/draft-recovery";
 import { useDebouncedSave, useSessionDraft } from "@/features/career/hooks";
 import { getAccountGeneration } from "@/libs/auth/clear-account-data";
-import { orpc } from "@/libs/orpc/client";
 
 type ApplicationNotesProps = {
 	application: Pick<Application, "id" | "notes">;
@@ -21,8 +19,6 @@ const saves = new Map<string, Promise<void>>();
 export function ApplicationNotes({ application, renderLabel }: ApplicationNotesProps) {
 	const id = useId();
 	const generation = useRef(getAccountGeneration());
-	const invalidate = useInvalidateApplications();
-	const queryClient = useQueryClient();
 	const draft = useSessionDraft(
 		`notes:${application.id}`,
 		application.notes ?? "",
@@ -34,11 +30,9 @@ export function ApplicationNotes({ application, renderLabel }: ApplicationNotesP
 	useLayoutEffect(() => {
 		latest.current = draft;
 	});
-	const { mutateAsync, isError } = useMutation({
-		...orpc.applications.update.mutationOptions(),
-		onSuccess: () => invalidate(application.id),
-		onError: () => toast.add({ type: "error", description: t`Couldn't save the notes. Try again.` }),
-	});
+	const { mutateAsync, isError } = useUpdateDetails(() =>
+		toast.add({ type: "error", description: t`Couldn't save the notes. Try again.` }),
+	);
 	const save = (value: string) => {
 		const key = draft.key;
 		if (key === null) return;
@@ -47,10 +41,6 @@ export function ApplicationNotes({ application, renderLabel }: ApplicationNotesP
 				if (generation.current !== getAccountGeneration()) return;
 				await mutateAsync({ id: application.id, notes: value.trim() ? value : null });
 				if (generation.current !== getAccountGeneration()) return;
-				queryClient.setQueryData<Application>(
-					orpc.applications.getById.queryKey({ input: { id: application.id } }),
-					(current) => (current ? { ...current, notes: value.trim() ? value : null } : current),
-				);
 				setSaved(value);
 				latest.current.clear(value);
 			})

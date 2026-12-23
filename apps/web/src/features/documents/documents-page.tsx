@@ -10,7 +10,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -33,11 +33,14 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { LinkApplicationDialog, TagsDialog, useBatchActions } from "./document-actions";
 import { DocumentCard, DocumentRow } from "./document-card";
+import { DocumentMenus } from "./document-menus";
+import { DropToImport } from "./drop-to-import";
 import { documentKey } from "./filter";
 import { LibraryError } from "./library-error";
 import { useDocumentHistory } from "./library-session";
 import { useNewDocumentsStore } from "./new-documents";
 import { PageNavigation } from "./page-navigation";
+import { documentPageInput, documentPageQueryOptions, isLibraryStart } from "./page-query";
 import { useDocumentRemovalMotion } from "./removal-motion";
 import { IMPORT_ACCEPT, useStartDocument } from "./use-start-document";
 import {
@@ -54,7 +57,7 @@ import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
-import { isEditableElementFocused } from "@/features/resume/builder/draft";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
 
@@ -111,31 +114,24 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		setSelected(new Set());
 		setPage({ filterKey, offset: next, total: pageData?.total ?? page.total });
 	};
-	const input = {
-		type: search.type,
-		q: searchText,
-		tags: search.tags,
-		sort: search.sort,
-		public: search.public ?? false,
-		trashed: false,
-		limit: 100,
-		offset,
-	};
+	const input = documentPageInput(search, offset);
+	const pageInput = { ...input, q: query };
+	const firstPage = isLibraryStart(pageInput);
+
 	// Bind Enter to its intended request, including text not yet released by the debounce.
 	const request = JSON.stringify(input);
 	const {
 		data: pageData,
+		dataUpdatedAt,
+		isStale,
 		isPending,
 		isError,
 		isFetching,
 		isPlaceholderData,
 		refetch,
 	} = useQuery({
-		gcTime: 0,
+		...documentPageQueryOptions(pageInput),
 		placeholderData: (previous) => previous,
-		...orpc.documents.page.queryOptions({
-			input: { ...input, q: query },
-		}),
 	});
 	const [lastPage, setLastPage] = useState({ data: pageData, offset });
 	if (pageData && !isPlaceholderData && (pageData !== lastPage.data || offset !== lastPage.offset))
@@ -143,6 +139,20 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const displayed = pageData ?? lastPage.data;
 	const displayedOffset = pageData && !isPlaceholderData ? offset : lastPage.offset;
 	const rowsCurrent = Boolean(pageData) && !isPlaceholderData && !isError && query === searchText;
+
+	// Pickers ask for the whole library in edited order. Only an unfiltered, complete snapshot
+	// answers that query. Keep its original timestamp so opening the library cannot extend freshness.
+	useEffect(() => {
+		if (!firstPage || !rowsCurrent || isStale || isFetching || !pageData || pageData.items.length !== pageData.total)
+			return;
+		const list = orpc.documents.list.queryKey({ input: { trashed: false } });
+		for (const key of [list, orpc.documents.choices.queryKey()]) {
+			const current = queryClient.getQueryState(key);
+			if (current && (current.fetchStatus !== "idle" || current.dataUpdatedAt >= dataUpdatedAt)) continue;
+			queryClient.setQueryData(key, pageData.items, { updatedAt: dataUpdatedAt });
+		}
+	}, [queryClient, firstPage, rowsCurrent, isStale, isFetching, pageData, dataUpdatedAt]);
+
 	// The library staggers in on its first appearance only; cards that appear later (filters, a new document) don't.
 	const [intro, setIntro] = useState(true);
 	useEffect(() => {
@@ -202,7 +212,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		isError: countsError,
 		isFetching: countsFetching,
 		refetch: refetchCounts,
-	} = useQuery(orpc.documents.counts.queryOptions());
+	} = useQuery(orpc.documents.navigationCounts.queryOptions());
 	const trashCount = libraryCounts?.trash ?? 0;
 	const archiveCount = libraryCounts?.archive ?? 0;
 	const hadDocuments = useDocumentHistory(
@@ -234,10 +244,13 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	// A job with more than one document here gets a chip, in place of the group headings the library had.
 	// The chip narrows by the job's name through the filter text; an exact filter needs an application filter on
 	// `documents.page` (API).
-	const jobs = [
-		...new Map(shown.flatMap((item) => (item.application ? [[item.application.id, item.application]] : []))).values(),
-	]
-		.filter((job) => shown.filter((item) => item.application?.id === job.id).length > 1)
+	const jobCounts = new Map<string, { job: NonNullable<DocumentSummary["application"]>; count: number }>();
+	for (const { application: job } of shown) {
+		if (job) jobCounts.set(job.id, { job, count: (jobCounts.get(job.id)?.count ?? 0) + 1 });
+	}
+	const jobs = [...jobCounts.values()]
+		.filter(({ count }) => count > 1)
+		.map(({ job }) => job)
 		.slice(0, 3);
 	// Actions apply to the selected documents the filters show.
 	const selection = rowsCurrent ? shown.filter((document) => selected.has(documentKey(document))) : [];
@@ -257,13 +270,8 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		setSelected(new Set(on ? shown.map(documentKey) : []));
 	};
 	const itemProps = (document: DocumentSummary) => ({
-		onTags: (document: DocumentSummary) => {
-			if (rowsCurrent) setTagsFor([document]);
-		},
-		onLink: (document: DocumentSummary) => {
-			if (rowsCurrent) setLinkFor(document);
-		},
 		selected: rowsCurrent && selected.has(documentKey(document)),
+		preload: !phone && !selecting,
 		disabled: !rowsCurrent,
 		onSelectedChange: (on: boolean) => setSelectedFor(document, on),
 		selecting,
@@ -639,71 +647,84 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 							}
 						/>
 					)
-				) : view === "list" ? (
-					<DataTable
-						ref={resultsRef}
-						aria-label={t`Documents`}
-						columns="var(--cols)"
-						className={cn(
-							"mt-3 [--cols:minmax(0,1fr)_44px] sm:[--cols:36px_minmax(0,1.7fr)_104px_minmax(0,1fr)_132px_28px]",
-							viewEnter,
-						)}
-					>
-						<DataTableHead className="max-sm:hidden">
-							<DataTableRow variant="header">
-								<DataTableHeaderCell className="justify-center">
-									<Checkbox
-										disabled={!rowsCurrent}
-										checked={allSelected}
-										indeterminate={selecting && !allSelected}
-										onCheckedChange={(on) => selectAll(on)}
-										aria-label={t`Select this page`}
-									/>
-								</DataTableHeaderCell>
-								<DataTableHeaderCell>
-									<Trans>Name</Trans>
-								</DataTableHeaderCell>
-								<DataTableHeaderCell className="max-sm:hidden">
-									<Trans>Type</Trans>
-								</DataTableHeaderCell>
-								<DataTableHeaderCell className="max-sm:hidden">
-									<Trans>Application</Trans>
-								</DataTableHeaderCell>
-								<DataTableHeaderCell
-									className="text-ink-3"
-									{...(search.sort === "edited" ? { sort: "descending" as const } : {})}
-								>
-									<Trans>Edited</Trans>
-								</DataTableHeaderCell>
-								<DataTableHeaderCell>
-									<span className="sr-only">
-										<Trans>Options</Trans>
-									</span>
-								</DataTableHeaderCell>
-							</DataTableRow>
-						</DataTableHead>
-						<DataTableBody>
-							{shown.map((document) => (
-								<DocumentRow
-									key={documentKey(document)}
-									document={document}
-									introIndex={intro ? shownIndex.get(documentKey(document)) : undefined}
-									{...itemProps(document)}
-								/>
-							))}
-						</DataTableBody>
-					</DataTable>
 				) : (
-					<div ref={resultsRef} className={cn(GRID_CLASS, viewEnter)}>
-						{shown.map((document) => (
-							<DocumentCard
-								key={documentKey(document)}
-								document={document}
-								introIndex={intro ? shownIndex.get(documentKey(document)) : undefined}
-								{...itemProps(document)}
-							/>
-						))}
-					</div>
+					<DocumentMenus
+						documents={shown}
+						disabled={!rowsCurrent}
+						grid={view === "grid"}
+						selected={selected}
+						onOpen={openDocument}
+						onSelect={(document) => setSelectedFor(document, true)}
+						onTags={(document) => setTagsFor([document])}
+						onLink={setLinkFor}
+					>
+						{view === "list" ? (
+							<DataTable
+								ref={resultsRef}
+								aria-label={t`Documents`}
+								columns="var(--cols)"
+								className={cn(
+									"mt-3 [--cols:minmax(0,1fr)_44px] sm:[--cols:36px_minmax(0,1.7fr)_104px_minmax(0,1fr)_132px_28px]",
+									viewEnter,
+								)}
+							>
+								<DataTableHead className="max-sm:hidden">
+									<DataTableRow variant="header">
+										<DataTableHeaderCell className="justify-center">
+											<SelectionCheckbox
+												disabled={!rowsCurrent}
+												checked={allSelected}
+												indeterminate={selecting && !allSelected}
+												onCheckedChange={(on) => selectAll(on)}
+												aria-label={t`Select this page`}
+											/>
+										</DataTableHeaderCell>
+										<DataTableHeaderCell>
+											<Trans>Name</Trans>
+										</DataTableHeaderCell>
+										<DataTableHeaderCell className="max-sm:hidden">
+											<Trans>Type</Trans>
+										</DataTableHeaderCell>
+										<DataTableHeaderCell className="max-sm:hidden">
+											<Trans>Application</Trans>
+										</DataTableHeaderCell>
+										<DataTableHeaderCell
+											className="text-ink-3"
+											{...(search.sort === "edited" ? { sort: "descending" as const } : {})}
+										>
+											<Trans>Edited</Trans>
+										</DataTableHeaderCell>
+										<DataTableHeaderCell>
+											<span className="sr-only">
+												<Trans>Options</Trans>
+											</span>
+										</DataTableHeaderCell>
+									</DataTableRow>
+								</DataTableHead>
+								<DataTableBody>
+									{shown.map((document) => (
+										<DocumentRow
+											key={documentKey(document)}
+											document={document}
+											introIndex={intro ? shownIndex.get(documentKey(document)) : undefined}
+											{...itemProps(document)}
+										/>
+									))}
+								</DataTableBody>
+							</DataTable>
+						) : (
+							<div ref={resultsRef} className={cn(GRID_CLASS, viewEnter)}>
+								{shown.map((document) => (
+									<DocumentCard
+										key={documentKey(document)}
+										document={document}
+										introIndex={intro ? shownIndex.get(documentKey(document)) : undefined}
+										{...itemProps(document)}
+									/>
+								))}
+							</div>
+						)}
+					</DocumentMenus>
 				)}
 
 				<ArchiveLink />
@@ -843,7 +864,7 @@ function FirstRun({ onFile, trashCount }: FirstRunProps) {
 
 /** Phones have no sidebar, so Archive is a row at the end of the library while it holds anything, as in the app. */
 function ArchiveLink() {
-	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
+	const { data: counts } = useQuery(orpc.documents.navigationCounts.queryOptions());
 	const archiveCount = counts?.archive ?? 0;
 	if (!archiveCount) return null;
 
@@ -868,7 +889,7 @@ function ArchiveLink() {
 
 /** Phones have no sidebar, so Trash is a row at the end of the library while it holds anything, as in the app. */
 function TrashLink() {
-	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
+	const { data: counts } = useQuery(orpc.documents.navigationCounts.queryOptions());
 	const trashCount = counts?.trash ?? 0;
 	if (!trashCount) return null;
 
@@ -1074,70 +1095,6 @@ function LibrarySkeleton({ view }: { view: "grid" | "list" }) {
 					<Skeleton className="h-4 w-3/4" />
 				</div>
 			))}
-		</div>
-	);
-}
-
-/** A file dragged anywhere over the page shows the drop target, and dropping it opens import confirmation. */
-export function DropToImport() {
-	const openDialog = useDialogStore((state) => state.openDialog);
-	const [dragging, setDragging] = useState(false);
-
-	useEffect(() => {
-		let depth = 0;
-		const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
-		const onEnter = (event: DragEvent) => {
-			if (!hasFiles(event)) return;
-			depth += 1;
-			setDragging(true);
-		};
-		const onLeave = () => {
-			depth = Math.max(0, depth - 1);
-			if (depth === 0) setDragging(false);
-		};
-		const onOver = (event: DragEvent) => {
-			if (hasFiles(event)) event.preventDefault();
-		};
-		const onDrop = (event: DragEvent) => {
-			depth = 0;
-			setDragging(false);
-			const file = event.dataTransfer?.files[0];
-			if (!file) return;
-			event.preventDefault();
-			// A drop inside an open dialog is that dialog's to handle.
-			if (useDialogStore.getState().open) return;
-			openDialog("document.new", { file });
-		};
-
-		window.addEventListener("dragenter", onEnter);
-		window.addEventListener("dragleave", onLeave);
-		window.addEventListener("dragover", onOver);
-		window.addEventListener("drop", onDrop);
-		return () => {
-			window.removeEventListener("dragenter", onEnter);
-			window.removeEventListener("dragleave", onLeave);
-			window.removeEventListener("dragover", onOver);
-			window.removeEventListener("drop", onDrop);
-		};
-	}, [openDialog]);
-
-	return (
-		<div
-			aria-hidden={!dragging}
-			className={cn(
-				"pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-accent-soft transition-[opacity,visibility] ease-enter",
-				dragging ? "visible opacity-100 duration-standard" : "invisible opacity-0 duration-[calc(var(--d2)*0.7)]",
-			)}
-		>
-			<div className="grid max-w-[30ch] justify-items-center gap-2 text-center">
-				<Icon name="download-simple" size={24} className="text-accent-text" />
-				<p className="text-[20px]/7 font-semibold text-ink">
-					<Trans>Drop to import</Trans>
-				</p>
-				<p className="text-sm/5 text-ink-2">
-					<Trans>PDF, Word or JSON. A resume is built from it.</Trans>
-				</p>
-			</div>
 		</div>
 	);
 }

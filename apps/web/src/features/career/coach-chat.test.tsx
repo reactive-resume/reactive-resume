@@ -12,13 +12,16 @@ const mocks = vi.hoisted(() => ({
 	stop: vi.fn(),
 	saveFact: vi.fn(),
 	updateFact: vi.fn(),
+	readFacts: vi.fn(async (): Promise<unknown[]> => []),
+	readStories: vi.fn(async (): Promise<unknown[]> => []),
 	thread: vi.fn(async () => ({
 		history: { cutoffAt: null as Date | null, withheld: [] as string[] },
 		interrupted: [] as string[],
 	})),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	Link: () => null,
 	createLink: (component: unknown) => component,
 	useNavigate: () => vi.fn(),
@@ -48,18 +51,24 @@ vi.mock("@/libs/orpc/client", () => ({
 		agent: {
 			threads: {
 				list: { key: () => ["threads"] },
+				coachHistory: { queryOptions: () => ({ queryKey: ["coach-history"], queryFn: mocks.thread }) },
 				get: {
 					queryOptions: ({ input }: { input: { id: string } }) => ({
 						queryKey: ["thread", input.id],
-						queryFn: mocks.thread,
+						queryFn: () => {
+							throw new Error("Transcript should not be refetched for a history check");
+						},
 					}),
 				},
 			},
 		},
-		documents: { list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) } },
+		documents: { choices: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) } },
 		career: {
-			facts: { key: () => ["facts"] },
-			stories: { key: () => ["stories"] },
+			knowledgeSummary: { key: () => ["summary"] },
+			facts: { key: () => ["facts"], queryOptions: () => ({ queryKey: ["facts"], queryFn: async () => [] }) },
+			factList: { queryOptions: () => ({ queryKey: ["facts"], queryFn: async () => [] }) },
+			coachFacts: { queryOptions: () => ({ queryKey: ["coach-facts"], queryFn: mocks.readFacts }) },
+			stories: { key: () => ["stories"], queryOptions: () => ({ queryKey: ["stories"], queryFn: mocks.readStories }) },
 			profile: { queryOptions: () => ({ queryKey: ["profile"], queryFn: async () => ({ memoryMode: "off" }) }) },
 		},
 	},
@@ -72,6 +81,7 @@ import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { setAccountScope } from "@/libs/auth/account-scope";
 
 const knowledge = {
+	hasEditableResume: undefined as boolean | undefined,
 	loaded: true,
 	updatedAt: 0,
 	isPending: false,
@@ -80,6 +90,7 @@ const knowledge = {
 	all: [],
 	active: [],
 	kept: 0,
+	storyCount: 0,
 	stories: [],
 	allStories: [],
 };
@@ -138,9 +149,10 @@ function mount(
 	applicationId: string | null = null,
 	activeRun = false,
 	knowledgeState: typeof knowledge = knowledge,
+	client = new QueryClient(),
 ) {
 	return render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
 				<ChatView
 					threadId="thread-1"
@@ -174,6 +186,72 @@ beforeEach(() => {
 	mocks.send.mockImplementation(async () => reply());
 });
 afterEach(cleanup);
+
+it("uses the availability flag until an answer's menu gains focus", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+	const messages = [textMessage("Example", "answer")];
+	const absent = mount(messages, null, false, { ...knowledge, hasEditableResume: false }, client);
+	expect(screen.queryByRole("button", { name: "Add to resume" })).toBeNull();
+	absent.unmount();
+	const view = mount(messages, null, false, { ...knowledge, hasEditableResume: true }, client);
+	const trigger = screen.getByRole("button", { name: "Add to resume" });
+	expect(client.getQueryState(["documents"])?.dataUpdatedAt ?? 0).toBe(0);
+	fireEvent.mouseEnter(trigger);
+	expect(client.getQueryState(["documents"])?.dataUpdatedAt ?? 0).toBe(0);
+	fireEvent.focus(trigger);
+	await waitFor(() => expect(client.getQueryData(["documents"])).toEqual([]));
+	fireEvent.click(trigger);
+	expect(await screen.findByText("No results found.")).toBeTruthy();
+	view.unmount();
+	client.clear();
+});
+
+it("falls back to one shared resume list when the summary is unavailable, and skips it before any answer", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+	const empty = mount([userMessage("My question")], null, false, knowledge, client);
+	expect(client.getQueryState(["documents"])?.dataUpdatedAt ?? 0).toBe(0);
+	empty.unmount();
+	client.setQueryData(
+		["documents"],
+		[
+			{ type: "resume", id: "one", name: "Available", isLocked: false },
+			{ type: "resume", id: "locked", name: "Locked", isLocked: true },
+			{ type: "letter", id: "letter", name: "Letter", isLocked: false },
+		],
+	);
+	const answers = Array.from({ length: 12 }, (_, i) => textMessage("Example", `a-${i}`));
+	const view = mount(answers, null, false, knowledge, client);
+	expect(screen.getAllByRole("button", { name: "Add to resume" })).toHaveLength(12);
+	const query = client.getQueryCache().find({ queryKey: ["documents"] });
+	expect(query?.getObserversCount()).toBe(1);
+	view.unmount();
+	expect(query?.getObserversCount()).toBe(0);
+	client.clear();
+});
+
+it("collapses repeated sources across consecutive answers and resets after a question with no recorded context", () => {
+	const asked = (id: string) =>
+		({
+			...userMessage("My question", id),
+			metadata: { context: { facts: ["fact-one"], stories: [] } },
+		}) as UIMessage;
+	mount([
+		asked("q1"),
+		textMessage("First", "a1"),
+		textMessage("Another", "a2"),
+		asked("q2"),
+		textMessage("Same sources", "a3"),
+		userMessage("No metadata", "q3"),
+		textMessage("Nothing shared", "a4"),
+		asked("q4"),
+		textMessage("Different sources", "a5"),
+	]);
+	const repeats = screen.getAllByRole("button", { name: "What was sent" });
+	expect(repeats).toHaveLength(2);
+	expect(screen.getAllByRole("button", { name: "1 fact" })).toHaveLength(2);
+	fireEvent.click(repeats[0] as HTMLElement);
+	expect(screen.getAllByRole("button", { name: "1 fact" })).toHaveLength(3);
+});
 
 it("answers, continues, persists and restores a choice", async () => {
 	let persisted = assistant();
@@ -487,6 +565,67 @@ it("remembers a message only after the user reviews it, in Never mode, without a
 	expect(mocks.send).not.toHaveBeenCalled();
 });
 
+it("shows current evidence and the previous wording before enabling a story update", async () => {
+	const approval = {
+		id: "reply",
+		role: "assistant",
+		parts: [
+			{
+				type: "tool-save_story",
+				toolCallId: "update-1",
+				state: "approval-requested",
+				approval: { id: "approve-1" },
+				input: {
+					id: "story-1",
+					title: "Proposed story",
+					situation: "Prototype",
+					task: "Test",
+					action: "Edited the form",
+					factIds: ["support"],
+				},
+			},
+		],
+	} as UIMessage;
+	let release: ((facts: unknown[]) => void) | undefined;
+	mocks.readFacts.mockReturnValueOnce(
+		new Promise<unknown[]>((resolve) => {
+			release = resolve;
+		}),
+	);
+	mocks.readStories.mockResolvedValueOnce([
+		{
+			id: "story-1",
+			applicationId: null,
+			updatedAt: new Date(),
+			data: {
+				title: "Saved story",
+				situation: "First draft",
+				task: "Test",
+				action: "Used the form",
+				result: "",
+				reflection: "",
+				factIds: ["support"],
+				tags: [],
+			},
+		},
+	]);
+	mount([approval]);
+	await waitFor(() => expect(mocks.readStories).toHaveBeenCalledTimes(1));
+	expect(mocks.readFacts).toHaveBeenCalledTimes(1);
+	expect(screen.queryByText(/Update .* in Knowledge/)).toBeNull();
+	release?.([
+		{
+			id: "support",
+			status: "active",
+			applicationId: null,
+			text: "Redesigned the form.",
+		},
+	]);
+	await screen.findByText("Redesigned the form.");
+	expect(screen.getByText(/Update .*Saved story.* in Knowledge/)).toBeVisible();
+	expect(screen.getByText(/Was: First draft/)).toBeVisible();
+});
+
 it("says an automatic memory is private to one application and shares it only when asked", async () => {
 	mocks.updateFact.mockResolvedValue(undefined);
 	const remembered = {
@@ -511,8 +650,16 @@ it("says an automatic memory is private to one application and shares it only wh
 			},
 		],
 	} as UIMessage;
-	const fact = { id: "fact-2", applicationId: "application-1", company: "Figma", status: "active", text: "x" };
-	mount([remembered], "application-1", false, { ...knowledge, all: [fact] as never });
+	const fact = {
+		id: "fact-2",
+		applicationId: "application-1",
+		company: "Figma",
+		status: "active",
+		text: "x",
+	};
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
+	client.setQueryData(["facts", "coach"], [fact]);
+	mount([remembered], "application-1", false, knowledge, client);
 	await screen.findByText(/Remembered for/);
 	fireEvent.click(screen.getByRole("button", { name: "Use for all applications" }));
 	await waitFor(() => expect(mocks.updateFact).toHaveBeenCalledWith({ id: "fact-2", share: true }));

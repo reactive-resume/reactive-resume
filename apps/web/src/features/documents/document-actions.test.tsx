@@ -8,11 +8,19 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TagsDialog, useBatchActions, useDocumentActions } from "./document-actions";
+import { useExistingTags } from "./tag-suggestions";
 import { ConfirmDialogProvider } from "@/hooks/use-confirm";
+import { orpc } from "@/libs/orpc/client";
+import { getQueryClient } from "@/libs/query/client";
 
 const api = vi.hoisted(() => ({
-	page: vi.fn(),
+	suggestions: vi.fn(),
 	setTags: vi.fn(),
+	editTags: vi.fn(),
+	setLocked: vi.fn(),
+	setLockedMany: vi.fn(),
+	trashMany: vi.fn(),
+	rename: vi.fn(),
 	trash: vi.fn(),
 	restoreMany: vi.fn(),
 	archive: vi.fn(),
@@ -32,21 +40,28 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 		...actual,
 		orpc: {
 			...actual.orpc,
+			applications: actual.orpc.applications,
+			career: actual.orpc.career,
 			documents: {
-				page: {
+				navigationCounts: actual.orpc.documents.navigationCounts,
+				list: actual.orpc.documents.list,
+				tagSuggestions: {
 					queryOptions: ({ input }: { input: { type: "resume" | "letter" } }) => ({
 						queryKey: ["tag-suggestions", input.type],
-						queryFn: () => api.page(input.type),
+						queryFn: () => api.suggestions(input.type),
 					}),
 				},
-				setTags: { mutationOptions: () => ({ mutationFn: api.setTags }) },
+				setTags: mutation(api.setTags),
+				editTags: mutation(api.editTags),
 				trash: mutation(api.trash),
 				restoreMany: mutation(api.restoreMany),
 				archive: mutation(api.archive),
 				archiveMany: mutation(api.archiveMany),
 				unarchiveMany: mutation(api.unarchiveMany),
-				rename: mutation(vi.fn()),
-				setLocked: mutation(vi.fn()),
+				rename: mutation(api.rename),
+				setLocked: mutation(api.setLocked),
+				setLockedMany: mutation(api.setLockedMany),
+				trashMany: mutation(api.trashMany),
 				restore: mutation(vi.fn()),
 				purge: mutation(vi.fn()),
 				purgeMany: mutation(vi.fn()),
@@ -89,9 +104,75 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
+it("reuses a complete library with its original timestamp and tag type", () => {
+	const client = new QueryClient();
+	const updatedAt = Date.now() - 10_000;
+	client.setQueryData(
+		orpc.documents.list.queryKey({ input: { trashed: false } }),
+		[document(), document({ id: "other", tags: ["remote", "design"] }), document({ type: "letter", tags: ["letter"] })],
+		{ updatedAt },
+	);
+	expect(renderActions(() => useExistingTags(["resume", "resume"]), client)).toEqual(["design", "remote"]);
+	expect(client.getQueryState(["tag-suggestions", "resume"])?.dataUpdatedAt).toBe(updatedAt);
+	expect(api.suggestions).not.toHaveBeenCalled();
+});
+
+it.each(["invalidated", "over 100 tags"])("asks for suggestions when the library is %s", async (reason) => {
+	const client = new QueryClient();
+	const key = orpc.documents.list.queryKey({ input: { trashed: false } });
+	client.setQueryData(
+		key,
+		Array.from({ length: reason === "invalidated" ? 1 : 101 }, (_, i) =>
+			document({ id: String(i), tags: [String(i)] }),
+		),
+	);
+	if (reason === "invalidated") await client.invalidateQueries({ queryKey: key });
+	api.suggestions.mockResolvedValue(["fresh"]);
+	renderActions(() => useExistingTags(["resume"]), client);
+	await waitFor(() => expect(api.suggestions).toHaveBeenCalledOnce());
+});
+
+it.each([2, 1])(
+	"sends one tag delta for all unlocked documents and closes only on full success (%i updated)",
+	async (updated) => {
+		api.suggestions.mockResolvedValue(["remote"]);
+		api.editTags.mockResolvedValue({ updated });
+		const onClose = vi.fn();
+		const documents = [
+			document(),
+			document({ id: "locked", isLocked: true }),
+			document({ type: "letter", id: "l1", tags: ["design", "letter"] }),
+		];
+		render(
+			<I18nProvider i18n={i18n}>
+				<QueryClientProvider client={new QueryClient()}>
+					<TagsDialog documents={documents} onClose={onClose} />
+				</QueryClientProvider>
+			</I18nProvider>,
+		);
+		fireEvent.click(await screen.findByRole("button", { name: "Add remote" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save tags" }));
+		await waitFor(() => expect(updated === 2 ? onClose : api.toast).toHaveBeenCalledOnce());
+		expect(api.editTags).toHaveBeenCalledOnce();
+		expect(api.editTags).toHaveBeenCalledWith(
+			{
+				documents: [
+					{ type: "resume", id: "r1" },
+					{ type: "letter", id: "l1" },
+				],
+				added: ["remote"],
+				removed: [],
+			},
+			expect.anything(),
+		);
+		expect(api.setTags).not.toHaveBeenCalled();
+		expect(onClose).toHaveBeenCalledTimes(updated === 2 ? 1 : 0);
+	},
+);
+
 it("offers only existing tags for the document's type and saves a picked one", async () => {
-	api.page.mockImplementation((type: "resume" | "letter") =>
-		Promise.resolve({ tags: type === "resume" ? ["design", "remote"] : ["support"] }),
+	api.suggestions.mockImplementation((type: "resume" | "letter") =>
+		Promise.resolve(type === "resume" ? ["design", "remote"] : ["support"]),
 	);
 	api.setTags.mockResolvedValue(undefined);
 	const onClose = vi.fn();
@@ -129,13 +210,18 @@ it.each([
 ])("restores %s from the Trash toast's Undo", async (_, trash) => {
 	const documents = [document(), document({ type: "letter", id: "l1" })];
 	api.trash.mockResolvedValue(undefined);
+	api.trashMany.mockImplementation(async ({ documents }: { documents: unknown[] }) => ({ documents }));
 	api.restoreMany.mockImplementation(async ({ documents }: { documents: unknown[] }) => ({
 		restored: documents.length,
 	}));
 	await trash(documents);
 	const undo = api.toast.mock.lastCall?.[0].actionProps;
 	expect(undo.children).toBe("Undo");
-	const trashed = api.trash.mock.calls.map(([input]) => input);
+	const trashed = [
+		...api.trash.mock.calls.map(([input]) => input),
+		...api.trashMany.mock.calls.flatMap(([input]) => input.documents),
+	];
+	expect(trashed).toHaveLength(_ === "a selection" ? 2 : 1);
 	undo.onClick();
 	await waitFor(() => expect(api.restoreMany.mock.calls.flatMap(([input]) => input.documents)).toEqual(trashed));
 });
@@ -203,8 +289,46 @@ it("duplicates at once under the suggested name, without asking for one", async 
 	});
 });
 
-function renderActions<T>(hook: () => T) {
-	const client = new QueryClient();
+it("refreshes editor and library data but keeps unrelated sidebar data after a rename", async () => {
+	const client = getQueryClient();
+	const retained = [
+		orpc.documents.navigationCounts.key(),
+		orpc.applications.navigation.key(),
+		orpc.applications.agenda.key(),
+		orpc.applications.choices.key(),
+		orpc.applications.documentLinks.key(),
+		orpc.applications.listSummary.key(),
+		orpc.applications.listTrash.key(),
+		orpc.career.savedItems.key(),
+		["auth"],
+		["flags"],
+	];
+	const refreshed = [
+		["documents", "page"],
+		["resume", "r1"],
+	];
+	for (const queryKey of [...retained, ...refreshed]) client.setQueryData(queryKey, {});
+	await renderActions(useDocumentActions, client).rename(document(), "Next name");
+	for (const queryKey of retained) expect(client.getQueryState(queryKey)?.isInvalidated).toBe(false);
+	for (const queryKey of refreshed) expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+});
+
+it("refreshes a selection just once after every write has settled, even on partial failure", async () => {
+	const client = getQueryClient();
+	const invalidate = vi.spyOn(client, "invalidateQueries");
+	const changed = [{ type: "resume", id: "r500" }];
+	api.setLockedMany.mockRejectedValueOnce(new Error("Conflict")).mockResolvedValue({ documents: changed });
+	const selection = Array.from({ length: 501 }, (_, index) => document({ id: "r" + index }));
+	await renderActions(useBatchActions, client).setLocked(selection, true);
+	expect(api.setLockedMany).toHaveBeenCalledTimes(2);
+	expect(api.setLockedMany.mock.calls[0]?.[0].documents).toHaveLength(500);
+	expect(api.setLockedMany.mock.calls[1]?.[0]).toEqual({ documents: changed, isLocked: true });
+	expect(invalidate).toHaveBeenCalledTimes(1);
+	api.toast.mock.lastCall?.[0].actionProps.onClick();
+	await waitFor(() => expect(api.setLockedMany.mock.lastCall?.[0]).toEqual({ documents: changed, isLocked: false }));
+});
+
+function renderActions<T>(hook: () => T, client = new QueryClient()) {
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={client}>
 			<ConfirmDialogProvider>{children}</ConfirmDialogProvider>

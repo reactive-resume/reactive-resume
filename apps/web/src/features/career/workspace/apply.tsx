@@ -1,4 +1,3 @@
-import type { Fact } from "../hooks";
 import type { WorkspaceTabProps } from "./shell";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import { i18n } from "@lingui/core";
@@ -41,9 +40,10 @@ import {
 	useWorkspace,
 } from "../hooks";
 import { CollapseRow, Swap, withUndo, GenerateNotice, Working, workingSteps, useCareerTime, useNow } from "../shared";
+import { AiNotice } from "./ai-notice";
 import { AnswerLibrary } from "./answer-library";
 import { ApplicationPacketPanel } from "./application-packet";
-import { AiNotice } from "./fit";
+import { useFactReferences } from "./fact-references";
 import { Preparation } from "./preparation";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -76,14 +76,27 @@ const checklistItems = () =>
 		t`Submit through the employer's application page yourself.`,
 	] as const;
 
+/** A generated proposal can introduce the first linked facts into an otherwise empty form. */
+function ProposalFacts({ applicationId, ids }: { applicationId: string; ids: string[] }) {
+	const facts = useFactReferences(applicationId, ids);
+	const labels = ids.flatMap((id) => {
+		const fact = facts?.get(id);
+		return fact?.text ? [shortLabel(fact.text)] : [];
+	});
+	return <p className="text-xs text-ink-3">{t`Uses: ${labels.join(" · ")}`}</p>;
+}
+
 /** W4–W5: the written answers for the employer's form, and a checklist before submitting there yourself. */
 export function ApplyTab({ application, version, go }: WorkspaceTabProps) {
 	const queryClient = useQueryClient();
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const documents = useQuery(orpc.documents.choices.queryOptions());
 	const saved = useSavedItems(application.id);
 	const workspace = useWorkspace(application.id);
-	const { data: facts } = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: application.id } }));
 	const readOnlyVersion = version?.data.kind === "answers" ? version.data : undefined;
+	const facts = useFactReferences(
+		application.id,
+		readOnlyVersion ? [] : (workspace.data?.answers.flatMap((answer) => answer.factIds) ?? []),
+	);
 	const recorded = saved.data?.find((item) => item.submission && item.data.kind === "answers");
 	const reviewed =
 		saved.data?.find((item) => item.id === workspace.data?.submissionReview?.answerVersionId) ?? recorded;
@@ -475,7 +488,7 @@ export function ApplyTab({ application, version, go }: WorkspaceTabProps) {
 
 type AnswerCardProps = {
 	answer: Answer;
-	facts: Fact[] | undefined;
+	facts: ReturnType<typeof useFactReferences>;
 	applicationId: string;
 	company: string;
 	readOnly: boolean;
@@ -568,7 +581,7 @@ function AnswerCard({
 	const words = countWords(counted);
 	const characters = [...counted].length;
 	const was = proposal ? (unit === "words" ? countWords(text) : [...text].length) : null;
-	const backing = answer.factIds.flatMap((id) => facts?.find((fact) => fact.id === id) ?? []);
+	const backing = answer.factIds.flatMap((id) => facts?.get(id) ?? []);
 	const empty = !text.trim();
 
 	const ask = async () => {
@@ -792,15 +805,7 @@ function AnswerCard({
 								</span>
 							)}
 						</div>
-						{proposal.factIds.length > 0 && (
-							<p className="text-xs text-ink-3">
-								{t`Uses: ${proposal.factIds
-									.map((id) => facts?.find((fact) => fact.id === id)?.text)
-									.filter(Boolean)
-									.map((value) => shortLabel(value ?? ""))
-									.join(" · ")}`}
-							</p>
-						)}
+						{proposal.factIds.length > 0 && <ProposalFacts applicationId={applicationId} ids={proposal.factIds} />}
 					</div>
 				) : readOnly ? (
 					<p className="rounded-md border border-line bg-raised px-3.5 py-3 text-sm leading-[22px] whitespace-pre-wrap text-ink-2">
@@ -973,7 +978,7 @@ function Checklist({
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateApplications();
 	const workspace = useWorkspace(application.id);
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
 	const submit = useMutation(orpc.career.submitApplication.mutationOptions());
 	const time = useCareerTime();
 	const now = useNow();

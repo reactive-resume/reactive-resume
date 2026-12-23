@@ -2,11 +2,10 @@ import type { DocumentSummary } from "./filter";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationNavigation } from "@/features/applications/navigation";
 
 type StatusDocument = Pick<DocumentSummary, "type" | "id" | "isPublic" | "hasPassword" | "application">;
 
@@ -15,15 +14,12 @@ type StatusDocument = Pick<DocumentSummary, "type" | "id" | "isPublic" | "hasPas
  * version saved. Undefined while the applications list loads, null when it wasn't sent.
  */
 export function useDocumentSentAt(document: StatusDocument) {
-	const { data: applications } = useQuery({ ...applicationsListQueryOptions(), enabled: !!document.application });
+	const navigation = useApplicationNavigation();
 	if (!document.application) return null;
-	if (!applications) return undefined;
-	const application = applications.find((item) => item.id === document.application?.id);
+	if (!navigation) return undefined;
+	const application = navigation.sent.get(document.application.id);
 	if (!application) return null;
-	const sent =
-		document.type === "resume"
-			? application.resumeId === document.id && application.sentResumeVersionId
-			: application.coverLetterId === document.id && application.sentCoverLetterVersionId;
+	const sent = (document.type === "resume" ? application.resumeId : application.coverLetterId) === document.id;
 	return sent ? application.appliedAt : null;
 }
 

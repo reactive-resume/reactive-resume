@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { cn } from "@reactive-resume/utils/style";
 
 type TagChipsProps = {
@@ -11,41 +11,77 @@ type TagChipsProps = {
 	fit?: boolean;
 };
 
+// Observe the list together. A column resize can affect every row, and font changes
+// can resize just a chip. Use the delivered sizes and read gaps before writing styles.
+const widths = new Map<Element, number>();
+let observer: ResizeObserver | undefined;
+
+function fitChips(entries: ResizeObserverEntry[]) {
+	const rows = new Set<Element>();
+	for (const entry of entries) {
+		const element = entry.target;
+		if (!widths.has(element)) continue;
+		widths.set(element, entry.borderBoxSize?.[0]?.inlineSize ?? element.getBoundingClientRect().width);
+		const row = element.hasAttribute("data-tag") ? element.parentElement : element;
+		if (row) rows.add(row);
+	}
+
+	const changes = new Map<HTMLElement, boolean>();
+	for (const row of rows) {
+		const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+		const available = Math.round(widths.get(row) ?? 0);
+		let used = 0;
+		for (const chip of row.children) {
+			if (!(chip instanceof HTMLElement)) continue;
+			used += (widths.get(chip) ?? 0) + (used ? gap : 0);
+			const hide = used > available;
+			if (hide !== (chip.style.visibility === "hidden")) changes.set(chip, hide);
+		}
+	}
+	for (const [chip, hide] of changes) {
+		chip.style.visibility = hide ? "hidden" : "";
+		if (hide) chip.setAttribute("tabindex", "-1");
+		else chip.removeAttribute("tabindex");
+	}
+}
+
 /** Up to two of an application's tags, as small chips beside its company; the rest are counted. */
 export function TagChips({ tags, onSelect, className, fit = false }: TagChipsProps) {
 	const container = useRef<HTMLSpanElement>(null);
-	const [visible, setVisible] = useState(2);
+	const interactive = Boolean(onSelect);
 	useLayoutEffect(() => {
 		const element = container.current;
 		if (!fit || !element) return;
-		const measure = () => {
-			let used = 0;
-			let count = 0;
-			const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0;
-			for (const child of element.querySelectorAll<HTMLElement>("[data-tag]")) {
-				used += child.getBoundingClientRect().width + (count ? gap : 0);
-				if (used > element.clientWidth) break;
-				count++;
+		const targets = [element, ...element.children];
+		observer ??= new ResizeObserver(fitChips);
+		for (const target of targets) {
+			widths.set(target, 0);
+			observer.observe(target, { box: "border-box" });
+		}
+		return () => {
+			for (const target of targets) {
+				observer?.unobserve(target);
+				widths.delete(target);
+				if (target instanceof HTMLElement && target.style.visibility === "hidden") {
+					target.style.visibility = "";
+					target.removeAttribute("tabindex");
+				}
 			}
-			setVisible(count);
+			if (!widths.size) {
+				observer?.disconnect();
+				observer = undefined;
+			}
 		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		for (const chip of element.querySelectorAll("[data-tag]")) observer.observe(chip);
-		return () => observer.disconnect();
-	}, [fit, tags]);
+	}, [fit, tags, interactive]);
 	if (tags.length === 0) return null;
 	return (
 		<span ref={container} className={cn("ms-1.5 inline-flex items-center gap-1 align-middle", className)}>
-			{tags.slice(0, 2).map((tag, index) =>
+			{tags.slice(0, 2).map((tag) =>
 				onSelect ? (
 					<button
 						key={tag}
 						data-tag
-						style={fit && index >= visible ? { visibility: "hidden" } : undefined}
 						type="button"
-						tabIndex={fit && index >= visible ? -1 : undefined}
 						dir="auto"
 						aria-label={t`Filter by ${tag}`}
 						onClick={(event) => {
@@ -61,7 +97,6 @@ export function TagChips({ tags, onSelect, className, fit = false }: TagChipsPro
 					<span
 						key={tag}
 						data-tag
-						style={fit && index >= visible ? { visibility: "hidden" } : undefined}
 						dir="auto"
 						className="shrink-0 rounded-sm bg-sunken px-1.5 text-xs leading-4 whitespace-nowrap text-ink-2"
 					>

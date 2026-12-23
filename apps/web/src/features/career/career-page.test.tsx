@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
 	webSearch: true,
 }));
 
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 	createLink: (component: unknown) => component,
 	useNavigate: () => mocks.navigate,
@@ -43,10 +44,11 @@ vi.mock("@/libs/orpc/client", () => {
 								{ id: "thread-1", scope: "career", aiProviderId: "provider-1", title: "New conversation" },
 							]),
 					},
+					coachHistory: { queryOptions: () => query("coach-history", () => ({ interrupted: [] })) },
 					get: { queryOptions: () => query("thread", () => ({ messages: [], thread: {}, interrupted: [] })) },
 				},
 			},
-			documents: { list: { queryOptions: () => query("documents", () => []) } },
+			documents: { choices: { queryOptions: () => query("documents", () => []) } },
 			webAccess: {
 				status: {
 					key: () => ["web-access"],
@@ -59,19 +61,29 @@ vi.mock("@/libs/orpc/client", () => {
 				},
 			},
 			career: {
+				knowledgeSummary: {
+					key: () => ["summary"],
+					queryOptions: () =>
+						query("summary", () => ({
+							factCount: 2,
+							activeCount: 1,
+							storyCount: 1,
+							hasPendingRoles: false,
+							active: [{ id: "first-fact" }],
+							stories: [{ id: "first-story" }],
+						})),
+				},
+				factList: { queryOptions: () => query("facts", () => []) },
+				coachFacts: { queryOptions: () => query("coachFacts", () => []) },
 				facts: { key: () => ["facts"], queryOptions: () => query("facts", () => []) },
 				stories: { key: () => ["stories"], queryOptions: () => query("stories", () => []) },
 				profile: { queryOptions: () => query("profile", () => ({ memoryMode: "off" })) },
-				opportunities: { queryOptions: () => query("opportunities", () => []) },
 			},
 		},
 	};
 });
 vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryOptions: () => ({
-		queryKey: ["applications"],
-		queryFn: async () => [],
-	}),
+	useApplicationAgenda: () => ({ data: { items: [] } }),
 }));
 vi.mock("./needs-you", () => ({
 	useApplicationsNeedingAttention: () => ({ attention: [] }),
@@ -87,6 +99,7 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 		useHasUsableAiProvider: () => ({
 			usableProviders: [provider],
 			providers: [provider],
+			hasUsableProvider: true,
 			isLoading: false,
 		}),
 	};
@@ -175,11 +188,46 @@ it("keeps web research off by default for the first message", async () => {
 	await screen.findByRole("button", { name: "Web research", pressed: false });
 	await send("Hello");
 	expect(storedContext().web).toBe(false);
-	expect(takePrompt("thread-1")?.used.context.web).toBe(false);
+	expect(takePrompt("thread-1")?.used.context).toMatchObject({
+		web: false,
+		facts: ["first-fact"],
+		stories: ["first-story"],
+	});
 });
 
 it("offers to set up web research when no search service is connected", async () => {
 	mocks.webSearch = false;
 	mount();
 	expect(await screen.findByText("Web research · Set up")).toBeVisible();
+});
+
+it("uses only the selected sources before and after an ordinary first message", async () => {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	render(
+		<QueryClientProvider client={queryClient}>
+			<I18nProvider i18n={i18n}>
+				<CoachPage conversationId={undefined} offerIds={[]} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	expect(await screen.findByRole("button", { name: /Knowledge · 2 facts/ })).toBeVisible();
+	expect(queryClient.getQueryState(["facts"])).toBeUndefined();
+	expect(queryClient.getQueryState(["stories"])).toBeUndefined();
+	expect(queryClient.getQueryData(["facts"])).toBeUndefined();
+	expect(queryClient.getQueryData(["stories"])).toBeUndefined();
+	expect(queryClient.getQueryData(["facts", "coach"])).toBeUndefined();
+
+	await send("Where should I start?");
+	await waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(1), { timeout: 2500 });
+	expect(mocks.send).toHaveBeenCalledWith(
+		expect.objectContaining({
+			message: expect.objectContaining({
+				metadata: { context: expect.objectContaining({ facts: ["first-fact"], stories: ["first-story"] }) },
+			}),
+		}),
+		expect.anything(),
+	);
+	expect(queryClient.getQueryData(["facts", "coach"])).toBeUndefined();
+	expect(queryClient.getQueryData(["facts"])).toBeUndefined();
+	expect(queryClient.getQueryData(["stories"])).toBeUndefined();
 });

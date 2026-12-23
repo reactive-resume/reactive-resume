@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({
 	trashWithUndo: vi.fn(),
 	logFollowUp: vi.fn(),
 }));
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useRouteContext: () => ({ session: { user: { timezone: mocks.timeZone } } }),
 	Link: ({
 		to,
@@ -51,6 +52,7 @@ vi.mock("../use-application-actions", () => ({
 	useInvalidateApplications: () => mocks.invalidate,
 	useMoveWithUndo: () => mocks.moveWithUndo,
 	useTrashWithUndo: () => mocks.trashWithUndo,
+	useLogFollowUp: () => ({ isPending: false, mutate: mocks.logFollowUp }),
 	useApplicationActions: () => ({
 		logFollowUp: { isPending: false, mutate: mocks.logFollowUp },
 		moveTo: vi.fn(),
@@ -230,7 +232,7 @@ it("selects a row without opening it", () => {
 	try {
 		const checkbox = screen.getByRole("checkbox", { name: "Select Product Designer at Initech" });
 		fireEvent.click(checkbox);
-		expect(checkbox.getAttribute("aria-checked")).toBe("true");
+		expect(checkbox).toBeChecked();
 		// The cell around the checkbox is part of its hit area, not the row's link.
 		const cell = checkbox.closest("td, th");
 		if (!cell) throw new Error("Missing selection cell");
@@ -260,16 +262,16 @@ it("selects the visible rows from the header and shows an indeterminate state fo
 	const product = screen.getByRole("checkbox", { name: "Select Product Designer at Initech" });
 
 	fireEvent.click(product);
-	expect(all).toHaveAttribute("aria-checked", "mixed");
+	expect(all).toBePartiallyChecked();
 
 	fireEvent.click(all);
-	expect(all).toHaveAttribute("aria-checked", "true");
-	expect(product).toHaveAttribute("aria-checked", "true");
+	expect(all).toBeChecked();
+	expect(product).toBeChecked();
 	expect(screen.getByText("2 selected")).toBeTruthy();
 
 	fireEvent.click(all);
-	expect(all).toHaveAttribute("aria-checked", "false");
-	expect(product).toHaveAttribute("aria-checked", "false");
+	expect(all).not.toBeChecked();
+	expect(product).not.toBeChecked();
 	expect(screen.queryByText("2 selected")).toBeNull();
 });
 
@@ -418,10 +420,7 @@ it("triages only focused rows in displayed order, preserving focus across stage 
 	await user.keyboard("k");
 	expect(beta()).toHaveFocus();
 	await user.keyboard("x");
-	expect(screen.getByRole("checkbox", { name: "Select Senior Frontend Engineer at Beta" })).toHaveAttribute(
-		"aria-checked",
-		"true",
-	);
+	expect(screen.getByRole("checkbox", { name: "Select Senior Frontend Engineer at Beta" })).toBeChecked();
 	await user.keyboard("2");
 	expect(mocks.moveWithUndo).toHaveBeenCalledExactlyOnceWith(
 		expect.objectContaining({ applications: [second], lane: expect.objectContaining({ systemKey: "applied" }) }),
@@ -472,4 +471,20 @@ it("ignores repeated, composing and modified row commands and follows changed so
 	expect(screen.getByRole("link", { name: "Beta" })).toHaveFocus();
 	fireEvent.keyDown(screen.getByRole("link", { name: "Beta" }), { key: "f", repeat: true });
 	expect(mocks.logFollowUp).not.toHaveBeenCalled();
+});
+
+it("keeps row shortcuts off other controls and opens each row's own menu after a reorder", async () => {
+	const user = userEvent.setup();
+	renderList([application({ id: "a", company: "Alpha" }), application({ id: "b", company: "Beta" })]);
+	const alpha = screen.getByRole("button", { name: "Options for Senior Frontend Engineer at Alpha" });
+	alpha.focus();
+	await user.keyboard("xj");
+	expect(screen.queryByText("1 selected")).toBeNull();
+	expect(alpha).toHaveFocus();
+	await user.keyboard("{Enter}");
+	expect(await screen.findByRole("menuitem", { name: "Open" })).toHaveAttribute("href", "/dashboard/applications/a");
+	await user.keyboard("{Escape}");
+	await user.click(screen.getByRole("button", { name: "Application" }));
+	await user.click(screen.getByRole("button", { name: "Options for Senior Frontend Engineer at Beta" }));
+	expect(await screen.findByRole("menuitem", { name: "Open" })).toHaveAttribute("href", "/dashboard/applications/b");
 });

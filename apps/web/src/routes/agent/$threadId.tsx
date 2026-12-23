@@ -7,10 +7,14 @@ import { orpc } from "@/libs/orpc/client";
 // A conversation opens on its document, with the assistant showing it; without one, Documents, saying why.
 export const Route = createFileRoute("/agent/$threadId")({
 	loader: async ({ params, context }) => {
-		const detail = await context.queryClient
-			.fetchQuery(orpc.agent.threads.get.queryOptions({ input: { id: params.threadId } }))
+		const target = await context.queryClient
+			.fetchQuery({
+				...orpc.agent.threads.destination.queryOptions({ input: { id: params.threadId } }),
+				gcTime: 0,
+				staleTime: 0,
+			})
 			.catch(() => null);
-		const document = detail?.document;
+		const document = target?.document;
 		if (document?.kind === "letter")
 			throw redirect({
 				to: "/builder/letter/$coverLetterId",
@@ -26,21 +30,20 @@ export const Route = createFileRoute("/agent/$threadId")({
 				replace: true,
 			});
 		// A coach conversation has no document: it opens in Career, or in its application's workspace.
-		const thread = detail?.thread;
-		if (thread?.scope === "application" && thread.applicationId)
+		if (target?.scope === "application" && target.applicationId)
 			throw redirect({
 				to: "/dashboard/applications/$applicationId/{-$tab}",
-				params: { applicationId: thread.applicationId },
+				params: { applicationId: target.applicationId },
 				search: { coach: params.threadId },
 				replace: true,
 			});
-		if (thread?.scope === "career")
+		if (target?.scope === "career")
 			throw redirect({
 				to: "/dashboard/career/coach/{-$conversationId}",
 				params: { conversationId: params.threadId },
 				replace: true,
 			});
-		return { documentDeleted: detail !== null };
+		return { documentDeleted: target !== null };
 	},
 	component: UnavailableConversation,
 });

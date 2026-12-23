@@ -1,12 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-import { orpc } from "@/libs/orpc/client";
+import { useAiProviders } from "./use-ai-providers";
 
 /**
  * Single source of truth for "is an AI provider ready to use" (enabled AND its connection test succeeded).
  * Replaces the predicate that was duplicated across the import dialog, agent setup, and AI settings.
  */
-export function useHasUsableAiProvider() {
-	const query = useQuery(orpc.aiProviders.list.queryOptions());
+export function useHasUsableAiProvider(enabled = true) {
+	const query = useAiProviders(enabled);
 	// An unsuccessful lookup cannot establish which connection is safe to use, even with stale cached data.
 	const usableProviders = query.isSuccess
 		? query.data.filter((provider) => provider.enabled && provider.testStatus === "success")

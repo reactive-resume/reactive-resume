@@ -184,7 +184,7 @@ msgstr "{0, plural, other {# jawapan}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# permohonan ditutup sebagai Menerima tawaran lain} other {# permohonan ditutup sebagai Menerima tawaran lain}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, other {# permohonan dialihkan ke Sampah}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# entri} other {# entri}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {Baris # tidak mempunyai syarikat atau peranan dan akan 
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {# baris}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, other {# item disimpan}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, other {# bahagian}} · {1, plural, other {# entri}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · tambah hanya jika benar"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Bersambung · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} hari ini · penemuan peranan berjalan setiap hari pada {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} dikemas kini; {1} gagal. Peranan yang gagal kekal dipilih."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} dihidupkan"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} dihidupkan · seterusnya {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} dipindahkan ke {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} dipindahkan ke kedudukan {position} daripada {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} dijeda"
 
@@ -2632,7 +2630,7 @@ msgstr "Tambah kerja…"
 msgid "Add a keyword…"
 msgstr "Tambah kata kunci…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Tambah pautan"
 
@@ -2759,7 +2757,7 @@ msgstr "Tambah temu duga untuk merancang persediaannya"
 msgid "Add an offer"
 msgstr "Tambah tawaran"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Tambah sambungan lain"
 
@@ -2806,7 +2804,7 @@ msgstr "Tambah fakta"
 msgid "Add facts about your work"
 msgstr "Tambah fakta tentang kerja anda"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Tambah medan"
 
@@ -3072,7 +3070,7 @@ msgstr "Sambungan AI"
 msgid "AI connections are unavailable."
 msgstr "Sambungan AI tidak tersedia."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "Sambungan AI tidak tersedia pada pelayan ini sehingga ENCRYPTION_SECRET ditetapkan."
@@ -3093,11 +3091,11 @@ msgstr "AI tidak dapat mengisi butiran. Jawatan jawatan dikekalkan; lengkapkan m
 msgid "AI edit"
 msgstr "Suntingan AI"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "Ciri AI menggunakan penyedia anda sendiri. Kunci disulitkan pada pelayan dan tidak akan ditunjukkan lagi."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI sedia digunakan"
@@ -4531,7 +4529,7 @@ msgstr "Tidak boleh mengimbas? Masukkan kunci ini dalam aplikasi:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "tutup"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5955,8 +5953,7 @@ msgstr "Tidak dapat menukar e-mel. Cuba lagi."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Tidak dapat menukar jadual. Cuba lagi."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Tidak dapat menukar jadual ini. Cuba lagi."
 
@@ -5999,7 +5996,7 @@ msgstr "Pemindahan permohonan tidak dapat disahkan. Muat semula permohonan ini s
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Tidak dapat menyambungkan akaun {providerName} anda. Cuba lagi."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "tidak dapat menyambung. Semak kunci dan cuba lagi."
 
@@ -6084,8 +6081,7 @@ msgstr "Dokumen terpilih tidak dapat dipadam. Cuba lagi."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Tidak dapat memadam perbualan ini. Cuba lagi."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Tidak dapat memadam jadual ini. Cuba lagi."
 
@@ -6227,6 +6223,7 @@ msgstr "Pautan ini tidak dapat dimuatkan."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Tidak dapat memuatkan ini. Data yang anda simpan tidak berubah."
@@ -7245,7 +7242,7 @@ msgstr "Putuskan tawaran itu"
 msgid "Deep breath."
 msgstr "Tarik nafas dalam-dalam."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7699,7 +7696,7 @@ msgstr "selesai"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7945,7 +7942,7 @@ msgstr "Buang kata ganti nama dan mulakan dengan kata kerja. Itu adalah konvensy
 msgid "Drop to check"
 msgstr "Lepaskan untuk menyemak"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Jatuhkan untuk mengimport"
@@ -8003,7 +8000,7 @@ msgstr "Setiap keperluan dalam siaran kerja disemak dengan fakta dan cerita dala
 msgid "Each requirement, with the evidence for it"
 msgstr "Setiap keperluan, bersama buktinya"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Setiap tugas bertanya sebelum ia berkongsi data anda."
 
@@ -8131,7 +8128,7 @@ msgstr "Suntingnya dalam Reactive Resume"
 msgid "Edit keyword"
 msgstr "Sunting kata kunci"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Edit pautan"
 
@@ -8852,7 +8849,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Kurang tiket sokongan belum disokong oleh angka. Nyatakannya sebagai sesuatu yang anda perhatikan."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Medan {0}"
 
@@ -10881,7 +10878,7 @@ msgid "Kept yours"
 msgstr "Milik anda dikekalkan"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Kunci berakhir dengan {0} · disimpan, disulitkan"
 
@@ -10976,8 +10973,8 @@ msgstr "Pengetahuan dimatikan untuk mesej ini: jurulatih tidak membacanya atau m
 msgid "Knowledge that's switched on"
 msgstr "Pengetahuan yang dihidupkan"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Pengetahuan yang dihidupkan: {0, plural, other {# fakta}}, {1, plural, other {# cerita}} dan keutamaan anda"
@@ -11189,7 +11186,7 @@ msgstr "Mengetuai <0>penyelidikan pengguna</0> untuk mereka bentuk semula pengal
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Menerajui penyelidikan untuk reka bentuk semula orientasi pengguna; pengaktifan meningkat daripada 31% kepada 44%."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "kiri"
 
@@ -11426,7 +11423,7 @@ msgstr "Pautkan Reactive Resume (disyorkan)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Pautkan Reactive Resume untuk menggunakan semakan kesesuaian terhadap setiap keperluan serta penyesuaian."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Alamat pautan"
@@ -11594,6 +11591,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Muatkan peringkat anda sebelum mengimport peringkat bernama. Data CSV anda disimpan."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Memuatkan"
@@ -11692,12 +11691,14 @@ msgstr "Memuatkan ruang kerja…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Memuatkan…"
 
@@ -12352,7 +12353,7 @@ msgstr "Alihkan semua kandungan ke dalam sempadan halaman dan eksport semula."
 msgid "Move down"
 msgstr "Bergerak ke bawah"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Gerakkan medan ke atas"
 
@@ -12619,7 +12620,7 @@ msgstr "Lebih sempit"
 msgid "near-black text on white"
 msgstr "teks hampir hitam pada putih"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Teks hampir hitam pada putih dicetak dengan jelas dan itulah yang dijangka oleh sistem penjejakan pemohon."
 
@@ -13187,6 +13188,7 @@ msgstr "Tiada respon"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Tiada keputusan dijumpai."
 
@@ -14332,7 +14334,7 @@ msgstr "Atau dengan kata-kata anda sendiri…"
 msgid "Or paste its rows."
 msgstr "Atau tampal barisnya."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Atau cuba pada"
 
@@ -14761,7 +14763,7 @@ msgstr "Fail PDF, JSON dan LinkedIn diimport pada peranti ini tanpanya."
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown dan JSON. Eksport JSON mengimport semula ke mana-mana Reactive Resume, termasuk yang anda hos sendiri, jadi data anda tidak pernah dikunci masuk."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word atau JSON. Resume dibina daripadanya."
@@ -15481,7 +15483,7 @@ msgstr "Pembinaan prototaip"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Disediakan oleh pelayan anda: {connectedProvider}. Tanya pentadbir anda tentang perubahan."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16314,7 +16316,7 @@ msgstr "Alih keluar sambungan…"
 msgid "Remove domain"
 msgstr "Alih keluar domain"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Alih keluar medan"
 
@@ -17071,7 +17073,7 @@ msgstr "Batalkan {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Dibatalkan “{name}”. Apl yang menggunakannya berhenti berfungsi sekarang."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Betul"
 
@@ -17313,7 +17315,7 @@ msgstr "Simpan salinan tidak dilindungi, tanpa kata laluan dan tanpa sekatan keb
 msgid "Save and link this resume"
 msgstr "Simpan dan pautkan resume ini"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Simpan dan uji"
@@ -17643,7 +17645,7 @@ msgstr "Menyimpan {0}/{username}/{slug}… Salinan tersedia selepas disimpan."
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Menyimpan mengambil masa lebih lama daripada jangkaan. Perubahan anda masih terbuka."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Menyimpan menghantar satu gesaan ujian. Penyedia anda mungkin mengenakan caj untuk permintaan yang dibuat dengan kunci anda."
 
@@ -17694,8 +17696,7 @@ msgstr "Jadualkan temu duga pada {0}"
 msgid "Schedule an interview…"
 msgstr "Jadualkan temuduga…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Jadual dipadam"
 
@@ -18288,7 +18289,7 @@ msgid "Set up"
 msgstr "Sediakan"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Sediakan AI"
@@ -18629,7 +18630,7 @@ msgstr "Ditunjukkan pada halaman, baca sahaja."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Ditunjukkan pada Hari ini dan dalam senarai sebagai langkah seterusnya. Masa dalam {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Sisi"
 
@@ -18645,11 +18646,11 @@ msgstr "Panel Sisi"
 msgid "Sidebar is read after the main column"
 msgstr "Bar sisi dibaca selepas lajur utama"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Sebelah bar sisi"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Lebar bar sisi"
 
@@ -18871,7 +18872,6 @@ msgid "Skip to content"
 msgstr "Langkau ke kandungan"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Langkau ke kandungan utama"
@@ -19831,7 +19831,7 @@ msgstr "Uji semula"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Menguji carian dan membaca dengan {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Menguji sambungan…"
@@ -19862,7 +19862,7 @@ msgstr "Teks"
 msgid "Text alignment"
 msgstr "Penjajaran teks"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Teks dan latar belakang"
 
@@ -19941,7 +19941,7 @@ msgstr "Kata laluan akaun itu telah berubah dan dilog keluarkan di semua tempat.
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kod tidak sepadan. Semak dan cuba lagi."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Sambungan itu tidak sah. Semak URL asas."
@@ -20228,7 +20228,7 @@ msgstr "PDF yang dieksport tidak dapat disemak. Cuba lagi."
 msgid "The file couldn't be read as a resume."
 msgstr "Fail tidak boleh dibaca sebagai resume."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Sambungan pertama ialah lalai. Setiap tugas bertanya sebelum ia berkongsi data anda."
 
@@ -20913,7 +20913,7 @@ msgstr "Senarai ini"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Ini mengukur sejauh mana setia perisian boleh mengekstrak teks fail ini. Ia tidak meramalkan sama ada permohonan akan ditolak, dan tiada alat yang boleh. Fail anda dibaca dalam pelayar ini dan tidak pernah dimuat naik."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Ini memerlukan AI."
 
@@ -22276,7 +22276,7 @@ msgstr "Menggunakan keutamaan anda dan peranan yang ditemui"
 msgid "Uses your stories and applications"
 msgstr "Menggunakan cerita dan permohonan anda"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Gunakan: {0}"
@@ -23075,7 +23075,7 @@ msgstr "margin yang luas"
 msgid "Wider"
 msgstr "Lebih lebar"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Lebar"
 
@@ -23870,7 +23870,7 @@ msgstr "Resume anda, tinggal di"
 msgid "Your resumes and cover letters live here"
 msgstr "Resume dan surat iringan anda disimpan di sini"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Sambungan yang anda simpan memerlukan perhatian. Betulkannya dalam <0>Tetapan › AI</0>, atau tambah satu di sini."
 

@@ -32,7 +32,8 @@ const api = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	timeZone: "UTC",
 }));
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => api.navigate,
 	Link: ({
 		to: _to,
@@ -82,13 +83,14 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 		documents: {
 			key: () => ["documents"],
-			list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) },
+			choices: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) },
 			copyForJob: { mutationOptions: () => ({ mutationFn: api.copyForJob }) },
 		},
 	},
 }));
 vi.mock("../use-application-actions", () => ({
 	useInvalidateApplications: () => api.invalidate,
+	useLogFollowUp: () => ({ isPending: false, mutate: vi.fn() }),
 	useApplicationActions: () => ({
 		moveTo: api.moveTo,
 		close: api.close,

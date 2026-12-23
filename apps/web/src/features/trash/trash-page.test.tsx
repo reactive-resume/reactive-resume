@@ -13,12 +13,12 @@ const DAY = 24 * 60 * 60 * 1000;
 const ago = (days: number) => new Date(Date.now() - days * DAY);
 
 const { server, confirm, batch, applications } = vi.hoisted(() => ({
-	server: { documents: [] as unknown[], applications: [] as unknown[], fail: false },
+	server: { read: vi.fn(), documents: [] as unknown[], applications: [] as unknown[], fail: false },
 	confirm: vi.fn(async () => true),
 	batch: { restore: vi.fn(async () => true), purge: vi.fn(async () => true), emptyTrash: vi.fn(async () => true) },
 	applications: {
-		restore: vi.fn(async () => undefined),
-		purge: vi.fn(async () => undefined),
+		restoreSelection: vi.fn(async () => 1),
+		purgeSelection: vi.fn(async () => 1),
 		emptyTrash: vi.fn(async () => ({ deleted: 1 })),
 	},
 }));
@@ -30,10 +30,21 @@ vi.mock("@/libs/orpc/client", () => {
 		orpc: {
 			documents: {
 				...key("documents"),
+				navigationCounts: {
+					queryOptions: () => ({
+						queryKey: ["documents", "counts"],
+						queryFn: async () => {
+							server.read("counts");
+							if (server.fail) throw new Error("offline");
+							return { trash: server.documents.length, trashedApplications: server.applications.length };
+						},
+					}),
+				},
 				page: {
 					queryOptions: () => ({
 						queryKey: ["documents", "trash"],
 						queryFn: async () => {
+							server.read("documents");
 							if (server.fail) throw new Error("offline");
 							return { items: server.documents, total: server.documents.length };
 						},
@@ -45,7 +56,10 @@ vi.mock("@/libs/orpc/client", () => {
 				listTrash: {
 					queryOptions: () => ({
 						queryKey: ["applications", "trash"],
-						queryFn: async () => ({ items: server.applications, total: server.applications.length }),
+						queryFn: async () => {
+							server.read("applications");
+							return { items: server.applications, total: server.applications.length };
+						},
 					}),
 				},
 			},
@@ -135,6 +149,7 @@ it("shows one kind when filtered, keeping every count", async () => {
 	await screen.findByText("Brightwell");
 
 	expect(names()).toHaveLength(1);
+	expect(server.read).not.toHaveBeenCalledWith("documents");
 	expect(screen.queryByText("Old draft")).toBeNull();
 	expect(screen.getByRole("tab", { name: /All/ })).toHaveTextContent("3");
 });
@@ -147,7 +162,9 @@ it("restores the selected rows of both kinds without asking", async () => {
 
 	await waitFor(() => expect(batch.restore).toHaveBeenCalledWith([oldDraft]));
 	await waitFor(() =>
-		expect(applications.restore).toHaveBeenCalledWith({ id: "app-1", trashedAt: brightwell.trashedAt }),
+		expect(applications.restoreSelection).toHaveBeenCalledWith({
+			items: [{ id: "app-1", trashedAt: brightwell.trashedAt }],
+		}),
 	);
 	expect(confirm).not.toHaveBeenCalled();
 	await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
@@ -166,7 +183,7 @@ it("asks once, with a plain danger button, before deleting a document permanentl
 		cancelText: "Keep in Trash",
 		variant: "danger",
 	});
-	expect(applications.purge).not.toHaveBeenCalled();
+	expect(applications.purgeSelection).not.toHaveBeenCalled();
 });
 
 it("keeps what it was asked to keep", async () => {
@@ -178,7 +195,7 @@ it("keeps what it was asked to keep", async () => {
 	await waitFor(() =>
 		expect(confirm).toHaveBeenCalledWith("Delete the Brightwell application permanently?", expect.anything()),
 	);
-	expect(applications.purge).not.toHaveBeenCalled();
+	expect(applications.purgeSelection).not.toHaveBeenCalled();
 	expect(screen.getByLabelText("Select Brightwell")).toBeChecked();
 });
 
@@ -199,21 +216,42 @@ it("keeps the selection after a failed run so it can be retried", async () => {
 	expect(batch.purge).toHaveBeenLastCalledWith([oldDraft]);
 });
 
-it("empties both kinds after a confirmation that counts each", async () => {
-	renderPage();
-	fireEvent.click(await screen.findByRole("button", { name: "Empty Trash…" }));
+it.each(["all", "applications", "documents"] as const)(
+	"counts both kinds before emptying the %s view",
+	async (kind) => {
+		renderPage(kind);
+		await screen.findByText(kind === "applications" ? "Brightwell" : "Old draft");
+		expect(server.read).not.toHaveBeenCalledWith(
+			kind === "all" ? "counts" : kind === "applications" ? "documents" : "applications",
+		);
+		fireEvent.click(await screen.findByRole("button", { name: "Empty Trash…" }));
 
-	await waitFor(() => expect(applications.emptyTrash).toHaveBeenCalledTimes(1));
-	expect(batch.emptyTrash).toHaveBeenCalledTimes(1);
-	expect(confirm).toHaveBeenCalledWith(
-		"Empty Trash?",
-		expect.objectContaining({
-			description:
-				"2 documents and 1 application are deleted for good now, with their history and timelines, instead of after 30 days. This can't be undone.",
-			confirmText: "Empty Trash",
-			variant: "danger",
-		}),
-	);
+		await waitFor(() => expect(applications.emptyTrash).toHaveBeenCalledTimes(1));
+		expect(batch.emptyTrash).toHaveBeenCalledTimes(1);
+		expect(confirm).toHaveBeenCalledWith(
+			"Empty Trash?",
+			expect.objectContaining({
+				description:
+					"2 documents and 1 application are deleted for good now, with their history and timelines, instead of after 30 days. This can't be undone.",
+				confirmText: "Empty Trash",
+				variant: "danger",
+			}),
+		);
+	},
+);
+
+it("blocks emptying both kinds until a failed count is recovered", async () => {
+	server.fail = true;
+	renderPage("applications");
+	await screen.findByRole("alert");
+	const button = screen.getByRole("button", { name: "Empty Trash…" });
+	fireEvent.click(button);
+	expect(confirm).not.toHaveBeenCalled();
+	server.fail = false;
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	await screen.findByText("Brightwell");
+	expect(screen.getByRole("tab", { name: /All/ })).toHaveTextContent("3");
+	expect(server.read).not.toHaveBeenCalledWith("documents");
 });
 
 it("tells a failed load from an empty Trash, and retries", async () => {

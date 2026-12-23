@@ -40,7 +40,11 @@ vi.mock("@/libs/orpc/client", () => ({
 	},
 	orpc: {
 		agent: { threads: { get: { queryOptions: () => ({ queryKey: ["thread"] }) }, list: { key: () => ["threads"] } } },
-		career: { facts: { key: () => ["facts"], queryOptions: () => ({ queryKey: ["facts"] }) } },
+		career: {
+			knowledgeSummary: { key: () => ["summary"] },
+			facts: { key: () => ["facts"] },
+			citedFacts: { queryOptions: () => ({ queryKey: ["citations"] }) },
+		},
 	},
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
@@ -595,6 +599,29 @@ function renderConversation(messages: unknown[], overrides: Partial<AssistantDoc
 	const { rerender } = render(view(doc));
 	return { accept, rerender: () => rerender(view(doc)) };
 }
+
+it("keeps highlights while text streams and republishes changes to an existing edit's sources", () => {
+	const original = proposing({ tailoredFor: "application-2" });
+	const { rerender } = renderConversation([original]);
+	expect(mocks.publish).toHaveBeenCalledTimes(1);
+	const append = (message: unknown) => {
+		mocks.chat.mockReturnValue({
+			messages: [message, { id: "new", role: "assistant", parts: [{ type: "text", text: "More text" }] }],
+			sendMessage: mocks.send,
+			status: "streaming",
+			clearError: vi.fn(),
+		});
+		rerender();
+	};
+	append(original);
+	expect(mocks.publish).toHaveBeenCalledTimes(1);
+	append({ ...original, metadata: { ...original.metadata, aiOperationIds: ["new-source"] } });
+	expect(mocks.publish).toHaveBeenLastCalledWith({
+		assistantProposals: [expect.objectContaining({ id: "edit-1", aiOperationIds: ["new-source"] })],
+	});
+	append({ ...original, parts: [] });
+	expect(mocks.publish).toHaveBeenLastCalledWith({ assistantProposals: [] });
+});
 
 it("accepts in the same turn as the click, with the decision left to the document save", () => {
 	const { accept } = renderConversation([proposing({ tailoredFor: "application-2" })]);

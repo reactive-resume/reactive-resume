@@ -22,7 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@reactive-res
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { isolate } from "@reactive-resume/utils/string";
 import {
-	CoachThread,
+	ApplicationCoachThread,
 	connectionName,
 	deleteConversation,
 	titleFor,
@@ -302,7 +302,7 @@ function CoachSheetBody({
 					<SetUpAi />
 				</div>
 			)}
-			<CoachThread
+			<ApplicationCoachThread
 				key={session}
 				threadId={threadId}
 				createThread={createThread}

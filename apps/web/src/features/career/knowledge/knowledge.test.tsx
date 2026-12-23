@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useRemoving } from "../removing";
 
 const api = vi.hoisted(() => ({
 	data: {} as Record<string, unknown>,
@@ -15,6 +16,7 @@ const api = vi.hoisted(() => ({
 	createOffer: vi.fn(),
 	saveStory: vi.fn(),
 	saveFact: vi.fn(),
+	updateFactUsage: vi.fn(),
 	correctFact: vi.fn(),
 	proposeResumeFacts: vi.fn(),
 	saveResumeFacts: vi.fn(),
@@ -25,50 +27,73 @@ const api = vi.hoisted(() => ({
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string) => ({
 		key: () => [name],
+		mutationKey: () => [name],
 		queryKey: () => [name],
 		queryOptions: () => ({
 			queryKey: [name],
 			queryFn: async () => {
 				api.read(name);
 				if (api.fail.has(name)) throw new Error("Offline");
-				return api.data[name] ?? (name === "providers" || name === "documents" ? [] : undefined);
+				return (
+					api.data[name] ??
+					(name === "coachFacts" ? api.data.facts : undefined) ??
+					(name === "storyReferences" ? api.data.stories : undefined) ??
+					(name === "providers" || name === "documents" ? [] : undefined)
+				);
 			},
 			retry: false,
 		}),
-		mutationOptions: () => ({
+		mutationOptions: (options: object = {}) => ({
+			...options,
 			mutationFn:
-				name === "createOffer"
-					? api.createOffer
-					: name === "saveStory"
-						? api.saveStory
-						: name === "correctFact"
-							? api.correctFact
-							: name === "saveFact"
-								? api.saveFact
-								: api.saveProfile,
+				name === "updateFactUsage"
+					? api.updateFactUsage
+					: name === "createOffer"
+						? api.createOffer
+						: name === "saveStory"
+							? api.saveStory
+							: name === "correctFact"
+								? api.correctFact
+								: name === "saveFact"
+									? api.saveFact
+									: api.saveProfile,
 		}),
 	});
 	return {
 		orpc: {
+			applications: { addNote: endpoint("addNote") },
+			agent: { threads: endpoint("threads") },
+			ai: { usage: endpoint("usage") },
 			aiProviders: { list: endpoint("providers") },
-			documents: { list: endpoint("documents") },
-			career: Object.fromEntries(
-				[
-					"facts",
-					"forgottenFacts",
-					"stories",
-					"profile",
-					"savedItems",
-					"saveStory",
-					"updateProfile",
-					"saveFact",
-					"suggestTargetRoles",
-					"updateFact",
-					"correctFact",
-					"createOffer",
-					"updateOffer",
-				].map((name) => [name, endpoint(name)]),
-			),
+			documents: { choices: endpoint("documents") },
+			career: {
+				factList: endpoint("facts"),
+				answers: { key: () => ["answers"], list: endpoint("answers") },
+				...Object.fromEntries(
+					[
+						"facts",
+						"coachFacts",
+						"generate",
+						"fitEvidence",
+						"knowledgeSummary",
+						"pendingOpportunities",
+						"forgottenFacts",
+						"stories",
+						"storyReferences",
+						"profile",
+						"savedItems",
+						"saveStory",
+						"updateProfile",
+						"saveFact",
+						"suggestTargetRoles",
+						"updateFact",
+						"updateFactUsage",
+						"correctFact",
+						"createOffer",
+						"updateOffer",
+					].map((name) => [name, endpoint(name)]),
+				),
+			},
 		},
 		client: {
 			career: {
@@ -79,7 +104,8 @@ vi.mock("@/libs/orpc/client", () => {
 		},
 	};
 });
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => api.navigate,
 	createLink: (component: unknown) => component,
 	useRouter: () => ({ state: { location: { pathname: "/test" } } }),
@@ -88,6 +114,7 @@ vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
 }));
 vi.mock("../shared", () => ({
+	GenerateNotice: () => null,
 	useNow: () => new Date("2026-10-08T12:00:00Z"),
 	useCareerTime: () => ({
 		locale: "en-US",
@@ -106,8 +133,8 @@ vi.mock("../shared", () => ({
 	flash: () => {},
 	withUndo: () => {},
 }));
-vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryOptions: () => ({
+vi.mock("@/features/applications/queries", () => {
+	const applicationsListQueryOptions = () => ({
 		queryKey: ["applications"],
 		queryFn: async () => {
 			await api.read("applications");
@@ -115,15 +142,23 @@ vi.mock("@/features/applications/queries", () => ({
 			return api.data.applications ?? [];
 		},
 		retry: false,
-	}),
-	applicationsListQueryKey: () => ["applications"],
-	savedOffersQueryOptions: () => ({
-		queryKey: ["savedItems"],
-		queryFn: async () => api.data.savedItems ?? [],
-		retry: false,
-	}),
+	});
+	return {
+		applicationsListQueryOptions,
+		useApplicationChoices: () => useQuery(applicationsListQueryOptions()),
+		useApplicationAgenda: () => useQuery({ ...applicationsListQueryOptions(), select: (items) => ({ items }) }),
+		applicationsListQueryKey: () => ["applications"],
+		savedOffersQueryOptions: () => ({
+			queryKey: ["savedItems"],
+			queryFn: async () => api.data.savedItems ?? [],
+			retry: false,
+		}),
+	};
+});
+vi.mock("@/features/applications/use-application-actions", () => ({
+	useMoveWithUndo: () => api.moveWithUndo,
+	useInvalidateApplications: () => vi.fn(),
 }));
-vi.mock("@/features/applications/use-application-actions", () => ({ useMoveWithUndo: () => api.moveWithUndo }));
 vi.mock("@/features/applications/use-application-lanes", async () => {
 	const { createDefaultApplicationLanes } = await import("@reactive-resume/schema/applications/lanes");
 	return { useApplicationLanes: () => ({ lanes: createDefaultApplicationLanes(), mode: "lanes" }) };
@@ -162,7 +197,14 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	api.fail.clear();
 	api.userId = "knowledge-test-user";
-	api.data = { facts: [], stories: [], profile: profile(), savedItems: [] };
+	api.data = {
+		facts: [],
+		forgottenFacts: [],
+		stories: [],
+		profile: profile(),
+		savedItems: [],
+		knowledgeSummary: { factCount: 0, storyCount: 0 },
+	};
 	api.saveProfile.mockResolvedValue(profile());
 	sessionStorage.clear();
 	localStorage.clear();
@@ -488,6 +530,7 @@ it("does not show another story for a missing explicit story ID", async () => {
 
 it.each([
 	["facts", () => <FactsPage highlight={undefined} />],
+	["coachFacts", () => <StoriesPage storyId={undefined} edit={false} />],
 	["stories", () => <StoriesPage storyId={undefined} edit={false} />],
 	["profile", () => <PreferencesPage />],
 	["savedItems", () => <OffersPage a={undefined} b={undefined} />],
@@ -502,6 +545,62 @@ it.each([
 	expect(api.read.mock.calls.filter(([name]) => name === key).length).toBeGreaterThan(1);
 });
 
+it("checks only the most recent correction for the Stories warning, even after a later status change", async () => {
+	api.data.coachFacts = [
+		{
+			id: "a",
+			status: "active",
+			text: "First example",
+			applicationId: null,
+			correction: { at: "2026-01-01", updatedAt: new Date("2026-01-15") },
+		},
+		{
+			id: "b",
+			status: "active",
+			text: "Second example",
+			applicationId: null,
+			correction: { at: "2026-01-10", updatedAt: new Date("2026-01-15") },
+		},
+	];
+	api.data.stories = ["a", "b"].map((id) => ({
+		id,
+		updatedAt: new Date("2026-01-05"),
+		data: {
+			title: "Story " + id,
+			situation: "S",
+			task: "T",
+			action: "A",
+			result: "",
+			reflection: "",
+			tags: [],
+			factIds: [id],
+		},
+	}));
+	mount(<StoriesPage storyId="a" edit={false} />);
+	expect(await screen.findByText("First example")).toBeTruthy();
+	expect(screen.getAllByText("A fact changed. Review this story.")).toHaveLength(1);
+	expect(api.read).not.toHaveBeenCalledWith("facts");
+	expect(api.read.mock.calls.filter(([name]) => name === "coachFacts")).toHaveLength(1);
+});
+
+it("loads just the counts on Preferences and hides a pending story until Undo", async () => {
+	api.data.knowledgeSummary = { factCount: 517, storyCount: 13 };
+	api.data.stories = Array.from({ length: 13 }, (_, i) => ({ id: String(i) }));
+	mount(<PreferencesPage />);
+	expect(await screen.findByText("517")).toBeTruthy();
+	expect(await screen.findByText("13")).toBeTruthy();
+	expect(api.read).not.toHaveBeenCalledWith("facts");
+	expect(api.read).not.toHaveBeenCalledWith("stories");
+	act(() => useRemoving.getState().add("1"));
+	try {
+		expect(await screen.findByText("12")).toBeTruthy();
+	} finally {
+		act(() => useRemoving.getState().drop("1"));
+	}
+	expect(await screen.findByText("13")).toBeTruthy();
+	expect(api.read.mock.calls.filter(([name]) => name === "knowledgeSummary")).toHaveLength(1);
+});
+
 it("does not claim an Ask first privacy default when the saved memory setting fails to load", async () => {
 	api.fail.add("profile");
 	mount(<FactsPage highlight={undefined} />);
@@ -509,7 +608,97 @@ it("does not claim an Ask first privacy default when the saved memory setting fa
 	expect(screen.queryByRole("radio", { name: "Ask first" })).toBeNull();
 });
 
+const savedFact = {
+	id: "coaching",
+	text: "Built a dashboard",
+	applicationId: null,
+	company: null,
+	status: "active",
+	category: "skill",
+	source: { kind: "manual", id: "manual", quote: "Built a dashboard" },
+	revisions: [],
+	createdAt: new Date(),
+	updatedAt: new Date(),
+	usedBy: { stories: 1, savedItems: 2 },
+};
+const usageFact = {
+	...savedFact,
+	source: { kind: "manual", id: "manual" },
+	createdAt: savedFact.createdAt.getTime(),
+	updatedAt: savedFact.updatedAt.getTime(),
+};
+it("keeps long lists keyboard accessible and mounts only the hovered row's shortcuts", async () => {
+	api.data.facts = Array.from({ length: 80 }, (_, i) => ({ ...usageFact, id: String(i), text: `Project ${i}` }));
+	mount(<FactsPage highlight={undefined} />);
+	const first = await screen.findByRole("button", { name: "Project 0" });
+	const last = screen.getByRole("button", { name: "Project 79" });
+	expect(screen.queryByText("Correct")).toBeNull();
+	fireEvent.pointerOver(first, { pointerType: "mouse" });
+	expect(screen.getAllByText("Correct")).toHaveLength(1);
+	fireEvent.pointerOut(first);
+	last.focus();
+	fireEvent.click(last);
+	expect(last.getAttribute("aria-expanded")).toBe("true");
+	expect(screen.getAllByText("Correct")).toHaveLength(2);
+	expect(screen.getAllByText("Forget")).toHaveLength(2);
+});
+
+it("applies the committed fact without fetching the whole library and refreshes dependent evidence", async () => {
+	api.data.facts = [usageFact];
+	const updatedAt = new Date(Date.now() + 100);
+	api.updateFactUsage.mockResolvedValueOnce({ ...savedFact, status: "excluded", updatedAt });
+	mount(<FactsPage highlight={undefined} />);
+	const control = await screen.findByRole("checkbox", { name: /Use in coaching/ });
+	const keys = ["fitEvidence", "knowledgeSummary", "savedItems", "answers", "threads"];
+	for (const key of keys) clients[0]?.setQueryData([key], {});
+	fireEvent.click(control);
+	await waitFor(() =>
+		expect(clients[0]?.getQueryData(["facts"])).toEqual([
+			{ ...usageFact, status: "excluded", updatedAt: updatedAt.getTime() },
+		]),
+	);
+	for (const key of keys) expect(clients[0]?.getQueryState([key])?.isInvalidated).toBe(true);
+	expect(api.read).not.toHaveBeenCalledWith("stories");
+	for (const key of ["facts", "storyReferences", "profile"])
+		expect(api.read.mock.calls.filter(([name]) => name === key)).toHaveLength(1);
+});
+
+it("recovers the saved fact if a quick edit fails", async () => {
+	api.data.facts = [usageFact];
+	api.updateFactUsage.mockRejectedValueOnce(new Error("Offline"));
+	mount(<FactsPage highlight={undefined} />);
+	fireEvent.click(await screen.findByRole("checkbox", { name: /Use in coaching/ }));
+	await waitFor(() => expect(api.read.mock.calls.filter(([name]) => name === "facts")).toHaveLength(2));
+	await waitFor(() => expect(clients[0]?.getQueryData(["facts"])).toEqual([usageFact]));
+});
+
+it("keeps the last of two fast fact toggles while the first save settles", async () => {
+	api.data.facts = [usageFact];
+	let complete: () => void = () => {
+		throw new Error("No pending save");
+	};
+	api.updateFactUsage
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					complete = () => resolve({ ...savedFact, status: "excluded" });
+				}),
+		)
+		.mockResolvedValueOnce(savedFact);
+	mount(<FactsPage highlight={undefined} />);
+	const box = await screen.findByRole("checkbox", { name: /Use in coaching/ });
+	fireEvent.click(box);
+	await waitFor(() => expect(api.updateFactUsage).toHaveBeenCalledOnce());
+	fireEvent.click(box);
+	expect(api.updateFactUsage).toHaveBeenCalledOnce();
+	await act(async () => complete());
+	await waitFor(() => expect(api.updateFactUsage).toHaveBeenCalledTimes(2));
+	expect(api.updateFactUsage.mock.calls.map(([input]) => input.status)).toEqual(["excluded", "active"]);
+	expect(clients[0]?.getQueryData(["facts"])).toEqual([usageFact]);
+});
+
 it("saves only memory consent from Facts, preserving other cached preferences", async () => {
+	api.saveProfile.mockResolvedValueOnce({ ...profile(), targetRoles: ["older concurrent value"], memoryMode: "off" });
 	mount(<FactsPage highlight={undefined} />);
 	fireEvent.click(await screen.findByRole("button", { name: "Change" }));
 	fireEvent.click(await screen.findByRole("radio", { name: "Never" }));
@@ -519,7 +708,7 @@ it("saves only memory consent from Facts, preserving other cached preferences", 
 
 it("adds a manual fact without crypto.randomUUID (HTTP LAN origins)", async () => {
 	vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
-	api.saveFact.mockResolvedValue({ id: "added-fact" });
+	api.saveFact.mockResolvedValue({ ...savedFact, id: "added-fact" });
 	mount(<FactsPage highlight={undefined} />);
 	fireEvent.click(await screen.findByRole("button", { name: "Add a fact" }));
 	fireEvent.change(await screen.findByLabelText(/New fact/), {
@@ -543,15 +732,15 @@ it.each([false, true])("serializes rapid memory choices, including an earlier fa
 	api.saveProfile
 		.mockImplementationOnce(
 			() =>
-				new Promise<void>((resolve, reject) => {
-					resolveFirst = resolve;
+				new Promise<CareerProfileData>((resolve, reject) => {
+					resolveFirst = () => resolve({ ...profile(), memoryMode: "auto" });
 					rejectFirst = reject;
 				}),
 		)
 		.mockImplementationOnce(
 			() =>
-				new Promise<void>((resolve) => {
-					resolveLast = resolve;
+				new Promise<CareerProfileData>((resolve) => {
+					resolveLast = () => resolve({ ...profile(), memoryMode: "off" });
 				}),
 		);
 	mount(<FactsPage highlight={undefined} />);
@@ -690,6 +879,19 @@ it("hands the selected story to Practise for the next interview", async () => {
 	);
 });
 
+it("loads stories and facts only on switching from general questions to practice with a story", async () => {
+	mount(<StoriesPage storyId="chosen-story" edit={false} practice />);
+	const choose = await screen.findByRole("button", { name: "Practice this story" });
+	expect(api.read).not.toHaveBeenCalledWith("stories");
+	expect(api.read).not.toHaveBeenCalledWith("coachFacts");
+	fireEvent.click(choose);
+	await waitFor(() => expect(api.read).toHaveBeenCalledWith("stories"));
+	expect(api.read).toHaveBeenCalledWith("coachFacts");
+	expect(await screen.findByText("This story is unavailable or uses facts that are switched off.")).toBeVisible();
+	fireEvent.click(screen.getByRole("button", { name: "Practice general questions" }));
+	expect(screen.getByText("Question 1 of 3 · simulated")).toBeVisible();
+});
+
 it("opens a backed story for practice with no application when no interviews exist", async () => {
 	api.data.applications = [];
 	api.data.facts = [
@@ -765,6 +967,7 @@ it("doesn't offer Practice for a story with no facts to back it (L6-07)", async 
 	];
 	mount(<StoriesPage storyId="unbacked-story" edit={false} />);
 	const button = await screen.findByRole("button", { name: /^Practice$/ });
+	expect(api.read).not.toHaveBeenCalledWith("applications");
 	expect(button).toHaveAttribute("aria-disabled", "true");
 	fireEvent.click(button);
 	expect(api.navigate).not.toHaveBeenCalled();

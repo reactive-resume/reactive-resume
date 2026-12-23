@@ -23,11 +23,12 @@ vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		documents: {
 			...api.endpoint("documents", () => api.documents),
-			list: api.endpoint("documents", () => api.documents),
+			choices: api.endpoint("documents", () => api.documents),
 			copyForJob: { mutationOptions: () => ({ mutationFn: api.copyForJob }) },
 		},
 		applications: {
 			listSummary: api.endpoint("applications", () => api.applications),
+			choices: api.endpoint("jobs", () => api.applications),
 			create: { mutationOptions: () => ({ mutationFn: api.create }) },
 		},
 		aiProviders: { list: api.endpoint("providers", () => []) },

@@ -40,7 +40,7 @@ afterEach(() => {
 	clients.length = 0;
 });
 
-async function scenario() {
+async function scenario(relatedKeys?: string[][]) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	clients.push(client);
 	const key = ["facts"];
@@ -61,6 +61,7 @@ async function scenario() {
 	withQueryUndo({
 		queryClient: client,
 		queryKey: key,
+		...(relatedKeys && { relatedKeys }),
 		description: "Fact forgotten",
 		errorMessage: "Try again",
 		prepare: () => preparing,
@@ -74,6 +75,29 @@ async function scenario() {
 	await preparing;
 	return { client, key, state };
 }
+
+it("a scoped deletion reloads the canonical row and only marks its affected lists stale", async () => {
+	const h = await scenario([["applications"]]);
+	h.client.setQueryData(["applications", "agenda"], []);
+	h.client.setQueryData(["documents"], []);
+	h.state.canonical = [];
+	notice(0).onClose?.();
+	await vi.waitFor(() => expect(h.state.hidden).toBe(false));
+	expect(h.client.getQueryData(h.key)).toEqual([]);
+	expect(h.client.getQueryState(["applications", "agenda"])?.isInvalidated).toBe(true);
+	expect(h.client.getQueryState(["documents"])?.isInvalidated).toBe(false);
+});
+
+it("a self-contained Undo reads the original value back without invalidating other queries", async () => {
+	const h = await scenario([]);
+	h.client.setQueryData(["reports"], []);
+	h.state.canonical = [{ text: "Updated while pending" }];
+	notice(0).actionProps.onClick();
+	await vi.waitFor(() => expect(h.state.hidden).toBe(false));
+	expect(h.state.sent).toBe(0);
+	expect(h.client.getQueryData(h.key)).toEqual(h.state.canonical);
+	expect(h.client.getQueryState(["reports"])?.isInvalidated).toBe(false);
+});
 
 it("Undo waits for canonical readback; failed read cannot reveal cached erased text, Retry never rewrites it", async () => {
 	const h = await scenario();

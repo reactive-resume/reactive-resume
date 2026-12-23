@@ -1,5 +1,6 @@
-import type { Knowledge, Prompt, SessionProps, Used } from "./coach-thread";
+import type { Prompt, SessionProps, Used } from "./coach-thread";
 import type { ChatAttachment } from "@/features/assistant/chat";
+import type { DocumentChoice } from "@/features/documents/filter";
 import type { FactCategory } from "@reactive-resume/schema/career";
 import type { UIMessage } from "ai";
 import type { ReactNode } from "react";
@@ -8,12 +9,13 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
-import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import z from "zod";
 import { agentWebFailure, agentWebSources, type AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
-import { careerSourceSchema, factCategorySchema } from "@reactive-resume/schema/career";
+import { careerSourceSchema, factCategorySchema } from "@reactive-resume/schema/career-knowledge";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
+	createDropdownMenuHandle,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
@@ -36,14 +38,17 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
 import { cn } from "@reactive-resume/utils/style";
 import { Composer, contentClass, copyToClipboard, usedFor, usedSchema } from "./coach-thread";
+import { refreshFactSources } from "./knowledge/refresh";
 import { StoryEditor } from "./knowledge/stories";
 import { MemoryProposal, useCareerTime, Working, workingSteps } from "./shared";
+import { type Knowledge, useCoachFacts, useCoachKnowledge, useCoachStories } from "./use-coach-knowledge";
 import { Chip } from "@/components/calm/filter-bar";
 import { attachmentPart } from "@/features/assistant/chat";
 import { handToAssistant } from "@/features/assistant/handoff";
 import { AssistantMarkdown } from "@/features/assistant/markdown";
 import { QuestionCard } from "@/features/assistant/question-card";
 import { RememberMessage } from "@/features/assistant/remember-message";
+import { threadSnapshotOptions } from "@/features/assistant/thread-snapshot";
 import { ToolApprovals, type StoryEditorRender } from "@/features/assistant/tool-approvals";
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { UsedChip } from "@/features/assistant/used-chip";
@@ -82,7 +87,7 @@ const outputsOf = (message: UIMessage, tool: string) =>
 type ChatViewProps = SessionProps & { initialMessages: UIMessage[]; activeRun: boolean; readOnly: boolean };
 
 export function ChatView(props: ChatViewProps) {
-	const { threadId, knowledge, variant, connection } = props;
+	const { threadId, knowledge: sources, variant, connection } = props;
 	const queryClient = useQueryClient();
 	const [stopped, setStopped] = useState(false);
 	// Messages already in the thread when it opens are history; only new ones rise in.
@@ -91,7 +96,7 @@ export function ChatView(props: ChatViewProps) {
 	const refresh = () => {
 		void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		// The coach may have remembered a fact or saved a story.
-		void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+		void refreshFactSources(queryClient);
 		void queryClient.invalidateQueries({ queryKey: orpc.career.stories.key() });
 	};
 	const {
@@ -117,12 +122,42 @@ export function ChatView(props: ChatViewProps) {
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
 	const last = messages.at(-1);
+	const rows = conversationRows(messages);
+	// Ordinary answers and closed source chips only need IDs. Story proposals
+	// and memory controls must be checked against the current source text.
+	const knowledge = useCoachKnowledge(
+		props.applicationId,
+		rows.some((row) => row.storyApproval || row.memory),
+	);
+	// A long first reply can still be streaming when its title is ready.
+	// A completed one already refreshed the list, and later turns keep the title.
+	const awaitingTitle = streaming && props.initialMessages.length === 0 && messages.length <= 2;
+	useEffect(() => {
+		if (!awaitingTitle) return;
+		const timer = window.setTimeout(() => {
+			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		}, 1500);
+		return () => window.clearTimeout(timer);
+	}, [awaitingTitle, queryClient]);
+
 	// What the server no longer sends (Knowledge changed) and which replies ended early, read again whenever Knowledge
 	// changes; the transcript itself is the chat's own.
-	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
+	const historyOptions = threadSnapshotOptions(
+		queryClient,
+		threadId,
+		props.initialMessages,
+		(fetchedAt) => fetchedAt >= sources.updatedAt,
+	);
+	const historyKey = [...historyOptions.queryKey, "history", sources.updatedAt];
 	const history = useQuery({
-		...historyOptions,
-		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt],
+		...orpc.agent.threads.coachHistory.queryOptions({ input: { id: threadId } }),
+		queryKey: historyKey,
+		gcTime: historyOptions.gcTime,
+		initialData: () => {
+			const opened = historyOptions.initialData();
+			return opened && { history: opened.history, interrupted: opened.interrupted };
+		},
+		initialDataUpdatedAt: historyOptions.initialDataUpdatedAt,
 		select: (data) => ({
 			cutoffAt: data.history?.cutoffAt ?? null,
 			withheld: new Set(data.history?.withheld ?? []),
@@ -147,15 +182,13 @@ export function ChatView(props: ChatViewProps) {
 			{ text, metadata: used, ...(files.length > 0 ? { files } : {}) },
 			{ body: { attachmentIds: attachments.map((attachment) => attachment.id) } },
 		);
-		// The server titles the conversation from its first message.
-		window.setTimeout(refresh, 1500);
 	};
 
 	const send = (text: string, attachments: ChatAttachment[] = []) => {
 		if (busy || readOnly) return false;
 		clearError();
 		setStopped(false);
-		deliver({ text, attachments, used: usedFor(knowledge, props.context) });
+		deliver({ text, attachments, used: usedFor(sources, props.context) });
 		return true;
 	};
 
@@ -194,7 +227,9 @@ export function ChatView(props: ChatViewProps) {
 			if (!saved) return;
 			if (!saved.thread.activeRunId) {
 				setMessages(saved.messages as AgentUIMessage[]);
-				void history.refetch();
+				queryClient.setQueryData(historyKey, (previous) =>
+					previous ? { history: saved.history, interrupted: saved.interrupted } : undefined,
+				);
 				return;
 			}
 			await new Promise((resolve) => window.setTimeout(resolve, 300));
@@ -297,60 +332,71 @@ export function ChatView(props: ChatViewProps) {
 		</>
 	);
 
-	const repeats = repeatsSent(messages);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			{props.header(messages)}
 			{/* Follows the reply only while the reader is at the latest message; a saved thread opens on its last question. */}
-			<MessageScrollerProvider autoScroll defaultScrollPosition="last-anchor">
-				<div className="relative min-h-0 flex-1">
-					<MessageScroller>
-						<MessageScrollerViewport aria-label={t`Conversation`}>
-							{/* Announced when the answer is complete, not token by token. */}
-							<MessageScrollerContent aria-busy={busy} className={cn(contentClass[variant], "flex")}>
-								{messages.length === 0 && (
-									<MessageScrollerItem>
-										{!busy && props.empty(send)}
-										{footer}
-									</MessageScrollerItem>
-								)}
-								{messages.map((message, index) => (
-									<MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={message.role === "user"}>
-										<MessageView
-											message={message}
-											question={questionBefore(messages, index)}
-											sentRepeats={repeats[index] ?? false}
-											streaming={busy && index === messages.length - 1}
-											enter={!initialIds.has(message.id)}
-											knowledge={knowledge}
-											company={props.company}
-											applicationId={props.applicationId}
-											readOnly={readOnly || index !== messages.length - 1}
-											onAnswer={answer}
-										/>
-										<ToolApprovals
-											message={message}
-											disabled={readOnly || busy || index !== messages.length - 1}
-											facts={knowledge.all}
-											stories={knowledge.allStories}
-											storyEditor={storyEditor}
-											onDecision={(decision) => {
-												void addToolApprovalResponse(decision);
-											}}
-										/>
-										{message === lastWithheld && <HistoryCutoff cutoffAt={history.data?.cutoffAt ?? null} />}
-										{index === messages.length - 1 && footer}
-									</MessageScrollerItem>
-								))}
-							</MessageScrollerContent>
-						</MessageScrollerViewport>
-						<MessageScrollerButton>
-							<Icon name="arrow-down" size={16} />
-							<Trans>Latest</Trans>
-						</MessageScrollerButton>
-					</MessageScroller>
-				</div>
-			</MessageScrollerProvider>
+			<ResumeActions
+				hasEditableResume={sources.hasEditableResume}
+				applicationId={props.applicationId}
+				company={props.company}
+				enabled={rows.some((row, index) => row.hasAnswer && (!busy || index !== rows.length - 1))}
+			>
+				<MessageScrollerProvider autoScroll defaultScrollPosition="last-anchor">
+					<div className="relative min-h-0 flex-1">
+						<MessageScroller>
+							<MessageScrollerViewport aria-label={t`Conversation`}>
+								{/* Announced when the answer is complete, not token by token. */}
+								<MessageScrollerContent aria-busy={busy} className={cn(contentClass[variant], "flex")}>
+									{messages.length === 0 && (
+										<MessageScrollerItem>
+											{!busy && props.empty(send)}
+											{footer}
+										</MessageScrollerItem>
+									)}
+									{rows.map(({ message, used, repeated, approvals, storyApproval }, index) => (
+										<MessageScrollerItem key={message.id} messageId={message.id} scrollAnchor={message.role === "user"}>
+											<MessageView
+												message={message}
+												used={used}
+												sentRepeats={repeated}
+												streaming={busy && index === messages.length - 1}
+												enter={!initialIds.has(message.id)}
+												knowledge={knowledge}
+												company={props.company}
+												applicationId={props.applicationId}
+												readOnly={readOnly || index !== messages.length - 1}
+												onAnswer={answer}
+											/>
+											{approvals &&
+												(storyApproval && !knowledge.loaded ? (
+													<SourceStatus error={knowledge.isError} retry={knowledge.retry} />
+												) : (
+													<ToolApprovals
+														message={message}
+														disabled={readOnly || busy || index !== messages.length - 1}
+														facts={knowledge.all}
+														stories={knowledge.allStories}
+														storyEditor={storyEditor}
+														onDecision={(decision) => {
+															void addToolApprovalResponse(decision);
+														}}
+													/>
+												))}
+											{message === lastWithheld && <HistoryCutoff cutoffAt={history.data?.cutoffAt ?? null} />}
+											{index === messages.length - 1 && footer}
+										</MessageScrollerItem>
+									))}
+								</MessageScrollerContent>
+							</MessageScrollerViewport>
+							<MessageScrollerButton>
+								<Icon name="arrow-down" size={16} />
+								<Trans>Latest</Trans>
+							</MessageScrollerButton>
+						</MessageScroller>
+					</div>
+				</MessageScrollerProvider>
+			</ResumeActions>
 
 			{props.suggestions && props.suggestions.length > 0 && messages.length > 0 && !busy && !readOnly && (
 				<div className={cn("flex flex-wrap gap-1.5 pt-2", variant === "sheet" && "px-6")}>
@@ -374,33 +420,49 @@ export function ChatView(props: ChatViewProps) {
 	);
 }
 
-/** The user message this answer replies to. */
-const questionBefore = (messages: readonly UIMessage[], index: number) =>
-	messages.slice(0, index).findLast((message) => message.role === "user");
+// A streaming reply replaces the message array many times. Keep the parsed context
+// stable across chunks without retaining a question after its metadata is discarded.
+type Sent = { context: Used["context"]; key: string };
+const sentContexts = new WeakMap<object, Sent | null>();
+function sentContext(metadata: unknown) {
+	if (!metadata || typeof metadata !== "object") return null;
+	const previous = sentContexts.get(metadata);
+	if (previous !== undefined) return previous;
+	const parsed = usedSchema.safeParse(metadata);
+	const sent = parsed.success ? { context: parsed.data.context, key: JSON.stringify(parsed.data.context) } : null;
+	sentContexts.set(metadata, sent);
+	return sent;
+}
 
-/** What went with an answer's question, as a comparable key; null when nothing was recorded. */
-const sentKey = (question: UIMessage | undefined) => {
-	const parsed = usedSchema.safeParse(question?.metadata);
-	return parsed.success ? JSON.stringify(parsed.data.context) : null;
-};
-
-/** Per message: an answer whose question sent exactly what the answer before it sent. */
-const repeatsSent = (messages: readonly UIMessage[]) => {
-	const keys = messages.map((message, index) =>
-		message.role === "assistant" ? sentKey(questionBefore(messages, index)) : undefined,
-	);
-	return keys.map((key, index) => {
-		if (typeof key !== "string") return false;
-		return keys.slice(0, index).findLast((previous) => previous !== undefined) === key;
+/** Match each answer with the latest question and the context of the previous answer in one pass. */
+function conversationRows(messages: readonly UIMessage[]) {
+	let question: Sent | null = null;
+	let previous: string | undefined;
+	return messages.map((message) => {
+		if (message.role === "user") question = sentContext(message.metadata);
+		const assistant = message.role === "assistant";
+		const repeated = assistant && question !== null && question.key === previous;
+		if (assistant) previous = question?.key;
+		return {
+			message,
+			used: assistant ? (question?.context ?? null) : null,
+			repeated,
+			hasAnswer: assistant && message.parts.some((part) => part.type === "text" && part.text.trim() !== ""),
+			approvals: partsOf(message).some((part) => part.state === "approval-requested"),
+			storyApproval: partsOf(message).some(
+				(part) => part.type === "tool-save_story" && part.state === "approval-requested",
+			),
+			memory: partsOf(message).some((part) => part.type === "tool-remember_fact" && part.state === "output-available"),
+		};
 	});
-};
+}
 
 // ---- One message ----
 
 type MessageViewProps = {
 	message: UIMessage;
-	/** The user message before this answer, which records what it shared. */
-	question: UIMessage | undefined;
+	/** The sources shared by the question preceding this answer. */
+	used: Used["context"] | null;
 	/** It sent the same as the answer before: the Sent row moves behind a button in the Copy row. */
 	sentRepeats: boolean;
 	streaming: boolean;
@@ -416,7 +478,7 @@ type MessageViewProps = {
 /** Memoized: while a reply streams, only its own message re-renders; the ones above keep their props. */
 const MessageView = memo(function MessageView({
 	message,
-	question,
+	used,
 	sentRepeats,
 	streaming,
 	enter,
@@ -456,10 +518,10 @@ const MessageView = memo(function MessageView({
 		);
 	}
 
-	const parsedUsed = usedSchema.safeParse(question?.metadata);
-	const used = parsedUsed.success ? parsedUsed.data.context : null;
 	const sources = agentWebSources(message);
-	const failedWeb = message.parts.findLast((part) => agentWebFailure(part));
+	const failedWeb = message.parts.findLast(
+		(part) => (part.type === "tool-read_page" || part.type === "tool-search_web") && agentWebFailure(part),
+	);
 	const webFailure = failedWeb && agentWebFailure(failedWeb);
 	const questions = partsOf(message).filter((part) => part.type === "tool-ask_user_question");
 	const stories = outputsOf(message, "save_story").flatMap((part) => {
@@ -562,7 +624,12 @@ const MessageView = memo(function MessageView({
 					{/* An answer that never came was sent nothing; a stopped one still shows what it was given. Repeats of
 					    the answer before stay one click away, so a long thread doesn't list the same row under every answer. */}
 					{used && (!sentRepeats || applications.length > 0 || showSent) && (
-						<UsedChips used={used} applications={scoped ? [] : applications} knowledge={knowledge} short={scoped} />
+						<UsedChips
+							used={used}
+							applications={scoped ? [] : applications}
+							applicationId={applicationId}
+							short={scoped}
+						/>
 					)}
 					{text && (
 						<div className="ms-auto flex gap-1">
@@ -596,7 +663,7 @@ const MessageView = memo(function MessageView({
 									<Trans>What was sent</Trans>
 								</Button>
 							)}
-							<AddToResume text={text} applicationId={applicationId} company={company} iconOnly={scoped} />
+							<AddToResume text={text} iconOnly={scoped} />
 						</div>
 					)}
 				</div>
@@ -613,7 +680,7 @@ const MessageView = memo(function MessageView({
 type UsedChipsProps = {
 	used: Used["context"];
 	applications: z.infer<typeof opportunitiesSchema>;
-	knowledge: Knowledge;
+	applicationId: string | null;
 	/** "Sent" instead of "Sent with your message", where the row also lists sources (W12). */
 	short?: boolean;
 };
@@ -628,29 +695,80 @@ const sourceHost = (url: string) => {
 	}
 };
 
-function UsedChips({ used, applications, knowledge, short }: UsedChipsProps) {
+const linkClass = "text-[13px] leading-[19px] text-ink hover:underline underline-offset-2";
+
+function SourceStatus({ error, retry }: { error: boolean; retry: () => void }) {
+	return error ? (
+		<Button variant="ghost" size="sm" onClick={retry}>
+			<Trans>Try again</Trans>
+		</Button>
+	) : (
+		<Spinner />
+	);
+}
+
+// Resolve the recorded IDs only when that popover opens, against current Knowledge.
+function FactSources({ ids }: { ids: string[] }) {
+	const facts = useCoachFacts();
+	if (!facts.data)
+		return (
+			<li>
+				<SourceStatus error={facts.isError} retry={() => void facts.refetch()} />
+			</li>
+		);
+	const byId = new Map(facts.data.map((fact) => [fact.id, fact]));
+	return ids.map((id) => {
+		const fact = byId.get(id);
+		return (
+			<li key={id}>
+				{fact ? (
+					<Link to="/dashboard/career/knowledge/facts" search={{ highlight: id }} className={linkClass}>
+						{fact.text}
+					</Link>
+				) : (
+					<span className="text-[13px] text-ink-3">
+						<Trans>A fact you've since forgotten</Trans>
+					</span>
+				)}
+			</li>
+		);
+	});
+}
+
+function StorySources({ ids, applicationId }: { ids: string[]; applicationId: string | null }) {
+	const stories = useCoachStories(applicationId);
+	if (!stories.data)
+		return (
+			<li>
+				<SourceStatus error={stories.isError} retry={() => void stories.refetch()} />
+			</li>
+		);
+	const byId = new Map(stories.data.map((story) => [story.id, story]));
+	return ids.map((id) => {
+		const story = byId.get(id);
+		return (
+			<li key={id}>
+				{story ? (
+					<Link to="/dashboard/career/knowledge/stories/{-$storyId}" params={{ storyId: id }} className={linkClass}>
+						{story.data.title}
+					</Link>
+				) : (
+					<span className="text-[13px] text-ink-3">
+						<Trans>A story you've since deleted</Trans>
+					</span>
+				)}
+			</li>
+		);
+	});
+}
+
+function UsedChips({ used, applications, applicationId, short }: UsedChipsProps) {
 	const chips: ReactNode[] = [];
-	const linkClass = "text-[13px] leading-[19px] text-ink hover:underline underline-offset-2";
 
 	if (used.facts.length > 0)
 		chips.push(
 			<UsedChip key="facts" label={plural(used.facts.length, { one: "# fact", other: "# facts" })} title={t`Facts`}>
-				{used.facts.map((id) => {
-					const fact = knowledge.all.find((item) => item.id === id);
-					return (
-						<li key={id}>
-							{fact ? (
-								<Link to="/dashboard/career/knowledge/facts" search={{ highlight: id }} className={linkClass}>
-									{fact.text}
-								</Link>
-							) : (
-								<span className="text-[13px] text-ink-3">
-									<Trans>A fact you've since forgotten</Trans>
-								</span>
-							)}
-						</li>
-					);
-				})}
+				<FactSources ids={used.facts} />
 			</UsedChip>,
 		);
 	if (used.stories.length > 0)
@@ -660,26 +778,7 @@ function UsedChips({ used, applications, knowledge, short }: UsedChipsProps) {
 				label={plural(used.stories.length, { one: "# story", other: "# stories" })}
 				title={t`Stories`}
 			>
-				{used.stories.map((id) => {
-					const story = knowledge.allStories.find((item) => item.id === id);
-					return (
-						<li key={id}>
-							{story ? (
-								<Link
-									to="/dashboard/career/knowledge/stories/{-$storyId}"
-									params={{ storyId: id }}
-									className={linkClass}
-								>
-									{story.data.title}
-								</Link>
-							) : (
-								<span className="text-[13px] text-ink-3">
-									<Trans>A story you've since deleted</Trans>
-								</span>
-							)}
-						</li>
-					);
-				})}
+				<StorySources ids={used.stories} applicationId={applicationId} />
 			</UsedChip>,
 		);
 	if (used.preferences)
@@ -857,12 +956,10 @@ function Proposal({ items, knowledge, company }: ProposalProps) {
 	const [forgotten, setForgotten] = useState(false);
 
 	// Remembered earlier (a reload): Knowledge has a fact quoted from the same message.
-	const matched = knowledge.all.filter((fact) =>
-		items.some(
-			(item) =>
-				fact.source.kind === "user-message" && fact.source.id === item.fact.source.id && fact.text === item.fact.text,
-		),
-	);
+	const matched = knowledge.all.filter((fact) => {
+		const messageId = "source" in fact ? (fact.source.kind === "user-message" ? fact.source.id : null) : fact.messageId;
+		return items.some((item) => messageId === item.fact.source.id && fact.text === item.fact.text);
+	});
 	const remembered =
 		saved ??
 		(matched[0] ? { ids: matched.map((fact) => fact.id), category: items[0]?.fact.category ?? "preference" } : null);
@@ -876,7 +973,7 @@ function Proposal({ items, knowledge, company }: ProposalProps) {
 			// Nothing saved: each fact's source was forgotten, and forgotten stays forgotten.
 			if (ids.length === 0) setForgotten(true);
 			else setSaved({ ids, category: chosen[0]?.fact.category ?? "preference" });
-			void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+			void refreshFactSources(queryClient);
 		} catch (error) {
 			// The server's reason (the quote isn't in the message, it's gone) says more than "try again".
 			toastError(error, t`Couldn't remember that. Try again.`, { allowServerMessage: true });
@@ -960,7 +1057,7 @@ function AutoRemembered({ id, text, knowledge, company }: AutoRememberedProps) {
 		setUndone(true);
 		try {
 			await client.career.forgetFact({ id });
-			void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+			void refreshFactSources(queryClient);
 		} catch (error) {
 			setUndone(false);
 			toastError(error, t`Couldn't undo that. Try again.`);
@@ -971,7 +1068,7 @@ function AutoRemembered({ id, text, knowledge, company }: AutoRememberedProps) {
 		setSharing(true);
 		try {
 			await client.career.updateFact({ id, share: true });
-			await queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+			await refreshFactSources(queryClient);
 		} catch (error) {
 			toastError(error, t`Couldn't share that fact. Try again.`, { allowServerMessage: true });
 		} finally {
@@ -1033,29 +1130,110 @@ function AutoRemembered({ id, text, knowledge, company }: AutoRememberedProps) {
 
 // ---- Hand an answer to a resume's assistant: it proposes the edits there, for review ----
 
-type AddToResumeProps = {
-	text: string;
+type ResumeActionsProps = {
+	hasEditableResume: boolean | undefined;
 	applicationId: string | null;
 	company: string | undefined;
-	/** The workspace sheet's narrow row: the icon, with the words as its name. */
-	iconOnly?: boolean;
+	enabled: boolean;
+	children: ReactNode;
 };
 
-/**
- * Opens a resume's assistant with the answer in its message box, unsent. In a job's workspace, that job's copies come
- * first. The text is handed over in memory for this account and resume, never in the URL.
- */
-function AddToResume({ text, applicationId, company, iconOnly }: AddToResumeProps) {
-	const navigate = useNavigate();
+type AnswerMenu = { handle: ReturnType<typeof createDropdownMenuHandle<string>>; preload: () => void };
+const ResumeMenu = createContext<AnswerMenu | null>(null);
+
+function AddToResume({ text, iconOnly }: { text: string; iconOnly: boolean }) {
+	const menu = useContext(ResumeMenu);
+	if (!menu) return null;
+	return (
+		<DropdownMenuTrigger
+			handle={menu.handle}
+			onFocus={menu.preload}
+			onMouseDown={(event) => {
+				if (event.button === 0) menu.preload();
+			}}
+			payload={text}
+			render={
+				iconOnly ? (
+					<Button size="icon-sm" variant="ghost" className="text-ink-2" aria-label={t`Add to resume`} />
+				) : (
+					<Button size="sm" variant="ghost" className="text-ink-2" />
+				)
+			}
+		>
+			<Icon name="file-plus" size={16} />
+			{!iconOnly && <Trans>Add to resume</Trans>}
+		</DropdownMenuTrigger>
+	);
+}
+
+// One subscription and one popup for all answers. The selected answer travels
+// with its trigger and is handed to the new composer only on explicit selection.
+function ResumeActions({ applicationId, company, enabled, hasEditableResume, children }: ResumeActionsProps) {
+	const [handle] = useState(() => createDropdownMenuHandle<string>());
+	const queryClient = useQueryClient();
+	const menu = { handle, preload: () => void queryClient.prefetchQuery(orpc.documents.choices.queryOptions()) };
 	const { session } = useRouteContext({ strict: false });
-	const { data } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const resumes = (data ?? []).filter((document) => document.type === "resume" && !document.isLocked);
-	const forJob = applicationId ? resumes.filter((resume) => resume.application?.id === applicationId) : [];
-	const others = resumes.filter((resume) => !forJob.includes(resume));
 	const userId = session?.user.id;
-	if (resumes.length === 0 || !userId) return null;
-	const ask = t`Add this to my resume where it fits. Propose the edits for me to review:\n\n${text}`.slice(0, 2000);
+	// The source summary already knows whether to show the trigger. Load names on demand,
+	// falling back to the full list if the summary failed.
+	const [open, setOpen] = useState(false);
+	const load = enabled && (open || hasEditableResume === undefined);
+	const { data, isError, refetch } = useQuery({
+		...orpc.documents.choices.queryOptions(),
+		enabled: load,
+		// Keep one observer while chat is visible. Closing and reopening during a slow read
+		// can reuse that request without fetching on background invalidations.
+		subscribed: enabled && hasEditableResume !== false,
+	});
+	const resumes = (data ?? []).filter((document) => document.type === "resume" && !document.isLocked);
+	const available = enabled && (hasEditableResume ?? resumes.length > 0) && !!userId;
+	return (
+		<>
+			<ResumeMenu value={available ? menu : null}>{children}</ResumeMenu>
+			{available && userId && (
+				<DropdownMenu handle={handle} onOpenChange={setOpen}>
+					{({ payload }) =>
+						!payload ? null : !data || !resumes.length ? (
+							<DropdownMenuContent align="start" className="w-64">
+								{isError ? (
+									<DropdownMenuItem closeOnClick={false} onClick={() => void refetch()}>
+										<Trans>Try again</Trans>
+									</DropdownMenuItem>
+								) : (
+									<p role="status" className="px-2 py-1.5 text-sm text-ink-2">
+										{data ? t`No results found.` : t`Loading…`}
+									</p>
+								)}
+							</DropdownMenuContent>
+						) : (
+							<ResumeOptions
+								text={payload}
+								userId={userId}
+								applicationId={applicationId}
+								company={company}
+								resumes={resumes}
+							/>
+						)
+					}
+				</DropdownMenu>
+			)}
+		</>
+	);
+}
+
+type ResumeOptionsProps = Pick<ResumeActionsProps, "applicationId" | "company"> & {
+	text: string;
+	userId: string;
+	resumes: DocumentChoice[];
+};
+
+function ResumeOptions({ text, userId, applicationId, company, resumes }: ResumeOptionsProps) {
+	const navigate = useNavigate();
+	const forJob = applicationId ? resumes.filter((resume) => resume.application?.id === applicationId) : [];
+	const others = applicationId ? resumes.filter((resume) => resume.application?.id !== applicationId) : resumes;
 	const open = (resumeId: string) => {
+		const ask = t`Add this to my resume where it fits. Propose the edits for me to review:\n\n${text}`.slice(0, 2000);
+
 		handToAssistant(userId, resumeId, ask);
 		void navigate({ to: "/builder/$resumeId", params: { resumeId } });
 	};
@@ -1064,37 +1242,24 @@ function AddToResume({ text, applicationId, company, iconOnly }: AddToResumeProp
 			<span className="truncate">{resume.name}</span>
 		</DropdownMenuItem>
 	);
+
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					iconOnly ? (
-						<Button size="icon-sm" variant="ghost" className="text-ink-2" aria-label={t`Add to resume`} />
-					) : (
-						<Button size="sm" variant="ghost" className="text-ink-2" />
-					)
-				}
-			>
-				<Icon name="file-plus" size={16} />
-				{!iconOnly && <Trans>Add to resume</Trans>}
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-64">
-				{forJob.length > 0 && (
-					<DropdownMenuGroup>
-						<DropdownMenuLabel>{company ? t`Copies for ${company}` : t`Copies for this job`}</DropdownMenuLabel>
-						{forJob.map(item)}
-					</DropdownMenuGroup>
-				)}
-				{others.length > 0 && (
-					<DropdownMenuGroup>
-						<DropdownMenuLabel>
-							<Trans>Open in the resume's assistant</Trans>
-						</DropdownMenuLabel>
-						{others.map(item)}
-					</DropdownMenuGroup>
-				)}
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<DropdownMenuContent align="start" className="w-64">
+			{forJob.length > 0 && (
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>{company ? t`Copies for ${company}` : t`Copies for this job`}</DropdownMenuLabel>
+					{forJob.map(item)}
+				</DropdownMenuGroup>
+			)}
+			{others.length > 0 && (
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>
+						<Trans>Open in the resume's assistant</Trans>
+					</DropdownMenuLabel>
+					{others.map(item)}
+				</DropdownMenuGroup>
+			)}
+		</DropdownMenuContent>
 	);
 }
 

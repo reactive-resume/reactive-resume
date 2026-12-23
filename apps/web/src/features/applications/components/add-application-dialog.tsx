@@ -199,7 +199,7 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 	const id = useId();
 	const web = useQuery(orpc.webAccess.status.queryOptions());
 	const webAccess = web.data;
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
 	const [query, setQuery] = useState("");
 	const [tab, setTab] = useState<"link" | "search">("link");
 	const [setupOpen, setSetupOpen] = useState(false);

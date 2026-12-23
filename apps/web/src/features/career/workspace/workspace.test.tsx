@@ -4,7 +4,7 @@ import type { WorkspaceTabProps } from "./shell";
 import type { Application } from "@/features/applications/types";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -12,8 +12,9 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { offerTermsSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { isolate } from "@reactive-resume/utils/string";
-import { useDebouncedSave } from "../hooks";
+import { useDebouncedSave, useWorkspace } from "../hooks";
 import { pendingCommits } from "../pending-commits";
+import { WorkspaceConnection } from "../workspace-connection";
 import { ApplicationPacketPanel } from "./application-packet";
 import { ApplyTab } from "./apply";
 import { DebriefTab } from "./debrief";
@@ -54,10 +55,12 @@ vi.mock("@/libs/orpc/client", () => {
 	});
 	return {
 		orpc: {
-			documents: { list: endpoint("documents"), linkApplication: endpoint("linkApplication") },
+			resume: { getById: endpoint("resume"), getLinkTarget: endpoint("linkTarget") },
+			documents: { choices: endpoint("documents"), linkApplication: endpoint("linkApplication") },
 			applications: {
 				getById: endpoint("application"),
 				listSummary: endpoint("applications"),
+				agenda: endpoint("agenda"),
 				list: endpoint("applications"),
 				update: endpoint("updateApplication"),
 				addNote: endpoint("addNote", api.note),
@@ -80,6 +83,8 @@ vi.mock("@/libs/orpc/client", () => {
 				updateOffer: endpoint("updateOffer"),
 				schedules: endpoint("schedules"),
 				facts: endpoint("facts"),
+				knowledgeSummary: endpoint("knowledgeSummary"),
+				factReferences: endpoint("factReferences"),
 				fitEvidence: endpoint("fitEvidence"),
 				forgetFact: endpoint("forgetFact"),
 				saveWorkspace: endpoint("saveWorkspace", api.save),
@@ -114,7 +119,7 @@ vi.mock("@/features/applications/use-application-actions", async (importOriginal
 	...(await importOriginal<typeof import("@/features/applications/use-application-actions")>()),
 	useInvalidateApplications: () => api.invalidate,
 }));
-vi.mock("../coach-thread", () => ({
+vi.mock("../use-coach-knowledge", () => ({
 	useCoachKnowledge: () => ({
 		stories: api.stories,
 		allStories: api.stories,
@@ -250,7 +255,9 @@ function mount(children: ReactNode) {
 	for (const [key, value] of Object.entries(api.data)) queryClient.setQueryData([key], value);
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={queryClient}>
-			<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			<I18nProvider i18n={i18n}>
+				<WorkspaceConnection>{children}</WorkspaceConnection>
+			</I18nProvider>
 		</QueryClientProvider>
 	);
 	return { ...render(children, { wrapper }), queryClient };
@@ -286,6 +293,22 @@ afterEach(() => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
+});
+
+it("loads fact references only once the application has a linked answer", async () => {
+	const answer = { id: "answer", question: "Why this role?", answer: "A draft", factIds: [] };
+	api.data.workspace = { ...EMPTY_WORKSPACE, answers: [answer] };
+	delete api.data.facts;
+	const { queryClient } = mount(<ApplyTab {...props} />);
+	expect(await screen.findByText("No facts linked yet")).toBeVisible();
+	expect(queryClient.getQueryState(["facts", "references", []])?.fetchStatus).toBe("idle");
+	expect(queryClient.getQueryData(["facts"])).toBeUndefined();
+	api.data.factReferences = [{ id: "proof", text: "First linked fact" }];
+	await act(async () => {
+		queryClient.setQueryData(["workspace"], { ...EMPTY_WORKSPACE, answers: [{ ...answer, factIds: ["proof"] }] });
+	});
+	expect(await screen.findByText("Backed by 1 fact in your Knowledge")).toBeVisible();
+	expect(queryClient.getQueryData(["facts", "references", ["proof"]])).toEqual(api.data.factReferences);
 });
 
 it("submits the visible draft immediately and pauses autosave until submission finishes", async () => {
@@ -326,6 +349,37 @@ it("blocks submission until an over-limit draft is shortened", async () => {
 	expect(screen.getByRole("button", { name: "Mark as applied" })).toBeEnabled();
 	fireEvent.click(screen.getByRole("button", { name: "Mark as applied" }));
 	await waitFor(() => expect(api.submit.mock.calls[0]?.[0]).toMatchObject({ answers: [{ answer: "Short enough" }] }));
+});
+
+it("waits for saves from a different control, including a new edit after the first queue drained", async () => {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+	clients.push(queryClient);
+	queryClient.setQueryData(["workspace"], EMPTY_WORKSPACE);
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+	);
+	const reader = renderHook(() => useWorkspace(application.id), { wrapper });
+	const writer = renderHook(() => useWorkspace(application.id), { wrapper });
+	const settled = reader.result.current.settled;
+	for (const message of ["First edit", "Second edit"]) {
+		const request = deferred<CareerWorkspace>();
+		api.save.mockReturnValueOnce(request.promise);
+		const received = vi.fn();
+		const count = api.save.mock.calls.length;
+		let saved: Promise<boolean> | undefined;
+		act(() => {
+			saved = writer.result.current.save({ message });
+		});
+		const reading = settled().then(received);
+		await waitFor(() => expect(api.save).toHaveBeenCalledTimes(count + 1));
+		expect(received).not.toHaveBeenCalled();
+		await act(async () => {
+			request.resolve({ ...EMPTY_WORKSPACE, message });
+			await reading;
+			await saved;
+		});
+		expect(received).toHaveBeenCalledWith(expect.objectContaining({ message }));
+	}
 });
 
 it("waits for an existing answer save before submitting its current form state", async () => {
@@ -387,6 +441,41 @@ it("re-keys stored answers without crypto.randomUUID (HTTP LAN origins)", async 
 			answers: [{ id: expect.any(String), question: "Why?", answer: "Because", factIds: [] }],
 		}),
 	);
+});
+
+it("local Fit reads scoped counts without downloading facts, stories or the document list", async () => {
+	api.ai = false;
+	delete api.data.documents;
+	delete api.data.workspace;
+	delete api.data.facts;
+	delete api.data.stories;
+	api.data.knowledgeSummary = { factCount: 13, activeCount: 9, storyCount: 1 };
+	const { queryClient } = mount(<FitTab {...props} />);
+	expect(await screen.findByText("13 facts · 1 story")).toBeVisible();
+	for (const name of ["documents", "workspace", "fitEvidence", "facts", "stories"]) {
+		expect(queryClient.getQueryState([name])).toBeUndefined();
+	}
+});
+
+it("skips the document library when there is already usable evidence for Fit", async () => {
+	delete api.data.documents;
+	api.data.fitEvidence = { usable: true };
+	const { queryClient } = mount(<FitTab {...props} />);
+	expect(await screen.findByRole("button", { name: "Check fit" })).toBeEnabled();
+	expect(screen.queryByLabelText("Resume to use as evidence")).toBeNull();
+	expect(queryClient.getQueryState(["documents"])?.fetchStatus).toBe("idle");
+	expect(queryClient.getQueryState(["documents"])?.status).toBe("pending");
+});
+
+it("lists only resume options when Fit has no evidence", async () => {
+	api.data.documents = [
+		{ type: "resume", id: "doc", name: "My CV" },
+		{ type: "letter", id: "letter", name: "My letter" },
+	];
+	api.data.fitEvidence = { usable: false };
+	mount(<FitTab {...props} />);
+	expect(await screen.findByRole("option", { name: "My CV" })).toBeVisible();
+	expect(screen.queryByRole("option", { name: "My letter" })).toBeNull();
 });
 
 it("saves Fit evidence without crypto.randomUUID (HTTP LAN origins)", async () => {

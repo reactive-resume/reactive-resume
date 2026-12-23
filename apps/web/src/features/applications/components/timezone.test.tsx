@@ -18,7 +18,8 @@ vi.mock("@reactive-resume/utils/file", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@reactive-resume/utils/file")>()),
 	downloadWithAnchor: account.download,
 }));
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useRouteContext: () => ({ session: { user: { timezone: account.timeZone } } }),
 	Link: ({
 		children,
@@ -186,7 +187,7 @@ it.each([false, true])(
 it.each([
 	["UTC", "October 2026", "2026-10-31"],
 	["Europe/Berlin", "November 2026", "2026-11-01"],
-])("uses %s for the current month, the day and what is coming up", (timeZone, month, day) => {
+])("uses %s for the current month, the day and what is coming up", async (timeZone, month, day) => {
 	account.timeZone = timeZone;
 	vi.setSystemTime(new Date("2026-10-31T23:15:00Z"));
 	const row = application("2026-10-31T23:30:00Z");
@@ -196,7 +197,10 @@ it.each([
 	const cell = container.querySelector(`[data-day="${day}"]`);
 	expect(cell?.textContent).toContain("Northstar");
 	if (!cell) throw new Error("Missing account calendar day");
-	fireEvent.click(within(cell as HTMLElement).getByRole("button", { name: /Schedule an interview on/ }));
+	expect(screen.queryByTestId("scheduled-day")).toBeNull();
+	await act(async () => {
+		fireEvent.click(within(cell as HTMLElement).getByRole("button", { name: /Schedule an interview on/ }));
+	});
 	expect(screen.getByTestId("scheduled-day").textContent).toBe(day);
 });
 

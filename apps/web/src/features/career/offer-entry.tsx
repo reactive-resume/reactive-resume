@@ -47,8 +47,8 @@ import { DateField } from "@/components/ui/date-field";
 import { getCategoryLane } from "@/features/applications/lanes";
 import {
 	applicationsListQueryKey,
-	applicationsListQueryOptions,
 	savedOffersQueryOptions,
+	useApplicationAgenda,
 } from "@/features/applications/queries";
 import { useMoveWithUndo } from "@/features/applications/use-application-actions";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
@@ -60,7 +60,7 @@ type Application = {
 	company: string;
 	role: string;
 	status?: ApplicationStatus | undefined;
-	closedReason?: string | null;
+	closedReason?: string | null | undefined;
 	/** The job's salary line, to start a new offer's currency and base from. */
 	salary?: string | null | undefined;
 };
@@ -101,7 +101,11 @@ function ScopedOfferEntry({
 		if (initialOpen) setOpen(true);
 	}
 	const [justSaved, setJustSaved] = useState<OfferLike | null>(null);
-	const offers = useQuery({ ...savedOffersQueryOptions(), enabled: Boolean(application) });
+	const offers = useQuery({
+		...savedOffersQueryOptions(),
+		enabled: Boolean(application),
+		subscribed: Boolean(application),
+	});
 	const latest: OfferLike | undefined =
 		justSaved ??
 		(application
@@ -211,11 +215,11 @@ type FirstApplicationProps = { variant: "primary" | "secondary"; children: React
 
 /** An offer belongs to an application, so with none yet "Add offer" leads to adding one instead. */
 function FirstApplication({ variant, children }: FirstApplicationProps) {
-	const applications = useQuery(applicationsListQueryOptions());
-	if (applications.isError && !applications.data?.length)
+	const applications = useApplicationAgenda("offers");
+	if (applications.isError && !applications.data?.items.length)
 		return <CareerLoadError onRetry={() => void applications.refetch()} />;
 	if (applications.isPending) return <Skeleton className="h-9 w-40" />;
-	if (applications.data?.length !== 0) return children;
+	if (applications.data?.items.length !== 0) return children;
 	return (
 		<Link to="/dashboard/applications" search={{ create: true }} className={buttonVariants({ variant })}>
 			<Trans>Add an application first</Trans>
@@ -272,13 +276,15 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 	const current = () => getAccountId() === owner.id && getAccountGeneration() === owner.generation;
 	const { locale, timeZone } = useCareerTime();
 	const queryClient = useQueryClient();
-	const moveWithUndo = useMoveWithUndo();
+	const picking = !application && !offer;
+	const moveWithUndo = useMoveWithUndo(picking ? "offers" : undefined);
 	const { lanes } = useApplicationLanes();
-	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: !application && !offer });
+	// Only a new offer with a job picker needs salary hints and stage IDs for Undo.
+	const applications = useApplicationAgenda("offers", picking);
 	const [applicationId, setApplicationId] = useState(application?.id ?? offer?.applicationId ?? "");
 	// A new offer for a job starts from the job's own salary line: its currency, its pay period, and the low end as an
 	// editable base.
-	const chosen = application ?? applications.data?.find((row) => row.id === applicationId);
+	const chosen = application ?? applications.data?.items.find((row) => row.id === applicationId);
 	const hint = offer ? null : offerHintFromSalary(chosen?.salary);
 	const [draft, setTerms] = useState(() =>
 		offer
@@ -300,7 +306,7 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 	const chooseApplication = (id: string) => {
 		setApplicationId(id);
 		if (offer) return;
-		const next = offerHintFromSalary(applications.data?.find((row) => row.id === id)?.salary);
+		const next = offerHintFromSalary(applications.data?.items.find((row) => row.id === id)?.salary);
 		const nextSeed = amount(next.base);
 		if (amounts.base === seed) setAmounts((current) => ({ ...current, base: nextSeed }));
 		setSeed(nextSeed);
@@ -345,7 +351,7 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 	const showDeadlineError = !!deadlineMessage && (submitted || touched.deadline);
 	const rememberOffer = (saved: NonNullable<RouterOutput["career"]["createOffer"]>) => {
 		if (!current()) return;
-		const target = application ?? applications.data?.find((row) => row.id === saved.applicationId);
+		const target = application ?? applications.data?.items.find((row) => row.id === saved.applicationId);
 		// Publish the save receipt before navigation; a slow or failed list refresh cannot select the old offer again.
 		queryClient.setQueryData<SavedItem[]>(orpc.career.savedItems.queryKey({ input: { kind: "offer" } }), (items) => [
 			{
@@ -375,7 +381,7 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 			if (!application && offer && currentView())
 				void navigate({ to: "/dashboard/career/offers", search: { a: offer.id, b: search.b, highlight: offer.id } });
 			const row = (
-				applications.data ?? queryClient.getQueryData<ApplicationSummary[]>(applicationsListQueryKey())
+				applications.data?.items ?? queryClient.getQueryData<ApplicationSummary[]>(applicationsListQueryKey())
 			)?.find((item) => item.id === input.applicationId);
 			const target = application ?? row;
 			const status = application?.status ?? row?.status;
@@ -503,7 +509,7 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 						required
 					>
 						<option value="">{t`Choose an application`}</option>
-						{(application ? [application] : offerApplications(applications.data ?? [])).map((row) => (
+						{(application ? [application] : offerApplications(applications.data?.items ?? [])).map((row) => (
 							<option key={row.id} value={row.id}>
 								{row.company} · {row.role} ·{" "}
 								{row.closedReason === "accepted"
@@ -675,7 +681,7 @@ export function OfferForm({ application, offer: initialOffer, sheet = false, onC
 				)}
 			</p>
 			{!application && applications.isError && <CareerLoadError onRetry={() => void applications.refetch()} />}
-			{!application && applications.data?.length === 0 && (
+			{!application && applications.data?.items.length === 0 && (
 				<Link
 					to="/dashboard/applications"
 					search={{ create: true }}

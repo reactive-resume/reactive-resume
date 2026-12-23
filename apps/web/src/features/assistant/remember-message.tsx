@@ -10,9 +10,10 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { CATEGORIES, categoryLabel } from "@/features/career/knowledge/fact-categories";
+import { refreshFactSources } from "@/features/career/knowledge/refresh";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { client } from "@/libs/orpc/client";
 
 type RememberMessageProps = {
 	message: UIMessage;
@@ -55,7 +56,7 @@ export function RememberMessage({ message, applicationId, company, answer }: Rem
 			if (!current()) return;
 			setState(fact ? "saved" : "forgotten");
 			setOpen(false);
-			void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+			void refreshFactSources(queryClient);
 		} catch (error) {
 			if (!current()) return;
 			setState("idle");

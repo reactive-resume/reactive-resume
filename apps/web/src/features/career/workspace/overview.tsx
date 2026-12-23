@@ -5,7 +5,7 @@ import type { IconName } from "@reactive-resume/ui/components/icon";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { WORKSPACE_TABS } from "@reactive-resume/schema/career";
+import { WORKSPACE_TABS } from "@reactive-resume/schema/career-defaults";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
@@ -14,6 +14,7 @@ import { isolate } from "@reactive-resume/utils/string";
 import { latest } from "../hooks";
 import { CareerLoadError } from "../load-state";
 import { midSentence, tabLabel, useCareerTime } from "../shared";
+import { preloadWorkspaceTab } from "./tabs";
 import { HeroCard } from "@/components/calm/hero-card";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
@@ -312,6 +313,8 @@ export function ApplicationOverview({
 								<Link
 									to="/dashboard/applications/$applicationId/{-$tab}"
 									params={{ applicationId: application.id, tab }}
+									onPointerEnter={() => preloadWorkspaceTab(tab)}
+									onFocus={() => preloadWorkspaceTab(tab)}
 								/>
 							}
 							leading={
