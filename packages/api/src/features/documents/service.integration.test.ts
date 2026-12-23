@@ -208,6 +208,109 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		await seed();
 	});
 
+	it("prunes age and count limits per kind and document while keeping permanent checkpoints", async () => {
+		const { resumeService } = await import("../resume/service");
+		await pool.query(`
+			insert into resume_version (id, resume_id, user_id, kind, data, created_at)
+			select kind || n, 'alice-active', 'alice', kind, '{}',
+				now() - n * interval '1 second' - (case when kind = 'before-restore' then interval '120 days' else interval '0' end)
+			from unnest(array['auto', 'before-restore']) as kinds(kind) cross join generate_series(1, 501) as seq(n);
+			insert into resume_version (id, resume_id, user_id, kind, data, created_at)
+			select 'old-' || kind, 'alice-active', 'alice', kind, '{}', now() - interval '120 days'
+			from unnest(array['auto', 'ai', 'restored', 'sent', 'named', 'created', 'import']) as kinds(kind);
+			insert into resume_version (id, resume_id, user_id, kind, data, created_at) values
+			  ('recent-ai', 'alice-active', 'alice', 'ai', '{}', now()),
+			  ('other', 'alice-trashed-1', 'alice', 'auto', '{}', now() - interval '120 days'),
+			  ('foreign', 'bob-trashed', 'bob', 'auto', '{}', now() - interval '120 days');
+		`);
+		const saved = await resumeService.versions.create({ userId: "alice", resumeId: "alice-active", name: "Latest" });
+		const versions = await getDb().select({ id: tables.resumeVersion.id }).from(tables.resumeVersion);
+		const expected = new Set([
+			saved.id,
+			"recent-ai",
+			"other",
+			"foreign",
+			"old-sent",
+			"old-named",
+			"old-created",
+			"old-import",
+		]);
+		for (let n = 1; n <= 500; n++) {
+			expected.add(`auto${n}`);
+			expected.add(`before-restore${n}`);
+		}
+		expect(new Set(versions.map((row) => row.id))).toEqual(expected);
+	});
+
+	it("counts only the owner's trashed applications in the sidebar and preserves public document totals", async () => {
+		await getDb()
+			.insert(tables.application)
+			.values([
+				{ id: "a1", userId: "alice", company: "Arc", role: "Developer", trashedAt: new Date() },
+				{ id: "a2", userId: "alice", company: "Ray", role: "Developer" },
+				{ id: "b1", userId: "bob", company: "Arc", role: "Developer", trashedAt: new Date() },
+			]);
+		const counts = { resume: 1, letter: 0, trash: 3, archive: 0 };
+		expect(await service.counts({ userId: "alice" })).toEqual(counts);
+		expect(await service.navigationCounts({ userId: "alice" })).toEqual({ ...counts, trashedApplications: 1 });
+		expect(await service.navigationCounts({ userId: "empty" })).toEqual({
+			resume: 0,
+			letter: 0,
+			trash: 0,
+			archive: 0,
+			trashedApplications: 0,
+		});
+	});
+
+	it("batches thumbnail reads by request, owner and table without reusing a previous result", async () => {
+		const { resumeService } = await import("../resume/service");
+		const { coverLetterService } = await import("../cover-letters/service");
+		const batch = {};
+		const read = (id: string, userId = "alice") => resumeService.getById({ id, userId, batch });
+		const select = vi.spyOn(getDb(), "select");
+		try {
+			const results = await Promise.allSettled([
+				read("alice-trashed-2"),
+				read("alice-active"),
+				read("alice-active"),
+				read("missing"),
+				read("bob-trashed"),
+				read("bob-trashed", "bob"),
+				coverLetterService.getById({ id: "alice-letter", userId: "alice", batch }),
+				coverLetterService.getById({ id: "bob-letter", userId: "alice", batch }),
+				resumeService.getById({ id: "alice-active", userId: "alice", batch: {} }),
+			]);
+			expect(select).toHaveBeenCalledTimes(4);
+			expect(results.map((entry) => (entry.status === "fulfilled" ? entry.value.id : entry.reason.code))).toEqual([
+				"alice-trashed-2",
+				"alice-active",
+				"alice-active",
+				"NOT_FOUND",
+				"NOT_FOUND",
+				"bob-trashed",
+				"alice-letter",
+				"NOT_FOUND",
+				"alice-active",
+			]);
+			await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
+			await expect(read("alice-active")).rejects.toMatchObject({ code: "NOT_FOUND" });
+		} finally {
+			select.mockRestore();
+		}
+	});
+
+	it("uses the editor's ownership and archive rules for lightweight stream revisions", async () => {
+		const { resumeService } = await import("../resume/service");
+		const input = { id: "alice-active", userId: "alice" };
+		expect(await resumeService.getRevision(input)).toEqual((await resumeService.getById(input)).updatedAt);
+		await expect(resumeService.getRevision({ ...input, userId: "bob" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		// Trash still displays a thumbnail. Its owner can read the underlying document.
+		const trashed = { ...input, id: "alice-trashed-1" };
+		expect(await resumeService.getRevision(trashed)).toEqual((await resumeService.getById(trashed)).updatedAt);
+		await service.archive({ ...input, type: "resume" });
+		await expect(resumeService.getRevision(input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
 	it("lists submission hints without private job notes and keeps prepared links reversible", async () => {
 		const { applicationService } = await import("../applications/service");
 		const { coverLetterService } = await import("../cover-letters/service");
@@ -347,6 +450,92 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			.from(tables.resume)
 			.where(eq(tables.resume.userId, "alice"));
 		expect(rows.filter((row) => row.isPrimary).map((row) => row.id)).toEqual(["alice-other"]);
+	});
+
+	it("edits tags in place, preserving concurrent additions and skipping ineligible documents", async () => {
+		const db = getDb();
+		const resume = { type: "resume" as const, id: "alice-active" };
+		const letter = { type: "letter" as const, id: "alice-letter" };
+		await db
+			.update(tables.resume)
+			.set({ tags: ["other tab", "shared", "remove"] })
+			.where(eq(tables.resume.id, resume.id));
+		await db
+			.update(tables.resume)
+			.set({ trashedAt: null, archivedAt: new Date() })
+			.where(eq(tables.resume.id, "alice-trashed-2"));
+		await db.update(tables.coverLetter).set({ trashedAt: null, revision: 5, tags: ["remove", "letter"] });
+		const selection = {
+			userId: "alice",
+			documents: [
+				resume,
+				letter,
+				resume,
+				...["alice-trashed-1", "alice-trashed-2", "missing"].map((id) => ({ ...resume, id })),
+				{ ...letter, id: "bob-letter" },
+			],
+		};
+		const added = ["shared", 'Café, "東京"', "{web}", "shared"];
+		expect(await service.editTags({ ...selection, added, removed: ["remove"] })).toEqual({ updated: 2 });
+		const resumes = await db.select().from(tables.resume);
+		expect(resumes.find((row) => row.id === resume.id)?.tags).toEqual(["other tab", ...added.slice(0, 3)]);
+		expect(resumes.filter((row) => row.id !== resume.id).every((row) => row.tags.length === 0)).toBe(true);
+		const letters = await db.select().from(tables.coverLetter);
+		expect(letters.find((row) => row.id === letter.id)).toMatchObject({
+			revision: 6,
+			tags: ["letter", ...added.slice(0, 3)],
+		});
+		expect(letters.find((row) => row.id === "bob-letter")).toMatchObject({ revision: 5, tags: ["remove", "letter"] });
+		await db.update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, resume.id));
+		const full = Array.from({ length: 20 }, (_, i) => String(i));
+		await db.update(tables.coverLetter).set({ tags: full }).where(eq(tables.coverLetter.id, letter.id));
+		expect(await service.editTags({ ...selection, added: ["overflow"], removed: [] })).toEqual({ updated: 0 });
+		expect(await service.editTags({ ...selection, added: [], removed: ["0"] })).toEqual({ updated: 1 });
+		const [row] = await db.select().from(tables.coverLetter).where(eq(tables.coverLetter.id, letter.id));
+		expect(row).toMatchObject({ revision: 7, tags: full.slice(1) });
+	});
+
+	it("locks a selection once, advances both revisions and trashes only unlocked, owned documents", async () => {
+		const db = getDb();
+		const revision = new Date(Date.now() + 1000);
+		await db.update(tables.resume).set({ updatedAt: revision }).where(eq(tables.resume.id, "alice-active"));
+		await db.update(tables.coverLetter).set({ trashedAt: null, revision: 3 });
+		const resume = { type: "resume" as const, id: "alice-active" };
+		const letter = { type: "letter" as const, id: "alice-letter" };
+		const selection = {
+			userId: "alice",
+			documents: [resume, letter, resume, { ...resume, id: "alice-trashed-1" }, { ...letter, id: "bob-letter" }],
+		};
+		const { publishResumeUpdated } = await import("../resume/events");
+		const published = vi.mocked(publishResumeUpdated);
+		published.mockClear();
+		const result = await service.setLockedMany({ ...selection, isLocked: true });
+		expect(result.documents).toEqual([resume, letter]);
+		expect((await service.setLockedMany({ ...selection, isLocked: true })).documents).toEqual([]);
+		expect((await service.trashMany(selection)).documents).toEqual([]);
+		const [current] = await db.select().from(tables.resume).where(eq(tables.resume.id, resume.id));
+		expect(current?.isLocked).toBe(true);
+		expect(current?.updatedAt.getTime()).toBeGreaterThan(revision.getTime());
+		expect(published).toHaveBeenCalledOnce();
+		expect(published.mock.calls[0]?.[0]).toEqual([
+			{
+				type: "resume.updated",
+				userId: "alice",
+				resumeId: resume.id,
+				mutation: "lock",
+				updatedAt: current?.updatedAt.toISOString(),
+			},
+		]);
+		const letters = await db.select().from(tables.coverLetter);
+		expect(letters.find((item) => item.id === letter.id)).toMatchObject({ isLocked: true, revision: 4 });
+		expect(letters.find((item) => item.id === "bob-letter")).toMatchObject({ isLocked: false, revision: 3 });
+		await service.setLockedMany({ ...selection, documents: [letter], isLocked: false });
+		expect((await service.trashMany(selection)).documents).toEqual([letter]);
+		expect((await service.trashMany(selection)).documents).toEqual([]);
+		expect(published).toHaveBeenCalledOnce();
+		await service.setLockedMany({ ...selection, documents: [resume], isLocked: false });
+		expect((await service.trashMany(selection)).documents).toEqual([resume]);
+		expect((await service.restoreMany({ userId: "alice", documents: [resume, letter] })).restored).toBe(2);
 	});
 
 	it("archives and unarchives selected documents in batches, skipping Trash and other accounts", async () => {
@@ -971,7 +1160,9 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 				{ type: "letter", id: "alice-letter" },
 			],
 		});
-		expect(published.mock.calls.map(([event]) => event.resumeId)).toEqual(["alice-trashed-1"]);
+		expect(published.mock.calls.flatMap(([events]) => events).map((event) => event.resumeId)).toEqual([
+			"alice-trashed-1",
+		]);
 
 		// Letters have no update stream.
 		published.mockClear();

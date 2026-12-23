@@ -82,6 +82,9 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("document SQL pages
 		expect(headers.get("X-Limit")).toBe("1");
 		expect((await api.list({ offset: 1 })).length).toBe(2);
 		expect(headers.get("X-Limit")).toBe("20");
+		expect(headers.get("X-Total-Count")).toBe("3");
+		expect(await api.list({ limit: 10, offset: 50 })).toEqual([]);
+		expect(headers.get("X-Total-Count")).toBe("3");
 		expect(legacy.find((row) => row.id === "foreign-link")?.application).toBeNull();
 		expect(legacy.find((row) => row.type === "letter")?.slug).toBeNull();
 		expect(legacy.find((row) => row.id === "same")?.application).toEqual({
@@ -90,6 +93,25 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("document SQL pages
 			role: "Design lead",
 			status: "closed",
 		});
+	});
+
+	it("returns only live document choices in edited order, including ties and owner-scoped job labels", async () => {
+		const documents = await api.list({ trashed: false });
+		const choices = await api.choices();
+		expect(choices).toEqual(
+			documents.map(({ type, id, name, isLocked, updatedAt, editedAt, trashedAt, application }) => ({
+				type,
+				id,
+				name,
+				isLocked,
+				updatedAt,
+				editedAt,
+				trashedAt,
+				application: application && { id: application.id, company: application.company },
+			})),
+		);
+		expect(choices.find(({ id }) => id === "foreign-link")?.application).toBeNull();
+		expect(choices.map(({ name }) => name)).not.toContain("Private document");
 	});
 
 	it("says which public links ask for a password, without the password itself", async () => {
@@ -158,6 +180,23 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("document SQL pages
 		}
 		const count = await pool.query(`SELECT count(*) AS count FROM resume WHERE user_id = 'duplicates'`);
 		expect(count.rows[0].count).toBe("3");
+	});
+
+	it("counts filtered matches across tabs while public availability follows only the type", async () => {
+		const none = { counts: { resume: 0, letter: 0 }, items: [], total: 0 };
+		expect(await api.page({ q: "absent" })).toMatchObject({ ...none, hasPublic: true });
+		expect(await api.page({ type: "resume", tags: ["absent"] })).toMatchObject({ ...none, hasPublic: true });
+		expect(await api.page({ type: "letter", public: true })).toMatchObject({
+			...none,
+			counts: { resume: 1, letter: 0 },
+			hasPublic: false,
+		});
+		expect(await api.page({ q: "Orbital", offset: 9 })).toMatchObject({
+			items: [],
+			total: 2,
+			counts: { resume: 1, letter: 1 },
+			hasPublic: true,
+		});
 	});
 
 	it("filters before paging/counting, uses every tag, searches each field and treats wildcard characters literally", async () => {
@@ -234,6 +273,10 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("document SQL pages
 			expect(page.total).toBe(1000);
 			expect(page.items).toHaveLength(50);
 			expect(page.tags).toHaveLength(100);
+			if (!trashed) {
+				expect(await large.tagSuggestions({ type: "letter" })).toEqual(page.tags);
+				expect(await large.tagSuggestions({ type: "resume" })).toEqual([]);
+			}
 			expect(JSON.stringify(page).length).toBeLessThan(40_000);
 			expect((await large.page({ trashed, offset: 1000 })).items).toEqual([]);
 			const tag = trashed ? "tag-1999" : "tag-999";

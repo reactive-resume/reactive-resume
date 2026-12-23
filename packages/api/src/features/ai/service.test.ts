@@ -280,7 +280,7 @@ describe("AI chat service", () => {
 			},
 		});
 		const result = await generateText({
-			model: getAgentModel(provider),
+			model: await getAgentModel(provider),
 			tools,
 			prompt: "Hello",
 			providerOptions: { openai: { reasoningEffort: "medium", ...(providerId ? { store: true } : {}) } },

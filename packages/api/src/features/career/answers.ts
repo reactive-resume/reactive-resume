@@ -5,7 +5,7 @@ import type z from "zod";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { ORPCError } from "@orpc/client";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import {
@@ -24,40 +24,84 @@ import { lockUser } from "../documents/ownership";
 
 async function application(reader: DbOrTx, userId: string, id: string) {
 	const [row] = await reader
-		.select()
+		.select({ id: tables.application.id, company: tables.application.company })
 		.from(tables.application)
 		.where(and(activeApplications(userId), eq(tables.application.id, id)));
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return row;
 }
-async function knowledge(reader: DbOrTx, userId: string) {
-	const facts = await reader
-		.select()
-		.from(tables.careerFact)
-		.where(
-			and(eq(tables.careerFact.userId, userId), availableApplicationContext(userId, tables.careerFact.applicationId)),
-		);
-	const stories = await reader
-		.select()
-		.from(tables.careerStory)
-		.where(
-			and(eq(tables.careerStory.userId, userId), availableApplicationContext(userId, tables.careerStory.applicationId)),
-		);
-	return { facts, stories };
+type EvidenceScope = { applicationId: string; ids?: string[] | undefined } | { ids: string[]; applicationId?: never };
+
+function evidenceFilter(
+	table: typeof tables.careerStory | typeof tables.careerFact,
+	userId: string,
+	scope: EvidenceScope,
+) {
+	return and(
+		eq(table.userId, userId),
+		availableApplicationContext(userId, table.applicationId),
+		scope.applicationId === undefined
+			? undefined
+			: or(isNull(table.applicationId), eq(table.applicationId, scope.applicationId)),
+		scope.ids && sql`${table.id} = any(${sql.param(scope.ids)}::text[])`,
+	);
 }
+
+async function evidenceFacts(reader: DbOrTx, userId: string, scope: EvidenceScope) {
+	if (scope.ids?.length === 0) return [];
+	const fact = tables.careerFact;
+	return await reader
+		.select({
+			id: fact.id,
+			applicationId: fact.applicationId,
+			updatedAt: fact.updatedAt,
+			text: fact.text,
+			category: fact.category,
+			source: fact.source,
+			status: fact.status,
+		})
+		.from(fact)
+		.where(and(evidenceFilter(fact, userId, scope), eq(fact.status, "active")))
+		.orderBy(desc(fact.createdAt), desc(fact.id));
+}
+
+async function evidenceStories(reader: DbOrTx, userId: string, scope: EvidenceScope) {
+	if (scope.ids?.length === 0) return [];
+	const story = tables.careerStory;
+	return await reader
+		.select({ id: story.id, applicationId: story.applicationId, updatedAt: story.updatedAt, data: story.data })
+		.from(story)
+		.where(evidenceFilter(story, userId, scope))
+		.orderBy(desc(story.updatedAt), desc(story.id));
+}
+
+type Answer = typeof tables.careerAnswer.$inferSelect;
+
+/** A library may cite the same fact many times. Read and fingerprint each distinct reference once. */
+async function evidenceIndex(reader: DbOrTx, userId: string, rows: Answer[]) {
+	const ids = { fact: new Set<string>(), story: new Set<string>() };
+	for (const row of rows) for (const ref of row.evidence) ids[ref.kind].add(ref.id);
+	const facts = await evidenceFacts(reader, userId, { ids: [...ids.fact] });
+	const stories = await evidenceStories(reader, userId, { ids: [...ids.story] });
+	return {
+		fact: new Map(
+			facts.map((fact) => [fact.id, { applicationId: fact.applicationId, revision: answerFactRevision(fact) }]),
+		),
+		story: new Map(
+			stories.map((story) => [story.id, { applicationId: story.applicationId, revision: answerStoryRevision(story) }]),
+		),
+	};
+}
+
 const visible = (id: string | null, applicationId: string | null) => id === null || id === applicationId;
 
-function evidenceState(row: typeof tables.careerAnswer.$inferSelect, current: Awaited<ReturnType<typeof knowledge>>) {
+function evidenceState(row: Answer, current: Awaited<ReturnType<typeof evidenceIndex>>) {
 	return row.evidence.map((ref) => {
-		const fact =
-			ref.kind === "fact" ? current.facts.find((fact) => fact.id === ref.id && fact.status === "active") : undefined;
-		const story = ref.kind === "story" ? current.stories.find((story) => story.id === ref.id) : undefined;
-		const item = fact ?? story;
-		const stamp = fact ? answerFactRevision(fact) : story ? answerStoryRevision(story) : null;
+		const item = current[ref.kind].get(ref.id);
 		const status =
 			!item || !visible(item.applicationId, row.applicationId)
 				? ("removed" as const)
-				: stamp !== ref.revision
+				: item.revision !== ref.revision
 					? ("changed" as const)
 					: ("current" as const);
 		return { ...ref, status };
@@ -65,6 +109,28 @@ function evidenceState(row: typeof tables.careerAnswer.$inferSelect, current: Aw
 }
 
 export const reviewedAnswers = {
+	/** All choices for editing, only cited records for reuse. Quotes and revision histories stay on the server. */
+	evidence: async (userId: string, applicationId: string, selected?: { factIds: string[]; storyIds: string[] }) => {
+		await application(db, userId, applicationId);
+		const [facts, stories] = await Promise.all([
+			evidenceFacts(db, userId, { applicationId, ids: selected?.factIds }),
+			evidenceStories(db, userId, { applicationId, ids: selected?.storyIds }),
+		]);
+		return {
+			facts: facts.map((fact) => ({
+				id: fact.id,
+				applicationId: fact.applicationId,
+				text: fact.text,
+				revision: answerFactRevision(fact),
+			})),
+			stories: stories.map((story) => ({
+				id: story.id,
+				applicationId: story.applicationId,
+				data: story.data,
+				revision: answerStoryRevision(story),
+			})),
+		};
+	},
 	list: async (userId: string, applicationId: string, reader: DbOrTx = db) => {
 		const target = await application(reader, userId, applicationId);
 		const rows = await reader
@@ -77,7 +143,7 @@ export const reviewedAnswers = {
 				),
 			)
 			.orderBy(desc(tables.careerAnswer.reviewedAt));
-		const current = await knowledge(reader, userId);
+		const current = await evidenceIndex(reader, userId, rows);
 		return rows.map((row) => {
 			const evidence = evidenceState(row, current);
 			const stale = evidence.some((ref) => ref.status !== "current");
@@ -114,13 +180,12 @@ export const reviewedAnswers = {
 			const aiOperationIds = [...new Set(input.aiOperationIds ?? existing?.aiOperationIds ?? [])];
 			await assertAiOperations(userId, aiOperationIds, ["answer"], tx);
 			const applicationId = input.scope === "application" ? target.id : null;
-			const current = await knowledge(tx, userId);
-			const selectedStories = current.stories.filter(
-				(story) => input.storyIds.includes(story.id) && visible(story.applicationId, applicationId),
+			const selectedStories = (await evidenceStories(tx, userId, { ids: input.storyIds })).filter((story) =>
+				visible(story.applicationId, applicationId),
 			);
 			const factIds = [...new Set([...input.factIds, ...selectedStories.flatMap((story) => story.data.factIds)])];
-			const selectedFacts = current.facts.filter(
-				(fact) => factIds.includes(fact.id) && fact.status === "active" && visible(fact.applicationId, applicationId),
+			const selectedFacts = (await evidenceFacts(tx, userId, { ids: factIds })).filter((fact) =>
+				visible(fact.applicationId, applicationId),
 			);
 			if (new Set(input.storyIds).size !== selectedStories.length || factIds.length !== selectedFacts.length)
 				throw new ORPCError("BAD_REQUEST", {
@@ -213,7 +278,7 @@ export const reviewedAnswers = {
 					message:
 						"This answer is restricted to its employer or application. Save a separately reviewed reusable answer first.",
 				});
-			if (evidenceState(row, await knowledge(tx, userId)).some((ref) => ref.status !== "current"))
+			if (evidenceState(row, await evidenceIndex(tx, userId, [row])).some((ref) => ref.status !== "current"))
 				throw new ORPCError("CONFLICT", {
 					message: "Supporting evidence changed or was removed. Review the saved answer first.",
 				});
@@ -224,7 +289,7 @@ export const reviewedAnswers = {
 		db.transaction(async (tx) => {
 			await lockUser(tx, userId);
 			const [row] = await tx
-				.select()
+				.select({ revision: tables.careerAnswer.revision })
 				.from(tables.careerAnswer)
 				.where(
 					and(

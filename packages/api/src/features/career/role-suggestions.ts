@@ -74,7 +74,7 @@ export async function suggestTargetRoles(userId: string, input: Input, signal?: 
 		throw new ORPCError("BAD_REQUEST", {
 			message: "Share a resume or enable shared Knowledge with active facts. You can also enter roles manually.",
 		});
-	const model = getModel({
+	const model = await getModel({
 		usage: createAiUsage(userId, "role-suggestions", provider, (reader) => assertCurrent(reader)),
 		provider: provider.provider,
 		model: provider.model,

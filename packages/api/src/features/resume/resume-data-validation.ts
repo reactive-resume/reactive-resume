@@ -1,6 +1,6 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { ORPCError } from "@orpc/client";
-import { SEMANTIC_CSS_LIMITS_V1 } from "@reactive-resume/resume/stylesheet";
+import { SEMANTIC_CSS_LIMITS_V1 } from "@reactive-resume/resume/stylesheet/limits";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { syncResumeDates, upgradeResumeDates } from "@reactive-resume/schema/resume/dates";
 import { parseResumeDataForWrite } from "@reactive-resume/schema/resume/write";

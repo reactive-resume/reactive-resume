@@ -156,12 +156,14 @@ const applicationSummarySchema = applicationSchema.pick({
 	updatedAt: true,
 });
 
+const applicationOutputSchema = applicationSchema.omit({ userId: true });
+
 const applicationSummaryWithInitialDetailSchema = applicationSummarySchema.extend({
 	// Optional for clients connecting to older servers without submission hints.
 	sentResumeVersionId: applicationSchema.shape.sentResumeVersionId.optional(),
 	sentCoverLetterVersionId: applicationSchema.shape.sentCoverLetterVersionId.optional(),
 	/** A small number of full rows can be attached to the initial list response for eager detail rendering. */
-	initialDetail: applicationSchema.omit({ userId: true }).optional(),
+	initialDetail: applicationOutputSchema.optional(),
 });
 
 // Fields a client is allowed to set/change. `status`, `activity` and AI-owned fields are
@@ -216,7 +218,7 @@ export const applicationDto = {
 			})
 			.optional()
 			.default({}),
-		output: z.array(applicationSchema.omit({ userId: true })),
+		output: z.array(applicationOutputSchema),
 	},
 
 	listSummary: {
@@ -235,7 +237,7 @@ export const applicationDto = {
 
 	getById: {
 		input: applicationSchema.pick({ id: true }),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	create: {
@@ -274,7 +276,7 @@ export const applicationDto = {
 				.optional()
 				.describe("Why the application closed; kept when status stays closed, cleared by any other stage."),
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	deleteContact: {
@@ -295,7 +297,7 @@ export const applicationDto = {
 			kind: applicationDocumentKindSchema,
 			file: applicationDocumentFileSchema,
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	removeDocument: {
@@ -303,17 +305,17 @@ export const applicationDto = {
 			id: z.string(),
 			kind: applicationDocumentKindSchema,
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	addNote: {
 		input: z.object({ id: z.string(), text: z.string().trim().min(1), date: timelineDateSchema.optional() }),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	logFollowUp: {
 		input: z.object({ id: z.string() }),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	logReply: {
@@ -324,7 +326,7 @@ export const applicationDto = {
 				.length(64)
 				.describe("The replyVersion from the full application you reviewed; reload and review again on CONFLICT."),
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	updateTimelineEntry: {
@@ -336,7 +338,7 @@ export const applicationDto = {
 				text: z.string().trim().min(1).optional(),
 			})
 			.refine((value) => value.date !== undefined || value.text !== undefined, "Provide date or text to update."),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	// Interviews live on the activity timeline (type "interview") so they show up there and on
@@ -346,7 +348,7 @@ export const applicationDto = {
 			id: z.string(),
 			at: interviewAtSchema,
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	updateInterview: {
@@ -364,12 +366,12 @@ export const applicationDto = {
 			audience: interviewDetailsSchema.shape.audience.unwrap().optional(),
 			timezone: interviewDetailsSchema.shape.timezone.unwrap().optional(),
 		}),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	deleteTimelineEntry: {
 		input: z.object({ id: z.string(), entryId: z.string() }),
-		output: applicationSchema.omit({ userId: true }),
+		output: applicationOutputSchema,
 	},
 
 	delete: {

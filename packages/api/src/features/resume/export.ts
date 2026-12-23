@@ -5,7 +5,7 @@ import { getExportFileName } from "@reactive-resume/utils/file";
 import { contentDisposition } from "@reactive-resume/utils/http";
 import { protectedProcedure } from "../../context";
 import { consumePdfExportLimit } from "../../middleware/rate-limit";
-import { parseStoredResumeData } from "./resume-data-validation";
+import { renderPdf } from "../documents/pdf";
 import { resumeService } from "./service";
 
 export { createResumePdfDownloadUrl, verifyResumePdfDownloadToken } from "./pdf-download-url";
@@ -19,15 +19,11 @@ type CreateResumePdfDownloadInput = {
 export async function createResumePdfDownload(input: CreateResumePdfDownloadInput) {
 	const resume = await resumeService.getById({ id: input.id, userId: input.userId });
 	await consumePdfExportLimit(input);
-	const data = parseStoredResumeData(resume.data);
+	const { data } = resume;
 	const filename = `${getExportFileName({ name: resume.name, slug: resume.slug, data })}.pdf`;
 
 	try {
-		// Lazy-load the PDF renderer (@reactive-resume/pdf → the Forme WASM engine and
-		// the icon drawings) only when a PDF is actually exported, instead of at server
-		// boot. Keeps cold starts light on constrained/slow-disk hosts.
-		const { createResumePdfFile } = await import("@reactive-resume/pdf/server");
-		const body = await createResumePdfFile({ data, filename, uploadOrigin: env.APP_URL });
+		const body = await renderPdf({ data, filename, uploadOrigin: env.APP_URL });
 
 		return {
 			headers: {

@@ -64,7 +64,7 @@ async function resolveModel(userId: string, action: AiAction, task?: AiTask, che
 	return {
 		provider,
 		usage,
-		model: getModel({
+		model: await getModel({
 			usage,
 			provider: provider.provider,
 			model: task ? aiModelForTask(provider, task) : provider.model,
@@ -307,7 +307,7 @@ export const aiRouter = {
 					: await aiProvidersService.getDefaultRunnable({ userId: context.user.id });
 				if (!provider) return fallback;
 
-				const model = getModel({
+				const model = await getModel({
 					usage: createAiUsage(context.user.id, "parse-posting", provider),
 					provider: provider.provider,
 					model: aiModelForTask(provider, "fast"),
@@ -552,12 +552,11 @@ export const aiRouter = {
 		.output(applicationDto.tailorResume.output)
 		.errors(aiErrors)
 		.handler(async ({ context, input, signal }) => {
-			const [workspace, facts, memory] = await Promise.all([
+			const [workspace, memory] = await Promise.all([
 				careerService.workspace(context.user.id, input.id),
-				careerService.facts({ userId: context.user.id, applicationId: input.id }),
 				careerService.context({ userId: context.user.id, applicationId: input.id }),
 			]);
-			const fact = facts.find((entry) => entry.id === input.factId && entry.status === "active");
+			const fact = memory.facts.find((entry) => entry.id === input.factId);
 			if (!fact || !Object.values(workspace.evidence).includes(fact.id)) throw new ORPCError("NOT_FOUND");
 			return reviewApplicationResume({
 				userId: context.user.id,

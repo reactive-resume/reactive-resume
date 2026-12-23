@@ -2,47 +2,11 @@ import { count } from "drizzle-orm";
 import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
+import { getCached, getCachedCount } from "./cache";
 
-const CACHE_DURATION_MS = 6 * 60 * 60 * 1000; // 6 hours
 const GITHUB_API_URL = "https://api.github.com/repos/reactive-resume/reactive-resume";
 const GITHUB_REQUEST_TIMEOUT_MS = 5_000;
 const GITHUB_REQUEST_MAX_ATTEMPTS = 2;
-
-const LAST_KNOWN = {
-	users: 1_213_116,
-	resumes: 1_651_895,
-	stars: 42_315,
-} as const;
-
-// ponytail: file-based disk cache replaced with module-level memo; LAST_KNOWN fallbacks cover restarts
-const memCache = new Map<string, { value: number; cachedAt: number }>();
-
-const getCached = (key: string) => {
-	const entry = memCache.get(key);
-	if (!entry || Date.now() - entry.cachedAt >= CACHE_DURATION_MS) return null;
-	return entry;
-};
-
-const getCachedCount = async (
-	key: string,
-	lastKnown: number,
-	fetcher: () => Promise<number | null>,
-): Promise<number> => {
-	const cached = getCached(key);
-	if (cached !== null) return cached.value;
-
-	try {
-		const value = await fetcher();
-		if (value !== null) {
-			memCache.set(key, { value, cachedAt: Date.now() });
-			return value;
-		}
-	} catch {
-		// Ignore errors, use last known value
-	}
-
-	return lastKnown;
-};
 
 const getCountFromDatabase = async (table: typeof schema.user | typeof schema.resume): Promise<number | null> => {
 	const [result] = await db.select({ count: count() }).from(table);
@@ -58,7 +22,10 @@ const fetchGitHubStars = async (): Promise<number | null> => {
 					Accept: "application/vnd.github+json",
 				},
 			});
-			if (!response.ok) continue;
+			if (!response.ok) {
+				await response.body?.cancel();
+				continue;
+			}
 
 			const data = z.object({ stargazers_count: z.number().int().nonnegative() }).safeParse(await response.json());
 			if (data.success) return data.data.stargazers_count;
@@ -72,8 +39,8 @@ const fetchGitHubStars = async (): Promise<number | null> => {
 export const statisticsService = {
 	getTotals: async () => {
 		const [users, resumes] = await Promise.all([
-			getCachedCount("users", LAST_KNOWN.users, () => getCountFromDatabase(schema.user)),
-			getCachedCount("resumes", LAST_KNOWN.resumes, () => getCountFromDatabase(schema.resume)),
+			getCachedCount("users", () => getCountFromDatabase(schema.user)),
+			getCachedCount("resumes", () => getCountFromDatabase(schema.resume)),
 		]);
 		const usersCache = getCached("users");
 		const resumesCache = getCached("resumes");
@@ -88,5 +55,5 @@ export const statisticsService = {
 					: null,
 		};
 	},
-	getStarCount: () => getCachedCount("stars", LAST_KNOWN.stars, fetchGitHubStars),
+	getStarCount: () => getCachedCount("stars", fetchGitHubStars),
 };

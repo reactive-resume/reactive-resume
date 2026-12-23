@@ -1,8 +1,6 @@
 import type { SendMailOptions, Transporter } from "nodemailer";
 import type { ReactElement } from "react";
 import { createHash } from "node:crypto";
-import nodemailer from "nodemailer";
-import { render } from "react-email";
 import { env } from "@reactive-resume/env/server";
 
 /** `text`, when given, is the plain-text part; otherwise it's rendered from the HTML. */
@@ -10,10 +8,12 @@ type SendEmailOptions = { to: string; subject: string; react: ReactElement; text
 
 let cachedTransport: Transporter | undefined;
 
-const getTransport = () => {
+const getTransport = async () => {
 	const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASS: pass, SMTP_FROM: from } = env;
 	if (!host || !user || !pass || !from) return;
 
+	if (cachedTransport) return cachedTransport;
+	const { default: nodemailer } = await import("nodemailer");
 	cachedTransport ??= nodemailer.createTransport({
 		host,
 		port: env.SMTP_PORT,
@@ -29,11 +29,12 @@ const getTransport = () => {
 };
 
 export const sendEmail = async ({ to, subject, react, text }: SendEmailOptions) => {
-	const transport = getTransport();
+	const transport = await getTransport();
 	if (!transport && process.env.NODE_ENV === "production") {
 		console.info("SMTP not configured; skipping email send.", { to, subject });
 		return;
 	}
+	const { render } = await import("react-email");
 	const payload: SendMailOptions = {
 		to,
 		from: env.SMTP_FROM,
@@ -70,7 +71,7 @@ export async function sendCareerNotification({
 	url,
 	key,
 }: SendCareerNotificationOptions): Promise<boolean> {
-	const transport = getTransport();
+	const transport = await getTransport();
 	if (!transport) return false;
 	const link = new URL(url, env.APP_URL);
 	if (link.origin !== new URL(env.APP_URL).origin)

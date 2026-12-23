@@ -20,8 +20,9 @@ import { documentsService } from "../documents/service";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
-import { matchPosting } from "./matching";
+import { postingMatcher } from "./matching";
 import { noticeText } from "./notices";
+import { dismissOpportunities, pendingRoles } from "./opportunities";
 import { isCareerSchedulingEnabled } from "./runner";
 import { assertScheduleCapacity } from "./schedule-limit";
 import {
@@ -354,18 +355,41 @@ export const careerJobs = {
 				.orderBy(desc(tables.careerOpportunity.lastSeenAt)),
 			careerService.profile(userId),
 		]);
-		return rows.map(({ description, ...row }) => ({ ...row, ...matchPosting({ ...row, description }, profile) }));
+		const matcher = postingMatcher(profile);
+		return rows.map(({ description, ...row }) => ({ ...row, ...matcher.details({ ...row, description }) }));
+	},
+	/** Today's queue has no tracked roles and never shows raw snippets or partial keyword matches. */
+	pendingOpportunities: async (userId: string) => {
+		const role = tables.careerOpportunity;
+		const rows = await db
+			.select({
+				id: role.id,
+				url: role.url,
+				role: role.role,
+				company: role.company,
+				location: role.location,
+				discoverySource: role.discoverySource,
+				firstSeenAt: role.firstSeenAt,
+				lastSeenAt: role.lastSeenAt,
+				trackedApplicationId: role.trackedApplicationId,
+				description: role.description,
+			})
+			.from(role)
+			.where(pendingRoles(userId))
+			.orderBy(desc(role.lastSeenAt));
+		if (!rows.length) return [];
+		const matcher = postingMatcher(await careerService.profile(userId));
+		return rows.map(({ description, ...row }) => {
+			const { matches, unknowns } = matcher.details({ ...row, description });
+			return { ...row, matches, unknowns };
+		});
 	},
 	dismissOpportunity: async (userId: string, id: string) => {
-		await db.transaction(async (tx) => {
-			await lockUser(tx, userId);
-			const [row] = await tx
-				.update(tables.careerOpportunity)
-				.set({ dismissedAt: new Date() })
-				.where(and(eq(tables.careerOpportunity.id, id), eq(tables.careerOpportunity.userId, userId)))
-				.returning({ id: tables.careerOpportunity.id });
-			if (!row) throw new ORPCError("NOT_FOUND");
-		});
+		if (!(await dismissOpportunities(userId, [id])).has(id)) throw new ORPCError("NOT_FOUND");
+	},
+	dismissOpportunities: async (userId: string, ids: string[]) => {
+		const dismissed = await dismissOpportunities(userId, ids);
+		return { failed: ids.filter((id) => !dismissed.has(id)) };
 	},
 };
 

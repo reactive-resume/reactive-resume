@@ -16,13 +16,17 @@ export type RequestAuthentication = {
 	permissions: readonly RequestPermission[];
 };
 
-interface ORPCContext {
+export interface ORPCContext {
 	locale: Locale;
 	reqHeaders: Headers;
 	resHeaders?: Headers;
 	trustedClient?: string;
 	/** Set only by a server adapter after authenticating this request. */
 	authentication?: RequestAuthentication | null;
+	/** One cookie lookup for all items of this HTTP envelope. Never shared between requests. */
+	sessionLookup?: { pending?: Promise<RequestAuthentication | null> };
+	/** Shared only by calls within one incoming RPC batch. */
+	documentBatch?: object;
 	/** The account expectation of this batch item (or whole request), mapped by the RPC adapter. */
 	rpcItemAccountId?: string;
 }
@@ -102,7 +106,13 @@ export async function resolveAuthenticationFromRequestHeaders(headers: Headers):
 	try {
 		const result = await auth.api.getSession({ headers: sessionHeaders, query: { disableCookieCache: true } });
 		if (!result?.user) return null;
-		const activeUser = await findActiveUser(result.user.id);
+		// With cookie caching bypassed, Drizzle just joined the user to this session.
+		// Only trust an explicit, current negative ban flag. Secondary storage can
+		// hold an older user, and a ban needs an authoritative expiry check.
+		const activeUser =
+			result.user.banned === false && !(await auth.$context).secondaryStorage
+				? result.user
+				: await findActiveUser(result.user.id);
 		return activeUser ? { user: activeUser, method: "session", permissions: fullPermissions } : null;
 	} catch {
 		return null;
@@ -113,15 +123,21 @@ export async function resolveUserFromRequestHeaders(headers: Headers): Promise<U
 	return (await resolveAuthenticationFromRequestHeaders(headers))?.user ?? null;
 }
 
+function authenticate(context: ORPCContext) {
+	if (context.authentication !== undefined) return context.authentication;
+	const { reqHeaders, sessionLookup } = context;
+	// API keys are metered per operation. Keep credential validation and its rate limits independent.
+	if (!sessionLookup || reqHeaders.has("x-api-key") || reqHeaders.has("authorization"))
+		return resolveAuthenticationFromRequestHeaders(reqHeaders);
+	return (sessionLookup.pending ??= resolveAuthenticationFromRequestHeaders(reqHeaders));
+}
+
 const base = os.$context<ORPCContext>();
 
 export const publicProcedure = base
 	.route({ spec: (operation) => ({ ...operation, security: [] }) })
 	.use(async ({ context, next }) => {
-		const authentication =
-			context.authentication === undefined
-				? await resolveAuthenticationFromRequestHeaders(context.reqHeaders)
-				: context.authentication;
+		const authentication = await authenticate(context);
 
 		return next({
 			context: {

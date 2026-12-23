@@ -12,6 +12,7 @@ catalog:
   "@babel/plugin-transform-parameters": ^7.29.20
   "@babel/plugin-transform-unicode-sets-regex": ^7.29.17
   "@better-auth/api-key": "1.7.30"
+  "@better-auth/core": "1.7.30"
   "@better-auth/drizzle-adapter": "1.7.30"
   "@better-auth/infra": ^0.4.36
   "@better-auth/oauth-provider": "1.7.30"
@@ -62,6 +63,7 @@ catalog:
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
   pdf-lib: 1.17.1
+  tinypool: ^2.2.0
 allowBuilds:
   # jest-expo (apps/mobile) pulls it through jest-haste-map; its prebuilt binary needs no build script.
   "@parcel/watcher": false
@@ -75,6 +77,15 @@ packageExtensions:
     peerDependencies:
       ioredis: "*"
 overrides:
+  # Only the mobile app uses Expo and React Native. Resolving optional peers
+  # from the workspace otherwise includes their toolchains in the Node deployment.
+  "@better-auth/infra>react-native:peer": "-"
+  "@better-auth/infra>expo-constants:peer": "-"
+  "@better-auth/infra>expo-crypto:peer": "-"
+  "drizzle-orm>expo-sqlite:peer": "-"
+  # These optional peers are used by test helpers or type checking only.
+  "better-auth>vitest:peer": "-"
+  "@t3-oss/env-core>typescript:peer": "-"
   # Keep the Harness MCP client and its shared protocol types on the same release.
   "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/client": 2.5.0
   "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/core": 2.5.0
@@ -108,6 +119,7 @@ overrides:
   jest-environment-jsdom>jsdom: ^31.1.0
   cloudflare>formdata-node: ^6.0.3
 patchedDependencies:
+  "@orpc/client@1.17.4": patches/@orpc__client@1.17.4.patch
   deepmerge@4.3.1: patches/deepmerge@4.3.1.patch
   expo-sharing@58.0.24: patches/expo-sharing@58.0.24.patch
   react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch

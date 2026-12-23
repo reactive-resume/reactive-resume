@@ -98,8 +98,13 @@ export function redactResumeForViewer<T extends { name: string; data: ResumeData
 ): T {
 	if (viewerIsOwner) return resume;
 
-	const data = structuredClone(resume.data);
-	if (resume.hideContactDetails) removeContactDetails(data);
+	const data = redactData(structuredClone(resume.data), resume.hideContactDetails);
+	return { ...resume, name: "Resume", data };
+}
+
+/** Only mutate a fresh parse or a private copy. The owner's draft must stay intact. */
+function redactData(data: ResumeData, hideContactDetails = false) {
+	if (hideContactDetails) removeContactDetails(data);
 	data.metadata.notes = "";
 	data.metadata.check = undefined;
 	data.metadata.fileName = undefined;
@@ -107,22 +112,20 @@ export function redactResumeForViewer<T extends { name: string; data: ResumeData
 	if (data.summary.hidden) Object.assign(data.summary, { title: "", content: "" });
 	data.customSections = data.customSections.filter((section) => !section.hidden);
 	// A hidden built-in section keeps its slot but not its heading, which the author may have written privately too.
-	for (const section of Object.values(data.sections)) if (section.hidden) section.title = "";
-	const sections: { hidden: boolean; items: { hidden: boolean }[] }[] = [
+	const sections: { hidden: boolean; title: string; items: { hidden: boolean }[] }[] = [
 		...Object.values(data.sections),
 		...data.customSections,
 	];
-	for (const section of sections) section.items = section.hidden ? [] : section.items.filter((item) => !item.hidden);
-
-	return { ...resume, name: "Resume", data };
+	for (const section of sections) {
+		if (section.hidden) section.title = "";
+		section.items = section.hidden ? [] : section.items.filter((item) => !item.hidden);
+	}
+	return data;
 }
 
 /** A stored resume as every visitor sees it, whoever is looking, so one rendering serves them all. */
 export const publicResumeData = (resume: { data: unknown; hideContactDetails: boolean }) =>
-	redactResumeForViewer(
-		{ name: "", data: parseStoredResumeData(resume.data), hideContactDetails: resume.hideContactDetails },
-		false,
-	).data;
+	redactData(parseStoredResumeData(resume.data), resume.hideContactDetails);
 
 /**
  * Owner self-views/downloads do not count toward the public statistics —

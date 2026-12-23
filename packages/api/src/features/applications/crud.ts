@@ -3,10 +3,132 @@ import { applicationClosedReasonSchema } from "@reactive-resume/schema/applicati
 import { protectedProcedure } from "../../context";
 import { applicationDto } from "../../dto/application";
 import { resumeMutationRateLimit } from "../../middleware/rate-limit";
-import { paginate, paginationShape } from "../../pagination";
+import { paginate, paginationShape, setPaginationHeaders } from "../../pagination";
 import { applicationService } from "./service";
 
+const trashItem = z.object({ id: z.string(), trashedAt: z.date() });
+const trashSelection = z.object({ items: z.array(trashItem).min(1).max(200) });
+
+const applicationChoice = applicationDto.listSummary.output.element.pick({
+	id: true,
+	company: true,
+	role: true,
+	status: true,
+	resumeId: true,
+	coverLetterId: true,
+	sentCoverLetterVersionId: true,
+});
+
 export const crudRouter = {
+	agenda: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(z.object({ scope: z.enum(["today", "career", "offers"]) }))
+		.output(
+			z.object({
+				total: z.number().int().nonnegative(),
+				active: z.number().int().nonnegative(),
+				items: z.array(
+					applicationDto.listSummary.output.element
+						.pick({
+							id: true,
+							company: true,
+							role: true,
+							status: true,
+							closedReason: true,
+							activity: true,
+							followUpAt: true,
+							followUpNote: true,
+							followUpDateOnly: true,
+							resumeId: true,
+							coverLetterId: true,
+							sentResumeVersionId: true,
+							sentCoverLetterVersionId: true,
+						})
+						.partial({ closedReason: true, followUpAt: true, resumeId: true, coverLetterId: true, followUpNote: true })
+						.extend({
+							appliedAt: z.number(),
+							stageIds: z.array(z.string()).optional(),
+							location: z.string().nullish(),
+							laneId: z.string().nullish(),
+							salary: z.string().nullish(),
+						}),
+				),
+			}),
+		)
+		.handler(({ input, context }) => applicationService.agenda(context.user.id, input.scope)),
+
+	choices: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(z.array(applicationChoice.extend({ firstContactName: z.string().nullable() })))
+		.handler(({ context }) => applicationService.choices(context.user.id)),
+
+	documentLinks: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(
+			z
+				.object({ applicationId: z.string().min(1).optional(), resumeId: z.string().min(1).optional() })
+				.refine((input) => input.applicationId || input.resumeId),
+		)
+		.output(
+			z.array(
+				applicationChoice.extend(
+					applicationDto.listSummary.output.element.pick({
+						laneId: true,
+						closedReason: true,
+						appliedAt: true,
+						sentResumeVersionId: true,
+					}).shape,
+				),
+			),
+		)
+		.handler(({ input, context }) => applicationService.documentLinks(context.user.id, input)),
+
+	navigation: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(
+			z.object({
+				active: z.number().int().nonnegative(),
+				replyDueAt: z.array(z.number().int()),
+				attention: z.array(
+					applicationDto.listSummary.output.element.pick({
+						id: true,
+						status: true,
+						appliedAt: true,
+						followUpAt: true,
+						followUpDateOnly: true,
+						activity: true,
+					}),
+				),
+				sent: z.array(
+					applicationDto.listSummary.output.element.pick({
+						id: true,
+						appliedAt: true,
+						resumeId: true,
+						coverLetterId: true,
+					}),
+				),
+			}),
+		)
+		.handler(({ context }) => applicationService.navigation(context.user.id)),
+
+	trashSelection: protectedProcedure
+		.route({ method: "DELETE", tags: ["Internal"] })
+		.input(applicationDto.bulkDelete.input)
+		.use(resumeMutationRateLimit)
+		.output(z.array(trashItem))
+		.handler(({ input, context }) => applicationService.trashSelection({ ...input, userId: context.user.id })),
+	restoreSelection: protectedProcedure
+		.route({ method: "POST", tags: ["Internal"] })
+		.input(trashSelection)
+		.use(resumeMutationRateLimit)
+		.output(z.number().int().nonnegative())
+		.handler(({ input, context }) => applicationService.restoreSelection({ ...input, userId: context.user.id })),
+	purgeSelection: protectedProcedure
+		.route({ method: "DELETE", tags: ["Internal"] })
+		.input(trashSelection)
+		.use(resumeMutationRateLimit)
+		.output(z.number().int().nonnegative())
+		.handler(({ input, context }) => applicationService.purgeSelection({ ...input, userId: context.user.id })),
 	listTrash: protectedProcedure
 		.route({
 			method: "GET",
@@ -47,7 +169,7 @@ export const crudRouter = {
 			description:
 				"Restores the retained application, timeline and relationships. Requires the timestamp returned by listTrashedApplications; a stale Trash action is refused.",
 		})
-		.input(z.object({ id: z.string(), trashedAt: z.date() }))
+		.input(trashItem)
 		.use(resumeMutationRateLimit)
 		.output(z.void())
 		.handler(({ input, context }) => applicationService.restore({ ...input, userId: context.user.id })),
@@ -61,7 +183,7 @@ export const crudRouter = {
 			description:
 				"Permanently removes only the listed Trash generation. Refuses a restored or re-trashed application. Linked resumes and letters are kept.",
 		})
-		.input(z.object({ id: z.string(), trashedAt: z.date() }))
+		.input(trashItem)
 		.use(resumeMutationRateLimit)
 		.output(z.void())
 		.handler(({ input, context }) => applicationService.purge({ ...input, userId: context.user.id })),
@@ -176,11 +298,7 @@ export const crudRouter = {
 				...(input.limit !== undefined ? { limit: input.limit } : {}),
 				...(input.offset !== undefined ? { offset: input.offset } : {}),
 			});
-			context.resHeaders?.set("X-Total-Count", String(total));
-			if (input.limit !== undefined || input.offset !== undefined) {
-				context.resHeaders?.set("X-Limit", String(input.limit ?? 20));
-				context.resHeaders?.set("X-Offset", String(input.offset ?? 0));
-			}
+			setPaginationHeaders(input, total, context.resHeaders);
 			return items;
 		}),
 
@@ -207,11 +325,7 @@ export const crudRouter = {
 				...(input.offset !== undefined ? { offset: input.offset } : {}),
 				...(input.includeInitialDetails !== undefined ? { includeInitialDetails: input.includeInitialDetails } : {}),
 			});
-			context.resHeaders?.set("X-Total-Count", String(total));
-			if (input.limit !== undefined || input.offset !== undefined) {
-				context.resHeaders?.set("X-Limit", String(input.limit ?? 20));
-				context.resHeaders?.set("X-Offset", String(input.offset ?? 0));
-			}
+			setPaginationHeaders(input, total, context.resHeaders);
 			return items;
 		}),
 

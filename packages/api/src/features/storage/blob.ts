@@ -1,5 +1,4 @@
 import type { StorageReadOptions } from "./read";
-import { del, get, list, put } from "@vercel/blob";
 import { env } from "@reactive-resume/env/server";
 import { readStorageBody } from "./read";
 
@@ -24,6 +23,7 @@ export function blobPath(key: string) {
 
 export class BlobStorageService {
 	async list(prefix: string): Promise<string[]> {
+		const { list } = await import("@vercel/blob");
 		const keys: string[] = [];
 		let cursor: string | undefined;
 		do {
@@ -35,6 +35,7 @@ export class BlobStorageService {
 	}
 
 	async write(input: { key: string; data: Uint8Array; contentType: string; private?: boolean }): Promise<void> {
+		const { put } = await import("@vercel/blob");
 		await put(blobPath(input.key), Buffer.from(input.data), {
 			...blobOptions(),
 			access: "private",
@@ -46,6 +47,7 @@ export class BlobStorageService {
 
 	async read(key: string, options?: StorageReadOptions) {
 		options?.signal?.throwIfAborted();
+		const { get } = await import("@vercel/blob");
 		const result = await get(blobPath(key), {
 			...blobOptions(),
 			access: "private",
@@ -70,6 +72,7 @@ export class BlobStorageService {
 		const prefix = key.endsWith("/") ? key : `${key}/`;
 		const keys = (await this.list(key)).filter((candidate) => candidate === key || candidate.startsWith(prefix));
 		if (keys.length === 0) return false;
+		const { del } = await import("@vercel/blob");
 		await del(keys.map(blobPath), blobOptions());
 		return true;
 	}
@@ -77,6 +80,7 @@ export class BlobStorageService {
 	async healthcheck() {
 		try {
 			// One authenticated list call proves the token and store are reachable.
+			const { list } = await import("@vercel/blob");
 			await list({ ...blobOptions(), prefix: blobPath(".health"), limit: 1 });
 			return { status: "healthy" as const, type: "blob" as const, message: "Blob storage is accessible" };
 		} catch {

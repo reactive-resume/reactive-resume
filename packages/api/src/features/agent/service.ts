@@ -23,8 +23,8 @@ import {
 	ToolLoopAgent,
 	wrapLanguageModel,
 } from "ai";
-import { and, asc, count, desc, eq, getColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
-import { isEqual } from "es-toolkit";
+import { and, asc, count, desc, eq, getColumns, gt, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { isEqual } from "es-toolkit/predicate/isEqual";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { agentWebSources } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
@@ -136,7 +136,10 @@ const activeRunTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 const abortReason = (label: string) => new DOMException(label, "AbortError");
 
 type AgentThreadRecord = typeof schema.agentThread.$inferSelect;
-type AgentMessageRecord = typeof schema.agentMessage.$inferSelect;
+type AgentMessageRecord = Pick<
+	typeof schema.agentMessage.$inferSelect,
+	"id" | "role" | "status" | "uiMessage" | "createdAt"
+>;
 type AgentAttachmentRecord = typeof schema.agentAttachment.$inferSelect;
 
 type StartThreadInput = {
@@ -525,21 +528,17 @@ function attachModelPartsToLatestUserMessage(
 	return messages.with(index, { ...msg, content: [...content, ...parts] });
 }
 
+function ownedThread({ id, userId }: { id: string; userId: string }) {
+	return and(
+		eq(schema.agentThread.id, id),
+		eq(schema.agentThread.userId, userId),
+		availableApplicationContext(userId, schema.agentThread.applicationId),
+		isNull(schema.agentThread.deletedAt),
+	);
+}
+
 async function getThread(input: { id: string; userId: string }) {
-	const [thread] = await db
-		.select()
-		.from(schema.agentThread)
-		.where(
-			and(
-				eq(schema.agentThread.id, input.id),
-				and(
-					eq(schema.agentThread.userId, input.userId),
-					availableApplicationContext(input.userId, schema.agentThread.applicationId),
-				),
-				isNull(schema.agentThread.deletedAt),
-			),
-		)
-		.limit(1);
+	const [thread] = await db.select().from(schema.agentThread).where(ownedThread(input)).limit(1);
 
 	if (!thread) throw new ORPCError("NOT_FOUND");
 
@@ -765,9 +764,26 @@ async function withheldMessageRows(thread: { scope: string }, rows: AgentMessage
 	};
 }
 
+async function recoverStaleRun(thread: AgentThreadRecord) {
+	// Heal on open: clear a dead run's claim before reading messages so the client neither
+	// resumes a dead stream nor renders a perpetually "streaming" draft.
+	if (thread.activeRunId && isStaleAgentRun(thread)) {
+		await reapStaleAgentRun({
+			threadId: thread.id,
+			userId: thread.userId,
+			runId: thread.activeRunId,
+			streamId: thread.activeStreamId,
+		});
+		thread.activeRunId = null;
+		thread.activeStreamId = null;
+		thread.activeRunStartedAt = null;
+	}
+}
+
 function listThreadMessages(input: { threadId: string; userId: string }) {
+	const { id, role, status, uiMessage, createdAt } = schema.agentMessage;
 	return db
-		.select()
+		.select({ id, role, status, uiMessage, createdAt })
 		.from(schema.agentMessage)
 		.where(and(eq(schema.agentMessage.threadId, input.threadId), eq(schema.agentMessage.userId, input.userId)))
 		.orderBy(asc(schema.agentMessage.sequence));
@@ -816,21 +832,6 @@ async function readAttachment(input: { id: string; threadId: string; userId: str
 
 type AgentPosting = NonNullable<Awaited<ReturnType<typeof findPosting>>>;
 
-/** The application a resume was made for: null for a base resume other jobs can share. */
-async function resumeMadeFor(userId: string, resumeId: string) {
-	const [row] = await db
-		.select({ applicationId: schema.resume.applicationId })
-		.from(schema.resume)
-		.where(and(eq(schema.resume.id, resumeId), eq(schema.resume.userId, userId)));
-	return row?.applicationId ?? null;
-}
-
-/** Switched-on Knowledge facts visible to the job (or shared ones without one): never another application's. */
-async function knowledgeFacts(userId: string, applicationId: string | null, query?: string) {
-	const facts = await careerService.facts({ userId, applicationId, query });
-	return facts.filter((fact) => fact.status === "active");
-}
-
 /** Places the model's edits on the document and counts them toward the conversation's outcome. */
 async function proposeEdits(input: {
 	userId: string;
@@ -841,7 +842,9 @@ async function proposeEdits(input: {
 	knowledge: boolean;
 }): Promise<ProposeEditsOutput> {
 	const loaded = await loadDocument(input.userId, input.document);
-	const facts = input.knowledge ? await knowledgeFacts(input.userId, input.posting?.applicationId ?? null) : [];
+	const facts = input.knowledge
+		? await careerService.modelFacts({ userId: input.userId, applicationId: input.posting?.applicationId ?? null })
+		: [];
 	const output = resolveDocumentEdits(loaded, input.edits, {
 		facts: new Map(facts.map((fact) => [fact.id, fact.text])),
 		posting: input.posting,
@@ -938,7 +941,7 @@ function createAgent(input: {
 		apiKey: string;
 		baseURL?: string;
 	};
-	model: ReturnType<typeof getAgentModel>;
+	model: Awaited<ReturnType<typeof getAgentModel>>;
 	connection: WebAccessConnection | null;
 	searchConnection?: WebAccessConnection | null;
 	/** Whether web search is available: through the connection, or the server's SearXNG without one. */
@@ -1044,8 +1047,10 @@ function createAgent(input: {
 			readKnowledge: input.knowledge
 				? timedToolHandler("read_knowledge", async (query: string) => {
 						const scope = { userId: input.userId, applicationId: input.posting?.applicationId ?? null };
-						const facts = await knowledgeFacts(scope.userId, scope.applicationId, query);
+						// One extra hit tells us whether the first 30 were truncated. With no filter the context is already ordered.
+						const hits = query.trim() ? await careerService.modelFacts({ ...scope, query, limit: 31 }) : null;
 						const context = await careerService.context(scope);
+						const facts = hits ?? context.facts;
 						const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
 						const matches = context.stories.filter(
 							(story) =>
@@ -1209,22 +1214,47 @@ async function repointableTo(tx: DbOrTx, sourceId: string | null, targetId: stri
 	);
 }
 
-/** A document's name, locked state and whether the user owns it, or null when it's gone. */
-async function describeDocument(userId: string, document: AssistantDocument | null) {
-	if (!document) return null;
-	try {
-		if (document.kind === "resume") {
-			const resume = await resumeService.getById({ id: document.id, userId });
-			return { ...document, name: resume.name, locked: resume.isLocked };
-		}
-		const letter = await coverLetterService.getById({
-			id: document.id,
-			userId,
-		});
-		return { ...document, name: letter.name, locked: letter.isLocked };
-	} catch {
-		return null;
-	}
+/**
+ * The document's identity, lock and tailoring context belong to the same read.
+ * Keep a thread accessible if its document is gone. Match owner reads for Archive
+ * and Trash, and keep the job restriction on edits even while a resume is archived.
+ */
+async function conversationTarget(input: { id: string; userId: string }) {
+	const { agentThread, resume, coverLetter } = schema;
+	const [row] = await db
+		.select({
+			thread: agentThread,
+			resume: {
+				id: resume.id,
+				name: resume.name,
+				locked: resume.isLocked,
+				archivedAt: resume.archivedAt,
+				applicationId: resume.applicationId,
+			},
+			letter: { id: coverLetter.id, name: coverLetter.name, locked: coverLetter.isLocked },
+		})
+		.from(agentThread)
+		.leftJoin(resume, and(eq(resume.id, agentThread.workingResumeId), eq(resume.userId, agentThread.userId)))
+		.leftJoin(
+			coverLetter,
+			and(
+				eq(coverLetter.id, agentThread.coverLetterId),
+				eq(coverLetter.userId, agentThread.userId),
+				isNull(coverLetter.archivedAt),
+			),
+		)
+		.where(ownedThread(input))
+		.limit(1);
+
+	if (!row) throw new ORPCError("NOT_FOUND");
+	const { thread } = row;
+	const target = documentOf(thread);
+	const info = target?.kind === "letter" ? row.letter : row.resume?.archivedAt ? null : row.resume;
+	return {
+		thread,
+		document: target && info ? { ...target, name: info.name, locked: info.locked } : null,
+		madeFor: target?.kind === "resume" ? (row.resume?.applicationId ?? null) : undefined,
+	};
 }
 
 export const agentService = {
@@ -1318,33 +1348,73 @@ export const agentService = {
 			});
 		},
 
+		/** After a Knowledge change the coach already holds the transcript. Only
+		 * interrupted and withheld IDs can change the status shown beside a reply. */
+		coachHistory: async (input: { id: string; userId: string }) => {
+			assertAgentEnvironment();
+			const thread = await getThread(input);
+			if (thread.scope !== "career" && thread.scope !== "application") throw new ORPCError("NOT_FOUND");
+			await recoverStaleRun(thread);
+			const cutoffAt = await careerService.memoryCutoff(input.userId);
+			const message = schema.agentMessage;
+			const canceled = sql<boolean>`${message.role} = 'assistant' and ${message.status} = 'canceled'`;
+			// Compare the same millisecond as withheldMessageRows even when PostgreSQL
+			// timestamps have microseconds. Legacy messages without a UI id stay unnamed.
+			const withheld = cutoffAt
+				? and(gte(message.createdAt, new Date(0)), lt(message.createdAt, new Date(cutoffAt.getTime() + 1)))
+				: undefined;
+			const rows = await db
+				.select({ id: sql<unknown>`${message.uiMessage}->'id'`, createdAt: message.createdAt, canceled })
+				.from(message)
+				.where(and(eq(message.threadId, input.id), eq(message.userId, input.userId), or(canceled, withheld)))
+				.orderBy(asc(message.sequence));
+			const hidden: string[] = [];
+			const interrupted: string[] = [];
+			for (const row of rows) {
+				if (typeof row.id !== "string") continue;
+				if (row.canceled) interrupted.push(row.id);
+				if (cutoffAt && row.createdAt.getTime() >= 0 && row.createdAt <= cutoffAt) hidden.push(row.id);
+			}
+			return { history: { cutoffAt, withheld: hidden }, interrupted };
+		},
+
+		/** Consent resolves the current destination twice. Neither check needs a transcript. */
+		recipient: async (input: { id: string; userId: string }) => {
+			assertAgentEnvironment();
+			const [thread] = await db
+				.select({ aiProviderId: schema.agentThread.aiProviderId })
+				.from(schema.agentThread)
+				.where(ownedThread(input))
+				.limit(1);
+			if (!thread) throw new ORPCError("NOT_FOUND");
+			return thread;
+		},
+
+		/** An old conversation URL only needs its destination. Let the final screen open the history. */
+		destination: async (input: { id: string; userId: string }) => {
+			assertAgentEnvironment();
+			const { thread, document } = await conversationTarget(input);
+			return {
+				scope: thread.scope as "document" | "application" | "career",
+				applicationId: thread.applicationId,
+				document: document && { kind: document.kind, id: document.id },
+			};
+		},
+
 		get: async (input: { id: string; userId: string }) => {
 			assertAgentEnvironment();
 
-			const thread = await getThread(input);
+			const { thread, document, madeFor } = await conversationTarget(input);
 
-			// Heal on open: clear a dead run's claim before reading messages so the client neither
-			// resumes a dead stream nor renders a perpetually "streaming" draft.
-			if (thread.activeRunId && isStaleAgentRun(thread)) {
-				await reapStaleAgentRun({
-					threadId: input.id,
-					userId: input.userId,
-					runId: thread.activeRunId,
-					streamId: thread.activeStreamId,
-				});
-				thread.activeRunId = null;
-				thread.activeStreamId = null;
-				thread.activeRunStartedAt = null;
-			}
+			await recoverStaleRun(thread);
 
-			const [rows, attachments, document] = await Promise.all([
+			const [rows, attachments] = await Promise.all([
 				listThreadMessages({ threadId: input.id, userId: input.userId }),
 				db
 					.select()
 					.from(schema.agentAttachment)
 					.where(and(eq(schema.agentAttachment.threadId, input.id), eq(schema.agentAttachment.userId, input.userId)))
 					.orderBy(asc(schema.agentAttachment.createdAt)),
-				describeDocument(input.userId, documentOf(thread)),
 			]);
 
 			const withheld = await withheldMessageRows(thread, rows, input.userId);
@@ -1357,11 +1427,6 @@ export const agentService = {
 				rows.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
 				cutoff,
 			);
-			// Edits this resume can't accept reach no app as something to apply, older apps included.
-			const madeFor =
-				thread.workingResumeId && !thread.coverLetterId
-					? await resumeMadeFor(input.userId, thread.workingResumeId)
-					: undefined;
 			return {
 				thread: toThreadSummary(thread),
 				messages: rows.map((row) => {
@@ -1992,7 +2057,7 @@ export const agentService = {
 						apiKey: runnableProvider.apiKey,
 						baseURL: runnableProvider.baseURL ?? "",
 					},
-					model: getAgentModel({
+					model: await getAgentModel({
 						usage,
 						provider: runnableProvider.provider,
 						model: capableModel,

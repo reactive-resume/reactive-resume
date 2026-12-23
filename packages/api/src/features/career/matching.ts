@@ -26,42 +26,57 @@ const words = (text: string) =>
 		.filter((word) => word.length > 1)
 		.map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
 
-/**
- * Matches a posting against the user's preference phrases in their own words: a phrase matches when every one of its
- * significant words appears in the posting. Also names the facts the posting leaves out.
- */
-export function matchOpportunity(text: string, phrases: string[]) {
-	const present = new Set(words(text));
-	const matches = [
-		...new Set(
-			phrases.filter((phrase) => {
-				const significant = words(phrase).filter((word) => !STOP_WORDS.has(word));
-				return significant.length > 0 && significant.every((word) => present.has(word));
-			}),
-		),
-	];
+const prepare = (phrases: string[]) =>
+	Array.from(new Set(phrases), (phrase) => ({
+		phrase,
+		terms: words(phrase).filter((word) => !STOP_WORDS.has(word)),
+	}));
+
+function matching(phrases: ReturnType<typeof prepare>, present: Set<string>) {
+	return phrases
+		.filter(({ terms }) => terms.length > 0 && terms.every((term) => present.has(term)))
+		.map(({ phrase }) => phrase);
+}
+
+function missingDetails(text: string) {
 	const unknowns: Unknown[] = [];
 	if (!SALARY.test(text)) unknowns.push("salary");
 	if (!OFFICE.test(text)) unknowns.push("office");
-	return { matches, unknowns };
+	return unknowns;
 }
 
-type Posting = { role: string; location: string; snippet: string; description: string };
+/** Every significant word must occur. Keep the user's spelling and first occurrence of each phrase. */
+export function matchOpportunity(text: string, phrases: string[]) {
+	return { matches: matching(prepare(phrases), new Set(words(text))), unknowns: missingDetails(text) };
+}
 
-/**
- * How a found role reads against Preferences. ponytail: target roles match the title and locations the whole posting;
- * free-text priorities would split into noisy fragments, so they aren't matched.
- */
-export function matchPosting(posting: Posting, preferences: { targetRoles: string[]; locations: string[] }) {
-	const text = [posting.role, posting.location, posting.description].join("\n");
-	const significant = preferences.targetRoles.flatMap(words).filter((word) => !STOP_WORDS.has(word));
-	const present = new Set(words(text));
+type Posting = { role: string; location: string; description: string };
+type Preferences = { targetRoles: string[]; locations: string[] };
+const postingText = (posting: Posting) => [posting.role, posting.location, posting.description].join("\n");
+
+/** Prepare the account's phrases once per list. A target role must match the title, a location can match anywhere. */
+export function postingMatcher(preferences: Preferences) {
+	const roles = prepare(preferences.targetRoles);
+	const locations = prepare(preferences.locations);
+	const significant = [...new Set(roles.flatMap(({ terms }) => terms))];
+	const matches = (posting: Posting, present?: Set<string>) => [
+		...(roles.length ? matching(roles, new Set(words(posting.role))) : []),
+		...(locations.length ? matching(locations, present ?? new Set(words(postingText(posting)))) : []),
+	];
 	return {
-		matches: [
-			...matchOpportunity(posting.role, preferences.targetRoles).matches,
-			...matchOpportunity(text, preferences.locations).matches,
-		],
-		keywordOverlap: [...new Set(significant.filter((word) => present.has(word)))],
-		unknowns: matchOpportunity(text, []).unknowns,
+		matches,
+		details(posting: Posting) {
+			const text = postingText(posting);
+			const present = locations.length || significant.length ? new Set(words(text)) : undefined;
+			return {
+				matches: matches(posting, present),
+				keywordOverlap: significant.filter((word) => present?.has(word)),
+				unknowns: missingDetails(text),
+			};
+		},
 	};
+}
+
+export function matchPosting(posting: Posting & { snippet: string }, preferences: Preferences) {
+	return postingMatcher(preferences).details(posting);
 }

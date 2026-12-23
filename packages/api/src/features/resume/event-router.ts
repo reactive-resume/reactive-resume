@@ -32,13 +32,13 @@ export const updatesRouter = {
 		.use(resumeUpdatesUserRateLimit)
 		.use(resumeUpdatesRateLimit)
 		.handler(async function* ({ context, input, signal }) {
-			const resume = await resumeService.getById({ id: input.id, userId: context.user.id });
+			const updatedAt = await resumeService.getRevision({ id: input.id, userId: context.user.id });
 
 			yield {
 				type: "resume.updated" as const,
 				resumeId: input.id,
 				userId: context.user.id,
-				updatedAt: resume.updatedAt.toISOString(),
+				updatedAt: updatedAt.toISOString(),
 				mutation: "sync" as const,
 			};
 
