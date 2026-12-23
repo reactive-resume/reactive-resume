@@ -1,20 +1,5 @@
-function tableDirectory(font: DataView) {
-	const tables = new Map<number, { record: number; offset: number; length: number }>();
-	if (font.byteLength < 12 || font.getUint32(0) !== 0x00010000) return tables;
-	const end = 12 + font.getUint16(4) * 16;
-	if (end > font.byteLength) return tables;
-	for (let record = 12; record < end; record += 16) {
-		const offset = font.getUint32(record + 8);
-		const length = font.getUint32(record + 12);
-		if (offset >= end && offset % 4 === 0 && offset + length <= font.byteLength)
-			tables.set(font.getUint32(record), { record, offset, length });
-	}
-	return tables;
-}
+import { CMAP, HEAD, MAXP, tableDirectory } from "./true-type";
 
-const CMAP = 0x636d6170;
-const HEAD = 0x68656164;
-const MAXP = 0x6d617870;
 const NAME = 0x6e616d65;
 
 function postScriptName(font: DataView, tables: ReturnType<typeof tableDirectory>) {

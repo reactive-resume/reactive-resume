@@ -1,6 +1,8 @@
 import type { ParsedAtRule, ParsedStylesheet, SemanticCssDiagnostic, SourceRange } from "./types";
 import type { CssLocation, CssNode } from "css-tree";
-import * as csstree from "css-tree";
+import parse from "css-tree/parser";
+import { ident } from "css-tree/utils";
+import walk from "css-tree/walker";
 import { createDiagnostic, EMPTY_SOURCE_RANGE } from "./diagnostics";
 
 function rangeFromLocation(location: CssLocation | null | undefined): SourceRange {
@@ -34,7 +36,7 @@ export function parseStylesheet(source: string): ParsedStylesheet {
 	let ast: CssNode | null = null;
 
 	try {
-		ast = csstree.parse(source, {
+		ast = parse(source, {
 			positions: true,
 			parseCustomProperty: true,
 			onParseError(error: unknown) {
@@ -51,13 +53,13 @@ export function parseStylesheet(source: string): ParsedStylesheet {
 
 	const atRules: ParsedAtRule[] = [];
 	const rawRanges = new Set<number>();
-	csstree.walk(ast, function (this: { declaration?: { property?: string } | null }, node: CssNode) {
+	walk(ast, function (this: { declaration?: { property?: string } | null }, node: CssNode) {
 		if (node.type === "Atrule" && node.name) {
 			const prelude = node.prelude?.loc
 				? source.slice(node.prelude.loc.start.offset, node.prelude.loc.end.offset).trim()
 				: "";
 			atRules.push({
-				name: csstree.ident.decode(node.name).toLowerCase(),
+				name: ident.decode(node.name).toLowerCase(),
 				prelude,
 				hasBlock: node.block !== null,
 				range: rangeFromLocation(node.loc),

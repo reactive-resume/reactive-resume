@@ -27,6 +27,7 @@ export async function readImageBytes(source: string): Promise<Uint8Array> {
 	} finally {
 		await reader.cancel();
 	}
+	if (chunks.length === 1 && chunks[0]) return chunks[0];
 	const bytes = new Uint8Array(size);
 	let offset = 0;
 	for (const chunk of chunks) {
@@ -76,7 +77,9 @@ function readImageHeader(
 	return undefined;
 }
 
-export const toBase64 = (bytes: Uint8Array) => {
+export const toBase64 = (bytes: Uint8Array & { toBase64?: () => string }) => {
+	// Native encoding avoids a second binary string and thousands of spread arguments per chunk.
+	if (typeof bytes.toBase64 === "function") return bytes.toBase64();
 	let binary = "";
 	for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
 	return btoa(binary);
@@ -97,31 +100,38 @@ export function imageSources(tree: HostNode[]): string[] {
 	return [...sources];
 }
 
+export type ImageLoader = (source: string) => Promise<LoadedImage>;
+
+export function prepareImage(bytes: Uint8Array): LoadedImage {
+	const header = readImageHeader(bytes);
+	if (!header) throw new Error("not a PNG, JPEG or WebP image");
+	if (
+		bytes.length > MAX_IMAGE_BYTES ||
+		header.width < 1 ||
+		header.height < 1 ||
+		header.width * header.height > 25_000_000
+	)
+		throw new Error("Image exceeds size limit");
+	return {
+		src: `data:${MIME_TYPES[header.format]};base64,${toBase64(bytes)}`,
+		width: header.width,
+		height: header.height,
+	};
+}
+
+export const loadImage: ImageLoader = (source) => readImageBytes(source).then(prepareImage);
+
 /**
  * Downloads the pictures once, before layout. Forme would fetch them itself, but a failed download there fails the
  * whole document; here the picture is left out with a warning, as react-pdf did.
  */
-export async function loadImages(sources: readonly string[], read = readImageBytes) {
+export async function loadImages(sources: readonly string[], load: ImageLoader = loadImage) {
 	const images = new Map<string, LoadedImage>();
 	const warnings: string[] = [];
 	await Promise.all(
 		sources.map(async (source) => {
 			try {
-				const bytes = await read(source);
-				const header = readImageHeader(bytes);
-				if (!header) throw new Error("not a PNG, JPEG or WebP image");
-				if (
-					bytes.length > MAX_IMAGE_BYTES ||
-					header.width < 1 ||
-					header.height < 1 ||
-					header.width * header.height > 25_000_000
-				)
-					throw new Error("Image exceeds size limit");
-				images.set(source, {
-					src: `data:${MIME_TYPES[header.format]};base64,${toBase64(bytes)}`,
-					width: header.width,
-					height: header.height,
-				});
+				images.set(source, await load(source));
 			} catch (error) {
 				warnings.push(`Picture ${source.slice(0, 80)}: ${error instanceof Error ? error.message : String(error)}`);
 			}

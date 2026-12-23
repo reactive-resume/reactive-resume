@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { fontList, getFont, getPdfFallbackFontFamilies } from "@reactive-resume/fonts";
+import { getFont, getFontList, getPdfFallbackFontFamilies } from "@reactive-resume/fonts";
 import { isValidFontFile } from "@reactive-resume/fonts/files";
 import { fontMirrorPath } from "@reactive-resume/fonts/sources";
 import { localeSchema } from "@reactive-resume/utils/locale";
@@ -14,7 +14,11 @@ type MirrorPlan = { families: string[]; files: MirrorFile[] };
 
 /** Use the renderer's fallback selection, including punctuation, symbols and mixed-language text. */
 export function planMirror(families: string[], locales: string[], all = false): MirrorPlan {
-	const requested = all ? fontList.filter((font) => font.type === "web").map((font) => font.family) : families;
+	const requested = all
+		? getFontList()
+				.filter((font) => font.type === "web")
+				.map((font) => font.family)
+		: families;
 	if (!requested.length) throw new Error("Choose --all or at least one --family.");
 	const selected = new Set<string>();
 	for (const family of requested) {

@@ -1,12 +1,11 @@
 import type { ResumeRenderOptions } from "./context";
 import type { LayoutPage, ResumeData, Typography } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
-import type { Locale } from "@reactive-resume/utils/locale";
 import type { ComponentType } from "react";
 import { useMemo } from "react";
 import { Document } from "#react-pdf-renderer";
 import { RenderProvider } from "./context";
-import { resolvePdfFonts, resumeContentScripts } from "./hooks/use-register-fonts";
+import { resumeFonts } from "./hooks/use-register-fonts";
 import { SemanticRenderProvider } from "./semantic/context";
 import { resolveResumeRuntime } from "./semantic/resolve";
 import { getTemplatePage } from "./templates";
@@ -23,22 +22,22 @@ export type TemplatePageProps = {
 
 export type TemplatePage = ComponentType<TemplatePageProps>;
 
-type ResumeDocumentProps = {
+export type ResumeDocumentProps = {
 	data: ResumeData;
 	template: Template;
 	renderOptions?: ResumeRenderOptions | undefined;
+	/** Shared by the template and renderer, scoped to this render of the data. */
+	resolvedFonts?: ReturnType<typeof resumeFonts>;
 };
 
 const getLayoutPageKey = (page: LayoutPage, pageIndex: number) =>
 	`${page.fullWidth ? "full" : "split"}:${page.main.join(",")}:${page.sidebar.join(",")}:${pageIndex}`;
 
-export const ResumeDocument = ({ data, template, renderOptions }: ResumeDocumentProps) => {
+export const ResumeDocument = ({ data, template, renderOptions, resolvedFonts }: ResumeDocumentProps) => {
 	const TemplatePageComponent = getTemplatePage(template);
-	const scripts = useMemo(() => resumeContentScripts(data), [data]);
 	const typography = useMemo(
-		() =>
-			resolvePdfFonts(data.metadata.typography, data.metadata.page.locale as Locale, scripts).typography as Typography,
-		[data.metadata.typography, data.metadata.page.locale, scripts],
+		() => (resolvedFonts ?? resumeFonts(data)).typography as Typography,
+		[resolvedFonts, data],
 	);
 
 	// `resolvePdfFonts` widens `fontFamily` to `string | string[]` for CJK

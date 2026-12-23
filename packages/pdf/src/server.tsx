@@ -7,10 +7,9 @@ import { fileURLToPath } from "node:url";
 import * as forme from "@formepdf/core";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { createFontPreparer, createFontSubsetter } from "./forme/font-subset";
-import { loadFonts } from "./forme/fonts";
-import { loadImages } from "./forme/images";
-import { readServerImage } from "./forme/images.node.ts";
-import { assertPdfFonts, renderResume, resumeFontRequests } from "./forme/render";
+import { configureFontReader } from "./forme/fonts";
+import { loadServerImage } from "./forme/images.node.ts";
+import { assertPdfFonts, renderResume } from "./forme/render";
 
 // The `.ts` matters: Node reads a bare `.node` ending as a native addon, so dev (tsx) can't resolve it without one.
 export { configureOwnPictureReader } from "./forme/images.node.ts";
@@ -24,19 +23,44 @@ export type CreateResumePdfFileOptions = {
 	uploadOrigin?: string | undefined;
 };
 
+let compiledSubsetter: WebAssembly.Module | undefined;
+
+/** Workerd accepts only precompiled Wasm. Share finished fonts within a fraction of the 128 MB isolate budget. */
+export function configureWorkerPdf(wasm: WebAssembly.Module, request: () => object | undefined) {
+	compiledSubsetter = wasm;
+	// Two Noto Sans SC faces and their Latin fallbacks use just under 23 MiB together.
+	configureFontReader(undefined, { request, cacheBytes: 24 * 1024 * 1024 });
+}
+
 // Fonts cut to each document's characters, as in the browser (#3593): Forme takes every font as base64 in the JSON
 // of each layout pass, so whole CJK faces cost seconds and hundreds of megabytes per export. If harfbuzz can't
 // load, fonts go whole as before.
-let engine: Promise<FormeEngine> | undefined;
+let engine: FormeEngine | undefined;
+let loading: Promise<FormeEngine> | undefined;
+
+function getEngine() {
+	return (
+		engine ??
+		(loading ??= createEngine()
+			.then((value) => {
+				engine = value;
+				return value;
+			})
+			.finally(() => {
+				loading = undefined;
+			}))
+	);
+}
+
 async function createEngine(): Promise<FormeEngine> {
-	// Workers can't compile WebAssembly from bytes, so there fonts still go whole.
-	if (process.env.CLOUDFLARE === "1") return forme;
 	try {
 		// A built server carries the file beside its bundle (a Vercel Function has no node_modules entry for a file
 		// that is only read). From source, and in tests, it comes from the package.
-		const wasm = await readFile(new URL("./wasm/harfbuzz-subset.wasm", import.meta.url)).catch(() =>
-			readFile(fileURLToPath(import.meta.resolve("harfbuzzjs/dist/harfbuzz-subset.wasm"))),
-		);
+		const wasm =
+			compiledSubsetter ??
+			(await readFile(new URL("./wasm/harfbuzz-subset.wasm", import.meta.url)).catch(() =>
+				readFile(fileURLToPath(import.meta.resolve("harfbuzzjs/dist/harfbuzz-subset.wasm"))),
+			));
 		return {
 			renderSerializedDocWithLayout: forme.renderSerializedDocWithLayout,
 			prepareFont: createFontPreparer(await createFontSubsetter(wasm)),
@@ -55,10 +79,10 @@ export const createResumePdfFile = async ({
 	uploadOrigin,
 	...input
 }: CreateResumePdfFileOptions): Promise<File> => {
-	const result = await renderResume(await (engine ??= createEngine()), {
+	const result = await renderResume(await getEngine(), {
 		...input,
 		data: parseResumeData(input.data),
-		readImage: (source) => readServerImage(source, uploadOrigin),
+		loadImage: (source) => loadServerImage(source, uploadOrigin),
 		webFontBaseUrl: process.env.WEB_FONT_BASE_URL,
 		fontMirrorUrl: process.env.FONT_MIRROR_URL,
 	});
@@ -66,25 +90,3 @@ export const createResumePdfFile = async ({
 	assertPdfFonts(result, process.env.FONT_MIRROR_URL);
 	return new File([result.pdf as Uint8Array<ArrayBuffer>], filename, { type: "application/pdf" });
 };
-
-/**
- * What a resume's link preview card draws with: the font files its typography and scripts need, and its picture as a
- * data URI (only a picture the server may read; a failed one is left out).
- */
-export async function loadResumeCardAssets(data: ResumeData, uploadOrigin: string) {
-	const { fonts, missing } = await loadFonts(
-		resumeFontRequests(data),
-		process.env.WEB_FONT_BASE_URL,
-		process.env.FONT_MIRROR_URL,
-	);
-	// Resvg would draw a missing face in another family; the caller shows its banner and retries next time.
-	if (missing.length > 0) throw new Error(`Fonts could not be loaded: ${missing.join(", ")}`);
-	const source = data.picture.url && !data.picture.hidden ? data.picture.url : undefined;
-	const { images } = await loadImages(source ? [source] : [], (url) => readServerImage(url, uploadOrigin));
-	return {
-		fonts: fonts.map((font) => font.src as Uint8Array),
-		headingFamily: data.metadata.typography.heading.fontFamily,
-		bodyFamily: data.metadata.typography.body.fontFamily,
-		picture: source ? images.get(source)?.src : undefined,
-	};
-}

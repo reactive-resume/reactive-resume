@@ -44,7 +44,17 @@ export type PageMap = {
 
 /** Physical spill pages grouped by their authored page, using the semantic keys carried through rendering. */
 export function measureOverflow(data: ResumeData, rendered: { pageCount: number; pageMap: PageMap | undefined }) {
-	const authored = Math.max(1, data.metadata.layout.pages.length);
+	const { fontSize, lineHeight } = data.metadata.typography.body;
+	return measurePageOverflow(data.metadata.layout.pages.length, fontSize * lineHeight, rendered);
+}
+
+/** A draft can change between PDF renders. Only the authored count and line height affect the estimate. */
+export function measurePageOverflow(
+	authoredPages: number,
+	lineHeight: number,
+	rendered: { pageCount: number; pageMap: PageMap | undefined },
+) {
+	const authored = Math.max(1, authoredPages);
 	if (rendered.pageCount <= authored) return null;
 	const groups = new Map<number, Map<number, { top: number; bottom: number }>>();
 	for (const node of rendered.pageMap?.nodes ?? []) {
@@ -59,7 +69,6 @@ export function measureOverflow(data: ResumeData, rendered: { pageCount: number;
 			bottom: content?.bottom ?? Math.max(extent?.bottom ?? 0, node.y + node.height),
 		});
 	}
-	const lineHeight = data.metadata.typography.body.fontSize * data.metadata.typography.body.lineHeight;
 	const spills = [...groups]
 		.sort(([a], [b]) => a - b)
 		.flatMap(([authoredPage, pages]) => {
