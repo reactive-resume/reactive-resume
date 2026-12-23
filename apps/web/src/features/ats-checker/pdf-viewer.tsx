@@ -1,4 +1,5 @@
-import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type { PdfLoadingTask } from "@/features/resume/preview/pdfjs";
+import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Trans } from "@lingui/react/macro";
 // pdf.mjs must load before pdf_viewer.mjs, which reads `globalThis.pdfjsLib` as it loads.
 import { AnnotationMode } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -6,7 +7,7 @@ import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from "pdfjs-dist/lega
 import { useEffect, useReducer, useRef } from "react";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { cn } from "@reactive-resume/utils/style";
-import { getDocument, getPdfWorker } from "@/features/resume/preview/pdfjs";
+import { openPdfDocument } from "@/features/resume/preview/pdfjs";
 import "pdfjs-dist/legacy/web/pdf_viewer.css";
 
 type PdfViewerProps = {
@@ -73,7 +74,7 @@ export function PdfViewer({ className, file }: PdfViewerProps) {
 		let animationFrameId = 0;
 		let resizeObserver: ResizeObserver | undefined;
 		const abortController = new AbortController();
-		let loadingTask: PDFDocumentLoadingTask | undefined;
+		let loadingTask: PdfLoadingTask | undefined;
 		let pdfDocument: PDFDocumentProxy | undefined;
 		let pdfViewer: PDFViewer | undefined;
 
@@ -123,17 +124,14 @@ export function PdfViewer({ className, file }: PdfViewerProps) {
 			const arrayBuffer = await file.arrayBuffer();
 
 			if (!isCancelled) {
-				loadingTask = getDocument({
+				loadingTask = openPdfDocument({
 					data: new Uint8Array(arrayBuffer),
 					docBaseUrl: window.location.href,
-					worker: getPdfWorker(),
 				});
 
 				const nextDocument = await loadingTask.promise;
 
-				if (isCancelled) {
-					void loadingTask.destroy();
-				} else {
+				if (!isCancelled) {
 					pdfDocument = nextDocument;
 					const pdfViewerOptions = {
 						annotationMode: AnnotationMode.ENABLE_FORMS,
@@ -157,6 +155,7 @@ export function PdfViewer({ className, file }: PdfViewerProps) {
 
 		void loadDocument().catch((error: unknown) => {
 			if (!isCancelled) {
+				void loadingTask?.destroy();
 				console.error("Failed to render the PDF with PDF.js", error);
 				dispatch({ type: "error" });
 			}

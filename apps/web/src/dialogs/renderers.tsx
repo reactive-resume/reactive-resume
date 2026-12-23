@@ -1,9 +1,12 @@
 import type { DialogSchema } from "./schemas";
+import { Dialog } from "@reactive-resume/ui/components/dialog";
+import { Sheet } from "@reactive-resume/ui/components/sheet";
 import { ChangePasswordDialog } from "./auth/change-password";
 import { DisableTwoFactorDialog } from "./auth/disable-two-factor";
 import { EnableTwoFactorDialog } from "./auth/enable-two-factor";
 import { SetPasswordDialog } from "./auth/set-password";
 import { ResumeDialog } from "./resume";
+import { useDialogStore } from "./store";
 import { NewDocumentDialog } from "@/features/documents/new-document-dialog";
 
 export const renderDialog = (dialog: DialogSchema, mobileSheet = false) => {
@@ -24,3 +27,15 @@ export const renderDialog = (dialog: DialogSchema, mobileSheet = false) => {
 			return <ResumeDialog mode="duplicate" data={dialog.data} />;
 	}
 };
+
+type DialogContentProps = { dialog: DialogSchema; mobileSheet: boolean };
+
+export function DialogContent({ dialog, mobileSheet }: DialogContentProps) {
+	const { open, onOpenChange } = useDialogStore();
+	const Layer = mobileSheet ? Sheet : Dialog;
+	return (
+		<Layer open={open} onOpenChange={onOpenChange}>
+			{renderDialog(dialog, mobileSheet)}
+		</Layer>
+	);
+}

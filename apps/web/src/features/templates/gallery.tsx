@@ -18,7 +18,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { cn } from "@reactive-resume/utils/style";
 import { Chip } from "@/components/calm/filter-bar";
-import { templates } from "@/dialogs/resume/template/data";
+import { templates, templateSample } from "@/dialogs/resume/template/data";
 
 type Filter = "all" | "one" | "two" | "ats";
 
@@ -142,8 +142,7 @@ export function TemplateGallery() {
 										className="group flex w-full flex-col gap-2 rounded-xs text-start"
 									>
 										<img
-											src={`/templates/thumb/${id}.webp`}
-											srcSet={`/templates/thumb/${id}-small.webp 300w, /templates/thumb/${id}.webp 596w`}
+											{...templateSample(id)}
 											sizes="(min-width: 90rem) 150px, (min-width: 640px) 200px, 45vw"
 											alt={t`${templates[id].name} resume template preview`}
 											width={298}

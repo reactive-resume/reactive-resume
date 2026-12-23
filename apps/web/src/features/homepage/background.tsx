@@ -35,7 +35,9 @@ export function LandingBackground() {
 			/>
 			<div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
 				<div className="transition-opacity duration-[.8s] dark:opacity-0">
-					<div className="motion-safe:animate-breathe absolute -inset-[20%] bg-[radial-gradient(38%_34%_at_24%_20%,oklch(0.995_0.04_85/.8),transparent_72%)]" />
+					{/* The glow reaches transparency at 52% of the viewport width and 43% of its height.
+					    Keep its centre and radii, crop the empty area of the animated layer. */}
+					<div className="motion-safe:animate-breathe absolute top-0 left-0 h-1/2 w-4/5 bg-[radial-gradient(66.5%_95.2%_at_17%_16%,oklch(0.995_0.04_85/.8),transparent_72%)]" />
 					<div className="window-shadow motion-safe:animate-drift absolute -top-[30%] -left-[12%] h-[140%] w-[78%]" />
 				</div>
 				{motes.map((style) => (

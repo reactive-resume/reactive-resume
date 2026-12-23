@@ -1,7 +1,7 @@
-import type { AgentReplyError } from "@reactive-resume/ai/tools/agent-tool-contracts";
+import type { AgentReplyError } from "@reactive-resume/ai/tools/reply-errors";
 import { plural, t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
-import { agentReplyError } from "@reactive-resume/ai/tools/agent-tool-contracts";
+import { agentReplyError } from "@reactive-resume/ai/tools/reply-errors";
 import { SUBMITTED_DOCUMENT_LOCKED } from "@reactive-resume/schema/applications/errors";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { isNetworkError } from "@reactive-resume/utils/http";

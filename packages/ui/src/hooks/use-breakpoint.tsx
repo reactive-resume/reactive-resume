@@ -9,21 +9,44 @@ const QUERIES = {
 	wide: "(min-width: 1280px)",
 } as const;
 
-function readBreakpoint(): Breakpoint {
-	if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "desktop";
-	if (window.matchMedia(QUERIES.wide).matches) return "wide";
-	if (window.matchMedia(QUERIES.desktop).matches) return "desktop";
-	if (window.matchMedia(QUERIES.tablet).matches) return "tablet";
+// The editor and lists have many readers. Each query needs one native listener per window.
+const subscribers = new Set<() => void>();
+let media: Record<keyof typeof QUERIES, MediaQueryList> | undefined;
+
+function getMedia() {
+	if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+	return (media ??= {
+		wide: window.matchMedia(QUERIES.wide),
+		desktop: window.matchMedia(QUERIES.desktop),
+		tablet: window.matchMedia(QUERIES.tablet),
+	});
+}
+
+export function readBreakpoint(): Breakpoint {
+	const lists = getMedia();
+	if (!lists) return "desktop";
+	if (lists.wide.matches) return "wide";
+	if (lists.desktop.matches) return "desktop";
+	if (lists.tablet.matches) return "tablet";
 	return "mobile";
 }
 
-function subscribe(onChange: () => void) {
-	if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+function notify() {
+	for (const subscriber of subscribers) subscriber();
+}
 
-	const lists = Object.values(QUERIES).map((query) => window.matchMedia(query));
-	for (const list of lists) list.addEventListener("change", onChange);
+function subscribe(onChange: () => void) {
+	const lists = getMedia();
+	if (!lists) return () => {};
+	if (subscribers.size === 0) {
+		for (const list of Object.values(lists)) list.addEventListener("change", notify);
+	}
+	subscribers.add(onChange);
 	return () => {
-		for (const list of lists) list.removeEventListener("change", onChange);
+		subscribers.delete(onChange);
+		if (subscribers.size > 0) return;
+		for (const list of Object.values(lists)) list.removeEventListener("change", notify);
+		media = undefined;
 	};
 }
 

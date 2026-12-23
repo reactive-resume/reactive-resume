@@ -4,6 +4,9 @@ import { useRender } from "@base-ui/react/use-render";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 
+/** Let the pointer or keyboard settle on a row before preloading a whole document or job. */
+export const ROW_PRELOAD_DELAY = 200;
+
 /** Row actions show on hover and on keyboard focus inside the row; touch screens always show them. */
 export const revealOnRowClassName =
 	"opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100";
