@@ -11,7 +11,7 @@ import { Help, wellClassName } from "@/features/resume/editor/design/fields";
 import { hexToRgba, normalizeHex, rgbaToHex } from "@/features/resume/editor/design/presets";
 import { ColorGroup } from "@/features/resume/editor/design/style-groups";
 
-export function ColorSectionForm({ includePrimary = true }: { includePrimary?: boolean }) {
+function ColorSectionForm({ includePrimary = true }: { includePrimary?: boolean }) {
 	return (
 		<div className={includePrimary ? "space-y-4" : "grid grid-cols-2 gap-3"}>
 			{includePrimary && <ColorFormField name="primary" label={<Trans>Primary color</Trans>} />}

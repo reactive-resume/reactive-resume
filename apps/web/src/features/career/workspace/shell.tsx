@@ -39,7 +39,7 @@ import { isInterview } from "@/features/applications/interviews";
 import { getStageLabel } from "@/features/applications/stages";
 import { orpc } from "@/libs/orpc/client";
 
-export type WorkspaceSearch = {
+type WorkspaceSearch = {
 	coach?: CoachConversation | undefined;
 	details?: boolean | undefined;
 	edit?: "interview" | undefined;

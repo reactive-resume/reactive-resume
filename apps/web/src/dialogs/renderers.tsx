@@ -9,7 +9,7 @@ import { ResumeDialog } from "./resume";
 import { useDialogStore } from "./store";
 import { NewDocumentDialog } from "@/features/documents/new-document-dialog";
 
-export const renderDialog = (dialog: DialogSchema, mobileSheet = false) => {
+const renderDialog = (dialog: DialogSchema, mobileSheet = false) => {
 	switch (dialog.type) {
 		case "auth.change-password":
 			return <ChangePasswordDialog />;
