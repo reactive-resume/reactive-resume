@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { withTimeout } from "es-toolkit";
+import { withTimeout } from "es-toolkit/promise/withTimeout";
 import { getStorageService } from "@reactive-resume/api/features/storage";
 import { db } from "@reactive-resume/db/client";
 import { getRedis } from "@reactive-resume/db/redis";

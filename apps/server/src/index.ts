@@ -1,7 +1,10 @@
 import { pathToFileURL } from "node:url";
 import { serve } from "@hono/node-server";
+import { configurePdfRenderer } from "@reactive-resume/api/features/documents/pdf";
 import { env } from "@reactive-resume/env/server";
+import { encodeRpc } from "./rpc/node-encoding";
 import { runStartupChecks } from "./startup/checks";
+import { createPdfRenderer } from "./startup/pdf-renderer";
 
 export async function main() {
 	await runStartupChecks();
@@ -24,7 +27,10 @@ export async function main() {
 	const port =
 		process.env.NODE_ENV === "production" ? Number.parseInt(process.env.PORT ?? "3000", 10) : env.SERVER_PORT;
 
-	const app = createApp();
+	// The standalone build ships an adjacent worker. Source development uses the in-process renderer.
+	if (import.meta.url.endsWith(".mjs"))
+		configurePdfRenderer(createPdfRenderer(new URL("./pdf-worker.mjs", import.meta.url)));
+	const app = createApp({ encodeRpc });
 
 	const server = serve(
 		{
