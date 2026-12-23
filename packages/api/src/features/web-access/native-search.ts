@@ -1,7 +1,4 @@
 import type { ToolSet } from "ai";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
 import { dataBlock } from "../ai/data-block";
@@ -22,12 +19,12 @@ export async function nativeSearch(input: NativeSearchInput) {
 	if (!supportsNativeWebSearch(input)) throw new WebAccessError("unavailable");
 	const tools: ToolSet =
 		input.provider === "openai"
-			? { web_search: createOpenAI().tools.webSearch({ searchContextSize: "low" }) }
+			? { web_search: (await import("@ai-sdk/openai")).createOpenAI().tools.webSearch({ searchContextSize: "low" }) }
 			: input.provider === "anthropic"
-				? { web_search: createAnthropic().tools.webSearch_20250305({ maxUses: 1 }) }
-				: { google_search: createGoogleGenerativeAI().tools.googleSearch({}) };
+				? { web_search: (await import("@ai-sdk/anthropic")).createAnthropic().tools.webSearch_20250305({ maxUses: 1 }) }
+				: { google_search: (await import("@ai-sdk/google")).createGoogleGenerativeAI().tools.googleSearch({}) };
 	const result = await generateText({
-		model: input.provider === "openai" ? getAgentModel(input) : getModel(input),
+		model: await (input.provider === "openai" ? getAgentModel(input) : getModel(input)),
 		tools,
 		...(input.provider !== "gemini" ? { toolChoice: { type: "tool" as const, toolName: "web_search" } } : {}),
 		maxOutputTokens: 1_000,

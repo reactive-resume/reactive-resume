@@ -24,7 +24,7 @@ import { useEditorStore } from "../store";
 import { checkStateOf, editWithUndo } from "./actions";
 import { CheckAiLine } from "./ai-line";
 import { List, ListRow } from "@/components/calm/list-row";
-import { applicationsListQueryKey, applicationsListQueryOptions } from "@/features/applications/queries";
+import { applicationsListQueryKey, useApplicationChoices } from "@/features/applications/queries";
 import { openAssistantFrom } from "@/features/assistant/open";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import {
@@ -648,12 +648,12 @@ function PostingSource({ application, contextOnly }: { application: JobMatch["ap
 
 /** The open application with this id, from the list the picker shows. */
 function useApplicationChoice(id: string | null) {
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const { data: applications } = useApplicationChoices(!!id);
 	return id ? ((applications ?? []).find((application) => application.id === id) ?? null) : null;
 }
 
 function ApplicationPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const { data: applications } = useApplicationChoices();
 	const choices = (applications ?? []).filter((application) => application.status !== "closed");
 	// Linking changes the document's details, which a locked document keeps as they are.
 	const locked = useIsResumeLocked();

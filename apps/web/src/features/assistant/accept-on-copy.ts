@@ -4,7 +4,6 @@ import { t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { pendingRequestId, settleRequestId } from "@reactive-resume/utils/string";
-import { applicationsListQueryKey } from "@/features/applications/queries";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import { savePendingChanges, useResumeStore } from "@/features/resume/builder/draft";
 import { acceptResumeProposals } from "@/features/resume/editor/proposals/proposals";
@@ -103,7 +102,12 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		settleRequestId(key);
 		useNewDocumentsStore.getState().markNew(copyId);
 		void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
-		void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
+		void queryClient.invalidateQueries({ queryKey: orpc.resume.list.key() });
+		// A job can now point at the copy. Invalidate compact editor lookups as well as the board.
+		if (posting) {
+			void queryClient.invalidateQueries({ queryKey: orpc.applications.key() });
+			void queryClient.invalidateQueries({ queryKey: orpc.career.fitEvidence.key() });
+		}
 		await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 
 		await open(copyId);

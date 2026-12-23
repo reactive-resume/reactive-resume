@@ -1,13 +1,16 @@
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { fetchWorkerPublicUrl, isPrivateOrLoopbackHost, publicLookup } from "@reactive-resume/utils/url-security.node";
-import { IMAGE_TIMEOUT_MS, MAX_IMAGE_BYTES, readImageBytes } from "./images";
+import { IMAGE_TIMEOUT_MS, MAX_IMAGE_BYTES, prepareImage, readImageBytes } from "./images";
 
 let ownPictureReader: ((key: string) => Promise<Uint8Array>) | undefined;
 /** A platform binding can read our public pictures directly, avoiding a second HTTP request. */
 export function configureOwnPictureReader(reader: (key: string) => Promise<Uint8Array>): void {
 	ownPictureReader = reader;
 }
+
+export const loadServerImage = (source: string, uploadOrigin?: string) =>
+	readServerImage(source, uploadOrigin).then(prepareImage);
 
 /** Public images plus pictures served by this installation; never arbitrary internal endpoints. */
 export function readServerImage(

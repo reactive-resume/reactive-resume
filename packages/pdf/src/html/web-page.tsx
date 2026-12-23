@@ -1,13 +1,12 @@
 import type { PdfFontRequest } from "../hooks/use-register-fonts";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
-import { parse } from "node-html-parser";
 import { createElement } from "react";
 import { resolveFontSource } from "@reactive-resume/fonts/sources";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { ResumeDocument } from "../document";
 import { loadRequestedIcons } from "../forme/icons";
 import { renderHostTree } from "../forme/reconciler";
-import { resumeFontRequests } from "../forme/render";
+import { resumeFonts } from "../hooks/use-register-fonts";
 import { toHtml } from "./to-html";
 
 export type ResumeWebPage = {
@@ -66,23 +65,15 @@ export const webPageImageUrl =
 /** Renders a resume as the markup of its web page. Runs on the server and in the browser (the Share preview). */
 export async function renderResumeWebPage(input: RenderResumeWebPageInput): Promise<ResumeWebPage> {
 	const data = toWebLayout(parseResumeData(input.data));
-	const element = createElement(ResumeDocument, { data, template: data.metadata.template });
+	const resolvedFonts = resumeFonts(data);
+	const element = createElement(ResumeDocument, { data, template: data.metadata.template, resolvedFonts });
 	let tree = renderHostTree(element);
 	// Icons load on first use: a tree that asked for new ones is drawn again once they arrive.
 	if (await loadRequestedIcons()) tree = renderHostTree(element);
 	const { html, css } = toHtml(tree, { imageUrl: input.imageUrl });
-	const page = parse(html);
-	// Share can outline exactly the contact fields its privacy switch hides, without marking the website.
-	for (const header of page.querySelectorAll("[data-region=header]")) {
-		for (const contact of header.querySelectorAll('a[href^="mailto:"],a[href^="tel:"]'))
-			contact.setAttribute("data-contact-detail", "");
-		if (data.basics.location.trim())
-			for (const text of header.querySelectorAll(".t"))
-				if (text.textContent.trim() === data.basics.location.trim()) text.setAttribute("data-contact-detail", "");
-	}
 	return {
 		lang: data.metadata.page.locale,
-		html: page.toString(),
-		css: `${fontFaces(resumeFontRequests(data), input.fontMirrorUrl)}\n${css}`,
+		html,
+		css: `${fontFaces(resolvedFonts.fonts, input.fontMirrorUrl)}\n${css}`,
 	};
 }

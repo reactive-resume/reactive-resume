@@ -6,7 +6,7 @@ import type {
 	ResumeData,
 	SectionType,
 } from "@reactive-resume/schema/resume/data";
-import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career";
+import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career-defaults";
 import { assertResumeRenderBudget, assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { isCoverLetterOnlyDocument } from "./export-sections";

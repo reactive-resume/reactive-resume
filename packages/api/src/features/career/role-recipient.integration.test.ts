@@ -192,6 +192,18 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 		await admin.end();
 	});
 
+	it("returns only an owned, current fact after a permitted usage change", () =>
+		run(async () => {
+			const input = { id: "shared", status: "excluded" as const };
+			for (const permission of ["read", "write"] as const) {
+				await expect(client([permission]).career.updateFactUsage(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+			}
+			const saved = await client().career.updateFactUsage(input);
+			expect(saved).toMatchObject({ ...input, userId: user.id, updatedAt: expect.any(Date) });
+			await careerService.forgetFact(user.id, input.id);
+			await expect(client().career.updateFactUsage(input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		}));
+
 	it("keeps approval stable across retest, label, default and usage; sends approved configuration", () =>
 		run(async () => {
 			const disclosed = await create();
@@ -777,7 +789,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 		run(async () => {
 			const approved = await create();
 			const provider = await aiProvidersService.getRunnableById({ id: approved.id, userId: user.id });
-			const model = getModel({ ...provider, usage: createAiUsage(user.id, "role-suggestions", provider) });
+			const model = await getModel({ ...provider, usage: createAiUsage(user.id, "role-suggestions", provider) });
 			const before = a.requests.filter((request) => request.roles).length;
 			a.rejectNext();
 			const result = await generateJson(

@@ -8,7 +8,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
-import { reviewedAnswerEvidence, reviewedAnswerInputSchema } from "@reactive-resume/schema/application-answers";
+import {
+	reviewedAnswerEvidence,
+	reviewedAnswerInputSchema,
+	selectAnswerEvidence,
+} from "@reactive-resume/schema/application-answers";
 import {
 	careerOfferInputSchema,
 	careerProfileDataSchema,
@@ -714,6 +718,17 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		const privateFact = await fact("alice", "Private context", "alice-app");
 		const savedStory = await service.saveStory("alice", story([evidence.id]));
 		const expectedEvidence = reviewedAnswerEvidence([evidence], [savedStory], [], [savedStory.id]);
+		const choices = await reviewedAnswers.evidence("alice", "alice-app");
+		expect(selectAnswerEvidence(choices.facts, choices.stories, [], [savedStory.id])).toEqual(expectedEvidence);
+		const selected = await reviewedAnswers.evidence("alice", "alice-other", {
+			factIds: [evidence.id, privateFact.id],
+			storyIds: [savedStory.id],
+		});
+		expect(selected.facts).toEqual([
+			{ id: evidence.id, text: evidence.text, applicationId: null, revision: expect.any(String) },
+		]);
+		expect(selectAnswerEvidence(selected.facts, selected.stories, [], [savedStory.id])).toEqual(expectedEvidence);
+		await expect(reviewedAnswers.evidence("bob", "alice-app")).rejects.toMatchObject({ code: "NOT_FOUND" });
 		const input = await libraryInput({ storyIds: [savedStory.id], expectedEvidence });
 		const row = await reviewedAnswers.save("alice", input);
 		await expect(
@@ -731,6 +746,8 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			.update(tables.careerFact)
 			.set({ updatedAt: evidence.updatedAt })
 			.where(eq(tables.careerFact.id, evidence.id));
+		const corrected = await reviewedAnswers.evidence("alice", "alice-app");
+		expect(selectAnswerEvidence(corrected.facts, corrected.stories, [], [savedStory.id])).not.toEqual(expectedEvidence);
 		expect((await reviewedAnswers.list("alice", "alice-app"))[0]).toMatchObject({
 			stale: true,
 			canReuse: false,
@@ -813,6 +830,72 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await applications.getById({ userId: "alice", id: "alice-app" })).toEqual(before);
 		expect(fixture.generate).not.toHaveBeenCalled();
 		expect(fixture.provider).not.toHaveBeenCalled();
+	});
+
+	it("only resolves active citations owned by the reader, including their accessible job facts", async () => {
+		const active = await fact("alice", "My current description");
+		const job = await fact("alice", "My interview", "alice-app");
+		const hidden = await fact("alice", "Trashed interview", "alice-other");
+		await getDb()
+			.update(tables.application)
+			.set({ trashedAt: new Date() })
+			.where(eq(tables.application.id, "alice-other"));
+		const excluded = await fact("alice", "Switch off");
+		await service.updateFact("alice", { id: excluded.id, status: "excluded" });
+		const forgotten = await fact("alice", "Forget");
+		await service.forgetFact("alice", forgotten.id);
+		const other = await fact("bob", "Other user");
+		const selected = await service.citedFacts("alice", [job.id, hidden.id, excluded.id, forgotten.id, other.id]);
+		expect(selected).toEqual([{ id: job.id, text: job.text }]);
+		expect(await service.citedFacts("alice", [])).toEqual([]);
+		expect((await service.citedFacts("alice")).map(({ id }) => id).sort()).toEqual([active.id, job.id].sort());
+	});
+
+	it("keeps the coach's fact order and eligibility without returning source quotes or corrections", async () => {
+		const userId = "alice";
+		const changed = await fact(userId, "Earlier description");
+		await service.updateFact(userId, { id: changed.id, text: "Corrected description" });
+		await fact(userId, "My ACME interview notes are private.", "alice-app", {
+			kind: "user-message",
+			id: "private-message",
+			quote: "My ACME interview notes are private.",
+		});
+		const hidden = await fact(userId, "Hidden job", "alice-other");
+		await getDb()
+			.update(tables.application)
+			.set({ trashedAt: new Date() })
+			.where(eq(tables.application.id, "alice-other"));
+		const forgotten = await fact(userId, "Forgotten");
+		await service.forgetFact(userId, forgotten.id);
+		await fact("bob", "Other owner");
+		const full = await service.facts({ userId, applicationId: null, all: true });
+		const list = await service.factList(userId);
+		expect(
+			list.map((row) => ({
+				...row,
+				createdAt: new Date(row.createdAt),
+				updatedAt: new Date(row.updatedAt),
+				source: { ...row.source, quote: row.source.quote ?? row.text },
+				usedBy: row.usedBy ?? { stories: 0, savedItems: 0 },
+			})),
+		).toEqual(full.map(({ sourceKey: _key, userId: _owner, ...rest }) => rest));
+		expect(list.find((item) => item.id === changed.id)?.source.quote).toBe("Earlier description");
+		expect(list.find((item) => item.source.id === "private-message")?.source).not.toHaveProperty("quote");
+		const facts = await service.coachFacts(userId);
+		expect(facts).toEqual(
+			full.map(({ id, applicationId, company, text, status, source, updatedAt, revisions }) => ({
+				id,
+				applicationId,
+				text,
+				status,
+				...(company !== null && { company }),
+				...(revisions.length > 0 && { correction: { at: revisions.at(-1)?.at, updatedAt } }),
+				...(source.kind === "user-message" && { messageId: source.id }),
+			})),
+		);
+		expect(facts).toHaveLength(2);
+		expect(facts.map((item) => item.id)).not.toContain(hidden.id);
+		expect(facts.find((item) => item.id === changed.id)?.correction?.at).toEqual(expect.any(String));
 	});
 
 	it("isolates accounts and application-private evidence until its owner explicitly shares it", async () => {
@@ -1400,6 +1483,80 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			);
 		},
 	);
+
+	it("checks access on an empty saved list without assembling the full career context", async () => {
+		const context = vi.spyOn(service, "context");
+		try {
+			await expect(service.savedItems({ userId: "alice", applicationId: "alice-app" })).resolves.toEqual([]);
+			await expect(service.savedItems({ userId: "bob", applicationId: "alice-app" })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			await expect(service.savedItems({ userId: "alice", applicationId: null })).resolves.toEqual([]);
+			expect(context).not.toHaveBeenCalled();
+		} finally {
+			context.mockRestore();
+		}
+	});
+
+	it("checks the same version as generation for shared, live, submitted and withheld sources", async () => {
+		const userId = "alice";
+		const applicationId = "alice-app";
+		await service.saveProfile(userId, careerProfileDataSchema.parse({ priorities: "Build reliable systems" }));
+		const supporting = await fact(userId, "I contributed to a reliability project.");
+		await service.saveStory(userId, story([supporting.id]));
+		const quote = "ACME submitted reliability lead";
+		const sent = await fact(userId, quote, applicationId, { kind: "resume-version", id: "sent-acme", quote });
+		await service.updateFact(userId, { id: supporting.id, text: "I led a reliability project." });
+		const checked = async (id: string | null) => {
+			const input = { userId, applicationId: id };
+			const context = await service.context(input);
+			const data = id
+				? fit
+				: {
+						kind: "practice",
+						question: "Describe an incident.",
+						origin: "simulated",
+						mode: "typed",
+						answer: "I coordinated the response.",
+						title: "Clear",
+						works: "",
+						strengthen: "",
+						opening: "",
+						note: "Clear",
+					};
+			const saved = await service.saveSavedItem({
+				...input,
+				interviewId: null,
+				title: "Check freshness",
+				data: savedItemDataSchema.parse(data),
+				evidence: { factIds: [], storyIds: [] },
+				inputVersion: context.version,
+			});
+			if (!saved) throw new Error("Missing item");
+			const full = vi.spyOn(service, "context");
+			try {
+				const result = await service.savedItems(input);
+				expect(result.find((item) => item.id === saved.id)?.outdated).toBe(false);
+				expect(full).not.toHaveBeenCalled();
+			} finally {
+				full.mockRestore();
+			}
+			return saved.id;
+		};
+		const previous = await checked(applicationId);
+		await checked(null);
+		await service.updateFact(userId, { id: sent.id, status: "excluded" });
+		const items = await service.savedItems({ userId, applicationId });
+		expect(items.find((item) => item.id === previous)?.outdated).toBe(true);
+		await checked(applicationId);
+		await getDb()
+			.update(tables.application)
+			.set({ sentResumeVersionId: null })
+			.where(eq(tables.application.id, applicationId));
+		await checked(applicationId);
+		await getDb().update(tables.resume).set({ archivedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		await checked(applicationId);
+	});
 
 	it("marks saved items outdated when the application or its interview changes, within that application", async () => {
 		const first = await savedItem("alice-app", fit);
@@ -3536,27 +3693,275 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await profiles.get("alice")).toBeNull();
 		expect(await profiles.get("bob")).not.toBeNull();
 	});
+	it("limits assistant searches to the same active facts and fields as the checked application context", async () => {
+		await fact("alice", "Hosted an engineering conference");
+		const target = await fact("alice", "Presented a reliability case study", "alice-app");
+		await fact("alice", "Presented a different case study", "alice-other");
+		await fact("bob", "Presented a foreign case study");
+		const excluded = await fact("alice", "Presented an excluded case study");
+		await service.updateFact("alice", { id: excluded.id, status: "excluded" });
+		const forgotten = await fact("alice", "Presented a forgotten case study");
+		await service.forgetFact("alice", forgotten.id);
+		const scope = { userId: "alice", applicationId: "alice-app" };
+		const context = await service.context(scope);
+		expect(context.facts).toHaveLength(2);
+		expect(await service.modelFacts(scope)).toEqual(context.facts);
+		expect(await service.modelFacts({ ...scope, query: " ", limit: 1 })).toEqual(context.facts.slice(0, 1));
+		expect(await service.modelFacts({ ...scope, query: " presented study " })).toEqual(
+			context.facts.filter((entry) => entry.id === target.id),
+		);
+		expect(await service.modelFacts({ userId: "alice", query: "presented" })).toEqual([]);
+		await expect(service.modelFacts({ ...scope, userId: "bob" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("returns only visible reference text for the requested application and fact IDs", async () => {
+		const active = await fact("alice", "Shared supporting fact");
+		const excluded = await fact("alice", "Kept for review");
+		await service.updateFact("alice", { id: excluded.id, status: "excluded" });
+		const job = await fact("alice", "Private to the role", "alice-app");
+		const other = await fact("alice", "Another role", "alice-other");
+		const foreign = await fact("bob", "Another account");
+		const forgotten = await fact("alice", "A forgotten role");
+		await service.forgetFact("alice", forgotten.id);
+		const scope = { userId: "alice", applicationId: "alice-app" };
+		const ids = [job.id, job.id, excluded.id, other.id, foreign.id, forgotten.id, "missing"];
+		const rows = await service.factReferences({ ...scope, ids });
+		expect(rows).toHaveLength(2);
+		expect(rows).toContainEqual({ id: job.id, text: job.text });
+		expect(rows).toContainEqual({ id: excluded.id, text: excluded.text });
+		expect(await service.factReferences({ ...scope, ids: [] })).toEqual([]);
+		expect(await service.factReferences(scope)).toContainEqual({ id: active.id, text: active.text });
+		expect(await service.factReferences(scope)).toHaveLength(3);
+	});
+
+	it("rejects foreign and trashed application scopes even with empty lists and workspaces", async () => {
+		await getDb()
+			.update(tables.application)
+			.set({ trashedAt: new Date() })
+			.where(eq(tables.application.id, "alice-app"));
+		for (const scope of [
+			{ userId: "alice", applicationId: "alice-app" },
+			{ userId: "bob", applicationId: "alice-other" },
+		]) {
+			await expect(service.workspace(scope.userId, scope.applicationId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.saveWorkspace(scope.userId, scope.applicationId, {}, {})).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			await expect(service.modelFacts(scope)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.factReferences(scope)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.facts(scope)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.stories(scope)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.savedItems(scope)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		}
+	});
+
+	it("counts each owned story and saved item once per fact, including in filtered lists", async () => {
+		const used = await fact("alice", "Restored the payment service");
+		const unused = await fact("alice", "Coached an apprentice");
+		await service.saveStory("alice", story([used.id, used.id]));
+		await service.saveStory("alice", story([used.id], "alice-app"));
+		await savedItem("alice-app", fit, [used.id, used.id]);
+		// Even an inconsistent foreign reference must not contribute to the owner's totals.
+		const foreign = await service.saveStory("bob", story([(await fact("bob", "Foreign")).id]));
+		await getDb()
+			.update(tables.careerStory)
+			.set({ data: { ...foreign.data, factIds: [used.id, unused.id] } })
+			.where(eq(tables.careerStory.id, foreign.id));
+		await getDb()
+			.insert(tables.careerArtifact)
+			.values({
+				userId: "bob",
+				title: "Another account",
+				data: savedItemDataSchema.parse(fit),
+				evidence: { factIds: [used.id, unused.id], storyIds: [] },
+				inputVersion: "another-context",
+			});
+		const facts = await service.facts({ userId: "alice", all: true });
+		expect(facts).toHaveLength(2);
+		expect(facts.find((row) => row.id === used.id)?.usedBy).toEqual({ stories: 2, savedItems: 1 });
+		expect(facts.find((row) => row.id === unused.id)?.usedBy).toEqual({ stories: 0, savedItems: 0 });
+		expect(await service.facts({ userId: "alice", query: "payment" })).toMatchObject([
+			{ id: used.id, usedBy: { stories: 2, savedItems: 1 } },
+		]);
+	});
+
+	it("returns only story links and supporting IDs in the same order and application scope as the full list", async () => {
+		const shared = await fact("alice", "Shared evidence");
+		const privateFact = await fact("alice", "For this role only", "alice-app");
+		await service.saveStory("alice", story([shared.id]));
+		await service.saveStory("alice", { ...story([privateFact.id], "alice-app"), title: "Interview" });
+		await service.saveStory("bob", story([]));
+		for (const applicationId of [null, "alice-app"]) {
+			const input = { userId: "alice", applicationId };
+			const full = await service.stories(input);
+			expect(full).toHaveLength(applicationId ? 2 : 1);
+			expect(await service.storyReferences(input)).toEqual(
+				full.map(({ id, data: { title, factIds } }) => ({ id, data: { title, factIds } })),
+			);
+		}
+		await expect(service.storyReferences({ userId: "alice", applicationId: "bob-app" })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+	});
+
+	it("returns the Career counts and the coach's exact shared IDs without exposing text or private IDs", async () => {
+		const { knowledgeSummary } = await import("./service");
+		const privateFact = await fact("alice", "For this role only", "alice-app");
+		await service.saveStory("alice", story([privateFact.id], "alice-app"));
+		await fact("bob", "Another account");
+		const excluded = await fact("alice", "Off");
+		await service.updateFact("alice", { id: excluded.id, status: "excluded" });
+		const removed = await fact("alice", "Removed");
+		await service.forgetFact("alice", removed.id);
+		const revised = await fact("alice", "An earlier version");
+		const outdated = await service.saveStory("alice", story([revised.id]));
+		await service.updateFact("alice", { id: revised.id, text: "A revised version" });
+		await getDb()
+			.update(tables.careerStory)
+			.set({ updatedAt: new Date(0) })
+			.where(eq(tables.careerStory.id, outdated.id));
+		const shared = await fact("alice", "Shared evidence");
+		const usable = await service.saveStory("alice", story([shared.id]));
+		const context = await service.context({ userId: "alice" });
+		const summary = await knowledgeSummary("alice");
+		expect(summary).toEqual({
+			factCount: 4,
+			hasPendingRoles: false,
+			hasEditableResume: true,
+			activeCount: 2,
+			storyCount: 2,
+			active: context.facts.map(({ id }) => ({ id })),
+			stories: [{ id: usable.id }],
+		});
+		expect(summary.stories).toEqual(context.stories.map(({ id }) => ({ id })));
+	});
+
+	it("only offers Add to resume for the reader's live, unlocked resumes", async () => {
+		const { knowledgeSummary } = await import("./service");
+		const update = (changes: Partial<typeof tables.resume.$inferInsert>) =>
+			getDb().update(tables.resume).set(changes).where(eq(tables.resume.id, "shared-resume"));
+		expect((await knowledgeSummary("alice", "alice-app")).hasEditableResume).toBe(true);
+		await update({ isLocked: true });
+		expect((await knowledgeSummary("alice")).hasEditableResume).toBe(false);
+		await update({ isLocked: false, archivedAt: new Date() });
+		expect((await knowledgeSummary("alice")).hasEditableResume).toBe(false);
+		await update({ archivedAt: null, trashedAt: new Date() });
+		expect((await knowledgeSummary("alice")).hasEditableResume).toBe(false);
+		expect((await knowledgeSummary("bob")).hasEditableResume).toBe(true);
+	});
+
+	it("matches the coach's job-specific source IDs and rejects unavailable jobs", async () => {
+		const { knowledgeSummary } = await import("./service");
+		const shared = await fact("alice", "Shared");
+		const local = await fact("alice", "Only this role", "alice-app");
+		const other = await fact("alice", "Only another role", "alice-other");
+		await service.saveStory("alice", story([shared.id]));
+		await service.saveStory("alice", story([local.id, shared.id], "alice-app"));
+		await service.saveStory("alice", story([other.id], "alice-other"));
+		const excluded = await fact("alice", "Keep this off prompts", "alice-app");
+		await service.updateFact("alice", { id: excluded.id, status: "excluded" });
+		const removed = await fact("alice", "Removed", "alice-app");
+		await service.forgetFact("alice", removed.id);
+		await fact("bob", "Another account");
+		const scoped = await knowledgeSummary("alice", "alice-app");
+		const context = await service.context({ userId: "alice", applicationId: "alice-app" });
+		expect(scoped.active).toEqual(context.facts.map(({ id }) => ({ id })));
+		expect(scoped.stories).toEqual(context.stories.map(({ id }) => ({ id })));
+		expect(scoped).toMatchObject({ factCount: 3, activeCount: 2, storyCount: 2 });
+		expect((await knowledgeSummary("alice")).factCount).toBe(4);
+		expect((await knowledgeSummary("alice")).active).toEqual([{ id: shared.id }]);
+		await expect(knowledgeSummary("bob", "alice-app")).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await expect(knowledgeSummary("alice", "missing")).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("requires every backing fact and excludes missing, foreign and empty story evidence", async () => {
+		const { knowledgeSummary } = await import("./service");
+		expect(await knowledgeSummary("alice")).toEqual({
+			factCount: 0,
+			hasPendingRoles: false,
+			hasEditableResume: true,
+			activeCount: 0,
+			storyCount: 0,
+			active: [],
+			stories: [],
+		});
+		const first = await fact("alice", "First shared");
+		const second = await fact("alice", "Another shared");
+		const foreign = await fact("bob", "Different owner");
+		const valid = await service.saveStory("alice", story([first.id, second.id]));
+		for (const ids of [[first.id, foreign.id], [second.id, "missing"], []]) {
+			const saved = await service.saveStory("alice", story([first.id]));
+			await getDb()
+				.update(tables.careerStory)
+				.set({ data: { ...saved.data, factIds: ids } })
+				.where(eq(tables.careerStory.id, saved.id));
+		}
+		expect(await knowledgeSummary("alice")).toMatchObject({ storyCount: 4, stories: [{ id: valid.id }] });
+		await service.updateFact("alice", { id: second.id, status: "excluded" });
+		expect(await knowledgeSummary("alice")).toMatchObject({ factCount: 2, activeCount: 1, storyCount: 4, stories: [] });
+	});
+
+	it("checks only the chosen version, honors withheld sources and scopes Fit to an active owned application", async () => {
+		const { fitEvidence, hasFitEvidence } = await import("./service");
+		const input = { userId: "alice", applicationId: "alice-app" };
+		const expectBoth = async (expected: boolean) => {
+			expect(hasFitEvidence(await service.context(input))).toBe(expected);
+			expect(await fitEvidence(input)).toBe(expected);
+		};
+		await expect(fitEvidence({ ...input, userId: "bob" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await expectBoth(true);
+		await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		// The submitted document is still the selected version.
+		await expectBoth(true);
+		await getDb().update(tables.resume).set({ trashedAt: null }).where(eq(tables.resume.id, "shared-resume"));
+		const source = await fact("alice", "ACME submitted reliability lead", null, {
+			kind: "resume-version",
+			id: "sent-acme",
+			quote: "ACME submitted reliability lead",
+		});
+		await service.forgetFact("alice", source.id);
+		await expectBoth(false);
+		await getDb()
+			.update(tables.application)
+			.set({ sentResumeVersionId: null })
+			.where(eq(tables.application.id, input.applicationId));
+		await expectBoth(true);
+		await getDb().update(tables.resume).set({ archivedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		await expectBoth(false);
+		await fact("alice", "Application only", input.applicationId);
+		await expectBoth(true);
+		await getDb()
+			.update(tables.application)
+			.set({ trashedAt: new Date() })
+			.where(eq(tables.application.id, input.applicationId));
+		await expect(fitEvidence(input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
 	it("uses filtered Fit evidence, retaining explicit resume choice and private/excluded source boundaries", async () => {
-		const { hasFitEvidence } = await import("./service");
+		const { hasFitEvidence, fitEvidence } = await import("./service");
 		await getDb()
 			.insert(tables.application)
 			.values({ id: "fit-empty", userId: "alice", company: "Fictional", role: "Engineer" });
 		const context = () => service.context({ userId: "alice", applicationId: "fit-empty" });
+		const expectBoth = async (expected: boolean) => {
+			expect(hasFitEvidence(await context())).toBe(expected);
+			expect(await fitEvidence({ userId: "alice", applicationId: "fit-empty" })).toBe(expected);
+		};
 		await service.saveStory("alice", story([]));
 		const privateFact = await fact("alice", "Only for another application", "alice-app");
 		await service.saveStory("alice", story([privateFact.id], "alice-app"));
-		expect(hasFitEvidence(await context())).toBe(false);
+		await expectBoth(false);
 		const usable = await fact("alice", "I maintained fictional systems");
 		await service.saveStory("alice", story([usable.id]));
-		expect(hasFitEvidence(await context())).toBe(true);
+		await expectBoth(true);
 		await service.forgetFact("alice", usable.id);
-		expect(hasFitEvidence(await context())).toBe(false);
+		await expectBoth(false);
 		await getDb()
 			.update(tables.application)
 			.set({ resumeId: "shared-resume" })
 			.where(eq(tables.application.id, "fit-empty"));
 		expect((await context()).resume?.source.id).toBe("shared-resume");
-		expect(hasFitEvidence(await context())).toBe(true);
+		await expectBoth(true);
 		const source = await fact("alice", "LIVE UNSUBMITTED DRAFT", null, {
 			kind: "resume",
 			id: "shared-resume",
@@ -3564,7 +3969,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		});
 		await service.forgetFact("alice", source.id);
 		expect((await context()).resume).toBeNull();
-		expect(hasFitEvidence(await context())).toBe(false);
+		await expectBoth(false);
 		expect(hasFitEvidence({ facts: [], stories: [], resume: { text: "  \n" } })).toBe(false);
 	});
 });

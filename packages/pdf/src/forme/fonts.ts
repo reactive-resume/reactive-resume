@@ -3,8 +3,12 @@ import type { FormeFont } from "@formepdf/react";
 import { isValidFontFile, prepareFontBytes } from "@reactive-resume/fonts/files";
 import { resolveFontSource } from "@reactive-resume/fonts/sources";
 
-// One download per font file for the life of the page or server process.
-const cache = new Map<string, Promise<Uint8Array>>();
+// A mixed-script document can use five 15 MB CJK faces plus its Latin type. Keep a working set
+// without pinning every font a long-running server or an editor browsing typefaces has ever used.
+const MAX_CACHE_BYTES = 96 * 1024 * 1024;
+const cache = new Map<string, Uint8Array>();
+let budget = MAX_CACHE_BYTES;
+let cacheBytes = 0;
 // A download that stops sending fails the render instead of holding the preview on its loader. One that is slow but
 // still sending finishes: CJK faces are 10–15 MB, and a resume can need five at once (#3627).
 const STALL_TIMEOUT_MS = 30_000;
@@ -28,7 +32,10 @@ function fetchFont(
 ): Promise<Response> {
 	const url = new URL(src);
 	const check = (response: Response) => {
-		if (!response.ok) throw new Error(`Font ${src}: HTTP ${response.status}`);
+		if (!response.ok) {
+			void response.body?.cancel().catch(() => {});
+			throw new Error(`Font ${src}: HTTP ${response.status}`);
+		}
 		return response;
 	};
 	// Redirects and the gstatic race must never escape an operator's explicit mirror.
@@ -55,7 +62,10 @@ function fetchFont(
 				.then(check)
 				.then((response) => {
 					clearTimeout(fallback);
-					if (settled) return;
+					if (settled) {
+						void response.body?.cancel().catch(() => {});
+						return;
+					}
 					settled = true;
 					preferredHost = host;
 					attempts.forEach((other) => other !== attempt && other.abort());
@@ -93,6 +103,10 @@ export async function downloadFont(
 		progress();
 		const reader = response.body?.getReader();
 		if (!reader) throw new Error(`Font ${src}: download has no streaming body`);
+		// Static mirrors usually give us the exact size. Write into the final buffer as data arrives,
+		// so a 15 MB font doesn't keep another 15 MB of chunks alive until it can be assembled.
+		const length = response.headers.has("content-encoding") ? 0 : Number(response.headers.get("content-length"));
+		let buffer = Number.isInteger(length) && length > 0 && length <= MAX_FONT_BYTES ? new Uint8Array(length) : null;
 		const chunks: Uint8Array[] = [];
 		let size = 0;
 		try {
@@ -100,14 +114,21 @@ export async function downloadFont(
 				const { value, done } = await reader.read();
 				if (done) break;
 				progress();
-				size += value.byteLength;
-				if (size > MAX_FONT_BYTES) throw new Error(`Font ${src}: larger than ${MAX_FONT_BYTES} bytes`);
-				chunks.push(value);
+				const next = size + value.byteLength;
+				if (next > MAX_FONT_BYTES) throw new Error(`Font ${src}: larger than ${MAX_FONT_BYTES} bytes`);
+				if (buffer && next > buffer.length) {
+					// A length from a proxy or a native fetch implementation can be wrong.
+					chunks.push(buffer.subarray(0, size));
+					buffer = null;
+				}
+				if (buffer) buffer.set(value, size);
+				else chunks.push(value);
+				size = next;
 			}
 		} finally {
 			await reader.cancel();
 		}
-		const bytes = new Uint8Array(size);
+		const bytes = buffer ? (buffer.length === size ? buffer : buffer.slice(0, size)) : new Uint8Array(size);
 		let offset = 0;
 		for (const chunk of chunks) {
 			bytes.set(chunk, offset);
@@ -121,24 +142,90 @@ export async function downloadFont(
 	}
 }
 
-let readFont = (src: string, options: FontReadOptions) => downloadFont(src, fetch, options);
+const defaultReader = (src: string, options: FontReadOptions) => downloadFont(src, fetch, options);
 
-/** Replaces how font files are read, e.g. with a persistent cache around `downloadFont` (the mobile app). */
-export function configureFontReader(reader: (src: string, options: FontReadOptions) => Promise<Uint8Array>) {
-	readFont = reader;
-	cache.clear();
+// A single mixed-script export can otherwise open nearly 20 connections at once. Share the
+// slots across simultaneous exports. Only start a download's stall timer once it has a slot.
+const MAX_PARALLEL_READS = 6;
+function createQueue(read = defaultReader) {
+	return { read, active: 0, waiting: [] as Array<() => void>, downloads: new Map<string, Promise<Uint8Array>>() };
+}
+type Queue = ReturnType<typeof createQueue>;
+
+const shared = createQueue();
+let currentQueue = () => shared;
+
+async function readFace(queue: Queue, src: string, options: FontReadOptions) {
+	if (queue.active < MAX_PARALLEL_READS) queue.active++;
+	else await new Promise<void>((resolve) => queue.waiting.push(resolve));
+	try {
+		return prepareFontBytes(await queue.read(src, options));
+	} finally {
+		const next = queue.waiting.shift();
+		if (next) next();
+		else queue.active--;
+	}
 }
 
-const load = (src: string, options: FontReadOptions) => {
-	let bytes = cache.get(src);
-	if (!bytes) {
-		bytes = readFont(src, options).then(prepareFontBytes);
-		// A failed download may succeed next time.
-		bytes.catch(() => cache.delete(src));
-		cache.set(src, bytes);
+/** Workers own their network operations per request. Only completed public font bytes may be shared. */
+export function configureFontReader(
+	reader = defaultReader,
+	scope?: { request: () => object | undefined; cacheBytes: number },
+) {
+	if (scope) {
+		const queues = new WeakMap<object, Queue>();
+		currentQueue = () => {
+			const key = scope.request();
+			if (!key) throw new Error("Missing font request context");
+			const current = queues.get(key);
+			if (current) return current;
+			const queue = createQueue(reader);
+			queues.set(key, queue);
+			return queue;
+		};
+	} else {
+		const queue = createQueue(reader);
+		currentQueue = () => queue;
 	}
-	return bytes;
-};
+	budget = scope?.cacheBytes ?? MAX_CACHE_BYTES;
+	cache.clear();
+	cacheBytes = 0;
+}
+
+function remember(src: string, bytes: Uint8Array) {
+	if (bytes.byteLength > budget || cache.has(src)) return;
+	for (const [key, oldest] of cache) {
+		if (cacheBytes + bytes.byteLength <= budget) break;
+		cacheBytes -= oldest.byteLength;
+		cache.delete(key);
+	}
+	cache.set(src, bytes);
+	cacheBytes += bytes.byteLength;
+}
+
+function load(src: string, options: FontReadOptions) {
+	const cached = cache.get(src);
+	if (cached) {
+		cache.delete(src);
+		cache.set(src, cached);
+		return cached;
+	}
+
+	const getQueue = currentQueue;
+	const queue = getQueue();
+	const { downloads } = queue;
+	const pending = downloads.get(src);
+	if (pending) return pending;
+	const download = readFace(queue, src, options)
+		.then((bytes) => {
+			// A response from a previous reader cannot populate the current cache.
+			if (getQueue === currentQueue) remember(src, bytes);
+			return bytes;
+		})
+		.finally(() => downloads.delete(src));
+	downloads.set(src, download);
+	return download;
+}
 
 /**
  * The font faces a document needs, as bytes Forme can embed. A face that fails to load is left out and listed in

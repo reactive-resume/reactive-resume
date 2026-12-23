@@ -11,7 +11,7 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 const mocks = vi.hoisted(() => ({ toast: vi.fn(), save: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: [] }) }));
 vi.mock("@tanstack/react-router", () => ({ useSearch: () => ({}) }));
-vi.mock("@/features/applications/queries", () => ({ applicationsListQueryOptions: () => ({}) }));
+vi.mock("@/features/applications/queries", () => ({ useDocumentApplications: () => [] }));
 vi.mock("@/libs/orpc/client", () => ({ client: { coverLetters: { update: mocks.save } }, streamClient: {} }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toast } }));
 vi.mock("@/features/resume/builder/draft", () => ({

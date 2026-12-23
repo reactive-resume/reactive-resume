@@ -11,10 +11,9 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@reactive-resume/ui/components/popover";
-import { isolate } from "@reactive-resume/utils/string";
+import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { applicationDetailQueryKey } from "../../queries";
-import { companyInitials } from "../list-view";
 import { Chip } from "@/components/calm/filter-bar";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { withQueryUndo } from "@/features/career/shared";
@@ -135,7 +134,7 @@ type ContactListProps = {
 /** A contact's initials (`.mono2.sm`). */
 const Initials = ({ name }: { name: string }) => (
 	<IconTile aria-hidden="true" className="size-8 rounded-sm text-xs">
-		{companyInitials(name)}
+		{getInitials(name)}
 	</IconTile>
 );
 

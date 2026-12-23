@@ -67,7 +67,9 @@ export function selectOfferPair<T extends OfferVersion>(
 }
 
 /** Offer entry prioritizes current offers and excludes applications closed as not selected. */
-export function offerApplications<T extends { status: string; closedReason: string | null }>(applications: T[]) {
+export function offerApplications<T extends { status: string; closedReason?: string | null | undefined }>(
+	applications: T[],
+) {
 	return applications
 		.filter((row) => !(row.status === "closed" && row.closedReason === "not-selected"))
 		.sort((a, b) => Number(b.status === "offer") - Number(a.status === "offer"));

@@ -18,7 +18,7 @@ export const useShortcutHelp = create<ShortcutHelpState>((set) => ({
 	opener: null,
 	page: null,
 	description: null,
-	close: () => set({ shortcuts: null }),
+	close: () => set({ shortcuts: null, opener: null }),
 }));
 
 /**

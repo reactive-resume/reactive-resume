@@ -7,7 +7,7 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { useEditorStore } from "../store";
 
 const api = vi.hoisted(() => ({ write: vi.fn() }));
-vi.mock("motion/react", () => ({ useInView: () => false }));
+vi.mock("@/features/documents/use-thumbnail-visibility", () => ({ useThumbnailVisibility: () => false }));
 vi.mock("./thumbnails", () => ({ useTemplateThumbnail: () => ({ data: undefined }) }));
 vi.mock("@/features/resume/builder/undo-toast", () => ({ undoToast: vi.fn() }));
 vi.mock("@/features/resume/builder/draft", () => ({

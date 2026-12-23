@@ -857,7 +857,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			const usage = createAiUsage(user.id, "improve", connection);
 			mode = "retry";
 			const result = await generateText({
-				model: getModel({ ...connection, model: "fast-model", usage }),
+				model: await getModel({ ...connection, model: "fast-model", usage }),
 				prompt: "Private synthetic prompt marker",
 				maxRetries: 1,
 			});
@@ -883,7 +883,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			mode = "tools";
 			let tools = 0;
 			await generateText({
-				model: getModel({ ...connection, model: "capable-model", usage }),
+				model: await getModel({ ...connection, model: "capable-model", usage }),
 				prompt: "Read owned fixture",
 				maxRetries: 0,
 				stopWhen: stepCountIs(3),
@@ -903,7 +903,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			mode = "stream";
 			const streamedUsage = createAiUsage(user.id, "draft-letter", connection);
 			const streamed = streamText({
-				model: getModel({ ...connection, usage: streamedUsage }),
+				model: await getModel({ ...connection, usage: streamedUsage }),
 				prompt: "Stream fixture",
 				maxRetries: 0,
 			});
@@ -919,7 +919,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			mode = "failure";
 			await expect(
 				generateText({
-					model: getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
+					model: await getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
 					prompt: "Failure",
 					maxRetries: 0,
 				}),
@@ -931,7 +931,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 				arrived = resolve;
 			});
 			const pending = generateText({
-				model: getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
+				model: await getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
 				prompt: "Cancellation",
 				maxRetries: 0,
 				abortSignal: abort.signal,
@@ -943,7 +943,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			mode = "text";
 			await expect(
 				generateText({
-					model: getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
+					model: await getModel({ ...connection, usage: createAiUsage(user.id, "fit", connection) }),
 					prompt: "Already stopped",
 					maxRetries: 0,
 					abortSignal: AbortSignal.abort(),
@@ -959,7 +959,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			run(async () => {
 				const connection = await provider();
 				const usage = createAiUsage(kind === "foreign" ? "usage-bob" : user.id, "improve", connection);
-				const model = getModel({ ...connection, usage });
+				const model = await getModel({ ...connection, usage });
 				if (kind === "disabled") await pool.query("update ai_providers set enabled=false where id=$1", [connection.id]);
 				if (kind === "untested")
 					await aiProvidersService.update({ userId: user.id, id: connection.id, model: "replacement" });
@@ -981,14 +981,14 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			const usage = createAiUsage(user.id, "assistant", connection, (reader) =>
 				assertDocumentVersion(reader, user.id, { kind: "resume", ...resume }),
 			);
-			const model = getModel({ ...connection, usage });
+			const model = await getModel({ ...connection, usage });
 			await pool.query("update resume set updated_at=updated_at+interval '1 millisecond' where id=$1", [resume.id]);
 			await expect(generateText({ model, prompt: "Stale document", maxRetries: 0 })).rejects.toThrow();
 			await pool.query("alter table ai_request add constraint reject_meter_fixture check(false)");
 			try {
 				await expect(
 					generateText({
-						model: getModel({ ...connection, usage: createAiUsage(user.id, "improve", connection) }),
+						model: await getModel({ ...connection, usage: createAiUsage(user.id, "improve", connection) }),
 						prompt: "Meter unavailable",
 						maxRetries: 0,
 					}),
@@ -1135,7 +1135,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			const connection = await provider();
 			for (const action of ["assistant", "web-search", "web-search"] as const)
 				await generateText({
-					model: getModel({ ...connection, usage: createAiUsage(user.id, action, connection) }),
+					model: await getModel({ ...connection, usage: createAiUsage(user.id, action, connection) }),
 					prompt: "Fictional query",
 					maxRetries: 0,
 				});
@@ -1577,15 +1577,18 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			run(async () => {
 				const connection = await provider();
 				const priorUsage = createAiUsage(user.id, "improve", connection);
-				await generateText({ model: getModel({ ...connection, usage: priorUsage }), prompt: "Fictional prior source" });
+				await generateText({
+					model: await getModel({ ...connection, usage: priorUsage }),
+					prompt: "Fictional prior source",
+				});
 				const foreignConnection = await provider("usage-bob");
 				const foreignUsage = createAiUsage("usage-bob", "assistant", foreignConnection);
 				await generateText({
-					model: getModel({ ...foreignConnection, usage: foreignUsage }),
+					model: await getModel({ ...foreignConnection, usage: foreignUsage }),
 					prompt: "Fictional other account",
 				});
 				const usage = createAiUsage(user.id, "assistant", connection);
-				await generateText({ model: getModel({ ...connection, usage }), prompt: "Fictional source fixture" });
+				await generateText({ model: await getModel({ ...connection, usage }), prompt: "Fictional source fixture" });
 				const api = client();
 				const data = structuredClone(sampleResumeData);
 				const first = "<p>Original fictional summary.</p>";

@@ -40,7 +40,7 @@ export function atsFindingKey(finding: Pick<AtsFinding, "code" | "pointer">, dat
  * Where a pointer sits on the printed page, as numbers to compare: the header first, then sections in layout order
  * (each page's main column, then its sidebar), then each entry by its place, then anything not on the page.
  */
-function pagePosition(pointer: string, data: ResumeData): number[] {
+function pagePosition(pointer: string, data: ResumeData, order: ReadonlyMap<string, number>): number[] {
 	const tokens = pointer.split("/").slice(1).map(decodePointerToken);
 	const [head, next] = tokens;
 	if (head === "basics" || head === "picture") return [0];
@@ -52,9 +52,8 @@ function pagePosition(pointer: string, data: ResumeData): number[] {
 				: head === "customSections"
 					? data.customSections[Number(next)]?.id
 					: undefined;
-	const layout = data.metadata.layout.pages.flatMap((page) => [...page.main, ...page.sidebar]);
-	const section = sectionId ? layout.indexOf(sectionId) : -1;
-	if (section === -1) return [Number.MAX_SAFE_INTEGER];
+	const section = sectionId ? order.get(sectionId) : undefined;
+	if (section === undefined) return [Number.MAX_SAFE_INTEGER];
 	// Every array index after the section, so items/2/roles/10 sorts after items/2/roles/9.
 	const indexes = tokens.slice(2).flatMap((token) => (/^\d+$/.test(token) ? [Number(token)] : []));
 	return [1 + section, ...indexes];
@@ -62,11 +61,26 @@ function pagePosition(pointer: string, data: ResumeData): number[] {
 
 /** Most severe first; then in page order, so "Show on page" walks down the document; then by rule. */
 function compareFindings(data: ResumeData) {
+	// A sort compares each finding many times. Keep only the first occurrence of a repeated section.
+	const order = new Map<string, number>();
+	for (const page of data.metadata.layout.pages) {
+		for (const column of [page.main, page.sidebar]) {
+			for (const id of column) if (!order.has(id)) order.set(id, order.size);
+		}
+	}
+	const positions = new Map<string, number[]>();
+	const position = (pointer: string) => {
+		const cached = positions.get(pointer);
+		if (cached) return cached;
+		const value = pagePosition(pointer, data, order);
+		positions.set(pointer, value);
+		return value;
+	};
 	return (a: AtsFinding, b: AtsFinding): number => {
 		const bySeverity = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
 		if (bySeverity !== 0) return bySeverity;
-		const pa = pagePosition(a.pointer, data);
-		const pb = pagePosition(b.pointer, data);
+		const pa = position(a.pointer);
+		const pb = position(b.pointer);
 		for (let index = 0; index < Math.max(pa.length, pb.length); index++) {
 			const difference = (pa[index] ?? -1) - (pb[index] ?? -1);
 			if (difference !== 0) return difference;
@@ -89,38 +103,44 @@ export function lintResumeForAts(data: ResumeData, options: AtsLintOptions = {})
 	const all = ATS_RULES.flatMap((rule) => rule(context))
 		.map((item: AtsRuleFinding): AtsFinding => ({ ...item, key: atsFindingKey(item, data) }))
 		.sort(compareFindings(data));
-	const findings = all.filter((item) => !ignoredKeys.has(item.key));
-
+	const findings: AtsFinding[] = [];
+	const ignored: AtsFinding[] = [];
 	const counts: Record<AtsSeverity, number> = { error: 0, warning: 0, info: 0 };
 	const failed = new Set<AtsRuleCode>();
 
-	for (const item of findings) {
+	for (const item of all) {
+		if (ignoredKeys.has(item.key)) {
+			ignored.push(item);
+			continue;
+		}
+		findings.push(item);
 		counts[item.severity] += 1;
 		failed.add(item.code);
 	}
 
-	const applicable = ATS_RULE_CODES.filter(
-		(code) => code !== "NON_STANDARD_SECTION_TITLE" || checksSectionTitles(context.locale),
-	);
-	const passed = applicable.filter((code) => !failed.has(code));
-
 	const categories = Object.fromEntries(
-		ATS_CATEGORIES.map((category): [AtsCategory, AtsCategoryScore] => [
-			category,
-			{
-				total: applicable.filter((code) => atsRuleCategory(code) === category).length,
-				passed: passed.filter((code) => atsRuleCategory(code) === category).length,
-			},
-		]),
+		ATS_CATEGORIES.map((category) => [category, { total: 0, passed: 0 }]),
 	) as Record<AtsCategory, AtsCategoryScore>;
+	let totalRules = 0;
+	let passedRules = 0;
+	for (const code of ATS_RULE_CODES) {
+		if (code === "NON_STANDARD_SECTION_TITLE" && !checksSectionTitles(context.locale)) continue;
+		const category = categories[atsRuleCategory(code)];
+		category.total++;
+		totalRules++;
+		if (!failed.has(code)) {
+			category.passed++;
+			passedRules++;
+		}
+	}
 
 	return {
 		findings,
-		ignored: all.filter((item) => ignoredKeys.has(item.key)),
+		ignored,
 		counts,
-		totalRules: applicable.length,
-		passedRules: passed.length,
-		score: Math.round((passed.length / applicable.length) * 100),
+		totalRules,
+		passedRules,
+		score: Math.round((passedRules / totalRules) * 100),
 		categories,
 	};
 }

@@ -51,7 +51,7 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 vi.mock("@/libs/orpc/client", () => ({
 	client: { agent: { threads: { start: mocks.start }, attachments: { create: mocks.attach } } },
 	orpc: {
-		career: { facts: { queryOptions: () => ({ queryKey: ["facts"] }) } },
+		career: { facts: { key: () => ["facts"] }, citedFacts: { queryOptions: () => ({ queryKey: ["citations"] }) } },
 		applications: { listSummary: { queryOptions: () => ({ queryKey: ["applications"] }) } },
 		agent: {
 			threads: {

@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const pdfjsMock = vi.hoisted(() => {
+	const terminate = vi.fn();
+	const launched = vi.fn();
 	const page = {
 		cleanup: vi.fn(),
 		getViewport: vi.fn(({ scale }: { scale: number }) => ({ height: 200 * scale, width: 100 * scale })),
@@ -20,14 +22,20 @@ const pdfjsMock = vi.hoisted(() => {
 	};
 
 	return {
+		terminate,
+		launched,
 		createObjectURL: vi.fn(() => "blob:thumbnail"),
-		getDocument: vi.fn(() => loadingTask),
 		legacyModule: {
 			AnnotationMode: { DISABLE: 0 },
 			getDocument: vi.fn(() => loadingTask),
 			GlobalWorkerOptions: {} as { workerSrc?: string },
 			PDFWorker: class PDFWorker {
+				constructor() {
+					launched();
+				}
+				promise = Promise.resolve();
 				destroyed = false;
+				destroy = terminate;
 			},
 			RenderingCancelledException: class RenderingCancelledException extends Error {},
 		},
@@ -56,7 +64,31 @@ describe("PDF.js browser entrypoints", () => {
 	});
 
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
+	});
+
+	it("keeps the shared worker alive through concurrent loads, teardown and reuse, then retires it", async () => {
+		vi.useFakeTimers();
+		const { openPdfDocument, preparePdfReader } = await import("./pdfjs");
+		await preparePdfReader();
+		expect(pdfjsMock.launched).toHaveBeenCalledOnce();
+		expect(pdfjsMock.legacyModule.getDocument).not.toHaveBeenCalled();
+		const a = openPdfDocument({ data: new Uint8Array(1) });
+		const b = openPdfDocument({ data: new Uint8Array(1) });
+		expect(pdfjsMock.launched).toHaveBeenCalledOnce();
+		await Promise.all([a.destroy(), a.destroy()]);
+		vi.advanceTimersByTime(60_000);
+		expect(pdfjsMock.terminate).not.toHaveBeenCalled();
+		expect(pdfjsMock.loadingTask.destroy).toHaveBeenCalledOnce();
+		await b.destroy();
+		vi.advanceTimersByTime(15_000);
+		const c = openPdfDocument({ data: new Uint8Array(1) });
+		vi.advanceTimersByTime(60_000);
+		expect(pdfjsMock.terminate).not.toHaveBeenCalled();
+		await c.destroy();
+		vi.advanceTimersByTime(30_000);
+		expect(pdfjsMock.terminate).toHaveBeenCalledOnce();
 	});
 
 	it("cancels obsolete thumbnail rasterization and releases the PDF loading task", async () => {
@@ -70,7 +102,11 @@ describe("PDF.js browser entrypoints", () => {
 		pdfjsMock.page.render.mockReturnValueOnce({ promise, cancel });
 		const controller = new AbortController();
 		const { createPdfFirstPageImage } = await import("./pdf-thumbnail");
-		const pending = createPdfFirstPageImage(new Blob(["%PDF"]), { width: 600, height: 900 }, controller.signal);
+		const pending = createPdfFirstPageImage(
+			Promise.resolve(new Blob(["%PDF"])),
+			{ width: 600, height: 900 },
+			controller.signal,
+		);
 		const outcome = Promise.allSettled([pending]);
 		await vi.waitFor(() => expect(pdfjsMock.page.render).toHaveBeenCalledTimes(1));
 		try {

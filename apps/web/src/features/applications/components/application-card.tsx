@@ -1,12 +1,37 @@
 import type { ApplicationSummary } from "../types";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
+import { createContext, memo, type ReactNode, useContext, useMemo } from "react";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { cn } from "@reactive-resume/utils/style";
 import { describeNextStepLine, getNextStep } from "../next-step";
 import { offerHintFor, useOfferHints } from "../queries";
 import { ApplicationActionsMenu } from "./application-actions-menu";
 import { useCareerTime, useNow } from "@/features/career/shared";
+
+type CardData = {
+	locale: string;
+	timeZone: string;
+	now: Date;
+	hints: ReturnType<typeof useOfferHints>;
+};
+
+const CardContext = createContext<CardData | null>(null);
+
+/** All lanes and the drag overlay share a clock and one subscription to offer deadlines. */
+export function ApplicationCardGroup({
+	applications,
+	children,
+}: {
+	applications: readonly ApplicationSummary[];
+	children: ReactNode;
+}) {
+	const { locale, timeZone } = useCareerTime();
+	const now = useNow();
+	const hints = useOfferHints(applications.some((application) => application.status === "offer"));
+	const data = useMemo(() => ({ locale, timeZone, now, hints }), [locale, timeZone, now, hints]);
+	return <CardContext value={data}>{children}</CardContext>;
+}
 
 type ApplicationCardProps = {
 	application: ApplicationSummary;
@@ -19,10 +44,14 @@ type ApplicationCardProps = {
  * A board card: the company with its place, the role, then the next step as the list writes it. The card is a link
  * to the application's page; its menu shows on hover and on focus.
  */
-export function ApplicationCard({ application, withMenu = false, dragging = false }: ApplicationCardProps) {
-	const { locale, timeZone } = useCareerTime();
-	const now = useNow();
-	const hints = useOfferHints(application.status === "offer");
+export const ApplicationCard = memo(function ApplicationCard({
+	application,
+	withMenu = false,
+	dragging = false,
+}: ApplicationCardProps) {
+	const data = useContext(CardContext);
+	if (!data) throw new Error("Application cards need an ApplicationCardGroup parent");
+	const { locale, timeZone, now, hints } = data;
 	const next = describeNextStepLine(
 		getNextStep(application, now, timeZone, offerHintFor(hints, application.id)),
 		application,
@@ -57,6 +86,7 @@ export function ApplicationCard({ application, withMenu = false, dragging = fals
 						to="/dashboard/applications/$applicationId/{-$tab}"
 						params={{ applicationId: application.id }}
 						data-application-open
+						preload={false}
 						draggable={false}
 						className="flex min-w-0 after:absolute after:inset-0 after:rounded-lg"
 					>
@@ -87,4 +117,4 @@ export function ApplicationCard({ application, withMenu = false, dragging = fals
 			)}
 		</div>
 	);
-}
+});

@@ -1,4 +1,4 @@
-import { m } from "motion/react";
+import { motion as m } from "motion/react";
 import { TAB_SPRING } from "@/libs/motion";
 
 /**

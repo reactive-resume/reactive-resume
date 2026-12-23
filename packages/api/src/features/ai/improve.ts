@@ -71,9 +71,9 @@ export function buildUserPrompt(input: ImproveInput): string {
 }
 
 /** One suggested rewrite of one line. Nothing is written: the user replaces the line or keeps theirs. */
-export function improveLine(input: ImproveServiceInput): Promise<ImproveOutput> {
+export async function improveLine(input: ImproveServiceInput): Promise<ImproveOutput> {
 	return generateJson(
-		getModel(input),
+		await getModel(input),
 		{ system: improveSystemPrompt, prompt: buildUserPrompt(input) },
 		improveOutputSchema,
 		input.signal,

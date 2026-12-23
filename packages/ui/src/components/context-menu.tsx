@@ -35,7 +35,7 @@ function ContextMenuContent({
 	...props
 }: ContextMenuContentProps) {
 	return (
-		<ContextMenuPrimitive.Portal>
+		<ContextMenuPrimitive.Portal data-slot="context-menu-portal">
 			<ContextMenuPrimitive.Positioner
 				className={cn("isolate z-50 outline-none", positionerClassName)}
 				align={align}

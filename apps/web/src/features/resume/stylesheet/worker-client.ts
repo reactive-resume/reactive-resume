@@ -1,4 +1,5 @@
-import type { CompileWorkerInput, CompileWorkerRequest, CompileWorkerResponse } from "./protocol";
+import type { CompileWorkerContext, CompileWorkerRequest, CompileWorkerResponse } from "./protocol";
+import type { StylesheetSource } from "@reactive-resume/schema/resume/stylesheet";
 
 type Pending<T> = {
 	resolve(value: T): void;
@@ -11,6 +12,7 @@ export function createCompileWorkerClient() {
 		name: "semantic-css-compiler",
 	});
 	const pending = new Map<number, Pending<CompileWorkerResponse>>();
+	let previousContext: CompileWorkerContext | undefined;
 	let latestRequestId = 0;
 
 	const onMessage = ({ data }: MessageEvent<unknown>) => {
@@ -19,11 +21,11 @@ export function createCompileWorkerClient() {
 		const request = pending.get(response.requestId);
 		if (!request) return;
 		pending.delete(response.requestId);
-		// Resolve every in-flight compile. Callers already generation-check; rejecting "stale"
-		// results aborts the edit pipeline and can leave the editor stuck on Checking.
+		// The editor ignores responses after the corresponding effect has been cleaned up.
 		request.resolve(response);
 	};
 	const onError = (event: ErrorEvent) => {
+		previousContext = undefined;
 		const error = new Error(event.message || "Stylesheet compiler worker failed to load.");
 		for (const request of pending.values()) request.reject(error);
 		pending.clear();
@@ -32,15 +34,19 @@ export function createCompileWorkerClient() {
 	worker.addEventListener("error", onError);
 
 	return {
-		compile(input: CompileWorkerInput): Promise<CompileWorkerResponse> {
+		compile(source: StylesheetSource, context: CompileWorkerContext): Promise<CompileWorkerResponse> {
 			const requestId = ++latestRequestId;
-			const request: CompileWorkerRequest = { ...input, type: "compile", requestId };
+			const request: CompileWorkerRequest = { type: "compile", requestId, source };
+			// Messages to this editor's dedicated worker are processed in order.
+			if (context !== previousContext) request.context = context;
 			return new Promise((resolve, reject) => {
-				pending.set(requestId, { resolve, reject });
 				worker.postMessage(request);
+				previousContext = context;
+				pending.set(requestId, { resolve, reject });
 			});
 		},
 		destroy() {
+			previousContext = undefined;
 			worker.removeEventListener("message", onMessage);
 			worker.removeEventListener("error", onError);
 			worker.terminate();

@@ -1,3 +1,4 @@
+import type { Resume } from "@/features/resume/builder/draft";
 import type { DndLabel } from "@/libs/dnd";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { ResumeData, SectionType } from "@reactive-resume/schema/resume/data";
@@ -19,8 +20,9 @@ import { Trans } from "@lingui/react/macro";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useId, useState } from "react";
 import { match } from "ts-pattern";
+import { useShallow } from "zustand/react/shallow";
 import { filterSections } from "@reactive-resume/pdf/filtering";
-import { shouldShowResumeHeader } from "@reactive-resume/pdf/semantic-tree";
+import { shouldShowResumeHeader } from "@reactive-resume/pdf/resume-header";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -42,7 +44,12 @@ import { Switch } from "@reactive-resume/ui/components/switch";
 import { isRTL } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
 import { resolveLayoutSectionTitle } from "./title";
-import { useCurrentResume, useUpdateResumeData } from "@/features/resume/builder/draft";
+import {
+	useBuilderResumeSelector,
+	useCurrentBuilderResumeSelector,
+	useCurrentResume,
+	useUpdateResumeData,
+} from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
 import { Help } from "@/features/resume/editor/design/fields";
 import { resolveSection, getSectionObject } from "@/features/resume/editor/write/model";
@@ -110,16 +117,25 @@ export function LayoutPages() {
 	const [activeId, setActiveId] = useState<string | null>(null);
 	const reduceMotion = useReducedMotion();
 
-	const resume = useCurrentResume();
-	const template = resume.data.metadata.template;
+	// Sidebar width and styling change the canvas, not the order or drag targets of the sections.
+	const layout = useCurrentBuilderResumeSelector(
+		useShallow(({ data }: Resume) => ({
+			pages: data.metadata.layout.pages,
+			template: data.metadata.template,
+			sidebarSide: data.metadata.layout.sidebarSide,
+			locale: data.metadata.page.locale,
+			summary: data.summary,
+			sections: data.sections,
+			customSections: data.customSections,
+			showHeader: shouldShowResumeHeader(data, 0),
+		})),
+	);
+	const { template } = layout;
 	const ownSide = templateLayouts[template].sidebarSide;
-	const defaultSide = isRTL(resume.data.metadata.page.locale) ? (ownSide === "left" ? "right" : "left") : ownSide;
+	const defaultSide = isRTL(layout.locale) ? (ownSide === "left" ? "right" : "left") : ownSide;
 	const templateSidebarPosition =
-		templateLayouts[template].columns === 1
-			? "none"
-			: (resume.data.metadata.layout.sidebarSide ?? defaultSide ?? "none");
+		templateLayouts[template].columns === 1 ? "none" : (layout.sidebarSide ?? defaultSide ?? "none");
 
-	const layout = resume.data.metadata.layout;
 	const updateResumeData = useUpdateResumeData();
 
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -293,10 +309,10 @@ export function LayoutPages() {
 						pageIndex={pageIndex}
 						page={{
 							...page,
-							main: filterSections(page.main, resume.data),
-							sidebar: filterSections(page.sidebar, resume.data),
+							main: filterSections(page.main, layout),
+							sidebar: filterSections(page.sidebar, layout),
 						}}
-						showHeader={shouldShowResumeHeader(resume.data, pageIndex)}
+						showHeader={pageIndex === 0 && layout.showHeader}
 						headerPlacement={templateLayouts[template].headerPlacement}
 						canDelete={layout.pages.length > 1}
 						sidebarPosition={templateSidebarPosition}
@@ -317,7 +333,9 @@ export function LayoutPages() {
 			</div>
 
 			<DragOverlay dropAnimation={reduceMotion ? null : DRAG_SETTLE}>
-				{activeId ? <LayoutItemContent id={activeId} isOverlay /> : null}
+				{activeId ? (
+					<LayoutItemContent id={activeId} sectionTitle={resolveLayoutSectionTitle(layout, activeId)} isOverlay />
+				) : null}
 			</DragOverlay>
 		</DndContext>
 	);
@@ -486,11 +504,11 @@ type SortableLayoutItemProps = {
 };
 
 function SortableLayoutItem({ id, pageIndex, columnId }: SortableLayoutItemProps) {
-	const resume = useCurrentResume();
+	const title = useCurrentBuilderResumeSelector((resume) => resolveLayoutSectionTitle(resume.data, id));
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
 		id,
 		data: {
-			label: resolveLayoutSectionTitle(resume.data, id),
+			label: title,
 			group: getPlaceLabel(pageIndex, columnId),
 		} satisfies DndLabel,
 		transition: DRAG_SETTLE,
@@ -501,6 +519,7 @@ function SortableLayoutItem({ id, pageIndex, columnId }: SortableLayoutItemProps
 	return (
 		<LayoutItemContent
 			ref={setNodeRef}
+			sectionTitle={title}
 			id={id}
 			pageIndex={pageIndex}
 			columnId={columnId}
@@ -690,12 +709,13 @@ function SectionBreakItems({ id }: { id: string }) {
 
 /** Moving a section within its column, by one place: the menu's Move up / Move down and ⌥↑ / ⌥↓ on the row. */
 function useMoveInColumn(id: string, pageIndex: number | undefined, columnId: ColumnId | undefined) {
-	const resume = useCurrentResume();
 	const update = useUpdateResumeData();
 	const items =
-		pageIndex === undefined || columnId === undefined
-			? []
-			: (resume.data.metadata.layout.pages[pageIndex]?.[columnId] ?? []);
+		useBuilderResumeSelector((resume) =>
+			pageIndex === undefined || columnId === undefined
+				? undefined
+				: resume.data.metadata.layout.pages[pageIndex]?.[columnId],
+		) ?? [];
 	const index = items.indexOf(id);
 	const canMove = (delta: number) => index >= 0 && index + delta >= 0 && index + delta < items.length;
 	const move = (delta: number) => {
@@ -713,6 +733,7 @@ function useMoveInColumn(id: string, pageIndex: number | undefined, columnId: Co
 }
 
 type LayoutItemContentProps = HTMLAttributes<HTMLDivElement> & {
+	sectionTitle: string;
 	id: string;
 	ref?: Ref<HTMLDivElement>;
 	pageIndex?: number;
@@ -722,6 +743,7 @@ type LayoutItemContentProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 function LayoutItemContent({
+	sectionTitle: title,
 	id,
 	ref,
 	pageIndex,
@@ -732,8 +754,6 @@ function LayoutItemContent({
 	style,
 	...rest
 }: LayoutItemContentProps) {
-	const resume = useCurrentResume();
-	const title = resume ? resolveLayoutSectionTitle(resume.data, id) : id;
 	const { move } = useMoveInColumn(id, pageIndex, columnId);
 
 	return (

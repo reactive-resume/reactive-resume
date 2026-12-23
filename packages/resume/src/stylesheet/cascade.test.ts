@@ -95,6 +95,44 @@ function semanticTreeOfSize(size: number, shape: "deep" | "wide"): SemanticNode 
 }
 
 describe("Semantic CSS cascade and structural resolution", () => {
+	it("reuses the tree for presentation changes and propagates variables through unmatched nodes", () => {
+		const result = resolve("resume { --ink: #123456; } section-heading { color: var(--ink); }");
+
+		expect(result.renderTree).toBe(tree);
+		expect(result.nodes["heading-experience"]?.style.color).toBe("#123456");
+		expect(result.diagnostics).toEqual([]);
+	});
+
+	it("keeps page dimensions local while expanding the same declaration on multiple pages", () => {
+		const pages = [1, 2].map((index) =>
+			node(`page-${index}`, "page", {
+				attributes: { "page-number": String(index) },
+				children: [node(`heading-${index}`, "section-heading")],
+			}),
+		);
+		const result = resolveTree(
+			"section-heading { margin-left: var(--resume-page-width); }",
+			node("resume", "resume", { children: pages }),
+			{ ...context, pages: [...context.pages, { pageKey: "page-2", width: 612, height: 792 }] },
+		);
+
+		expect(result.nodes["heading-1"]?.style["margin-left"]).toBe(595.28);
+		expect(result.nodes["heading-2"]?.style["margin-left"]).toBe(612);
+	});
+
+	it("retains base inheritance and projection when the stylesheet is empty", () => {
+		const result = resolve("", {
+			...context,
+			baseStyles: {
+				"page-1": { ...blankStyle, style: { color: "#abcd00" } },
+				"item-2": { ...blankStyle, hidden: true },
+				"item-3": { ...blankStyle, order: -1 },
+			},
+		});
+		expect(result.nodes["heading-experience"]?.style.color).toBe("#abcd00");
+		expect(find(result.renderTree, "items-experience")?.children.map(({ key }) => key)).toEqual(["item-3", "item-1"]);
+	});
+
 	it("resolves two-number flex as grow and shrink with an implicit basis", () => {
 		const result = resolve("item { flex: 2 3; }");
 

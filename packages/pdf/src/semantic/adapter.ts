@@ -46,6 +46,7 @@ const toReactPdfProperty = (property: string) => {
 };
 
 const styleDelta = (resolved: ResolvedNodeStyle, base: ResolvedNodeStyle["style"] | undefined): Style | undefined => {
+	if (base && !resolved.specifiedStyleProperties?.length) return undefined;
 	const specified = new Set(resolved.specifiedStyleProperties);
 	const entries: [string, string | number | undefined][] =
 		base === undefined

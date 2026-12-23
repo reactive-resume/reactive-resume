@@ -10,19 +10,19 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { isDeepStrictEqual } from "node:util";
 import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
-import { dash } from "@better-auth/infra";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { passkey } from "@better-auth/passkey";
 import { compare, hash } from "bcryptjs";
-import { APIError, betterAuth } from "better-auth";
 import {
 	addOAuthServerContext,
+	APIError,
 	createAuthMiddleware,
 	getOAuthState,
 	getSessionFromCtx,
 	isAPIError,
 } from "better-auth/api";
 import { deleteSessionCookie, parseCookies, parseSetCookieHeader, setSessionCookie } from "better-auth/cookies";
+import { betterAuth } from "better-auth/minimal";
 import { admin, anonymous, jwt, openAPI } from "better-auth/plugins";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { twoFactor } from "better-auth/plugins/two-factor";
@@ -32,12 +32,6 @@ import { createLocalJWKSet, jwtVerify } from "jose";
 import { createDefaultOwnedApplicationLanes, MAX_APPLICATION_LANES } from "@reactive-resume/db/application-lanes";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
-import {
-	confirmNewEmail,
-	resetPasswordEmail,
-	verifyEmail,
-	verifyEmailChange,
-} from "@reactive-resume/email/templates/auth";
 import { sendEmail } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
 import { defaultLocale, isLocale, localeSchema } from "@reactive-resume/utils/locale";
@@ -52,6 +46,7 @@ import {
 	createProfileMapper,
 	isUsernameReserved,
 } from "./oauth-profile";
+import { isCustomOAuthProviderEnabled } from "./providers";
 import { authRateLimitStorage } from "./rate-limit";
 import { getTrustedOrigins } from "./trusted-origins";
 
@@ -68,6 +63,8 @@ export function isEmailChangeToken(token: string): boolean {
 }
 
 const authBaseUrl = env.APP_URL;
+// Self-hosted instances without the dashboard never use its client or phone-number metadata.
+const dash = env.BETTER_AUTH_API_KEY ? (await import("@better-auth/infra")).dash : undefined;
 
 /** The interface language a request was made in: the app keeps it in the `locale` cookie. */
 function requestLocale(headers: Headers | undefined) {
@@ -293,14 +290,6 @@ async function recordTrustedGrant(input: {
 	const resources = [...new Set([...(existing.resources ?? []), ...(input.resources ?? [])])];
 	if (scopes.length !== existing.scopes.length || resources.length !== (existing.resources ?? []).length)
 		await db.update(schema.oauthConsent).set({ scopes, resources }).where(eq(schema.oauthConsent.id, existing.id));
-}
-
-export function isCustomOAuthProviderEnabled() {
-	const hasDiscovery = Boolean(env.OAUTH_DISCOVERY_URL);
-	const hasManual =
-		Boolean(env.OAUTH_AUTHORIZATION_URL) && Boolean(env.OAUTH_TOKEN_URL) && Boolean(env.OAUTH_USER_INFO_URL);
-
-	return Boolean(env.OAUTH_CLIENT_ID) && Boolean(env.OAUTH_CLIENT_SECRET) && (hasDiscovery || hasManual);
 }
 
 const TRUSTED_ORIGINS = getTrustedOrigins(env.APP_URL);
@@ -821,6 +810,7 @@ const getAuthConfig = () => {
 		} satisfies GenericOAuthConfig);
 	}
 
+	// Drizzle owns migrations and provides the adapter. The minimal entry omits Kysely.
 	return betterAuth({
 		appName: "Reactive Resume",
 		baseURL: authBaseUrl,
@@ -1100,6 +1090,7 @@ const getAuthConfig = () => {
 			resetPasswordTokenExpiresIn: 60 * 60,
 			disableSignUp: env.FLAG_DISABLE_SIGNUPS || env.FLAG_DISABLE_EMAIL_AUTH,
 			sendResetPassword: async ({ user, url }, request) => {
+				const { resetPasswordEmail } = await import("@reactive-resume/email/templates/auth");
 				await sendEmail({ to: user.email, ...resetPasswordEmail({ url, locale: accountEmailLocale(user, request) }) });
 			},
 			revokeSessionsOnPasswordReset: true,
@@ -1140,6 +1131,7 @@ const getAuthConfig = () => {
 			sendVerificationEmail: async ({ user, url, token }, request) => {
 				const locale = accountEmailLocale(user, request);
 				// A token that moves the account to another address is an email change, not a sign-up: say so.
+				const { confirmNewEmail, verifyEmail } = await import("@reactive-resume/email/templates/auth");
 				const email = isEmailChangeToken(token) ? confirmNewEmail({ url, locale }) : verifyEmail({ url, locale });
 				await sendEmail({ to: user.email, ...email });
 			},
@@ -1152,6 +1144,7 @@ const getAuthConfig = () => {
 				// verification link. Sending this step to the new address would let anyone holding a session move the
 				// account to an address they control without the owner's approval.
 				sendChangeEmailConfirmation: async ({ user, newEmail, url }, request) => {
+					const { verifyEmailChange } = await import("@reactive-resume/email/templates/auth");
 					const locale = accountEmailLocale(user, request);
 					await sendEmail({
 						to: user.email,
@@ -1335,7 +1328,7 @@ const getAuthConfig = () => {
 				// deletes the guest account, along with anything not moved here (assistant threads, career data).
 				onLinkAccount: moveGuestWork,
 			}),
-			...(env.BETTER_AUTH_API_KEY
+			...(dash && env.BETTER_AUTH_API_KEY
 				? [dash({ apiKey: env.BETTER_AUTH_API_KEY, activityTracking: { enabled: true } })]
 				: []),
 		],

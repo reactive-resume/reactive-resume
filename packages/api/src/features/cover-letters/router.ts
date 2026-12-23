@@ -34,7 +34,9 @@ export const coverLettersRouter = {
 		})
 		.input(coverLetterDto.getById.input)
 		.output(coverLetterDto.getById.output)
-		.handler(({ context, input }) => coverLetterService.getById({ ...input, userId: context.user.id })),
+		.handler(({ context, input }) =>
+			coverLetterService.getById({ ...input, userId: context.user.id, batch: context.documentBatch }),
+		),
 	create: protectedProcedure
 		.route({
 			method: "POST",

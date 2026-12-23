@@ -5,11 +5,7 @@ import { orpc } from "@/libs/orpc/client";
 
 /** The schedule actions and the list must agree even before an undoable dismissal reaches the server. */
 export function useRoleReview(enabled: boolean) {
-	const {
-		data: rows,
-		isError,
-		refetch,
-	} = useQuery({ ...orpc.career.opportunities.queryOptions({ input: {} }), enabled });
+	const { data: rows, isError, refetch } = useQuery({ ...orpc.career.pendingOpportunities.queryOptions(), enabled });
 	const [hidden, setHidden] = useState<string[]>([]);
 	const [{ query, revision }, setReview] = useState<{ query: string | null; revision: number }>({
 		query: null,

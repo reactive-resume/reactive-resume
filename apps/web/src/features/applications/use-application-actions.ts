@@ -1,15 +1,15 @@
 import type { ApplicationLane } from "./lanes";
-import type { Application, ApplicationSummary } from "./types";
+import type { AgendaApplication, Application, ApplicationSummary } from "./types";
 import type { ApplicationClosedReason, ApplicationStatus } from "@reactive-resume/schema/applications/data";
-import type { QueryClient } from "@tanstack/react-query";
 import { plural, t } from "@lingui/core/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { matchQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { getCategoryLane, getLaneLabel, laneMoveInput } from "./lanes";
 import { applicationDetailQueryKey, applicationsListQueryKey } from "./queries";
-import { applicationLanesQueryKey, useApplicationLanes } from "./use-application-lanes";
+import { STAGE_SCOPE } from "./stage-scope";
+import { useApplicationLanes } from "./use-application-lanes";
 import { withUndo } from "@/features/career/shared";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
@@ -19,18 +19,25 @@ import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 export function useInvalidateApplications() {
 	const queryClient = useQueryClient();
 
+	// Parent keys already include lanes, details and workspaces. Refresh once per domain, skipping
+	// unrelated jobs' details when the write was scoped to a single application.
 	return (id?: string) => {
-		void queryClient.invalidateQueries({ queryKey: orpc.applications.key() });
-		void queryClient.invalidateQueries({ queryKey: orpc.career.key() });
+		void queryClient.invalidateQueries({
+			queryKey: orpc.applications.key(),
+			predicate: (query) =>
+				!id ||
+				!matchQuery({ queryKey: orpc.applications.getById.key() }, query) ||
+				matchQuery({ queryKey: applicationDetailQueryKey(id) }, query),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: orpc.career.key(),
+			predicate: (query) =>
+				!id ||
+				!matchQuery({ queryKey: orpc.career.workspace.key() }, query) ||
+				matchQuery({ queryKey: orpc.career.workspace.queryKey({ input: { applicationId: id } }) }, query),
+		});
 		void queryClient.invalidateQueries({ queryKey: orpc.agent.key() });
 		void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
-		void queryClient.invalidateQueries({ queryKey: applicationLanesQueryKey() });
-		if (id) {
-			void queryClient.invalidateQueries({ queryKey: orpc.applications.getById.queryKey({ input: { id } }) });
-			void queryClient.invalidateQueries({
-				queryKey: orpc.career.workspace.queryKey({ input: { applicationId: id } }),
-			});
-		}
 	};
 }
 
@@ -43,17 +50,15 @@ type MoveWithUndoInput = {
 	description: string;
 };
 
-type Stage = Pick<ApplicationSummary, "status" | "laneId" | "closedReason">;
+type Stage = Pick<AgendaApplication, "status" | "laneId" | "closedReason">;
 
-const stageOf = ({ status, laneId, closedReason }: Stage): Stage => ({ status, laneId, closedReason });
+const stageOf = ({ status, laneId, closedReason }: Stage): Stage => ({
+	status,
+	laneId,
+	closedReason: closedReason ?? null,
+});
 
-/** The web app talks to one server, as one account per page load: one scope for its stage baselines. */
-export const STAGE_SCOPE = "";
-
-/** An application as this page has it: its list row, or its open detail. */
-export const listedApplication = (queryClient: QueryClient, id: string) =>
-	queryClient.getQueryData<ApplicationSummary[]>(applicationsListQueryKey())?.find((item) => item.id === id) ??
-	queryClient.getQueryData<Application>(applicationDetailQueryKey(id));
+export { listedApplication, STAGE_SCOPE } from "./stage-scope";
 
 /**
  * Moves applications to a lane with Undo, the way Delete and Dismiss work: the list shows the move at once, the server
@@ -65,11 +70,13 @@ export const listedApplication = (queryClient: QueryClient, id: string) =>
  * before the first is saved is saved after it, from what it saved. Undo and a failed write put back only these rows,
  * and only those still showing this move.
  */
-export function useMoveWithUndo() {
+export function useMoveWithUndo(source?: "offers") {
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateApplications();
 	const { mode } = useApplicationLanes();
 	const listKey = applicationsListQueryKey();
+	// Offers carries just the stage IDs needed to check for intervening moves.
+	const offerKey = source === "offers" ? orpc.applications.agenda.queryKey({ input: { scope: source } }) : undefined;
 
 	return ({ applications, lane, closedReason, description }: MoveWithUndoInput) => {
 		const generation = getAccountGeneration();
@@ -84,10 +91,19 @@ export function useMoveWithUndo() {
 			row.status === status && (row.closedReason ?? null) === reason && (mode !== "lanes" || row.laneId === lane.id);
 
 		void queryClient.cancelQueries({ queryKey: listKey });
+		if (offerKey) void queryClient.cancelQueries({ queryKey: offerKey });
+		const offers = offerKey && queryClient.getQueryData(offerKey);
+		const patchOffers = offerKey && offers ? offerKey : undefined;
 		const before = new Map<string, Stage>();
-		const listed = new Map<string, ApplicationSummary | Application>();
+		const listed = new Map<string, Stage & Pick<ApplicationSummary, "activity">>();
+		const list = queryClient.getQueryData<ApplicationSummary[]>(listKey);
+		const byId = ids.length > 1 ? new Map(list?.map((row) => [row.id, row])) : undefined;
 		for (const id of ids) {
-			const row = listedApplication(queryClient, id);
+			// Match the picker’s data source. An old detail can still be cached after leaving a job.
+			const row =
+				(byId ? byId.get(id) : list?.find((item) => item.id === id)) ??
+				offers?.items.find((item) => item.id === id) ??
+				queryClient.getQueryData<Application>(applicationDetailQueryKey(id));
 			if (!row) continue;
 			before.set(id, stageOf(row));
 			listed.set(id, row);
@@ -102,19 +118,19 @@ export function useMoveWithUndo() {
 		const apply = <Row extends Stage & { id: string }>(row: Row): Row =>
 			selected.has(row.id) && isLatest(row.id) ? { ...row, ...moved } : row;
 
-		const showMove = () => {
-			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(apply));
+		const update = (patch: typeof apply) => {
+			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(patch));
+			if (patchOffers)
+				queryClient.setQueryData(patchOffers, (current) => current && { ...current, items: current.items.map(patch) });
 			for (const id of ids)
-				queryClient.setQueryData<Application>(applicationDetailQueryKey(id), (current) => current && apply(current));
+				queryClient.setQueryData<Application>(applicationDetailQueryKey(id), (current) => current && patch(current));
 		};
 
 		const restore = () => {
 			settle([]);
 			if (!current()) return;
-			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(revert));
-			for (const id of ids)
-				queryClient.setQueryData<Application>(applicationDetailQueryKey(id), (current) => current && revert(current));
-			for (const id of ids) invalidate(id);
+			update(revert);
+			invalidate();
 		};
 
 		const failed = (error: unknown) => {
@@ -143,7 +159,7 @@ export function useMoveWithUndo() {
 					throw error;
 				}
 			},
-			onReady: showMove,
+			onReady: () => update(apply),
 			onPrepareError: failed,
 			commit: async (result) => {
 				try {
@@ -158,10 +174,9 @@ export function useMoveWithUndo() {
 								other: "# applications changed in the meantime, so they keep their newer stage",
 							}),
 						});
+					invalidate();
 				} catch (error) {
 					failed(error);
-				} finally {
-					if (current()) for (const id of ids) invalidate(id);
 				}
 			},
 			onUndo: restore,
@@ -169,57 +184,59 @@ export function useMoveWithUndo() {
 	};
 }
 
-const TRASH_PAGE = 100;
-
-/**
- * Says what went to Trash, with Undo. Restoring needs each application's Trash timestamp, which only the Trash list
- * returns, so Undo reads it there first (newest in Trash come first).
- */
-function trashedToast(ids: readonly string[], invalidate: () => void) {
+/** Only the generations returned by this write can be undone, even if a row is restored and trashed again. */
+function trashedToast(items: { id: string; trashedAt: Date }[], invalidate: () => void) {
 	const generation = getAccountGeneration();
+	const current = () => generation === getAccountGeneration();
 	const undo = async () => {
-		const wanted = new Set(ids);
-		const found: { id: string; trashedAt: Date }[] = [];
+		if (!current()) return;
+		const failure = t`Couldn't restore the application. Try again.`;
 		try {
-			for (let offset = 0; found.length < wanted.size; offset += TRASH_PAGE) {
-				const { items, total } = await client.applications.listTrash({ limit: TRASH_PAGE, offset });
-				found.push(...items.filter((item) => wanted.has(item.id)));
-				if (offset + TRASH_PAGE >= total) break;
-			}
-			if (generation !== getAccountGeneration()) return;
-			await Promise.all(found.map(({ id, trashedAt }) => client.applications.restore({ id, trashedAt })));
+			const restored = await client.applications.restoreSelection({ items });
+			if (current() && restored < items.length) toastError(undefined, failure);
 		} catch (error) {
-			toastError(error, t`Couldn't restore the application. Try again.`);
+			if (current()) toastError(error, failure);
 		} finally {
-			if (generation === getAccountGeneration()) invalidate();
+			if (current()) invalidate();
 		}
 	};
 	toast.add({
 		description:
-			ids.length === 1
+			items.length === 1
 				? t`Moved to Trash`
-				: plural(ids.length, { one: "# application moved to Trash", other: "# applications moved to Trash" }),
+				: plural(items.length, { one: "# application moved to Trash", other: "# applications moved to Trash" }),
 		actionProps: { children: t`Undo`, onClick: () => void undo() },
 	});
 }
 
-/** Moves applications to Trash at once and offers Undo; nothing asks first, because Trash keeps them for 30 days. */
+/** Moves applications to Trash at once and offers Undo; Trash keeps them for 30 days. */
 export function useTrashWithUndo() {
 	const invalidate = useInvalidateApplications();
 
 	return async (applications: readonly Pick<ApplicationSummary, "id">[]) => {
-		const ids = applications.map((application) => application.id);
-		const [only] = ids;
-		if (!only) return;
+		if (!applications.length) return;
+		const generation = getAccountGeneration();
 		try {
-			if (ids.length === 1) await client.applications.trash({ id: only });
-			else await client.applications.bulkTrash({ ids });
+			const items = await client.applications.trashSelection({ ids: applications.map((row) => row.id) });
+			if (generation !== getAccountGeneration()) return;
 			invalidate();
-			trashedToast(ids, invalidate);
+			trashedToast(items, invalidate);
 		} catch (error) {
-			toastError(error, t`Couldn't move the applications to Trash. Try again.`);
+			if (generation === getAccountGeneration())
+				toastError(error, t`Couldn't move the applications to Trash. Try again.`);
 		}
 	};
+}
+
+/** Today only logs follow-ups. It doesn't need to load the user's lanes to do so. */
+export function useLogFollowUp() {
+	const invalidate = useInvalidateApplications();
+	return useMutation({
+		...orpc.applications.logFollowUp.mutationOptions({ meta: { noInvalidate: true } }),
+		onSuccess: () => toast.add({ description: t`Followed up` }),
+		onError: (error) => toastError(error, t`Couldn't log the follow-up. Check the timeline before trying again.`),
+		onSettled: (_result, _error, input) => invalidate(input.id),
+	});
 }
 
 /**
@@ -236,7 +253,7 @@ export function useApplicationActions() {
 	const moveWithUndo = useMoveWithUndo();
 
 	const update = useMutation({
-		...orpc.applications.update.mutationOptions(),
+		...orpc.applications.update.mutationOptions({ meta: { noInvalidate: true } }),
 		onMutate: async (input) => {
 			await queryClient.cancelQueries({ queryKey: listKey });
 			const previous = queryClient.getQueryData<ApplicationSummary[]>(listKey);
@@ -354,23 +371,23 @@ export function useApplicationActions() {
 					: {}),
 			});
 		},
-		onSettled: (_data, _error, input) => invalidate(input.id),
+		onSettled: (_result, _error, input) => invalidate(input.id),
 	});
 
 	const remove = useMutation({
-		...orpc.applications.trash.mutationOptions(),
-		onSuccess: (_data, input) => {
-			invalidate(input.id);
-			trashedToast([input.id], invalidate);
+		...orpc.applications.trashSelection.mutationOptions({ meta: { noInvalidate: true } }),
+		onMutate: () => getAccountGeneration(),
+		onSuccess: (items, _input, generation) => {
+			if (generation === getAccountGeneration()) trashedToast(items, invalidate);
 		},
-		onError: (error) => toastError(error, t`Couldn't delete the application. Try again.`),
+		onSettled: (_result, _error, input, generation) => {
+			if (generation === getAccountGeneration()) invalidate(input.ids[0]);
+		},
+		onError: (error, _input, generation) => {
+			if (generation === getAccountGeneration()) toastError(error, t`Couldn't delete the application. Try again.`);
+		},
 	});
-	const logFollowUp = useMutation({
-		...orpc.applications.logFollowUp.mutationOptions(),
-		onSuccess: () => toast.add({ description: t`Followed up` }),
-		onError: (error) => toastError(error, t`Couldn't log the follow-up. Check the timeline before trying again.`),
-		onSettled: (_data, _error, input) => invalidate(input.id),
-	});
+	const logFollowUp = useLogFollowUp();
 
 	return {
 		update,

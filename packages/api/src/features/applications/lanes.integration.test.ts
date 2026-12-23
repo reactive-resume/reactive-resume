@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { applicationNavigation } from "@reactive-resume/schema/applications/navigation";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const fixture = vi.hoisted(() => ({
@@ -155,6 +156,105 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 	}
 	const read = (id: string) => applications.getById({ id, userId: "alice" });
 
+	it("keeps separate submission receipts, version IDs and event histories in a mixed bulk move", async () => {
+		const { EMPTY_WORKSPACE } = await import("@reactive-resume/schema/career");
+		const userId = "alice";
+		await getDb()
+			.insert(tables.resume)
+			.values({ id: "shared", userId, name: "Fixture", slug: "fixture", data: structuredClone(defaultResumeData) });
+		const linked = (company: string) => applications.create({ userId, company, role: "Lead", resumeId: "shared" });
+		const first = await linked("Alpha");
+		const second = await linked("Beta");
+		const plain = await applications.create({ userId, company: "Gamma", role: "Analyst" });
+		const foreign = await applications.create({ userId: "bob", company: "Foreign", role: "Lead" });
+		const ids = [first, second, plain, foreign, second];
+		const updatedAt = new Date("2026-04-02T00:00:00.000Z");
+		const draft = {
+			...EMPTY_WORKSPACE,
+			checklist: [1, 3, 7],
+			answers: [{ id: "why", question: "Why?", answer: "A private draft", factIds: [] }],
+			message: "A private message",
+		};
+		await getDb().insert(tables.careerWorkspace).values({ applicationId: first, userId, data: draft, updatedAt });
+		const added = ['Tag, "one"', "二"];
+		const result = await applications.bulkUpdate({ userId, ids, addTags: added, status: "applied" });
+		expect(result.updated).toBe(3);
+		const rows = await Promise.all([read(first), read(second), read(plain)]);
+		const reviews = await getDb().select().from(tables.careerWorkspace);
+		expect(reviews).toHaveLength(3);
+		expect(reviews.find((review) => review.applicationId === first)).toMatchObject({ data: draft, updatedAt });
+		for (const row of rows) {
+			expect(row.tags).toEqual(added);
+			expect(row.activity).toHaveLength(2);
+			const event = row.activity.find((entry) => entry.type === "stage" && entry.stage === "applied");
+			expect(event).toMatchObject({ type: "stage", stage: "applied", writeSequence: 2 });
+			expect(result.stages.find((item) => item.id === row.id)?.stageEntryId).toBe(event?.id);
+			expect(reviews.find((review) => review.applicationId === row.id)?.submissionReview).toMatchObject({
+				at: row.submittedAt?.toISOString(),
+				stageEntryId: event?.id,
+				documents: row.id !== plain,
+				checklist: row.id === first ? draft.checklist : [],
+				answers: row.id === first,
+			});
+		}
+		const snapshots = () => getDb().select().from(tables.resumeVersion).orderBy(tables.resumeVersion.id);
+		const sent = await snapshots();
+		expect(sent).toHaveLength(2);
+		for (const version of sent)
+			expect(rows.find((row) => row.company === version.name)?.sentResumeVersionId).toBe(version.id);
+		await applications.bulkUpdate({ userId, ids, status: "interview", expectedStages: result.stages });
+		expect(await snapshots()).toEqual(sent);
+		expect(await getDb().select().from(tables.careerWorkspace)).toEqual(expect.arrayContaining(reviews));
+		expect((await applications.getById({ id: foreign, userId: "bob" })).status).toBe("saved");
+	});
+
+	it("keeps linked letter styles current and rolls the whole move back when a linked document is unavailable", async () => {
+		const { coverLetterService } = await import("../cover-letters/service");
+		const userId = "alice";
+		const data = structuredClone(defaultResumeData);
+		await getDb().insert(tables.resume).values({ id: "profile", userId, name: "Profile", slug: "profile", data });
+		const linked = await coverLetterService.create({ userId, name: "Linked", resumeId: "profile", content: "A" });
+		const standalone = await coverLetterService.create({ userId, name: "Separate", content: "B" });
+		const first = await applications.create({
+			userId,
+			role: "Lead",
+			company: "One",
+			resumeId: "profile",
+			coverLetterId: linked.id,
+		});
+		const second = await applications.create({ userId, role: "Lead", company: "Two", coverLetterId: standalone.id });
+		data.basics.name = "New sender";
+		data.metadata.template = "azurill";
+		await getDb().update(tables.resume).set({ data }).where(eq(tables.resume.id, "profile"));
+		const setArchive = (archivedAt: Date | null) =>
+			getDb().update(tables.coverLetter).set({ archivedAt }).where(eq(tables.coverLetter.id, standalone.id));
+		const move = () => applications.bulkUpdate({ userId, ids: [first, second], status: "applied" });
+		await setArchive(new Date());
+		await expect(move()).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect((await read(first)).status).toBe("saved");
+		expect(await getDb().select().from(tables.resumeVersion)).toHaveLength(0);
+		await setArchive(null);
+		await move();
+		const sent = await getDb()
+			.select()
+			.from(tables.coverLetterVersion)
+			.where(eq(tables.coverLetterVersion.kind, "sent"));
+		expect(sent).toHaveLength(2);
+		expect(sent.find((row) => row.name === "One")).toMatchObject({
+			id: (await read(first)).sentCoverLetterVersionId,
+			coverLetterId: linked.id,
+			data: {
+				content: "A",
+				style: { basics: { name: data.basics.name }, metadata: { template: data.metadata.template } },
+			},
+		});
+		expect(sent.find((row) => row.name === "Two")).toMatchObject({
+			id: (await read(second)).sentCoverLetterVersionId,
+			coverLetterId: standalone.id,
+			data: { content: "B", style: { basics: { name: defaultResumeData.basics.name } } },
+		});
+	});
+
 	it("puts a new stage after the last stage of its category, not after Closed", async () => {
 		const lane = await addLane("Final round", "interview");
 		const order = (await lanes.get("alice")).lanes
@@ -175,6 +275,23 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 			const { lane_id, ...fields } = row;
 			expect(lane_id).toBe(`application-lane:migration-owner:${row.status}`);
 			expect(fields).toEqual(migrationRowsBefore[index]);
+		}
+	});
+
+	it("reads a complete pipeline in one statement and only takes the owner lock to repair missing defaults", async () => {
+		const original = await lanes.get("alice");
+		const tx = vi.spyOn(getDb(), "transaction");
+		const select = vi.spyOn(getDb(), "select");
+		try {
+			expect(await lanes.get("alice")).toEqual(original);
+			expect(select).toHaveBeenCalledOnce();
+			expect(tx).not.toHaveBeenCalled();
+			await pool.query("DELETE FROM application_lane WHERE user_id = 'alice' AND system_key = 'interview'");
+			expect(await lanes.get("alice")).toEqual(original);
+			expect(tx).toHaveBeenCalledOnce();
+		} finally {
+			tx.mockRestore();
+			select.mockRestore();
 		}
 	});
 
@@ -286,6 +403,32 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		expect((await read(id)).laneId).toBe("application-lane:alice:offer");
 	});
 
+	it("returns the latest inline edits with fresh conflict tokens, scoped to active owned rows", async () => {
+		const userId = "alice";
+		const id = await applications.create({ userId, company: "Company", role: "Engineer", status: "saved" });
+		const before = await read(id);
+		const details = { source: "Referral", tags: ["Follow up"], salary: "Negotiable", notes: "Review on Friday" };
+		const saved = await applications.update({ userId, id, ...details });
+		expect(saved).toEqual(await read(id));
+		expect(saved).toMatchObject({ ...details, activity: before.activity, laneId: before.laneId });
+		expect(saved.replyVersion).not.toBe(before.replyVersion);
+		expect(saved.contactsVersion).toBe(before.contactsVersion);
+		const contacts = [{ name: "Recruiter", role: "", type: "", email: "", phone: "" }];
+		await Promise.all([
+			applications.update({ userId, id, contacts }),
+			applications.update({ userId, id, notes: null }),
+		]);
+		const changed = await read(id);
+		expect(changed).toMatchObject({ ...details, contacts, notes: null });
+		expect(changed.contactsVersion).not.toBe(saved.contactsVersion);
+		await expect(applications.update({ userId: "bob", id, notes: "Foreign" })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		expect(await read(id)).toEqual(changed);
+		await getDb().update(tables.application).set({ trashedAt: new Date() }).where(eq(tables.application.id, id));
+		await expect(applications.update({ userId, id, tags: [] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
 	it("same-category moves record one lane event, keep applied date and ignore lane-only date edits", async () => {
 		const custom = await addLane("Follow-up pending", "applied");
 		const id = await applications.create({
@@ -311,6 +454,150 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		expect(edited.appliedAt).toEqual(before.appliedAt);
 		await applications.update({ userId: "alice", id, laneId: custom.id });
 		expect((await read(id)).activity).toHaveLength(2);
+	});
+
+	it("projects the owner's active timeline for the sidebar without hydrating job details", async () => {
+		const { applicationsRouter } = await import("./router");
+		const client = createRouterClient(applicationsRouter, {
+			context: {
+				locale: "en-US",
+				reqHeaders: new Headers(),
+				authentication: { user: { id: "alice" }, method: "session", permissions: ["read", "write", "delete"] },
+			} as never,
+		});
+		const job = { company: "Test Company", role: "Engineer", jobDescription: "Not needed in navigation" };
+		await applications.create({ ...job, userId: "bob", status: "applied" });
+		await client.create({ ...job, status: "saved" });
+		const hidden = await client.create({ ...job, status: "applied" });
+		await client.trash({ id: hidden });
+		const saved = await client.create({
+			...job,
+			status: "saved",
+			followUpAt: new Date("2026-11-01T00:00:00Z"),
+			followUpDateOnly: true,
+		});
+		const applied = await client.create({ ...job, status: "applied" });
+		await client.create({ ...job, status: "screening" });
+		await client.addNote({ id: applied, text: "Private note" });
+		await client.addInterview({ id: applied, at: "2026-11-03T08:00:00Z", kind: "other" });
+		const projected = await client.navigation();
+		const full = applicationNavigation(await client.listSummary({ includeInitialDetails: 3 }));
+		expect(projected.active).toBe(4);
+		expect(projected.replyDueAt).toHaveLength(1);
+		expect(projected.replyDueAt).toEqual(full.replyDueAt);
+		expect(projected.attention).toHaveLength(2);
+		expect(projected.attention).toEqual(expect.arrayContaining(full.attention));
+		expect(projected.attention.find((item) => item.id === saved)?.followUpDateOnly).toBe(true);
+		expect(
+			projected.attention.find((item) => item.id === applied)?.activity.some((item) => item.type === "interview"),
+		).toBe(true);
+		expect(JSON.stringify(projected)).not.toMatch(/Test Company|Not needed in navigation|Private note|initialDetail/);
+	});
+
+	it("checks the owner's tracked URLs once per import and rejects normalized duplicates atomically", async () => {
+		const job = { company: "Example", role: "Engineer" };
+		const url = "https://jobs.example.test/posting?id=123";
+		const other = "https://jobs.example.test/posting?id=345";
+		const userId = "alice";
+		const id = await applications.create({ ...job, userId, sourceUrl: url + "&utm_medium=email" });
+		await applications.create({ ...job, userId: "bob", sourceUrl: other });
+		const rows = (second: string) => [
+			{ ...job, sourceUrl: other },
+			{ ...job, sourceUrl: second },
+		];
+		await expect(applications.importMany({ userId, items: rows(url + "#job") })).rejects.toMatchObject({
+			code: "CONFLICT",
+			message: expect.stringContaining("already tracked"),
+		});
+		await expect(applications.importMany({ userId, items: rows(other + "&source=board") })).rejects.toMatchObject({
+			code: "CONFLICT",
+			message: expect.stringContaining("same posting twice"),
+		});
+		expect((await applications.list({ userId })).items).toHaveLength(1);
+		await getDb().update(tables.application).set({ trashedAt: new Date() }).where(eq(tables.application.id, id));
+		await expect(applications.importMany({ userId, items: rows(url) })).resolves.toEqual({ imported: 2 });
+	});
+
+	it("checks all distinct document IDs against their owner and excludes archived documents", async () => {
+		const { coverLetterService } = await import("../cover-letters/service");
+		const db = getDb();
+		const job = { company: "Example", role: "Engineer", resumeId: "mine" };
+		await db.insert(tables.resume).values([
+			{ id: "mine", userId: "alice", name: "Mine", slug: "mine", data: defaultResumeData },
+			{ id: "foreign", userId: "bob", name: "Other", slug: "foreign", data: defaultResumeData },
+			{ id: "old", userId: "alice", name: "Old", slug: "old", data: defaultResumeData, archivedAt: new Date() },
+		]);
+		const letter = await coverLetterService.create({ userId: "bob", name: "Letter" });
+		const userId = "alice";
+		for (const item of [
+			{ ...job, resumeId: "old" },
+			{ ...job, resumeId: "foreign" },
+			{ ...job, coverLetterId: letter.id },
+		]) {
+			await expect(applications.importMany({ userId, items: [job, item] })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+		}
+		expect((await applications.list({ userId })).items).toHaveLength(0);
+		await expect(applications.importMany({ userId, items: [job, job] })).resolves.toEqual({ imported: 2 });
+	});
+
+	it("batches imported receipts and follow-ups, respecting the owner's timezone and remaining capacity", async () => {
+		const db = getDb();
+		const userId = "alice";
+		await db.update(tables.user).set({ timezone: "America/New_York" }).where(eq(tables.user.id, userId));
+		await db.insert(tables.resume).values({ id: "mine", userId, name: "Mine", slug: "mine", data: defaultResumeData });
+		const followUpAt = new Date("2027-01-15T00:00:00Z");
+		await db.insert(tables.careerSchedule).values(
+			Array.from({ length: 98 }, () => ({
+				userId,
+				kind: "discover",
+				nextRunAt: followUpAt,
+			})),
+		);
+		const fields = { role: "Engineer", resumeId: "mine", followUpAt };
+		const items = [
+			{ ...fields, company: "One", status: "applied" as const, followUpNote: "Local morning" },
+			{ ...fields, company: "Two", status: "interview" as const, followUpDateOnly: false, followUpNote: "Instant" },
+			{ company: "Three", role: "Lead", status: "applied" as const },
+			{ company: "Four", role: "Analyst" },
+		];
+		await expect(
+			applications.importMany({ userId, items: [...items, { ...fields, company: "Overflow" }] }),
+		).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+			message: expect.stringContaining("100 schedules"),
+		});
+		expect(await db.select().from(tables.application)).toHaveLength(0);
+		expect(await db.select().from(tables.resumeVersion)).toHaveLength(0);
+		expect(await db.select().from(tables.careerSchedule)).toHaveLength(98);
+		await expect(applications.importMany({ userId, items })).resolves.toEqual({ imported: 4 });
+		const jobs = await db.select().from(tables.application);
+		const versions = await db.select().from(tables.resumeVersion);
+		expect(versions).toHaveLength(2);
+		const schedules = await db.select().from(tables.careerSchedule).where(eq(tables.careerSchedule.kind, "follow-up"));
+		expect(schedules).toHaveLength(2);
+		for (const job of jobs) {
+			expect(Boolean(job.submittedAt)).toBe(job.company !== "Four");
+			if (!job.resumeId) {
+				expect(job.sentResumeVersionId).toBeNull();
+				continue;
+			}
+			expect(versions.find((version) => version.id === job.sentResumeVersionId)).toMatchObject({
+				kind: "sent",
+				name: job.company,
+				resumeId: "mine",
+				userId,
+			});
+			expect(schedules.find((schedule) => schedule.applicationId === job.id)).toMatchObject({
+				userId,
+				query: job.followUpNote,
+				timezone: "America/New_York",
+				email: false,
+				nextRunAt: job.company === "One" ? new Date("2027-01-15T14:00:00Z") : followUpAt,
+			});
+		}
+		expect(await db.select().from(tables.careerWorkspace)).toHaveLength(0);
 	});
 
 	it("imports independent dates and recovers unknown timing only after an explicit date edit", async () => {

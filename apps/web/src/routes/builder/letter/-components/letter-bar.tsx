@@ -1,7 +1,7 @@
 import { ph, plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import {
@@ -20,7 +20,7 @@ import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { LetterDownloadMenu } from "./download-sheet";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
 import { createLetterFile, letterFileName } from "@/features/letters/export";
 import { useLetterEditorStore } from "@/features/letters/store";
@@ -258,10 +258,7 @@ function LetterSaveStatus() {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const status = useLetterEditorStore((state) => state.status);
 	const pageCount = useEditorStore((state) => state.rendered.pageCount);
-	const { data: applications } = useQuery({
-		...applicationsListQueryOptions(),
-		enabled: !!letter?.sourceApplicationId,
-	});
+	const applications = useDocumentApplications(letter?.sourceApplicationId);
 	const application = applications?.find((item) => item.id === letter?.sourceApplicationId);
 	const { i18n } = useLingui();
 	const company = application?.company ?? "";

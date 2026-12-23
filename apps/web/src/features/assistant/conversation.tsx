@@ -17,7 +17,7 @@ import {
 	agentReadPostings,
 	agentWebFailure,
 	agentWebSources,
-	citesKnowledge,
+	citedFactIds,
 	readPageOutputSchema,
 	tailoringAllows,
 } from "@reactive-resume/ai/tools/agent-tool-contracts";
@@ -46,6 +46,7 @@ import { AssistantMarkdown } from "./markdown";
 import { QuestionCard } from "./question-card";
 import { RememberMessage } from "./remember-message";
 import { SavePosting } from "./save-posting";
+import { threadSnapshotOptions } from "./thread-snapshot";
 import { ToolApprovals } from "./tool-approvals";
 import { useAssistantChat } from "./use-assistant-chat";
 import { useAttachmentRemoval } from "./use-attachment-removal";
@@ -66,6 +67,7 @@ type EditStatus = Proposal["status"];
 /** What the server's receipts say about an edit: its decision, and the user's saved wording when they changed it. */
 type Receipt = { status: EditStatus } & Partial<Pick<Proposal, "after" | "unsupported" | "edited" | "superseded">>;
 type FactText = (id: string) => string | null;
+const indexFacts = (rows: { id: string; text: string }[]) => new Map(rows.map(({ id, text }) => [id, text]));
 type Part = UIMessage["parts"][number];
 type ToolPart = Part & {
 	toolCallId?: string;
@@ -77,6 +79,7 @@ type ToolPart = Part & {
 
 type ConversationProps = {
 	threadId: string;
+	openingRevision?: string | undefined;
 	initialMessages: UIMessage[];
 	interrupted?: readonly string[];
 	initialAttachments?: ChatAttachment[];
@@ -200,32 +203,41 @@ export function Conversation(props: ConversationProps) {
 		void stop();
 	};
 
+	// Collect completed tools together. Streaming text and partially written tool inputs have no edits to draw.
+	const changes = collectProposals(messages);
+
 	// Cited Knowledge facts are stored by id; their text shows only while they're still switched on.
-	const citesFacts = messages.some((message) =>
-		message.parts.some((part) => isProposeEdits(part) && citesKnowledge(part.output)),
-	);
-	const facts = useQuery({ ...orpc.career.facts.queryOptions({ input: { all: true } }), enabled: citesFacts });
-	const factText: FactText = (id) =>
-		facts.data?.find((fact) => fact.id === id && fact.status === "active")?.text ?? null;
+	const citations = citedFactIds(changes.map(({ part }) => part.output));
+	// Cap the query key and request size for long histories. The fallback still omits revisions and source quotes.
+	const ids = citations.length <= 300 ? citations : undefined;
+	const { data: facts } = useQuery({
+		...orpc.career.citedFacts.queryOptions({ input: { ids } }),
+		queryKey: [...orpc.career.facts.key(), "citations", ids],
+		enabled: citations.length > 0,
+		subscribed: citations.length > 0,
+		select: indexFacts,
+	});
+	const factText: FactText = (id) => facts?.get(id) ?? null;
 
 	// Refresh receipts on document revisions without replacing a live streamed transcript.
-	const receiptOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
+	const needsReceipts = !!document.proposalRevision && changes.length > 0;
+	const receiptOptions = threadSnapshotOptions(
+		queryClient,
+		threadId,
+		props.initialMessages,
+		() => props.openingRevision === document.proposalRevision,
+	);
 	const receipts = useQuery({
 		...receiptOptions,
-		gcTime: 0,
 		queryKey: [...receiptOptions.queryKey, document?.proposalRevision],
-		enabled: !!document?.proposalRevision,
+		enabled: needsReceipts,
 	});
-	const receiptsReady = !document.proposalRevision || !!receipts.data;
+	const receiptsReady = !needsReceipts || !!receipts.data;
 	const error = chatError ?? receipts.error;
 	// Edits a later suggestion replaced read as rejected at once, before the receipts catch up.
 	// A new id, not every streamed chunk, changes the receipts.
-	const superseded = messages
-		.flatMap((message) =>
-			message.parts.flatMap((part) =>
-				isProposeEdits(part) ? ((part.output as ProposeEditsOutput | undefined)?.supersedes ?? []) : [],
-			),
-		)
+	const superseded = changes
+		.flatMap(({ part }) => (part.output as ProposeEditsOutput | undefined)?.supersedes ?? [])
 		.join(" ");
 	const statuses = useMemo(() => {
 		const map = new Map<string, Receipt>(
@@ -247,26 +259,42 @@ export function Conversation(props: ConversationProps) {
 		return map;
 	}, [receipts.data, rejections, superseded, document]);
 
-	// Every proposed edit in the conversation, with what the user did with it: marked on the page while pending.
-	const proposals = useMemo(
-		() =>
-			(receiptsReady ? messages : []).flatMap((message) =>
-				message.parts.flatMap((part) =>
-					isProposeEdits(part) ? toProposals(part, statuses, document, aiOperationIds(message.metadata)) : [],
-				),
-			),
-		[messages, statuses, document, receiptsReady],
-	);
-	// Published only when they change: the page canvas and every section row re-render on each publish, and a
-	// streaming reply rebuilds this list on every chunk.
-	const published = useRef("[]");
+	// The AI SDK replaces the streaming message but shares earlier tool parts. Don't resolve
+	// locations and serialize the entire edit history again for each token in a plain reply.
+	const published = useRef<{
+		inputs: typeof changes;
+		statuses: typeof statuses;
+		document: AssistantDocument;
+		key: string;
+	} | null>(null);
 	useEffect(() => {
+		const inputs = receiptsReady ? changes : [];
+		const previous = published.current;
+		if (
+			previous?.statuses === statuses &&
+			previous.document === document &&
+			previous.inputs.length === inputs.length &&
+			inputs.every(({ part, metadata }, index) => {
+				const before = previous.inputs[index];
+				return before?.part === part && before.metadata === metadata;
+			})
+		)
+			return;
+		const proposals = inputs.flatMap(({ part, metadata }) =>
+			toProposals(part, statuses, document, aiOperationIds(metadata)),
+		);
+		// Equivalent receipts can arrive in a fresh object. Avoid a redundant canvas and sidebar update.
 		const key = JSON.stringify(proposals);
-		if (key === published.current) return;
-		published.current = key;
-		useEditorStore.setState({ assistantProposals: proposals });
-	}, [proposals]);
-	useEffect(() => () => useEditorStore.setState({ assistantProposals: [] }), []);
+		published.current = { inputs, statuses, document, key };
+		if (key !== (previous?.key ?? "[]")) useEditorStore.setState({ assistantProposals: proposals });
+	}, [changes, statuses, document, receiptsReady]);
+	useEffect(
+		() => () => {
+			published.current = null;
+			useEditorStore.setState({ assistantProposals: [] });
+		},
+		[],
+	);
 
 	// Rejections and their Undo are recorded here; an acceptance is recorded with the document save that applies it.
 	const record = (message: UIMessage, part: ToolPart, changed: readonly Proposal[], next: EditStatus) => {
@@ -501,6 +529,16 @@ function FollowNewQuestion({ messages, initialIds }: FollowNewQuestionProps) {
 
 const isProposeEdits = (part: Part): part is ToolPart =>
 	part.type === "tool-propose_edits" && (part as ToolPart).state === "output-available";
+
+function collectProposals(messages: readonly UIMessage[]) {
+	const changes: { part: ToolPart; metadata: unknown }[] = [];
+	for (const message of messages) {
+		for (const part of message.parts) {
+			if (isProposeEdits(part)) changes.push({ part, metadata: message.metadata });
+		}
+	}
+	return changes;
+}
 
 /** The edits in a result, with what the server's receipts say since: decisions, and the user's saved wording. */
 function toProposals(

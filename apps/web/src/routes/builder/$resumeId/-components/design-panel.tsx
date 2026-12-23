@@ -4,7 +4,7 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { getRouteApi } from "@tanstack/react-router";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, Suspense, useDeferredValue, useEffect, useState } from "react";
 import { filterSections } from "@reactive-resume/pdf/filtering";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -13,22 +13,26 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { CustomStylesSectionBuilder } from "../-sidebar/right/sections/custom-styles";
-import { ColorSectionForm } from "../-sidebar/right/sections/design";
+import { ColorSection } from "../-sidebar/right/sections/design";
 import { LayoutSectionBuilder } from "../-sidebar/right/sections/layout";
 import { PageSectionBuilder } from "../-sidebar/right/sections/page";
-import { TypographySectionBuilder } from "../-sidebar/right/sections/typography";
+import { TypographySectionBuilder } from "./panels";
 import { CategoryStrip, DESIGN_CATEGORIES, getDesignCategoryLabel } from "@/components/calm/category-strip";
 import { Crumb, CrumbButton } from "@/components/calm/crumb";
 import { List, ListRow } from "@/components/calm/list-row";
 import { templates } from "@/dialogs/resume/template/data";
 import { getLocaleOptions } from "@/features/locale/locale-options";
-import { useIsResumeLocked, useResumeData, useUpdateResumeData } from "@/features/resume/builder/draft";
+import {
+	useBuilderResumeSelector,
+	useIsResumeLocked,
+	useResumeData,
+	useUpdateResumeData,
+} from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
 import { PanelBody, PanelHeader } from "@/features/resume/editor/chrome/panel";
 import { EntriesGroup } from "@/features/resume/editor/design/entries-group";
 import { DesignHeading, Help, Lede } from "@/features/resume/editor/design/fields";
 import { ACCENTS, matchDensity, matchMargins, rgbaToHex } from "@/features/resume/editor/design/presets";
-import { ColorGroup } from "@/features/resume/editor/design/style-groups";
 import { TemplateGroup } from "@/features/resume/editor/design/template-group";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { LockedNote } from "@/features/resume/editor/write/write-panel";
@@ -44,10 +48,12 @@ const ICONS: Record<DesignCategory, IconName> = {
 };
 
 export function DesignPanel() {
-	const data = useResumeData();
+	const templateId = useBuilderResumeSelector((resume) => resume.data.metadata.template);
 	const locked = useIsResumeLocked();
 	const route = getRouteApi("/builder/$resumeId");
-	const { designCategory: category = null } = route.useSearch();
+	const { designCategory: selected = null } = route.useSearch();
+	// Keep the current tools on screen until the selected category's module is ready.
+	const category = useDeferredValue(selected);
 	const navigate = route.useNavigate();
 	const setCategory = (designCategory: DesignCategory | null) =>
 		void navigate({
@@ -61,8 +67,7 @@ export function DesignPanel() {
 		useEditorStore.setState({ panelWide: true });
 		return () => useEditorStore.setState({ panelWide: false });
 	}, [category]);
-	if (!data) return null;
-	const { metadata } = data;
+	if (!templateId) return null;
 	const crumb = (
 		<Crumb>
 			<CrumbButton onClick={() => setCategory(null)}>
@@ -70,6 +75,55 @@ export function DesignPanel() {
 			</CrumbButton>
 		</Crumb>
 	);
+	const template = templates[templateId];
+	const columns = templateLayouts[templateId];
+	return (
+		<PanelBody
+			className={cn(category && "pt-3.5", category === "template" && "px-7")}
+			data-design-category={category ?? "overview"}
+			aria-busy={category !== selected}
+		>
+			{category && category !== "template" ? (
+				<>
+					<div className="flex items-center justify-between gap-2">
+						{crumb}
+						<CategoryStrip current={category} onSelect={setCategory} className="-me-1.5" />
+					</div>
+					<PanelHeader title={getDesignCategoryLabel(category)} className="mt-0.5" />
+				</>
+			) : (
+				!category && <PanelHeader title={<Trans>Design</Trans>} />
+			)}
+			{locked && <LockedNote className="mt-3" />}
+			<fieldset disabled={locked && category !== null} className="m-0 flex min-w-0 grow flex-col border-0 p-0">
+				{!category && <DesignOverview locked={locked} setCategory={setCategory} />}
+				<Suspense>
+					{category === "template" && <TemplateGroup crumb={crumb} onUse={() => setCategory("layout")} />}
+					{category === "layout" && (
+						<div className="flex flex-col pb-6">
+							<Lede>
+								{columns.columns === 2
+									? t`${template.name} has two columns: a sidebar and a main column.`
+									: t`${template.name} has one column.`}
+							</Lede>
+							<LayoutSectionBuilder />
+						</div>
+					)}
+					{category === "entries" && <EntriesGroup />}
+					{category === "typography" && <TypographySectionBuilder />}
+					{category === "color" && <ColorSection />}
+					{category === "page" && <PageSectionBuilder />}
+					{category === "css" && <CustomCss />}
+				</Suspense>
+			</fieldset>
+		</PanelBody>
+	);
+}
+
+function DesignOverview({ locked, setCategory }: { locked: boolean; setCategory: (category: DesignCategory) => void }) {
+	const data = useResumeData();
+	if (!data) return null;
+	const { metadata } = data;
 	const template = templates[metadata.template];
 	const columns = templateLayouts[metadata.template];
 	const visible = filterSections(
@@ -123,94 +177,44 @@ export function DesignPanel() {
 		css: metadata.stylesheet?.source.text.trim() ? t`Custom rules` : t`No custom rules`,
 	};
 	return (
-		<PanelBody
-			className={cn(category && "pt-3.5", category === "template" && "px-7")}
-			data-design-category={category ?? "overview"}
-		>
-			{category && category !== "template" ? (
-				<>
-					<div className="flex items-center justify-between gap-2">
-						{crumb}
-						<CategoryStrip current={category} onSelect={setCategory} className="-me-1.5" />
-					</div>
-					<PanelHeader title={getDesignCategoryLabel(category)} className="mt-0.5" />
-				</>
-			) : (
-				!category && <PanelHeader title={<Trans>Design</Trans>} />
-			)}
-			{locked && <LockedNote className="mt-3" />}
-			<fieldset disabled={locked && category !== null} className="m-0 flex min-w-0 grow flex-col border-0 p-0">
-				{!category && (
-					<>
-						<List className="mt-2">
-							{DESIGN_CATEGORIES.map((value) => (
-								<ListRow
-									key={value}
-									leading={
-										<span className="flex w-6 shrink-0">
-											<Icon name={ICONS[value]} className="text-ink-2" />
-										</span>
-									}
-									title={getDesignCategoryLabel(value)}
-									subtitle={
-										<span className="block w-full t-small">
-											{value === "color" && (
-												<span
-													aria-hidden="true"
-													className="me-1.5 inline-block size-2.5 rounded-[3px] shadow-[0_0_0_1px_var(--line-2)]"
-													style={{ backgroundColor: metadata.design.colors.primary }}
-												/>
-											)}
-											{summaries[value].split("\n").map((line, index) => (
-												<Fragment key={line}>
-													{index > 0 && <br />}
-													{line}
-												</Fragment>
-											))}
-										</span>
-									}
-									caret
-									interactive
-									render={<button type="button" onClick={() => setCategory(value)} />}
-								/>
-							))}
-						</List>
-						<fieldset disabled={locked} className="contents">
-							<ResetDesign />
-						</fieldset>
-					</>
-				)}
-				{category === "template" && <TemplateGroup crumb={crumb} onUse={() => setCategory("layout")} />}
-				{category === "layout" && (
-					<div className="flex flex-col pb-6">
-						<Lede>
-							{columns.columns === 2
-								? t`${template.name} has two columns: a sidebar and a main column.`
-								: t`${template.name} has one column.`}
-						</Lede>
-						<LayoutSectionBuilder />
-					</div>
-				)}
-				{category === "entries" && <EntriesGroup />}
-				{category === "typography" && <TypographySectionBuilder />}
-				{category === "color" && (
-					<div className="grid gap-0">
-						<ColorGroup />
-						<section className="grid gap-0">
-							<h3 className="pt-6 pb-2 t-section-title">
-								<Trans>Text and background</Trans>
-							</h3>
-							<ColorSectionForm includePrimary={false} />
-							<Help className="mt-2">
-								<Trans>Near-black text on white prints cleanly and is what applicant tracking systems expect.</Trans>
-							</Help>
-						</section>
-					</div>
-				)}
-				{category === "page" && <PageSectionBuilder />}
-				{category === "css" && <CustomCss />}
+		<>
+			<List className="mt-2">
+				{DESIGN_CATEGORIES.map((value) => (
+					<ListRow
+						key={value}
+						leading={
+							<span className="flex w-6 shrink-0">
+								<Icon name={ICONS[value]} className="text-ink-2" />
+							</span>
+						}
+						title={getDesignCategoryLabel(value)}
+						subtitle={
+							<span className="block w-full t-small">
+								{value === "color" && (
+									<span
+										aria-hidden="true"
+										className="me-1.5 inline-block size-2.5 rounded-[3px] shadow-[0_0_0_1px_var(--line-2)]"
+										style={{ backgroundColor: metadata.design.colors.primary }}
+									/>
+								)}
+								{summaries[value].split("\n").map((line, index) => (
+									<Fragment key={line}>
+										{index > 0 && <br />}
+										{line}
+									</Fragment>
+								))}
+							</span>
+						}
+						caret
+						interactive
+						render={<button type="button" onClick={() => setCategory(value)} />}
+					/>
+				))}
+			</List>
+			<fieldset disabled={locked} className="contents">
+				<ResetDesign />
 			</fieldset>
-		</PanelBody>
+		</>
 	);
 }
 
@@ -258,9 +262,8 @@ function ResetDesign() {
 }
 
 function CustomCss() {
-	const data = useResumeData();
+	const text = useBuilderResumeSelector((resume) => resume.data.metadata.stylesheet?.source.text) ?? "";
 	const update = useUpdateResumeData();
-	const text = data?.metadata.stylesheet?.source.text ?? "";
 	const targets = [
 		["header", t`Your name and contact details`],
 		['section[type="skills"]', t`Every section of one kind`],

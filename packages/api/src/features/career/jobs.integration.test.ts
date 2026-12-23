@@ -1991,6 +1991,71 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		expect((await jobs.notifications("alice")).filter((item) => item.notice.type === "opportunities")).toHaveLength(1);
 	});
 
+	it("links canonical duplicates once across a batch and a simultaneous retry, keeping failures separate", async () => {
+		const careers = (await import("./service")).careerService;
+		const { applicationService } = await import("../applications/service");
+		const existing = await applicationService.create({
+			userId: "alice",
+			company: "Existing",
+			role: "Prior",
+			sourceUrl: "https://example.test/hiring/3?utm_source=alert",
+		});
+		await getDb().insert(tables.user).values({
+			id: "other",
+			name: "Other",
+			email: "other@example.test",
+			username: "other",
+			displayUsername: "other",
+			emailVerified: true,
+		});
+		const posting = { userId: "alice", company: "Example", role: "Engineer", snippet: "Role details" };
+		await getDb()
+			.insert(tables.careerOpportunity)
+			.values([
+				{ ...posting, id: "one", url: "https://example.test/hiring/1" },
+				{ ...posting, id: "same", role: "First chosen", url: "https://example.test/hiring/1?ref=search" },
+				{ ...posting, id: "two", url: "https://example.test/hiring/2" },
+				{ ...posting, id: "three", url: "https://example.test/hiring/3" },
+				{ ...posting, id: "removed", url: "https://example.test/hiring/4", dismissedAt: new Date() },
+				{ ...posting, id: "foreign", userId: "other", url: "https://example.test/hiring/5" },
+			]);
+		const ids = ["same", "one", "two", "two", "three", "removed", "missing", "foreign"];
+		const { knowledgeSummary } = await import("./service");
+		expect((await knowledgeSummary("alice")).hasPendingRoles).toBe(true);
+		const pending = await jobs.pendingOpportunities("alice");
+		expect(pending.map((row) => row.id).sort()).toEqual(["one", "same", "three", "two"]);
+		for (const row of pending) {
+			expect(row).not.toHaveProperty("snippet");
+			expect(row).not.toHaveProperty("description");
+			expect(row).not.toHaveProperty("userId");
+		}
+		const [batch, retry] = await Promise.all([
+			careers.trackOpportunities("alice", ids),
+			careers.trackOpportunity("alice", "two"),
+		]);
+		expect(batch.failed).toEqual(["removed", "missing", "foreign"]);
+		expect((await knowledgeSummary("alice")).hasPendingRoles).toBe(false);
+		expect((await knowledgeSummary("other")).hasPendingRoles).toBe(true);
+		expect(await jobs.pendingOpportunities("alice")).toEqual([]);
+		expect(await jobs.opportunities("alice")).toHaveLength(4);
+		const roles = await getDb().select().from(tables.careerOpportunity);
+		const links = new Map(roles.map((row) => [row.id, row.trackedApplicationId]));
+		expect(links.get("one")).toBeTruthy();
+		expect(links.get("same")).toBe(links.get("one"));
+		expect(links.get("two")).toBe(retry.applicationId);
+		expect(links.get("three")).toBe(existing);
+		expect(links.get("foreign")).toBeNull();
+		expect(links.get("removed")).toBeNull();
+		const apps = await getDb().select().from(tables.application);
+		expect(apps).toHaveLength(3);
+		expect(apps.find((row) => row.id === links.get("same"))?.role).toBe("First chosen");
+		expect(new Set(apps.map((row) => row.activity[0]?.id)).size).toBe(3);
+		const dismissed = await jobs.dismissOpportunities("alice", ["same", "two", "foreign", "removed", "absent"]);
+		expect(dismissed.failed).toEqual(["foreign", "absent"]);
+		expect((await jobs.opportunities("other")).map((row) => row.id)).toEqual(["foreign"]);
+		expect(await careers.trackOpportunity("alice", "two")).toEqual(retry);
+	});
+
 	it("serializes competing track and dismiss requests and retains per-item bulk failures", async () => {
 		const careers = (await import("./service")).careerService;
 		await schedule();

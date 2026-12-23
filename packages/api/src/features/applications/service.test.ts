@@ -2,6 +2,7 @@ import type { ApplicationTimelineEntry } from "@reactive-resume/schema/applicati
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createDefaultOwnedApplicationLanes } from "@reactive-resume/db/application-lanes";
 import * as testSchema from "@reactive-resume/db/schema";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 // Mock the DB layer; the logic under test is the activity-timeline bookkeeping, not SQL.
 const dbMock = vi.hoisted(() => ({
@@ -11,7 +12,6 @@ const dbMock = vi.hoisted(() => ({
 	delete: vi.fn(),
 	transaction: vi.fn(),
 }));
-const resumeGetByIdMock = vi.hoisted(() => vi.fn());
 const writeVersionMock = vi.hoisted(() => vi.fn());
 const storageDeleteMock = vi.hoisted(() => vi.fn());
 const uploadFileMock = vi.hoisted(() => vi.fn());
@@ -22,6 +22,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 	applicationPipeline: { userId: "pipeline_user_id" },
 	applicationLane: { userId: "lane_user_id", position: "lane_position", id: "lane_id" },
 	resume: { id: "resume_id", userId: "user_id", trashedAt: "trashed_at" },
+	coverLetter: { id: "letter_id", userId: "user_id", archivedAt: "archived_at" },
 	application: {
 		id: "id",
 		userId: "user_id",
@@ -51,21 +52,24 @@ vi.mock("@reactive-resume/db/schema", () => ({
 }));
 vi.mock("drizzle-orm", () => ({
 	and: (...a: unknown[]) => a,
+	or: (...a: unknown[]) => a,
 	arrayContains: (...a: unknown[]) => a,
+	count: () => "count",
+	isNotNull: (x: unknown) => x,
 	desc: (x: unknown) => x,
 	eq: (...a: unknown[]) => a,
 	inArray: (...a: unknown[]) => a,
 	isNull: (x: unknown) => x,
-	sql: Object.assign((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }), {
-		join: (values: unknown[]) => values,
-	}),
+	sql: Object.assign(
+		(strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values, mapWith: vi.fn().mockReturnThis() }),
+		{
+			join: (values: unknown[]) => values,
+		},
+	),
 }));
-vi.mock("../resume/service", () => ({
-	resumeService: { getById: resumeGetByIdMock },
-}));
-vi.mock("../resume/version-history", () => ({ writeVersion: writeVersionMock }));
-vi.mock("../cover-letters/versions", () => ({ writeLetterVersion: vi.fn() }));
-vi.mock("../cover-letters/service", () => ({ coverLetterService: { getById: vi.fn(), recordSent: vi.fn() } }));
+vi.mock("../resume/version-history", () => ({ writeSentResumes: writeVersionMock }));
+vi.mock("../cover-letters/versions", () => ({ writeSentLetters: vi.fn() }));
+vi.mock("../cover-letters/service", () => ({ linkLetterToApplication: vi.fn() }));
 vi.mock("../storage/service", () => ({
 	getStorageService: () => ({ delete: storageDeleteMock }),
 	uploadFile: uploadFileMock,
@@ -123,13 +127,16 @@ beforeEach(() => {
 			...dbMock,
 			insert: (table: unknown) =>
 				table === testSchema.careerWorkspace
-					? { values: () => ({ onConflictDoUpdate: () => Promise.resolve() }) }
+					? { values: () => ({ onConflictDoUpdate: () => ({ returning: () => Promise.resolve([]) }) }) }
 					: table === testSchema.applicationLane || table === testSchema.applicationPipeline
 						? { values: () => ({ onConflictDoNothing: () => Promise.resolve() }) }
 						: dbMock.insert(table),
 			select: (...args: unknown[]) => ({
 				from: (table: unknown) => {
-					if (table === testSchema.applicationPipeline) return { where: () => Promise.resolve([{ revision: 0 }]) };
+					if (table === testSchema.applicationPipeline) {
+						const rows = createDefaultOwnedApplicationLanes("user-1").map((lane) => ({ revision: 0, lane }));
+						return { innerJoin: () => ({ where: () => ({ orderBy: () => Promise.resolve(rows) }) }) };
+					}
 					if (table === testSchema.careerWorkspace) return { where: () => Promise.resolve([]) };
 					if (table === testSchema.applicationLane)
 						return { where: () => ({ orderBy: () => Promise.resolve(createDefaultOwnedApplicationLanes("user-1")) }) };
@@ -138,12 +145,10 @@ beforeEach(() => {
 			}),
 		}),
 	);
-	resumeGetByIdMock.mockReset();
 	writeVersionMock.mockReset();
-	writeVersionMock.mockResolvedValue({ id: "version-1" });
+	writeVersionMock.mockResolvedValue(undefined);
 	storageDeleteMock.mockReset();
 	uploadFileMock.mockReset();
-	resumeGetByIdMock.mockResolvedValue({ id: "resume-1" });
 	storageDeleteMock.mockResolvedValue(true);
 	uploadFileMock.mockResolvedValue({
 		url: "/api/uploads/user-1/pictures/new.pdf",
@@ -189,10 +194,11 @@ describe("applicationService.update", () => {
 	});
 
 	it("checks linked resume ownership before updating", async () => {
-		captureSet();
-		await applicationService.update({ id: "app-1", userId: "user-1", resumeId: "resume-1" });
-
-		expect(resumeGetByIdMock).toHaveBeenCalledWith({ id: "resume-1", userId: "user-1" });
+		setSelectResults([existing], [{ total: 0 }]);
+		await expect(
+			applicationService.update({ id: "app-1", userId: "user-1", resumeId: "resume-1" }),
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect(dbMock.update).not.toHaveBeenCalled();
 	});
 
 	it("keeps a reason when closing, and clears it and the archive flag on any other stage", async () => {
@@ -246,8 +252,13 @@ describe("applicationService sent resume", () => {
 		"saves the sent version and score when the %s is linked at Applied",
 		async (field) => {
 			const data = structuredClone((await import("@reactive-resume/schema/resume/default")).defaultResumeData);
-			resumeGetByIdMock.mockResolvedValue({ id: "resume-1", data });
-			setSelectResults([existing], [{ id: "user-1" }], [existing], [{ id: "resume-1", data }]);
+			setSelectResults(
+				[existing],
+				...(field === "resume" ? [[{ total: 1 }]] : []),
+				[{ id: "user-1" }],
+				[existing],
+				[{ id: "resume-1", data }],
+			);
 			const setSent = vi.fn(() => ({ where: () => ({ returning: () => Promise.resolve([{ ...sentRow }]) }) }));
 			dbMock.update.mockReturnValueOnce({
 				set: vi.fn(() => ({ where: () => ({ returning: () => Promise.resolve([sentRow]) }) })),
@@ -260,13 +271,12 @@ describe("applicationService sent resume", () => {
 				...(field === "stage" ? { status: "applied" as const } : { resumeId: "resume-1" }),
 			});
 
-			expect(writeVersionMock).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({ resumeId: "resume-1", kind: "sent", name: "Stripe", data }),
-			);
+			expect(writeVersionMock).toHaveBeenCalledWith(expect.anything(), "user-1", [
+				expect.objectContaining({ documentId: "resume-1", data, copies: [{ name: "Stripe", id: expect.any(String) }] }),
+			]);
 			expect(setSent).toHaveBeenCalledWith({
 				submittedAt: expect.any(Date),
-				sentResumeVersionId: "version-1",
+				sentResumeVersionId: writeVersionMock.mock.calls[0]?.[2][0].copies[0].id,
 				sentCheckScore: expect.any(Number),
 			});
 		},
@@ -291,12 +301,12 @@ describe("applicationService sent resume", () => {
 	it("does not record linked drafts as submitted when bulk-adding tags", async () => {
 		const data = structuredClone((await import("@reactive-resume/schema/resume/default")).defaultResumeData);
 		setSelectResults([{ id: "user-1" }], [{ ...sentRow, tags: [] }], [{ id: "resume-1", data }]);
-		dbMock.update.mockReturnValue({
-			set: () => ({ where: () => ({ returning: () => Promise.resolve([sentRow]) }) }),
-		});
+		const write = vi.fn().mockResolvedValue(undefined);
+		dbMock.update.mockReturnValue({ set: () => ({ from: () => ({ where: write }) }) });
 
 		await applicationService.bulkUpdate({ userId: sentRow.userId, ids: [sentRow.id], addTags: ["priority"] });
 
+		expect(write).toHaveBeenCalledTimes(1);
 		expect(writeVersionMock).not.toHaveBeenCalled();
 	});
 
@@ -530,8 +540,17 @@ describe("applicationService.bulkDelete", () => {
 			],
 			[{ id: "coach-1", runId: null }],
 		);
-		dbMock.delete.mockReturnValue({
-			where: () => ({ returning: () => Promise.resolve([{ id: "app-1" }, { id: "app-2" }]) }),
+		const trashedAt = new Date();
+		dbMock.update.mockReturnValueOnce({
+			set: () => ({
+				where: () => ({
+					returning: () =>
+						Promise.resolve([
+							{ id: "app-1", trashedAt },
+							{ id: "app-2", trashedAt },
+						]),
+				}),
+			}),
 		});
 
 		const result = await applicationService.bulkDelete({ userId: "user-1", ids: ["app-1", "app-2"] });
@@ -542,24 +561,14 @@ describe("applicationService.bulkDelete", () => {
 	});
 
 	it("never deletes a folder or non-PDF that an edited document URL points at", async () => {
-		setSelectResults(
-			[{ id: "user-1" }],
-			[
-				{ ...existing, resumeFileUrl: "/api/uploads/user-1", coverLetterUrl: "/api/uploads/user-1/agent/coach-1" },
-				{ ...existing, id: "app-2", resumeFileUrl: "/uploads/user-1/pictures", coverLetterUrl: null },
-				{ ...existing, id: "app-3", resumeFileUrl: "/api/uploads/user-1/pictures/a/b.pdf", coverLetterUrl: null },
-				{ ...existing, id: "app-4", resumeFileUrl: "/api/uploads/user-1/pictures/photo.jpeg", coverLetterUrl: null },
-			],
-			[],
-		);
-		dbMock.delete.mockReturnValue({
-			where: () => ({
-				returning: () => Promise.resolve([{ id: "app-1" }, { id: "app-2" }, { id: "app-3" }, { id: "app-4" }]),
-			}),
-		});
-
-		await applicationService.bulkDelete({ userId: "user-1", ids: ["app-1", "app-2", "app-3", "app-4"] });
-
+		const { deleteApplicationAttachments } = await import("./trash");
+		setSelectResults([]);
+		await deleteApplicationAttachments("user-1", [
+			{ ...existing, resumeFileUrl: "/api/uploads/user-1", coverLetterUrl: "/api/uploads/user-1/agent/coach-1" },
+			{ ...existing, resumeFileUrl: "/uploads/user-1/pictures", coverLetterUrl: null },
+			{ ...existing, resumeFileUrl: "/api/uploads/user-1/pictures/a/b.pdf", coverLetterUrl: null },
+			{ ...existing, resumeFileUrl: "/api/uploads/user-1/pictures/photo.jpeg", coverLetterUrl: null },
+		]);
 		expect(storageDeleteMock).not.toHaveBeenCalled();
 	});
 });
@@ -612,14 +621,21 @@ describe("application attachment lifecycle", () => {
 	function storedApplication(shared = false, fail = false, overrides: Record<string, unknown> = {}) {
 		let row: Record<string, unknown> = { ...existing, ...overrides };
 		dbMock.select.mockReset();
-		dbMock.select.mockImplementation(() => ({
-			from: () => ({
-				where: () =>
-					Object.assign(Promise.resolve([row, ...(shared ? [{ ...existing, id: "app-2" }] : [])]), {
-						for: () => Promise.resolve([row]),
-					}),
-			}),
-		}));
+		dbMock.select.mockImplementation((columns?: { total?: string }) =>
+			columns?.total
+				? createSelectChain([{ total: 1 }])
+				: {
+						from: (table: unknown) =>
+							table === testSchema.resume
+								? createSelectChain([{ id: "resume-1", data: structuredClone(defaultResumeData) }]).from()
+								: {
+										where: () =>
+											Object.assign(Promise.resolve([row, ...(shared ? [{ ...existing, id: "app-2" }] : [])]), {
+												for: () => Promise.resolve([row]),
+											}),
+									},
+					},
+		);
 		const save = (fields: Record<string, unknown>) => ({
 			returning: async () => {
 				if (fail) throw new Error("save failed");
@@ -772,25 +788,44 @@ describe("application attachment lifecycle", () => {
 
 describe("applicationService.importMany", () => {
 	it("rejects another account's cover letter before inserting anything", async () => {
-		const { coverLetterService } = await import("../cover-letters/service");
-		vi.mocked(coverLetterService.getById).mockRejectedValueOnce(new Error("NOT_FOUND"));
+		setSelectResults([{ id: "user-1" }], [{ total: 0 }]);
 		await expect(
 			applicationService.importMany({
 				userId: "user-1",
 				items: [{ company: "Stripe", role: "Engineer", coverLetterId: "someone-elses-letter" }],
 			}),
-		).rejects.toThrow("NOT_FOUND");
-		expect(coverLetterService.getById).toHaveBeenCalledWith({ id: "someone-elses-letter", userId: "user-1" });
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect(dbMock.insert).not.toHaveBeenCalled();
+	});
+
+	it("reads each type of linked document once and compares incoming URLs to one set of tracked postings", async () => {
+		setSelectResults(
+			[{ id: "user-1" }],
+			[{ total: 2 }],
+			[{ total: 1 }],
+			[{ sourceUrl: "https://jobs.example.test/3?utm_medium=email" }],
+		);
+		await expect(
+			applicationService.importMany({
+				userId: "user-1",
+				items: [1, 2, 3].map((n) => ({
+					company: "Company",
+					role: "Engineer",
+					resumeId: "resume-" + (n % 2),
+					coverLetterId: "letter",
+					sourceUrl: "https://jobs.example.test/" + n,
+				})),
+			}),
+		).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("already tracked") });
+		expect(dbMock.select).toHaveBeenCalledTimes(4);
 		expect(dbMock.insert).not.toHaveBeenCalled();
 	});
 
 	it("saves the sent version for rows imported at Applied or later", async () => {
 		const data = structuredClone((await import("@reactive-resume/schema/resume/default")).defaultResumeData);
-		const imported = { ...existing, status: "applied" as const, resumeId: "resume-1", sentResumeVersionId: null };
-		setSelectResults([{ id: "user-1" }], [{ id: "resume-1", data }]);
-		dbMock.insert.mockReturnValue({ values: () => ({ returning: () => Promise.resolve([imported]) }) });
-		const set = vi.fn(() => ({ where: () => ({ returning: () => Promise.resolve([imported]) }) }));
-		dbMock.update.mockReturnValue({ set });
+		setSelectResults([{ id: "user-1" }], [{ total: 1 }], [{ id: "resume-1", data }]);
+		const values = vi.fn().mockResolvedValue(undefined);
+		dbMock.insert.mockReturnValue({ values });
 
 		await expect(
 			applicationService.importMany({
@@ -799,14 +834,16 @@ describe("applicationService.importMany", () => {
 			}),
 		).resolves.toEqual({ imported: 1 });
 
-		expect(writeVersionMock).toHaveBeenCalledWith(
-			expect.anything(),
-			expect.objectContaining({ resumeId: "resume-1", kind: "sent", data }),
-		);
-		expect(set).toHaveBeenCalledWith({
-			submittedAt: expect.any(Date),
-			sentResumeVersionId: "version-1",
-			sentCheckScore: expect.any(Number),
-		});
+		expect(writeVersionMock).toHaveBeenCalledWith(expect.anything(), "user-1", [
+			expect.objectContaining({ documentId: "resume-1", data, copies: [{ name: "Stripe", id: expect.any(String) }] }),
+		]);
+		expect(values).toHaveBeenCalledWith([
+			expect.objectContaining({
+				submittedAt: expect.any(Date),
+				sentResumeVersionId: writeVersionMock.mock.calls[0]?.[2][0].copies[0].id,
+				sentCheckScore: expect.any(Number),
+			}),
+		]);
+		expect(dbMock.update).not.toHaveBeenCalled();
 	});
 });

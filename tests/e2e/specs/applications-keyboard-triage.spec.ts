@@ -34,3 +34,33 @@ test("acknowledged stage move persists through close during Undo", async ({ auth
 		await sql.end();
 	}
 });
+
+test("editing a job keeps keyboard focus through the sheet transition", async ({ authPage: page }) => {
+	const created = await page.request.post("/api/openapi/applications", {
+		data: { company: "Fictional Cedar", role: "Platform engineer", status: "applied" },
+	});
+	await expect(created).toBeOK();
+	const id: string = await created.json();
+	await page.goto(`/dashboard/applications/${id}`);
+
+	const opener = page.locator("[data-details-trigger]");
+	const details = page.getByRole("dialog", { name: "Details", exact: true });
+	const edit = page.getByRole("dialog", { name: "Edit application", exact: true });
+	const sheets = page.locator('[data-slot="sheet-content"]');
+	await opener.press("Enter");
+	for (let attempt = 0; attempt < 2; attempt++) {
+		await details.getByRole("button", { name: "Application options" }).press("Enter");
+		await page.getByRole("menuitem", { name: /^Edit details/ }).press("Enter");
+		await expect(edit).toBeVisible();
+		// Wait for the outgoing sheet to finish restoring focus.
+		await expect(sheets).toHaveCount(1);
+		await expect(edit.and(page.locator(":focus-within"))).toBeVisible();
+
+		await page.keyboard.press("Escape");
+		await expect(details).toBeVisible();
+		await expect(sheets).toHaveCount(1);
+		await expect(details.and(page.locator(":focus-within"))).toBeVisible();
+	}
+	await page.keyboard.press("Escape");
+	await expect(opener).toBeFocused();
+});

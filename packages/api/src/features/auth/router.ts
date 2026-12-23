@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { APIError } from "better-auth";
+import { APIError } from "better-auth/api";
 import { createSelectSchema } from "drizzle-zod";
 import z from "zod";
 import { accountAuth, auth } from "@reactive-resume/auth/config";
@@ -57,6 +57,12 @@ async function assertRecentSignIn(headers: Headers | undefined) {
 }
 
 export const authRouter = {
+	// Consent checks need the identity authenticated for this request, without reading profile details.
+	currentAccount: accountProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(z.object({}))
+		.output(z.string().min(1))
+		.handler(({ context }) => context.user.id),
 	getProfile: accountProcedure
 		.route({
 			method: "GET",

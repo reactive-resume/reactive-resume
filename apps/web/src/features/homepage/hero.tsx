@@ -183,18 +183,20 @@ export function Hero() {
 				</svg>
 
 				{/* Construction guides, drawn in pencil around where the page will land. */}
+				{/* Filter the individual strokes so the browser can animate their transforms without
+				    re-rasterizing a screen-sized noise texture. Leave 2px on either side for displacement. */}
 				<div
 					aria-hidden="true"
-					className="text-graphite pointer-events-none absolute inset-0 min-[900px]:[filter:url(#landing-pencil)]"
+					className="text-graphite pointer-events-none absolute inset-0 min-[900px]:[&>span]:[filter:url(#landing-pencil)]"
 				>
-					<span className="absolute top-[7vh] bottom-[7vh] left-[calc(50%-var(--pw)/2)] w-px [transform:scaleY(var(--ld,0))] bg-current [transition:transform_1.6s_var(--ease)_.2s]" />
-					<span className="absolute top-[7vh] bottom-[7vh] left-[calc(50%+var(--pw)/2)] w-px [transform:scaleY(var(--ld,0))] bg-current [transition:transform_1.6s_var(--ease)_.35s]" />
-					<span className="absolute inset-x-[3vw] top-[calc(var(--pt)-var(--pw)*.647)] h-px [transform:scaleX(var(--ld,0))] bg-current [transition:transform_1.8s_var(--ease)_.5s]" />
-					<span className="absolute inset-x-[3vw] top-[calc(var(--pt)+var(--pw)*.647)] h-px [transform:scaleX(var(--ld,0))] bg-current [transition:transform_1.8s_var(--ease)_.65s]" />
+					<span className="absolute top-[7vh] bottom-[7vh] left-[calc(50%-var(--pw)/2)] box-content w-px -translate-x-[2px] [transform:scaleY(var(--ld,0))] bg-current bg-clip-content px-[2px] [transition:transform_1.6s_var(--ease)_.2s]" />
+					<span className="absolute top-[7vh] bottom-[7vh] left-[calc(50%+var(--pw)/2)] box-content w-px -translate-x-[2px] [transform:scaleY(var(--ld,0))] bg-current bg-clip-content px-[2px] [transition:transform_1.6s_var(--ease)_.35s]" />
+					<span className="absolute inset-x-[3vw] top-[calc(var(--pt)-var(--pw)*.647)] box-content h-px -translate-y-[2px] [transform:scaleX(var(--ld,0))] bg-current bg-clip-content py-[2px] [transition:transform_1.8s_var(--ease)_.5s]" />
+					<span className="absolute inset-x-[3vw] top-[calc(var(--pt)+var(--pw)*.647)] box-content h-px -translate-y-[2px] [transform:scaleX(var(--ld,0))] bg-current bg-clip-content py-[2px] [transition:transform_1.8s_var(--ease)_.65s]" />
 					<span className="absolute top-(--pt) left-1/2 aspect-square w-[calc(var(--pw)*2.1)] [transform:translate(-50%,-50%)_scale(calc(.9+var(--ld,0)*.1))] rounded-full border border-current opacity-[calc(var(--ld,0)*.7)] [transition:opacity_2.4s_ease_1s,transform_2.4s_var(--ease)_1s]" />
 				</div>
 
-				{/* Outside the filtered layer: a filter makes the browser count this label as a screen-sized paint. */}
+				{/* Keep the label outside the filtered strokes. */}
 				<span
 					aria-hidden="true"
 					className="font-martian text-graphite pointer-events-none absolute top-[calc(var(--pt)-var(--pw)*.647-20px)] left-[calc(50%+var(--pw)/2+10px)] text-[10.5px] leading-none tracking-[.06em] opacity-[var(--ld,0)] transition-opacity delay-[1.4s] duration-1000"

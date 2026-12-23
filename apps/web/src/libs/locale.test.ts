@@ -4,7 +4,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import Cookies from "js-cookie";
-import { changeLocale, getLocale, hasLocalePreference, loadLocale } from "./locale";
+import {
+	changeLocale,
+	getLocale,
+	hasLocalePreference,
+	isLocaleReady,
+	loadLocale,
+	localeMap,
+	preloadLocale,
+} from "./locale";
 
 beforeEach(() => {
 	Cookies.remove("locale");
@@ -17,6 +25,52 @@ afterEach(() => {
 	Cookies.remove("locale");
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
+});
+
+describe("public page catalogs", () => {
+	beforeEach(() => {
+		const version = document.createElement("meta");
+		version.name = "entry-catalog";
+		version.content = "0123456789abcdef";
+		document.head.append(version);
+	});
+	afterEach(() => document.querySelector('meta[name="entry-catalog"]')?.remove());
+
+	it("shares a preload and upgrades before entering the app, even for the same language", async () => {
+		const messages = { [localeMap["en-US"].id]: ["Anglais"] };
+		const read = vi.fn(async () => Response.json(messages));
+		vi.stubGlobal("fetch", read);
+		preloadLocale("fr-FR", true);
+		await loadLocale("fr-FR", () => true, true);
+		expect(read).toHaveBeenCalledExactlyOnceWith("/assets/entry-0123456789abcdef-fr-FR.json");
+		expect(i18n.messages).toEqual(messages);
+		expect(isLocaleReady("fr-FR", true)).toBe(true);
+		expect(isLocaleReady("fr-FR")).toBe(false);
+		await loadLocale("fr-FR", () => false);
+		expect(isLocaleReady("fr-FR")).toBe(false);
+		expect(i18n.messages).toEqual(messages);
+		await loadLocale("fr-FR");
+		expect(isLocaleReady("fr-FR")).toBe(true);
+		expect(isLocaleReady("de-DE")).toBe(false);
+		const full = i18n.messages;
+		expect(Object.keys(full).length).toBeGreaterThan(100);
+		await loadLocale("fr-FR", () => true, true);
+		expect(i18n.messages).toBe(full);
+		expect(read).toHaveBeenCalledOnce();
+	});
+
+	it.each([503, 200])(
+		"falls back to the complete local language if the public response is unusable (%d)",
+		async (status) => {
+			const read = vi.fn(async () => Response.json({}, { status }));
+			vi.stubGlobal("fetch", read);
+			await loadLocale("it-IT", () => true, true);
+			expect(read).toHaveBeenCalledOnce();
+			expect(i18n.locale).toBe("it-IT");
+			expect(Object.keys(i18n.messages).length).toBeGreaterThan(100);
+			await loadLocale("en-US");
+		},
+	);
 });
 
 describe("first-visit language", () => {

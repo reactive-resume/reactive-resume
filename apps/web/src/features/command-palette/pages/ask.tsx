@@ -22,7 +22,6 @@ export function AskCommandGroup() {
 function AccountAskCommandGroup() {
 	const state = useCommandPaletteStore();
 	const reset = state.reset;
-	const providers = useHasUsableAiProvider();
 	const [setup, setSetup] = useState(false);
 	const generation = getAccountGeneration();
 	useLayoutEffect(
@@ -35,11 +34,12 @@ function AccountAskCommandGroup() {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const navigate = useNavigate();
 	const picking = state.pages.at(-1) === "ask-documents";
+	const question = state.search.trim();
+	const providers = useHasUsableAiProvider(Boolean(question) || picking || setup);
 	const documents = useQuery({
-		...orpc.documents.list.queryOptions({ input: { trashed: false } }),
+		...orpc.documents.choices.queryOptions(),
 		enabled: picking,
 	});
-	const question = state.search.trim();
 	const ready = () => {
 		if (generation !== getAccountGeneration()) return false;
 		if (providers.isUnavailable) {

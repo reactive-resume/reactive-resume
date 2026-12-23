@@ -13,7 +13,7 @@ import { useLetterEditorStore } from "@/features/letters/store";
 import { DownloadSheetFrame } from "@/features/resume/editor/chrome/download-sheet";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { createExportFile, getExportFileName, sanitizeFileName } from "@/features/resume/export/use-resume-export";
-import { DownloadMenu } from "@/features/resume/share/download-menu";
+import { DownloadMenu, DownloadPopover } from "@/features/resume/share/download-menu";
 import {
 	DownloadActions,
 	FileNameField,
@@ -21,6 +21,7 @@ import {
 	getExportFormats,
 } from "@/features/resume/share/download-tab";
 import { HistoryPanel, HistoryTimeline, HistoryVersionBar } from "@/features/resume/share/history-tab";
+import { useResumeLinkTarget } from "@/features/resume/use-resume-link-target";
 import { getOrpcErrorMessage, getReadableErrorMessage } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -47,9 +48,8 @@ type Letter = NonNullable<ReturnType<typeof useLetterEditorStore.getState>["lett
 
 /** The letter's formats: the resume's list, with "Resume + letter" when a resume is linked (L6). */
 function useLetterFormats(letter: Letter | null): DownloadFormat<LetterFormat>[] {
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
 	const resumeId = letter?.sourceResumeId;
-	const resumeName = resumes?.find((item) => item.id === resumeId)?.name ?? t`your resume`;
+	const resumeName = useResumeLinkTarget(resumeId)?.name ?? t`your resume`;
 	const [pdf, ...others] = getExportFormats();
 	return [
 		...(pdf ? [pdf] : []),
@@ -93,13 +93,19 @@ async function downloadLetter(letter: Letter, as: LetterFormat, formats: Downloa
 
 /** L6 tile 13: the ▾ beside Download PDF on a letter. */
 export function LetterDownloadMenu({ trigger }: { trigger: ReactElement }) {
+	return <DownloadPopover trigger={trigger}>{(close) => <LetterFormats close={close} />}</DownloadPopover>;
+}
+
+type LetterFormatsProps = { close: () => void };
+
+function LetterFormats({ close }: LetterFormatsProps) {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const formats = useLetterFormats(letter);
-	if (!letter) return trigger;
+	if (!letter) return null;
 
 	return (
 		<DownloadMenu
-			trigger={trigger}
+			close={close}
 			formats={formats}
 			defaultFileName={letterFileName(letter)}
 			download={(as, name) => downloadLetter(letter, as, formats, name)}

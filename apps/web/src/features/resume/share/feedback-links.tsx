@@ -24,6 +24,7 @@ import { SwitchRow } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { CopyLinkButton } from "./copy-link-button";
 import { List, ListRow } from "@/components/calm/list-row";
+import { useApplicationChoices } from "@/features/applications/queries";
 import { useConfirm } from "@/hooks/use-confirm";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
@@ -171,7 +172,7 @@ function NewFeedbackLinkDialog({ resumeId, open, onOpenChange, onCreated }: NewF
 	const [allowComments, setAllowComments] = useState(true);
 	const [expiry, setExpiry] = useState<Expiry>("30");
 	const [applicationIds, setApplicationIds] = useState<string[]>([]);
-	const applications = useQuery({ ...orpc.applications.listSummary.queryOptions({ input: {} }), enabled: open });
+	const applications = useApplicationChoices(open);
 	const create = useMutation({
 		...orpc.feedback.create.mutationOptions(),
 		onSuccess: (link) => {

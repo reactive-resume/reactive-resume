@@ -7,10 +7,10 @@ import { ph, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, lazyRouteComponent } from "@tanstack/react-router";
-import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { filterSections } from "@reactive-resume/pdf/filtering";
-import { measureOverflow } from "@reactive-resume/pdf/page-map";
+import { measurePageOverflow } from "@reactive-resume/pdf/page-map";
 import { spillingSections } from "@reactive-resume/resume/spill";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -37,15 +37,12 @@ import { markProposals, pendingProposals } from "@/features/resume/editor/propos
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useEditorMode } from "@/features/resume/editor/use-editor-mode";
 import { revealSelectionInPanel } from "@/features/resume/editor/write/reveal";
+import { WebPagePreview } from "@/features/resume/preview/client";
 import { ResumePreview } from "@/features/resume/preview/preview";
 import { ResumeVersionBar } from "@/features/resume/share/history-tab";
 import { orpc } from "@/libs/orpc/client";
 
 const NONE: readonly never[] = [];
-
-const WebPagePreview = lazyRouteComponent(() => import("@/features/resume/share/web-page-preview"), "WebPagePreview");
-
-/** Share shows the web page; every other mode, the PDF's pages. */
 
 /** The Download & history sheet's width on desktop (the Sheet's `sm:max-w-[440px]`). */
 const SHEET_WIDTH = 440;
@@ -54,6 +51,8 @@ const PAGE_GAP = 40;
 const ADD_PAGE_WIDTH = 140;
 const PAGE_HEIGHT = { a4: 841.89, letter: 792, "free-form": 841.89 } as const;
 const CAPTION_HEIGHT = 26;
+
+/** Share shows the web page; every other mode, the PDF's pages. */
 export function PageCanvas() {
 	const [mode] = useEditorMode();
 	if (mode !== "share") return <ResumePageCanvas />;
@@ -69,7 +68,6 @@ export function PageCanvas() {
  * that links lines to entries, and the zoom bar.
  */
 function ResumePageCanvas() {
-	const data = useResumeData();
 	const format = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.page.format);
 	const previewTemplate = useEditorStore((state) => state.previewTemplate);
 	const [compareId, setCompareId] = useState<string | null>(null);
@@ -83,7 +81,7 @@ function ResumePageCanvas() {
 	const locked = useCurrentBuilderResumeSelector((resume) => resume.isLocked);
 	const layoutPages = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.layout.pages.length);
 	const resumeId = useCurrentBuilderResumeSelector((resume) => resume.id);
-	const rendered = useEditorStore((state) => state.rendered);
+	const pageCount = useEditorStore((state) => state.rendered.pageCount);
 	const setRendered = useEditorStore((state) => state.setRendered);
 	const breakpoint = useBreakpoint();
 	const [mode] = useEditorMode();
@@ -92,12 +90,12 @@ function ResumePageCanvas() {
 	const shifted = sheetOpen && desktop;
 	const isPhone = breakpoint === "mobile";
 	// With the panel hidden, the pages sit side by side when there are several, each whole, with a place to add one.
-	const sideBySide = panelHidden && desktop && rendered.pageCount > 1 && mode !== "check";
+	const sideBySide = panelHidden && desktop && pageCount > 1 && mode !== "check";
 	const { canvasRef, fitScale, pageScale } = usePageScale(
 		format,
 		shifted ? SHEET_WIDTH : sideBySide ? ADD_PAGE_WIDTH + PAGE_GAP : 0,
 		sideBySide
-			? { pages: rendered.pageCount, gap: PAGE_GAP, pageHeight: PAGE_HEIGHT[format], chrome: CAPTION_HEIGHT }
+			? { pages: pageCount, gap: PAGE_GAP, pageHeight: PAGE_HEIGHT[format], chrome: CAPTION_HEIGHT }
 			: undefined,
 	);
 
@@ -112,6 +110,10 @@ function ResumePageCanvas() {
 	// highlighted.
 	const markEdits = mode === "check" && checkTab === "writing" && pageView === "page" && proposals.length > 0;
 	const marked = [...(markEdits ? proposals : []), ...assistantProposals];
+	// The live page already reads its own data. Subscribe the surrounding tools to the full draft
+	// only when they need an alternate snapshot or have proposals to compare.
+	const needsData = !!viewing || !!previewTemplate || marked.length > 0;
+	const data = useCurrentBuilderResumeSelector((resume) => (needsData ? resume.data : null)) ?? undefined;
 	const applications = useResumeStore((state) => state.proposalApplications);
 	const pendingOnPage = data ? pendingProposals(data, assistantProposals, undefined, applications).length : 0;
 	const parser = mode === "check" && pageView === "parser" && !viewing;
@@ -140,7 +142,15 @@ function ResumePageCanvas() {
 		(render: Parameters<typeof setRendered>[0]) => setRendered(render, markedRender.current),
 		[setRendered],
 	);
-	const overflow = data && !previewTemplate && !viewing ? measureOverflow(data, fitRendered) : null;
+	const authoredPages = !previewTemplate && !viewing ? layoutPages : undefined;
+	const lineHeight = useCurrentBuilderResumeSelector((resume) => {
+		const body = resume.data.metadata.typography.body;
+		return body.fontSize * body.lineHeight;
+	});
+	const overflow = useMemo(
+		() => (authoredPages === undefined ? null : measurePageOverflow(authoredPages, lineHeight, fitRendered)),
+		[authoredPages, lineHeight, fitRendered],
+	);
 
 	const onSelect = (selection: EditorSelection) => {
 		useEditorStore.setState({ selection });
@@ -189,7 +199,7 @@ function ResumePageCanvas() {
 							viewing ? null : (
 								<ResumePageCaption
 									pageNumber={pageNumber}
-									pageCount={Math.max(1, rendered.pageCount)}
+									pageCount={Math.max(1, pageCount)}
 									viewing={viewing}
 									previewTemplate={previewTemplate}
 									pendingOnPage={pendingOnPage}
@@ -200,23 +210,24 @@ function ResumePageCanvas() {
 									fitsWidth={isPhone}
 									// A page's own menu, where the pages on screen are the pages of the layout (nothing spills).
 									menu={
-										sideBySide &&
-										pageNumber > 1 &&
-										!locked &&
-										!viewing &&
-										!overflow &&
-										layoutPages === rendered.pageCount ? (
+										sideBySide && pageNumber > 1 && !locked && !viewing && !overflow && layoutPages === pageCount ? (
 											<PageMenu pageIndex={pageNumber - 1} />
 										) : null
 									}
 								/>
 							)
 						}
-						renderPageOverlay={({ pageIndex, pageMap, document, pageScale }) =>
+						renderPageOverlay={({ pageIndex, pageMap, document, pageScale, nearViewport }) =>
 							// A version from History is read-only: its lines don't open entries.
 							viewing ? null : mode === "check" ? (
-								<CheckPageLayer pageIndex={pageIndex} pageMap={pageMap} document={document} pageScale={pageScale} />
-							) : (
+								<CheckPageLayer
+									pageIndex={pageIndex}
+									pageMap={pageMap}
+									document={document}
+									pageScale={pageScale}
+									nearViewport={nearViewport}
+								/>
+							) : !nearViewport ? null : (
 								<PageOverlay pageIndex={pageIndex} pageMap={pageMap} onSelect={onSelect} />
 							)
 						}
@@ -261,7 +272,7 @@ type ResumePageCaptionProps = {
 	previewTemplate: Template | null;
 	pendingOnPage: number;
 	format: "a4" | "letter" | "free-form";
-	overflow: ReturnType<typeof measureOverflow>;
+	overflow: ReturnType<typeof measurePageOverflow>;
 	locked: boolean;
 	sideBySide: boolean;
 	/** Phones: the page always fits the width, and the caption says so. */
@@ -273,7 +284,7 @@ type ResumePageCaptionProps = {
  * Above each page, its label as the app prints it: "Page 1 of 2 · A4" (side by side, "Page 1 · A4" with the page's
  * menu). Above the first page also what stands in for the live document (a version, a template) and what overflows.
  */
-function ResumePageCaption(props: ResumePageCaptionProps) {
+const ResumePageCaption = memo(function ResumePageCaption(props: ResumePageCaptionProps) {
 	const {
 		pageNumber,
 		pageCount,
@@ -364,7 +375,7 @@ function ResumePageCaption(props: ResumePageCaptionProps) {
 			)}
 		</figcaption>
 	);
-}
+});
 
 /** Add page is a place beside the last page, not a button in a panel. An empty page waits for sections. */
 function AddPage({ height }: { height: number }) {
@@ -501,7 +512,7 @@ function PageMenu({ pageIndex }: { pageIndex: number }) {
 	);
 }
 
-type OverflowChipProps = NonNullable<ReturnType<typeof measureOverflow>>;
+type OverflowChipProps = NonNullable<ReturnType<typeof measurePageOverflow>>;
 
 /**
  * Names the first authored page that spills, with two ways out: Add page, which moves the sections that spill off

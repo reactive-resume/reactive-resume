@@ -1,34 +1,35 @@
 import type { ResumePreviewProps } from "./preview.shared";
-import type { PreviewPageSize } from "./preview.shared.utils";
 import type { PageMap } from "@reactive-resume/pdf/page-map";
 import type { Template } from "@reactive-resume/schema/templates";
 import type { MotionStyle } from "motion/react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion as m, useReducedMotion } from "motion/react";
+import { memo, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { isRTL } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
-import { isEditableElementFocused, usePreviewPausedStore, useResumeData } from "../builder/draft";
+import { usePreviewPausedStore } from "../builder/draft";
+import { PreviewRenderer } from "./editor-preview";
 import { PdfCanvasDocument, PdfCanvasPage } from "./pdf-canvas";
+import { preparePdfReader } from "./pdfjs";
 import { ResumePreviewLoader } from "./preview.shared";
 import { getResumePreviewGapValue, getResumePreviewPageCount } from "./preview.shared.utils";
 import { ResumeReflow } from "./resume-reflow";
-import { createResumePdfBlob } from "@/features/resume/export/pdf-document";
 import { getLostCharactersMessage, getReadableErrorMessage } from "@/libs/error-message";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { EASE } from "@/libs/motion";
+
+export { preparePdfReader };
 
 type PreviewPdf = {
 	file: Blob;
 	id: number;
 	pageMap: PageMap | undefined;
 	numPages: number;
-	pageSizes: Record<number, PreviewPageSize>;
 	phase: "active" | "exiting" | "staged";
-	renderedPages: number[];
 	template: Template;
 	/** Set when this layer replaced another, or was replaced: whether the two had the same layout. */
 	swap?: "fade" | "instant";
@@ -39,19 +40,20 @@ type PreviewPdf = {
  * then is a cross-fade between them a change of wording; otherwise it would show two layouts at once for a moment
  * (DESIGN.md: document reflow is never animated).
  */
-const layoutKey = (pageMap: PageMap | undefined) =>
-	pageMap
-		? [
-				pageMap.pages.length,
-				...pageMap.nodes.map(
-					(node) =>
-						`${node.key}:${node.page}:${Math.round(node.x)}:${Math.round(node.y)}:${Math.round(node.width)}:${Math.round(node.height)}`,
-				),
-			].join("|")
-		: null;
 const sameLayout = (a: PageMap | undefined, b: PageMap | undefined) => {
-	const key = layoutKey(a);
-	return key !== null && key === layoutKey(b);
+	if (!a || !b || a.pages.length !== b.pages.length || a.nodes.length !== b.nodes.length) return false;
+	return a.nodes.every((node, index) => {
+		const other = b.nodes[index];
+		return (
+			!!other &&
+			node.key === other.key &&
+			node.page === other.page &&
+			Math.round(node.x) === Math.round(other.x) &&
+			Math.round(node.y) === Math.round(other.y) &&
+			Math.round(node.width) === Math.round(other.width) &&
+			Math.round(node.height) === Math.round(other.height)
+		);
+	});
 };
 
 const UPDATE_DEBOUNCE_MS = 100;
@@ -71,10 +73,8 @@ const createPreviewPdf = (file: Blob, id: number, template: Template, pageMap: P
 	id,
 	pageMap,
 	numPages: 0,
-	pageSizes: {},
-	// Every render, the first one included, paints hidden and fades in once all its pages are drawn.
+	// Every render, the first one included, paints hidden and fades in once the visible pages and remaining placeholders are ready.
 	phase: "staged",
-	renderedPages: [],
 	template,
 });
 
@@ -85,48 +85,15 @@ const addPreviewLayer = (layers: PreviewPdf[], nextPdf: PreviewPdf) => {
 
 const getActivePreviewLayer = (layers: PreviewPdf[]) => layers.find((layer) => layer.phase === "active") ?? null;
 
-const setPreviewPageCount = (layers: PreviewPdf[], layerId: number, numPages: number) =>
-	layers.map((layer) => (layer.id === layerId ? { ...layer, numPages } : layer));
-
-const setPreviewPageSize = (layers: PreviewPdf[], layerId: number, pageNumber: number, pageSize: PreviewPageSize) =>
-	layers.map((layer) =>
-		layer.id === layerId
-			? {
-					...layer,
-					pageSizes: {
-						...layer.pageSizes,
-						[pageNumber]: pageSize,
-					},
-				}
-			: layer,
-	);
-
-const markPreviewPageRendered = (layers: PreviewPdf[], layerId: number, pageNumber: number) => {
-	let shouldPromoteLayer = false;
-
-	const nextLayers = layers.map((layer) => {
-		if (layer.id !== layerId || layer.renderedPages.includes(pageNumber)) return layer;
-
-		const renderedPages = [...layer.renderedPages, pageNumber];
-		const nextLayer = { ...layer, renderedPages };
-
-		if (layer.phase === "staged" && renderedPages.length >= layer.numPages) {
-			shouldPromoteLayer = true;
-			return { ...nextLayer, phase: "active" as const };
-		}
-
-		return nextLayer;
-	});
-
-	if (!shouldPromoteLayer) return nextLayers;
-
-	const incoming = nextLayers.find((layer) => layer.id === layerId);
-	const outgoing = nextLayers.find((layer) => layer.id !== layerId && layer.phase === "active");
+const promotePreviewLayer = (layers: PreviewPdf[], layerId: number, numPages: number) => {
+	const incoming = layers.find((layer) => layer.id === layerId);
+	if (incoming?.phase !== "staged") return layers;
+	const outgoing = getActivePreviewLayer(layers);
 	// The first render has nothing to cross-fade from; it fades in as before.
-	const swap: PreviewPdf["swap"] = !outgoing || sameLayout(outgoing.pageMap, incoming?.pageMap) ? "fade" : "instant";
+	const swap: PreviewPdf["swap"] = !outgoing || sameLayout(outgoing.pageMap, incoming.pageMap) ? "fade" : "instant";
 
-	return nextLayers.map((layer) => {
-		if (layer.id === layerId) return { ...layer, swap };
+	return layers.map((layer) => {
+		if (layer.id === layerId) return { ...layer, phase: "active" as const, swap, numPages };
 		if (layer.phase === "active") return { ...layer, phase: "exiting" as const, swap };
 
 		return layer;
@@ -134,6 +101,69 @@ const markPreviewPageRendered = (layers: PreviewPdf[], layerId: number, pageNumb
 };
 
 const removePreviewLayer = (layers: PreviewPdf[], layerId: number) => layers.filter((layer) => layer.id !== layerId);
+
+type PreviewPagesProps = {
+	layer: PreviewPdf;
+	locale: string;
+	pageLayout: "horizontal" | "vertical";
+	pageScale: number;
+	pageClassName: string | undefined;
+	showPageNumbers: boolean;
+	renderPageCaption: ResumePreviewProps["renderPageCaption"];
+	renderPageOverlay: ResumePreviewProps["renderPageOverlay"];
+	onReady: (id: number, page: number, totalPages: number) => void;
+};
+
+// The outgoing and incoming PDF can be mounted together. While one loads, leave its sibling's
+// page tree alone. The PDF already knows its page count, so publish it once, when promoting the layer.
+const PreviewPages = memo(function PreviewPages({
+	layer,
+	locale,
+	pageLayout,
+	pageScale,
+	pageClassName,
+	showPageNumbers,
+	renderPageCaption,
+	renderPageOverlay,
+	onReady,
+}: PreviewPagesProps) {
+	return (
+		<PdfCanvasDocument file={layer.file}>
+			{(document, totalPages) => (
+				<div
+					dir={isRTL(locale) ? "rtl" : "ltr"}
+					className={cn(
+						"flex justify-start gap-(--resume-preview-page-gap)",
+						pageLayout === "horizontal" ? "flex-row items-start" : "flex-col items-center",
+					)}
+				>
+					{Array.from({ length: totalPages }, (_, pageIndex) => {
+						const pageNumber = pageIndex + 1;
+						return (
+							<PdfCanvasPage
+								key={pageNumber}
+								document={document}
+								pageSize={layer.pageMap?.pages[pageIndex]}
+								pageNumber={pageNumber}
+								pageScale={pageScale}
+								totalPages={totalPages}
+								className={pageClassName}
+								showPageNumbers={showPageNumbers}
+								caption={renderPageCaption?.({ pageNumber, totalPages })}
+								renderOverlay={(nearViewport) =>
+									layer.phase === "active"
+										? renderPageOverlay?.({ pageIndex, pageMap: layer.pageMap, document, pageScale, nearViewport })
+										: undefined
+								}
+								onReady={() => onReady(layer.id, pageNumber, totalPages)}
+							/>
+						);
+					})}
+				</div>
+			)}
+		</PdfCanvasDocument>
+	);
+});
 
 export function ResumePreviewClient({
 	className,
@@ -149,8 +179,8 @@ export function ResumePreviewClient({
 	includeCoverLetterHeader = false,
 	contentLabel,
 }: ResumePreviewProps) {
-	const builderResumeData = useResumeData();
-	const resumeData = data ?? builderResumeData;
+	const resumeData = data;
+	const render = useContext(PreviewRenderer);
 	const paused = usePreviewPausedStore((state) => state.paused);
 	const reducedMotion = useReducedMotion();
 
@@ -162,8 +192,20 @@ export function ResumePreviewClient({
 	const [lostCharacters, setLostCharacters] = useState<string[] | null>(null);
 
 	const pdfIdRef = useRef(0);
-	const requestIdRef = useRef(0);
-	const hasPreviewRef = useRef(false);
+	const rendering = useRef(false);
+	const waiting = useRef<(() => Promise<void>) | null>(null);
+	const lastPreview = useRef<Blob | null>(null);
+	// Readiness changes per page. Commit the layer once instead of rendering the whole preview for each page.
+	const staged = useRef<{ id: number; ready: Set<number> } | null>(null);
+
+	const pageReady = useCallback((id: number, page: number, totalPages: number) => {
+		const progress = staged.current;
+		if (progress?.id !== id) return;
+		progress.ready.add(page);
+		if (progress.ready.size !== totalPages) return;
+		staged.current = null;
+		setPreviewLayers((current) => promotePreviewLayer(current, id, totalPages));
+	}, []);
 
 	useEffect(() => {
 		if (!resumeData) return;
@@ -171,41 +213,32 @@ export function ResumePreviewClient({
 		if (paused) return;
 
 		let cancelled = false;
-		const requestId = ++requestIdRef.current;
-		const delay = !hasPreviewRef.current ? 0 : isEditableElementFocused() ? TYPING_DEBOUNCE_MS : UPDATE_DEBOUNCE_MS;
-
-		const stale = () => cancelled || requestId !== requestIdRef.current;
-		const renderOptions = includeCoverLetterHeader ? { includeCoverLetterHeader } : undefined;
+		const initial = !lastPreview.current && !rendering.current;
+		const delay = initial ? 0 : isEditableElementFocused() ? TYPING_DEBOUNCE_MS : UPDATE_DEBOUNCE_MS;
 
 		const generatePdfPreview = async () => {
+			rendering.current = true;
 			try {
-				if (stale()) return;
-				let pageMap: PageMap | undefined;
-				let lost: string[] | null = null;
-				const blob = await createResumePdfBlob(resumeData, renderOptions, {
-					previewOnly: true,
-					onPageMap: (map) => {
-						pageMap = map;
-					},
-					onLostCharacters: (characters) => {
-						lost = characters;
-					},
-				});
+				const [{ blob, pageMap, lostCharacters }] = await Promise.all([
+					render(resumeData, includeCoverLetterHeader),
+					preparePdfReader(),
+				]);
 
-				if (!stale()) {
+				if (!cancelled && lastPreview.current !== blob) {
 					const nextPdf = createPreviewPdf(blob, pdfIdRef.current++, resumeData.metadata.template, pageMap);
 
-					hasPreviewRef.current = true;
+					staged.current = { id: nextPdf.id, ready: new Set() };
+					lastPreview.current = blob;
 					setFailure(null);
-					setLostCharacters(lost);
+					setLostCharacters(lostCharacters ?? null);
 					setPreviewLayers((current) => addPreviewLayer(current, nextPdf));
 				}
 			} catch (error) {
-				if (stale()) return;
+				if (cancelled) return;
 				// Name the cause the user can fix (a font that didn't load); keep other engine errors generic.
 				const textLoss =
 					error instanceof Error && (error.cause === "pdf-text-loss" || error.cause === "pdf-font-mirror");
-				if (!hasPreviewRef.current) {
+				if (!lastPreview.current) {
 					setFailure(textLoss ? getReadableErrorMessage(error, "") : t`Couldn't show the preview.`);
 					return;
 				}
@@ -215,18 +248,27 @@ export function ResumePreviewClient({
 					description: textLoss ? getReadableErrorMessage(error, fallback) : fallback,
 					id: "resume-preview-render-error",
 				});
+			} finally {
+				rendering.current = false;
+				const next = waiting.current;
+				waiting.current = null;
+				void next?.();
 			}
 		};
 
 		const timeoutId = window.setTimeout(() => {
-			void generatePdfPreview();
+			// The worker may still be downloading or drawing a long document. Only clone and
+			// send the latest draft once it can start, never the intervening keystrokes.
+			if (rendering.current) waiting.current = generatePdfPreview;
+			else void generatePdfPreview();
 		}, delay);
 
 		return () => {
 			cancelled = true;
 			window.clearTimeout(timeoutId);
+			if (waiting.current === generatePdfPreview) waiting.current = null;
 		};
-	}, [paused, resumeData, includeCoverLetterHeader, attempt]);
+	}, [paused, resumeData, includeCoverLetterHeader, attempt, render]);
 
 	const activeLayer = getActivePreviewLayer(previewLayers);
 	const activePageCount = activeLayer?.numPages ?? 0;
@@ -239,7 +281,6 @@ export function ResumePreviewClient({
 
 	if (!resumeData) return null;
 
-	const visiblePdf = getActivePreviewLayer(previewLayers);
 	const resolvedPageGap = getResumePreviewGapValue(pageGap);
 	// Pages stack in one grid cell; the notice takes the row above them.
 	const layerRow = lostCharacters ? "row-start-2" : "row-start-1";
@@ -260,7 +301,7 @@ export function ResumePreviewClient({
 				</p>
 			)}
 			<AnimatePresence initial={false}>
-				{!visiblePdf && (
+				{!activeLayer && (
 					// Holds under the first render until it's opaque, then drops out, like any replaced layer.
 					<m.div
 						key="loader"
@@ -319,62 +360,17 @@ export function ResumePreviewClient({
 							setPreviewLayers((current) => removePreviewLayer(current, visiblePdf.id));
 						}}
 					>
-						<PdfCanvasDocument
-							file={visiblePdf.file}
-							onLoadSuccess={(document) => {
-								setPreviewLayers((current) => setPreviewPageCount(current, visiblePdf.id, document.numPages));
-							}}
-						>
-							{(document) => (
-								<div
-									dir={isRTL(resumeData.metadata.page.locale) ? "rtl" : "ltr"}
-									className={cn(
-										"flex justify-start gap-(--resume-preview-page-gap)",
-										pageLayout === "horizontal" ? "flex-row items-start" : "flex-col items-center",
-									)}
-								>
-									{Array.from({ length: visiblePdf.numPages }, (_, index) => {
-										const pageNumber = index + 1;
-										const totalPages = visiblePdf.numPages;
-										const pageSize = visiblePdf.pageSizes[pageNumber];
-
-										return (
-											<PdfCanvasPage
-												key={`${visiblePdf.id}-${pageNumber}`}
-												document={document}
-												pageSize={pageSize}
-												pageNumber={pageNumber}
-												pageScale={pageScale}
-												totalPages={totalPages}
-												className={pageClassName}
-												showPageNumbers={showPageNumbers}
-												caption={renderPageCaption?.({ pageNumber, totalPages })}
-												overlay={
-													visiblePdf.phase === "active"
-														? renderPageOverlay?.({
-																pageIndex: index,
-																pageMap: visiblePdf.pageMap,
-																document,
-																pageScale,
-															})
-														: undefined
-												}
-												onLoadSuccess={(_, pageSize) => {
-													setPreviewLayers((current) =>
-														setPreviewPageSize(current, visiblePdf.id, pageNumber, pageSize),
-													);
-												}}
-												onRenderSuccess={() => {
-													if (visiblePdf.phase !== "staged") return;
-
-													setPreviewLayers((current) => markPreviewPageRendered(current, visiblePdf.id, pageNumber));
-												}}
-											/>
-										);
-									})}
-								</div>
-							)}
-						</PdfCanvasDocument>
+						<PreviewPages
+							layer={visiblePdf}
+							locale={resumeData.metadata.page.locale}
+							pageLayout={pageLayout}
+							pageScale={pageScale}
+							pageClassName={pageClassName}
+							showPageNumbers={showPageNumbers}
+							renderPageCaption={renderPageCaption}
+							renderPageOverlay={renderPageOverlay}
+							onReady={pageReady}
+						/>
 					</m.div>
 				))}
 			</AnimatePresence>

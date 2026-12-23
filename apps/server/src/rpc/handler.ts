@@ -1,3 +1,4 @@
+import type { ORPCContext } from "@reactive-resume/api/context";
 import { onError, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { BatchHandlerPlugin, RequestHeadersPlugin, StrictGetMethodPlugin } from "@orpc/server/plugins";
@@ -13,12 +14,18 @@ const rpcProcedure = (pathname: string, prefix?: string) => {
 	return path.length <= 128 && /^[\w-]+(\/[\w-]+)*$/.test(path) ? path.replaceAll("/", ".") : "unknown";
 };
 
-const rpcHandler = new RPCHandler(router, {
+type HttpContext = ORPCContext & { procedures?: string[] };
+export type EncodeRpc = (request: Request, response: Response, procedures: string[]) => Response;
+
+const rpcHandler = new RPCHandler<HttpContext>(router, {
 	plugins: [new BatchHandlerPlugin(), new RequestHeadersPlugin(), new StrictGetMethodPlugin()],
 	// Runs after the batch plugin maps each item and before RequestHeadersPlugin reads the envelope. A batch item may
 	// carry its own account expectation; authentication keeps using the envelope, so an item cannot swap the cookie.
 	rootInterceptors: [
 		(interceptorOptions) => {
+			// The outer URL of a batch describes only its first item. The adapter must
+			// consider all the actual procedures when deciding how to encode a reply.
+			interceptorOptions.context.procedures?.push(interceptorOptions.request.url.pathname);
 			const accountId = readAccountBinding(interceptorOptions.request.headers);
 			return interceptorOptions.next({
 				...interceptorOptions,
@@ -44,20 +51,24 @@ const rpcHandler = new RPCHandler(router, {
 	],
 });
 
-export async function handleRpc(request: Request, trustedClient: string) {
+export async function handleRpc(request: Request, trustedClient: string, encode?: EncodeRpc) {
 	// RPC answers depend on the caller's cookies or credentials (private resumes, unlocked password-protected ones),
 	// so no browser or shared cache may keep them.
 	const resHeaders = new Headers({ "Cache-Control": "private, no-store" });
+	const procedures: string[] = [];
 	const { response } = await rpcHandler.handle(request, {
 		prefix: "/api/rpc",
 		context: {
 			locale: getRequestLocale(request),
 			reqHeaders: request.headers,
+			...(encode ? { procedures } : {}),
+			...(request.headers.has("x-orpc-batch") ? { sessionLookup: {}, documentBatch: {} } : {}),
 			resHeaders,
 			trustedClient,
 		},
 	});
 
 	if (!response) return new Response("NOT_FOUND", { status: 404, headers: { "Cache-Control": "private, no-store" } });
-	return mergeResponseHeaders(response, resHeaders);
+	const reply = mergeResponseHeaders(response, resHeaders);
+	return encode ? encode(request, reply, procedures) : reply;
 }

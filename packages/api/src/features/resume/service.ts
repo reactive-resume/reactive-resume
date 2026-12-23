@@ -1,21 +1,23 @@
+import type { DocumentRead } from "../documents/batch-read";
 import type { ResumeUpdatedEvent } from "./events";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { JsonPatchOperation } from "@reactive-resume/resume/patch";
 import type { ProposalApplications } from "@reactive-resume/resume/proposals";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Locale } from "@reactive-resume/utils/locale";
+import type { SQLWrapper } from "drizzle-orm";
 import { ORPCError } from "@orpc/client";
 import { compare, hash } from "bcryptjs";
 import {
 	and,
 	arrayContains,
 	asc,
+	count,
 	desc,
 	eq,
 	gte,
 	inArray,
 	isNotNull,
-	isNull,
 	lt,
 	ne,
 	notExists,
@@ -40,7 +42,8 @@ import {
 } from "../agent/proposal-applications";
 import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { adoptEmbeddedLetters } from "../cover-letters/embedded";
-import { isLive } from "../documents/live";
+import { createDocumentRead } from "../documents/batch-read";
+import { isLive, readableByOwner } from "../documents/live";
 import { idInUse, lockUser } from "../documents/ownership";
 import { enqueueStorageCleanup, reportStorageCleanupSummary, runStorageCleanup } from "../storage/cleanup";
 import { grantResumeAccess, hasResumeAccess } from "./access";
@@ -215,6 +218,13 @@ const resumeColumns = {
 	updatedAt: schema.resume.updatedAt,
 	hasPassword: sql<boolean>`${schema.resume.password} IS NOT NULL`,
 };
+
+const readResume = createDocumentRead((reader, userId, ids) =>
+	reader
+		.select({ ...resumeColumns, applicationId: schema.resume.applicationId })
+		.from(schema.resume)
+		.where(readableByOwner(schema.resume, userId, ids)),
+);
 
 const RESUME_AI_ACTIONS = [
 	"import-pdf",
@@ -497,7 +507,7 @@ function toSharedResumeResponse(
 	};
 }
 
-export async function notifyResumeUpdated(event: ResumeUpdatedEvent) {
+export async function notifyResumeUpdated(event: ResumeUpdatedEvent | ResumeUpdatedEvent[]) {
 	try {
 		await publishResumeUpdated(event);
 	} catch (error) {
@@ -633,8 +643,28 @@ export const resumeService = {
 		},
 	},
 
-	list: (input: { userId: string; tags: string[]; sort: "lastUpdatedAt" | "createdAt" | "name" }) =>
-		db
+	list: async (input: {
+		userId: string;
+		tags: string[];
+		sort: "lastUpdatedAt" | "createdAt" | "name";
+		limit?: number | undefined;
+		offset?: number | undefined;
+	}) => {
+		const where = and(
+			eq(schema.resume.userId, input.userId),
+			isLive(schema.resume),
+			input.tags.length > 0 ? arrayContains(schema.resume.tags, input.tags) : undefined,
+		);
+		// Stable across page boundaries even when an import gave several resumes the same timestamp.
+		const order = (row: Record<"id" | "name" | "updatedAt" | "createdAt", SQLWrapper>) => [
+			match(input.sort)
+				.with("lastUpdatedAt", () => desc(row.updatedAt))
+				.with("createdAt", () => asc(row.createdAt))
+				.with("name", () => asc(row.name))
+				.exhaustive(),
+			asc(row.id),
+		];
+		const query = db
 			.select({
 				id: schema.resume.id,
 				name: schema.resume.name,
@@ -648,30 +678,57 @@ export const resumeService = {
 				updatedAt: schema.resume.updatedAt,
 			})
 			.from(schema.resume)
-			.where(
-				and(
-					eq(schema.resume.userId, input.userId),
-					isLive(schema.resume),
-					input.tags.length > 0 ? arrayContains(schema.resume.tags, input.tags) : undefined,
-				),
-			)
-			.orderBy(
-				match(input.sort)
-					.with("lastUpdatedAt", () => desc(schema.resume.updatedAt))
-					.with("createdAt", () => asc(schema.resume.createdAt))
-					.with("name", () => asc(schema.resume.name))
-					.exhaustive(),
-			),
+			.where(where)
+			.orderBy(...order(schema.resume));
 
-	getById: async (input: { id: string; userId: string }, reader: DbOrTx = db) => {
-		const [resume] = await reader
-			.select({ ...resumeColumns, applicationId: schema.resume.applicationId })
+		if (input.limit === undefined && input.offset === undefined) {
+			const items = await query;
+			return { items, total: items.length };
+		}
+
+		// Keep the count when the offset is beyond the last row. Both subqueries see the
+		// same snapshot and only the requested page crosses the database connection.
+		const totals = db
+			.select({ matches: count().as("matches") })
 			.from(schema.resume)
-			// Read-only and owner-scoped, so resumes in Trash stay readable for their thumbnails; writes reject them.
-			// Archived resumes read as not found until they are unarchived.
-			.where(
-				and(eq(schema.resume.id, input.id), eq(schema.resume.userId, input.userId), isNull(schema.resume.archivedAt)),
-			);
+			.where(where)
+			.as("totals");
+		const page = query
+			.limit(input.limit ?? 20)
+			.offset(input.offset ?? 0)
+			.as("page");
+		const rows = await db
+			.select()
+			.from(totals)
+			.leftJoin(page, sql`true`)
+			.orderBy(...order(page));
+		return { items: rows.flatMap((row) => row.page ?? []), total: rows[0]?.totals.matches ?? 0 };
+	},
+
+	/** Share and the letter editor name one live resume, including an unpublished primary. */
+	getLinkTarget: async (input: { userId: string } & ({ id: string } | { primary: true })) => {
+		const { resume } = schema;
+		const target = "id" in input ? eq(resume.id, input.id) : eq(resume.isPrimary, true);
+		const [row] = await db
+			.select({ id: resume.id, name: resume.name, isPublic: resume.isPublic })
+			.from(resume)
+			.where(and(eq(resume.userId, input.userId), isLive(resume), target))
+			.limit(1);
+		return row ?? null;
+	},
+
+	/** The update stream only needs the revision. Keep the same ownership and visibility as getById. */
+	getRevision: async (input: { id: string; userId: string }) => {
+		const [resume] = await db
+			.select({ updatedAt: schema.resume.updatedAt })
+			.from(schema.resume)
+			.where(readableByOwner(schema.resume, input.userId, input.id));
+		if (!resume) throw new ORPCError("NOT_FOUND");
+		return resume.updatedAt;
+	},
+
+	getById: async (input: DocumentRead, reader: DbOrTx = db) => {
+		const resume = await readResume(input, reader);
 
 		if (!resume) throw new ORPCError("NOT_FOUND");
 

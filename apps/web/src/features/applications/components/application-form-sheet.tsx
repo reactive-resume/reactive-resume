@@ -29,6 +29,7 @@ import { FileAttachmentField } from "./file-attachment-field";
 import { PriorNoResponseNotice } from "./prior-no-response-notice";
 import { Combobox } from "@/components/ui/combobox";
 import { useCareerTime } from "@/features/career/shared";
+import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { toastError } from "@/libs/error-message";
 import { isImeComposing } from "@/libs/keyboard";
@@ -242,7 +243,8 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 	const [form, setForm] = useState<FormState>(() =>
 		application ? toForm(application, timeZone) : emptyForm(timeZone),
 	);
-	const { lanes, active, mode } = useApplicationLanes();
+	// Keep the draft mounted between openings, without fetching remote data while closed.
+	const { lanes, active, mode } = useApplicationLanes(open);
 	const currentLane = application ? getDisplayLane(lanes, application) : getCategoryLane(lanes, "saved");
 	const pickedLane = active.find((lane) => lane.id === form.laneId);
 
@@ -253,15 +255,19 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 		setForm(application ? toForm(application, timeZone) : emptyForm(timeZone));
 	}
 
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions());
-	const resumeOptions = (resumes ?? []).map((resume) => ({ value: resume.id, label: resume.name }));
+	const { data: documents } = useQuery({
+		...orpc.documents.choices.queryOptions(),
+		enabled: open,
+	});
+	// Both pickers use the same choices. Preserve resume.list's most-recently-updated order.
+	const resumeOptions = (documents ?? [])
+		.filter((item) => item.type === "resume")
+		.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+		.map((resume) => ({ value: resume.id, label: resume.name }));
 
-	const { data: allTags } = useQuery(orpc.applications.tags.queryOptions());
+	const { data: allTags } = useQuery({ ...orpc.applications.tags.queryOptions(), enabled: open });
 
-	// Same gate as the rest of the AI surfaces: at least one enabled provider that tested green.
-	const { data: providers } = useQuery(orpc.aiProviders.list.queryOptions());
-	const aiEnabled = providers?.some((provider) => provider.enabled && provider.testStatus === "success") ?? false;
+	const { hasUsableProvider: aiEnabled } = useHasUsableAiProvider(open);
 
 	const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
 		setForm((prev) => ({ ...prev, [key]: value }));

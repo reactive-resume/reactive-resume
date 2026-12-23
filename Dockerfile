@@ -26,7 +26,7 @@ COPY . .
 ARG TARGETARCH
 RUN --mount=type=cache,id=vp-task-cache-${TARGETARCH},target=/app/node_modules/.vite/task-cache,sharing=locked \
     pnpm exec vp run --filter web --filter server bundle
-# Brotli copies of the web app's text files and WASM, which the server sends to browsers that accept brotli.
+# Prepare Brotli and gzip once for the web app's text files and WASM.
 RUN node tooling/docker/precompress.mjs apps/web/dist
 
 FROM builder AS runtime-deps

@@ -4,7 +4,7 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button } from "@reactive-resume/ui/components/button";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
@@ -19,11 +19,13 @@ import { interviewStepTitle, stepTime } from "../next-step";
 import { useOfferHints } from "../queries";
 import { getStageColor } from "../stages";
 import { useApplicationLanes } from "../use-application-lanes";
-import { InterviewDialog } from "./interview-dialog";
+import { InterviewDialog } from "./lazy-forms";
 import { DateColumn, List, ListRow } from "@/components/calm/list-row";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
 import { useCareerTime, useNow } from "@/features/career/shared";
+import { useClosingValue } from "@/hooks/use-closing-value";
+import { getDateTimeFormatter } from "@/libs/formatters";
 
 const MAX_ENTRIES_PER_DAY = 3;
 const DAY_MS = 86_400_000;
@@ -50,9 +52,11 @@ export function ApplicationCalendar({
 	allApplications,
 	onClearFilters,
 }: ApplicationCalendarProps) {
-	const { locale, timeZone } = useCareerTime();
+	const clock = useCareerTime();
+	const { locale, timeZone } = clock;
+	const { lanes } = useApplicationLanes(!compact);
 	const now = useNow();
-	const offers = useOfferHints();
+	const offers = useOfferHints(applications.some((application) => application.status === "offer"));
 	const todayKey = dayKey(now, timeZone);
 	// Grid dates are civil days carried in UTC; entries remain absolute instants.
 	const currentMonth = new Date(`${todayKey.slice(0, 7)}-01T00:00:00Z`);
@@ -62,12 +66,15 @@ export function ApplicationCalendar({
 	const [direction, setDirection] = useState<-1 | 0 | 1>(0);
 	// null: closed; a day key: scheduling on that day; "": scheduling with no day chosen.
 	const [scheduling, setScheduling] = useState<string | null>(null);
+	const [scheduledDay, onOpenChangeComplete] = useClosingValue(scheduling);
 
 	const entries = collectCalendarEntries(applications, offers, now, timeZone);
 	const byDay = new Map<string, CalendarEntry[]>();
 	for (const entry of entries) {
 		const key = dayKey(entry.at, timeZone);
-		byDay.set(key, [...(byDay.get(key) ?? []), entry]);
+		const group = byDay.get(key);
+		if (group) group.push(entry);
+		else byDay.set(key, [entry]);
 	}
 	// What is still ahead, plus what is owed: an overdue follow-up or deadline stays until it's dealt with.
 	const comingUp = entries.filter((entry) => !entry.past);
@@ -76,7 +83,7 @@ export function ApplicationCalendar({
 	const monthAgenda = compact && browsedMonth !== null;
 	const agenda = monthAgenda ? entries.filter((entry) => dayKey(entry.at, timeZone).startsWith(monthKey)) : comingUp;
 
-	const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+	const utc = (options: Intl.DateTimeFormatOptions) => getDateTimeFormatter(locale, { timeZone: "UTC", ...options });
 	const weekdayFormat = utc({ weekday: "short" });
 	const monthFormat = utc({ month: "long", year: "numeric" });
 	const shortMonthFormat = utc({ month: "short" });
@@ -105,7 +112,7 @@ export function ApplicationCalendar({
 		) : (
 			<List cap>
 				{agenda.map((entry) => (
-					<AgendaRow key={entry.id} entry={entry} now={now} />
+					<AgendaRow key={entry.id} entry={entry} now={now} clock={clock} />
 				))}
 			</List>
 		);
@@ -200,7 +207,7 @@ export function ApplicationCalendar({
 												)}
 											</span>
 											{items.slice(0, MAX_ENTRIES_PER_DAY).map((entry) => (
-												<GridEntry key={entry.id} entry={entry} />
+												<GridEntry key={entry.id} entry={entry} lanes={lanes} clock={clock} />
 											))}
 											{extra > 0 && (
 												<Popover>
@@ -217,7 +224,7 @@ export function ApplicationCalendar({
 													<PopoverContent align="start" className="flex w-60 flex-col gap-2 p-3">
 														<p className="text-xs font-medium">{dayFormat.format(day)}</p>
 														{items.map((entry) => (
-															<GridEntry key={entry.id} entry={entry} />
+															<GridEntry key={entry.id} entry={entry} lanes={lanes} clock={clock} />
 														))}
 													</PopoverContent>
 												</Popover>
@@ -229,7 +236,7 @@ export function ApplicationCalendar({
 						</div>
 
 						<p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-xs/4 text-ink-3">
-							<Legend />
+							<Legend lanes={lanes} />
 							<span className="flex-1" />
 							<span>
 								<Trans>The bar shows the application's stage · times in {timeZone}</Trans>
@@ -259,20 +266,29 @@ export function ApplicationCalendar({
 				</aside>
 			)}
 
-			<InterviewDialog
-				open={scheduling !== null}
-				onOpenChange={(open) => !open && setScheduling(null)}
-				application={null}
-				applications={allApplications}
-				interview={null}
-				day={scheduling || null}
-			/>
+			{scheduledDay !== null && (
+				<Suspense>
+					<InterviewDialog
+						open={scheduling !== null}
+						onOpenChangeComplete={onOpenChangeComplete}
+						onOpenChange={(open) => !open && setScheduling(null)}
+						application={null}
+						applications={allApplications}
+						interview={null}
+						day={scheduledDay || null}
+					/>
+				</Suspense>
+			)}
 		</div>
 	);
 }
 
-function Legend() {
-	const { lanes } = useApplicationLanes();
+type CalendarLanes = ReturnType<typeof useApplicationLanes>["lanes"];
+type EntryProps = { entry: CalendarEntry; clock: ReturnType<typeof useCareerTime> };
+type LegendProps = { lanes: CalendarLanes };
+type GridEntryProps = EntryProps & { lanes: CalendarLanes };
+
+function Legend({ lanes }: LegendProps) {
 	return LEGEND.map((status) => {
 		const lane = getCategoryLane(lanes, status);
 		return (
@@ -290,9 +306,8 @@ const applicationLink = (application: ApplicationSummary) =>
 	}) as const;
 
 /** An entry in a day of the grid: the company, then what and when. Its bar is the colour of the application's stage. */
-function GridEntry({ entry }: { entry: CalendarEntry }) {
-	const { locale, timeZone } = useCareerTime();
-	const { lanes } = useApplicationLanes();
+function GridEntry({ entry, lanes, clock }: GridEntryProps) {
+	const { locale, timeZone } = clock;
 	const { application } = entry;
 	const time = stepTime(entry.at, locale, timeZone);
 	const what =
@@ -309,6 +324,7 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 	return (
 		<Link
 			{...applicationLink(application)}
+			preload={false}
 			data-application-id={application.id}
 			data-application-open
 			title={entry.kind === "interview" ? `${interviewStepTitle(entry.interview.kind)} · ${time}` : undefined}
@@ -336,8 +352,8 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 }
 
 /** A row of "Coming up": the day, the company, what it is and when, then where or who, or that it needs you. */
-function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
-	const { locale, timeZone, format } = useCareerTime();
+function AgendaRow({ entry, now, clock }: EntryProps & { now: Date }) {
+	const { locale, timeZone, format } = clock;
 	const { application } = entry;
 	const time = stepTime(entry.at, locale, timeZone);
 	const lateDays = Math.round((Date.parse(dayKey(now, timeZone)) - Date.parse(dayKey(entry.at, timeZone))) / DAY_MS);
@@ -365,7 +381,7 @@ function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
 
 	return (
 		<ListRow
-			render={<Link {...applicationLink(application)} />}
+			render={<Link {...applicationLink(application)} preload={false} />}
 			data-application-id={application.id}
 			data-application-open
 			{...(entry.kind === "interview" ? { "data-upcoming-interview": entry.interview.id } : {})}

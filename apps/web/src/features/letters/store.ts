@@ -19,6 +19,7 @@ import {
 } from "@reactive-resume/schema/cover-letter/data";
 import { generateId } from "@reactive-resume/utils/string";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
+import { registerEditorReset } from "@/libs/auth/editor-state";
 import { client, streamClient } from "@/libs/orpc/client";
 
 type LetterMetadata = CoverLetter["style"]["metadata"];
@@ -830,3 +831,5 @@ export function discardLetterDraft() {
 	if (id) clearStoredLetterDraft(id);
 	useLetterEditorStore.setState({ draft: idleDraft });
 }
+
+registerEditorReset("letter", () => useLetterEditorStore.getState().reset());

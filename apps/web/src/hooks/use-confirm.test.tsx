@@ -66,3 +66,33 @@ it("shows a prompt helper below its input and preserves empty submission", async
 	fireEvent.click(screen.getByRole("button", { name: "Add link" }));
 	await expect(answer).resolves.toBe("");
 });
+
+it("discards a replaced prompt's draft and answers with the text currently in the field", async () => {
+	const { result } = renderHook(() => usePrompt(), { wrapper });
+	let first!: Promise<string | null>;
+	let second!: Promise<string | null>;
+	await act(() => {
+		first = result.current("Name", { defaultValue: "Original" });
+	});
+	fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsaved" } });
+	await act(() => {
+		second = result.current("Name", { defaultValue: "Original" });
+	});
+	await expect(first).resolves.toBeNull();
+	const field = screen.getByRole("textbox");
+	expect(field).toHaveValue("Original");
+	fireEvent.change(field, { target: { value: "Replacement" } });
+	fireEvent.keyDown(field, { key: "Enter" });
+	await expect(second).resolves.toBe("Replacement");
+});
+
+it("releases an unanswered confirmation when its provider unmounts", async () => {
+	const { unmount } = renderHook(() => useConfirm(), { wrapper });
+	let answer!: Promise<boolean>;
+	await act(() => {
+		answer = confirmOperation("Continue?", {});
+	});
+	unmount();
+	await expect(answer).resolves.toBe(false);
+	await expect(confirmOperation("Continue?", {})).resolves.toBe(false);
+});

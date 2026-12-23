@@ -1,4 +1,5 @@
-import type { PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type { PdfLoadingTask } from "@/features/resume/preview/pdfjs";
+import type { RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { formatFileSize } from "@reactive-resume/utils/file";
@@ -20,7 +21,7 @@ export function AttachmentPreview({ source, name }: AttachmentPreviewProps) {
 		const generation = getAccountGeneration();
 		const abort = new AbortController();
 		let active = true;
-		let task: PDFDocumentLoadingTask | undefined;
+		let task: PdfLoadingTask | undefined;
 		let render: RenderTask | undefined;
 		let size = source instanceof File ? source.size : null;
 		const current = () => active && generation === getAccountGeneration();
@@ -57,9 +58,9 @@ export function AttachmentPreview({ source, name }: AttachmentPreviewProps) {
 			if (!current()) return;
 			size = bytes.byteLength;
 			setState({ source, size, ready: false, failed: false });
-			const { getDocument, getPdfWorker } = await import("@/features/resume/preview/pdfjs");
+			const { openPdfDocument } = await import("@/features/resume/preview/pdfjs");
 			if (!current()) return;
-			task = getDocument({ data: bytes, worker: getPdfWorker() });
+			task = openPdfDocument({ data: bytes });
 			const pdf = await task.promise;
 			if (!current()) return;
 			const page = await pdf.getPage(1);

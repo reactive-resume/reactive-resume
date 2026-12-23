@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import z from "zod";
 import { aiOperationIdsSchema } from "@reactive-resume/schema/ai-usage";
 import {
@@ -10,6 +11,7 @@ import {
 	careerProfileUpdateSchema,
 	careerScheduleInputSchema,
 	careerScopeSchema,
+	careerSourceSchema,
 	careerStoryInputSchema,
 	careerWorkspaceSchema,
 	generateTaskSchema,
@@ -18,6 +20,7 @@ import {
 	roleSuggestionsOutputSchema,
 	offerTermsSchema,
 } from "@reactive-resume/schema/career";
+import { OPPORTUNITY_BATCH_SIZE } from "@reactive-resume/schema/career-schedule";
 import { protectedProcedure } from "../../context";
 import { savedStagesSchema } from "../../dto/application";
 import {
@@ -35,10 +38,12 @@ import { answerRouter } from "./answer-router";
 import { generateCareer } from "./generate";
 import { careerJobs } from "./jobs";
 import { suggestTargetRoles } from "./role-suggestions";
-import { careerService, hasFitEvidence } from "./service";
+import { careerService, fitEvidence, knowledgeSummary } from "./service";
 import { careerVoiceRouter } from "./voice";
 
 const id = z.object({ id: z.string().min(1) });
+const selection = z.object({ ids: z.array(id.shape.id).min(1).max(OPPORTUNITY_BATCH_SIZE) });
+const reviewResult = z.object({ failed: z.array(id.shape.id) });
 const applicationInput = z.object({ applicationId: z.string().min(1) });
 const savedItemOutput = savedItemSchema.extend({
 	application: z
@@ -57,6 +62,21 @@ const savedItemOutput = savedItemSchema.extend({
 });
 
 export const careerRouter = {
+	knowledgeSummary: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(applicationInput.optional())
+		.output(
+			z.object({
+				factCount: z.number().int().nonnegative(),
+				activeCount: z.number().int().nonnegative(),
+				storyCount: z.number().int().nonnegative(),
+				hasPendingRoles: z.boolean(),
+				hasEditableResume: z.boolean(),
+				active: z.array(id).max(30),
+				stories: z.array(id).max(8),
+			}),
+		)
+		.handler(({ context, input }) => knowledgeSummary(context.user.id, input?.applicationId)),
 	suggestTargetRoles: protectedProcedure
 		.use(aiRequestRateLimit)
 		.route({
@@ -143,6 +163,36 @@ export const careerRouter = {
 		.input(z.object({}))
 		.output(z.array(careerOpportunitySchema))
 		.handler(({ context }) => careerJobs.opportunities(context.user.id)),
+	pendingOpportunities: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(
+			z.array(
+				careerOpportunitySchema.pick({
+					id: true,
+					url: true,
+					role: true,
+					company: true,
+					location: true,
+					discoverySource: true,
+					firstSeenAt: true,
+					lastSeenAt: true,
+					trackedApplicationId: true,
+					matches: true,
+					unknowns: true,
+				}),
+			),
+		)
+		.handler(({ context }) => careerJobs.pendingOpportunities(context.user.id)),
+	dismissOpportunities: protectedProcedure
+		.route({ method: "DELETE", tags: ["Internal"] })
+		.input(selection)
+		.output(reviewResult)
+		.handler(({ context, input }) => careerJobs.dismissOpportunities(context.user.id, input.ids)),
+	trackOpportunities: protectedProcedure
+		.route({ method: "POST", tags: ["Internal"] })
+		.input(selection)
+		.output(reviewResult)
+		.handler(({ context, input }) => careerService.trackOpportunities(context.user.id, input.ids)),
 	dismissOpportunity: protectedProcedure
 		.route({
 			method: "DELETE",
@@ -202,6 +252,51 @@ export const careerRouter = {
 		.input(careerProfileUpdateSchema)
 		.output(careerProfileDataSchema)
 		.handler(({ context, input }) => careerService.saveProfile(context.user.id, input)),
+	factList: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(
+			z.array(
+				careerFactSchema
+					.pick({
+						id: true,
+						applicationId: true,
+						company: true,
+						text: true,
+						status: true,
+						category: true,
+						revisions: true,
+					})
+					.extend({
+						createdAt: z.number(),
+						updatedAt: z.number(),
+						source: careerSourceSchema.partial({ quote: true }),
+						usedBy: careerFactSchema.shape.usedBy.optional(),
+					}),
+			),
+		)
+		.handler(({ context }) => careerService.factList(context.user.id)),
+	coachFacts: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(
+			z.array(
+				careerFactSchema.pick({ id: true, applicationId: true, text: true, status: true }).extend({
+					company: z.string().optional(),
+					messageId: z.string().optional(),
+					correction: z.object({ at: z.string(), updatedAt: z.date() }).optional(),
+				}),
+			),
+		)
+		.handler(({ context }) => careerService.coachFacts(context.user.id)),
+	citedFacts: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(z.object({ ids: z.array(z.string()).max(300).optional() }))
+		.output(z.array(z.object({ id: z.string(), text: z.string() })))
+		.handler(({ context, input }) => careerService.citedFacts(context.user.id, input.ids)),
+	factReferences: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(applicationInput.extend({ ids: z.array(z.string()).max(300).optional() }))
+		.output(z.array(z.object({ id: z.string(), text: z.string() })))
+		.handler(({ context, input }) => careerService.factReferences({ userId: context.user.id, ...input })),
 	facts: protectedProcedure
 		.route({
 			method: "GET",
@@ -292,6 +387,17 @@ export const careerRouter = {
 		.handler(async ({ context, input }) => {
 			await careerService.updateFact(context.user.id, input);
 		}),
+	// The inline controls consume the committed row, including the revision that
+	// determines if an existing story can still be used. Keep the public PATCH void.
+	updateFactUsage: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.use(({ context, next }) => {
+			if (!context.authentication?.permissions.includes("read")) throw new ORPCError("FORBIDDEN");
+			return next();
+		})
+		.input(z.union([id.extend({ status: z.enum(["active", "excluded"]) }), id.extend({ share: z.literal(true) })]))
+		.output(careerFactSchema.omit({ usedBy: true, company: true }))
+		.handler(({ context, input }) => careerService.updateFact(context.user.id, input)),
 	correctFact: protectedProcedure
 		.route({
 			method: "POST",
@@ -318,6 +424,11 @@ export const careerRouter = {
 		.input(id)
 		.output(z.void())
 		.handler(({ context, input }) => careerService.forgetFact(context.user.id, input.id)),
+	storyReferences: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(careerScopeSchema)
+		.output(z.array(id.extend({ data: careerStoryInputSchema.pick({ title: true, factIds: true }) })))
+		.handler(({ context, input }) => careerService.storyReferences({ userId: context.user.id, ...input })),
 	stories: protectedProcedure
 		.route({
 			method: "GET",
@@ -511,7 +622,7 @@ export const careerRouter = {
 		.input(applicationInput)
 		.output(z.object({ usable: z.boolean() }))
 		.handler(async ({ context, input }) => ({
-			usable: hasFitEvidence(await careerService.context({ userId: context.user.id, ...input })),
+			usable: await fitEvidence({ userId: context.user.id, ...input }),
 		})),
 
 	undoReply: protectedProcedure

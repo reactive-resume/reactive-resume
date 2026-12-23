@@ -331,7 +331,12 @@ function convertNode(node: HostNode, parent: Context): string {
 			const href =
 				node.type === HOST.link && typeof props.src === "string" ? (toSafeLink(props.src) ?? undefined) : undefined;
 			const external = href && /^https?:/i.test(href) ? ' rel="noopener ugc" target="_blank"' : "";
-			const link = href ? ` href="${escapeHtml(href)}"${external}` : "";
+			// Mark Share's contact details while writing the header. No second HTML parse,
+			// and a heading or website with the same text as the location stays unmarked.
+			const contact =
+				parent.inHeader &&
+				(props["data-contact-detail"] === true || href?.startsWith("mailto:") || href?.startsWith("tel:"));
+			const link = (href ? ` href="${escapeHtml(href)}"${external}` : "") + (contact ? " data-contact-detail" : "");
 			const own = className(declarations, context);
 
 			if (parent.inText) {

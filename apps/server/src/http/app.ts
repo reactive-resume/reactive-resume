@@ -1,4 +1,5 @@
-import type { ReadWebFile } from "../static/web";
+import type { EncodeRpc } from "../rpc/handler";
+import type { ReadWebFile, WebPageCache } from "../static/web";
 import type { Http2Bindings, HttpBindings } from "@hono/node-server";
 import type { Context } from "hono";
 import { BlockList, isIP } from "node:net";
@@ -6,12 +7,11 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
+import { isCustomDomainsEnabled } from "@reactive-resume/api/features/custom-domain";
 import { prepareStagedBody, withStagedBody } from "@reactive-resume/api/features/storage/transport";
 import { env } from "@reactive-resume/env/server";
 import { prepareMcpDiscovery } from "@reactive-resume/mcp";
-import { SITE_PATH_ALIASES } from "@reactive-resume/utils/app-paths";
-import { handleMcp } from "../mcp/handler";
-import { handleOpenApi, handleOpenApiDocument } from "../openapi/handler";
+import { APP_SECTIONS, SITE_PATH_ALIASES } from "@reactive-resume/utils/app-paths";
 import {
 	handleAgentCatalog,
 	handleApiCatalog,
@@ -63,6 +63,8 @@ const getTrustedClient = (context: Context<ServerEnvironment>, proxies: BlockLis
 };
 
 type AppOptions = {
+	cardWasm?: WebAssembly.Module;
+	encodeRpc?: EncodeRpc;
 	serveStatic?: boolean;
 	trustedClient?: (request: Request) => string;
 	readWebFile?: ReadWebFile;
@@ -71,6 +73,9 @@ type AppOptions = {
 export function createApp(options: AppOptions = {}) {
 	prepareMcpDiscovery();
 	const app = new Hono<ServerEnvironment>();
+	// A Node build's HTML files stay fixed for the lifetime of the process. Other adapters can
+	// supply their own request-scoped reader.
+	const webPages: WebPageCache | undefined = options.readWebFile ? undefined : new Map();
 	const proxies = new BlockList();
 	for (const range of env.TRUSTED_PROXIES) {
 		const [address, prefix] = range.split("/");
@@ -82,9 +87,12 @@ export function createApp(options: AppOptions = {}) {
 	const client = (c: Context<ServerEnvironment>) => options.trustedClient?.(c.req.raw) ?? getTrustedClient(c, proxies);
 
 	// The alias domain serves the same public pages; only the signed-in app's sections move to APP_URL.
-	app.use("*", async (c, next) => handleAlias(c.req.raw) ?? (await next()));
+	if (env.APP_ALIAS_URL) app.use("*", async (c, next) => handleAlias(c.req.raw) ?? (await next()));
 	// A verified custom domain shows its primary resume; other hosts fall through.
-	app.use("*", async (c, next) => (await handleCustomDomain(c.req.raw, client(c))) ?? next());
+	// Only a custom domain's resume needs the client address. Static files and calls on
+	// the app's own hosts can skip parsing the proxy chain here.
+	if (isCustomDomainsEnabled())
+		app.use("*", async (c, next) => (await handleCustomDomain(c.req.raw, () => client(c))) ?? next());
 
 	app.use("/auth/*", async (c, next) => {
 		await next();
@@ -124,8 +132,14 @@ export function createApp(options: AppOptions = {}) {
 	app.use("/api/storage/stage", limitBody(64 * 1024));
 
 	app.post("/api/storage/stage", (c) => prepareStagedBody(c.req.raw));
-	app.all("/api/rpc/*", (c) => withStagedBody(c.req.raw, (request) => handleRpc(request, client(c))));
-	app.all("/api/openapi/*", (c) => handleOpenApi(c.req.raw, client(c)));
+	app.all("/api/rpc/*", (c) =>
+		withStagedBody(c.req.raw, (request) => handleRpc(request, client(c), options.encodeRpc)),
+	);
+	// Load the REST adapter on first use. RPC traffic needs no REST aliases or schema converter.
+	app.all("/api/openapi/*", async (c) => {
+		const { handleOpenApi } = await import("../openapi/handler");
+		return handleOpenApi(c.req.raw, client(c));
+	});
 	app.get("/api/auth/oauth", (c) => handleOAuth(c.req.raw));
 	app.all("/api/auth/*", (c) => handleAuth(c.req.raw, client(c)));
 	app.get("/api/health", () => handleHealth());
@@ -140,20 +154,31 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/api/resumes/:id/pdf", (c) => handleResumePdfDownload(c.req.raw, c.req.param("id")));
 	// Outside /api/resumes, which robots.txt keeps crawlers out of: link previews need to fetch these.
 	app.get("/cards/:username/:file{.+\\.png}", (c) =>
-		handleResumeCard(c.req.raw, c.req.param("username"), c.req.param("file").slice(0, -".png".length)),
+		handleResumeCard(
+			c.req.raw,
+			c.req.param("username"),
+			c.req.param("file").slice(0, -".png".length),
+			options.cardWasm,
+		),
 	);
 	app.get("/api/uploads/*", (c) => handleUpload(c.req.raw));
 	app.get("/uploads/*", (c) => handleUpload(c.req.raw));
-	app.get("/schema.json", () => handleSchemaJson());
-	app.get("/openapi.json", () => handleOpenApiDocument());
-	app.all("/mcp/*", (c) => handleMcp(c.req.raw, client(c)));
+	app.get("/schema.json", (c) => handleSchemaJson(c.req.raw));
+	app.get("/openapi.json", async (c) => {
+		const { handleOpenApiDocument } = await import("../openapi/handler");
+		return handleOpenApiDocument(c.req.raw);
+	});
+	app.all("/mcp/*", async (c) => {
+		const { handleMcp } = await import("../mcp/handler");
+		return handleMcp(c.req.raw, client(c));
+	});
 
 	app.get("/.well-known/apple-app-site-association", () => handleAppleAppSiteAssociation());
 	app.get("/.well-known/assetlinks.json", () => handleAndroidAssetLinks());
 	app.get("/.well-known/integrations.json", () => handleIntegrations());
 	// Hono answers HEAD by running the GET route and dropping the body, headers kept.
 	app.get("/.well-known/api-catalog", () => handleApiCatalog());
-	app.get("/.well-known/mcp/server-card.json", () => handleMcpServerCard());
+	app.get("/.well-known/mcp/server-card.json", (c) => handleMcpServerCard(c.req.raw));
 	app.on("GET", ["/.well-known/ard.json", "/.well-known/ai-catalog.json"], () => handleAgentCatalog());
 	app.get("/.well-known/oauth-authorization-server/*", (c) => handleOAuthAuthorizationServer(c.req.raw));
 	app.get("/.well-known/openid-configuration", (c) => handleOpenIdConfiguration(c.req.raw));
@@ -181,10 +206,16 @@ export function createApp(options: AppOptions = {}) {
 	app.on("GET", ["/", "/index.html"], (c) =>
 		rootResumeId
 			? serveResumePage(c.req.raw, { id: rootResumeId }, client(c))
-			: handleWebApp(c.req.raw, options.readWebFile),
+			: handleWebApp(c.req.raw, options.readWebFile, webPages),
 	);
 	if (rootResumeId)
 		app.post("/", limitBody(16 * 1024), (c) => serveResumePage(c.req.raw, { id: rootResumeId }, client(c)));
+	// Reserved client routes have no files under dist. Avoid a filesystem lookup on every navigation.
+	app.on(
+		"GET",
+		APP_SECTIONS.map((section) => `/${section}/*`),
+		(c) => handleWebApp(c.req.raw, options.readWebFile, webPages),
+	);
 	if (options.serveStatic !== false && serveWebDistStatic) app.use("/*", serveWebDistStatic);
 	// A resume's web page, rendered here, and its password form; files with the same shape of address were served
 	// just above. `/<username>` is the account's primary resume, on every domain the app answers.
@@ -205,7 +236,7 @@ export function createApp(options: AppOptions = {}) {
 		}
 		return page;
 	});
-	app.get("/*", (c) => handleWebApp(c.req.raw, options.readWebFile));
+	app.get("/*", (c) => handleWebApp(c.req.raw, options.readWebFile, webPages));
 
 	return app;
 }

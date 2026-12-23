@@ -18,17 +18,19 @@ export const paginationShape = {
 		.describe("Zero-based offset. Defaults to 0; limit defaults to 20 when only offset is given."),
 };
 
-export function paginate<T>(
-	items: T[],
-	input: { limit?: number | undefined; offset?: number | undefined },
-	headers?: Headers,
-): T[] {
-	headers?.set("X-Total-Count", String(items.length));
+type Pagination = { limit?: number | undefined; offset?: number | undefined };
+
+export function setPaginationHeaders(input: Pagination, total: number, headers?: Headers) {
+	headers?.set("X-Total-Count", String(total));
+	if (input.limit === undefined && input.offset === undefined) return;
+	headers?.set("X-Limit", String(input.limit ?? 20));
+	headers?.set("X-Offset", String(input.offset ?? 0));
+}
+
+/** For lists already bounded by the service, such as version history. */
+export function paginate<T>(items: T[], input: Pagination, headers?: Headers): T[] {
+	setPaginationHeaders(input, items.length, headers);
 	if (input.limit === undefined && input.offset === undefined) return items;
-	const limit = input.limit ?? 20;
 	const offset = input.offset ?? 0;
-	headers?.set("X-Limit", String(limit));
-	headers?.set("X-Offset", String(offset));
-	// ponytail: slice the existing per-user library in memory; move pagination into SQL if large libraries dominate memory.
-	return items.slice(offset, offset + limit);
+	return items.slice(offset, offset + (input.limit ?? 20));
 }

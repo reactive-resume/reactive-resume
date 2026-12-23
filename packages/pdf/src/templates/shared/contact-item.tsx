@@ -181,7 +181,11 @@ export const LocationContactItem = ({
 	return (
 		<View {...resolvedPdfFlowProps(resolved)} style={composeStyles(style, resolved.style)}>
 			<Icon nodeKey={keys.iconNodeKey} name="map-pin" {...(iconColor ? { color: iconColor } : {})} />
-			<Text nodeKey={keys.fieldNodeKey} {...(textStyle ? { style: textStyle } : {})}>
+			<Text
+				nodeKey={keys.fieldNodeKey}
+				data-contact-detail={Boolean(location.trim())}
+				{...(textStyle ? { style: textStyle } : {})}
+			>
 				{location}
 			</Text>
 		</View>

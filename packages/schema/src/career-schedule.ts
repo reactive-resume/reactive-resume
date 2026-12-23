@@ -2,6 +2,9 @@
 export const PREPARE_LEADS = ["24h", "2h", "morning"] as const;
 export type PrepareLead = (typeof PREPARE_LEADS)[number];
 
+/** Bound the number of postings and the duration of one owner lock during a review. */
+export const OPPORTUNITY_BATCH_SIZE = 100;
+
 /**
  * When a briefing runs: 24 or 2 hours before the interview, or 08:00 on its day in `timezone` (or 2 hours before, for
  * an interview that starts before 10:00).

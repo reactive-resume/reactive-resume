@@ -38,7 +38,6 @@ import {
 	dropPrompt,
 	takePrompt,
 	titleFor,
-	useCoachKnowledge,
 	useConversationDate,
 	WebResearchChip,
 	useWebSearch,
@@ -47,13 +46,14 @@ import { useProfile } from "./knowledge/preferences";
 import { CareerLoadError } from "./load-state";
 import { PracticeHandoff } from "./prepare-now";
 import { ContextChip, PrivacyLine } from "./shared";
+import { useConversationSources, useKnowledgeSummary } from "./use-knowledge-summary";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Page, PageBody, PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
 import { collectInterviews, upcomingInterviews } from "@/features/applications/interviews";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationAgenda } from "@/features/applications/queries";
 import { transcriptOf } from "@/features/assistant/chat";
 import { ChatWelcome, ModelMenu } from "@/features/assistant/chat-chrome";
 import { ConnectionNotice } from "@/features/assistant/connection-notice";
@@ -123,7 +123,6 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 	const wide = breakpoint === "wide";
 	const providers = useHasUsableAiProvider();
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
-	const knowledge = useCoachKnowledge(null);
 	const [railOpen, setRailOpen] = useState(false);
 	const [renaming, setRenaming] = useState<string | null>(null);
 	const railOpener = useRef<HTMLElement | null>(null);
@@ -156,6 +155,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 		});
 	}
 	const threadId = conversationId ?? session.created;
+	const knowledge = useConversationSources(null);
 	// Hold the first message through loading and retries, scoped to the conversation opened from Career.
 	useEffect(() => dropPrompt(threadId), [threadId]);
 	const offerIds = routeOfferIds.length > 0 ? routeOfferIds : readOfferIds(threadId);
@@ -425,6 +425,8 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 
 	const rail = (
 		<ConversationRail
+			kept={knowledge.kept}
+			storyCount={knowledge.storyCount}
 			threads={conversations}
 			currentId={threadId}
 			renaming={renaming}
@@ -496,6 +498,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 						</div>
 					)}
 					<CoachThread
+						knowledge={knowledge}
 						key={session.key}
 						draftKey={`career-coach:${threadId ?? "new"}`}
 						threadId={threadId}
@@ -607,14 +610,14 @@ const starterText = (starter: CoachStarter): { icon: IconName; text: string } =>
 
 /** Starters that fit the account: an upcoming interview, an offer or found roles come first when there are some. */
 function useStarters() {
-	const applications = useQuery(applicationsListQueryOptions());
-	const opportunities = useQuery(orpc.career.opportunities.queryOptions({ input: {} }));
-	const open = (applications.data ?? []).filter((application) => application.status !== "closed");
+	const applications = useApplicationAgenda("career");
+	const summary = useKnowledgeSummary();
+	const open = (applications.data?.items ?? []).filter((application) => application.status !== "closed");
 	const next = upcomingInterviews(collectInterviews(open))[0];
 	return coachStarters({
 		nextInterviewCompany: next?.application.company,
 		offers: open.filter((application) => application.status === "offer").length,
-		opportunities: (opportunities.data ?? []).filter((row) => !row.trackedApplicationId).length,
+		opportunities: summary.data?.hasPendingRoles ? 1 : 0,
 	}).map(starterText);
 }
 
@@ -646,6 +649,8 @@ function EmptyState({ disabled, offers, onPick }: EmptyStateProps) {
 // ---- Rail ----
 
 type ConversationRailProps = {
+	kept: number;
+	storyCount: number | undefined;
 	threads: ThreadSummary[];
 	currentId: string | null;
 	renaming: string | null;
@@ -656,6 +661,8 @@ type ConversationRailProps = {
 };
 
 function ConversationRail({
+	kept,
+	storyCount,
 	threads,
 	currentId,
 	renaming,
@@ -665,10 +672,10 @@ function ConversationRail({
 	onDelete,
 }: ConversationRailProps) {
 	const when = useConversationDate();
-	const applications = useQuery(applicationsListQueryOptions());
+	const applications = useApplicationAgenda("career");
 	const dateOf = (thread: (typeof threads)[number]) => {
 		const date = when(new Date(thread.lastMessageAt));
-		const about = applications.data?.find((application) => application.id === thread.applicationId)?.company;
+		const about = applications.data?.items.find((application) => application.id === thread.applicationId)?.company;
 		return about ? t`${date} · about ${about}` : date;
 	};
 
@@ -716,21 +723,21 @@ function ConversationRail({
 			<p className="pt-2.5 text-[13px]/[18px] text-ink-3">
 				<Trans>A conversation about one job also opens from its application.</Trans>
 			</p>
-			<Remembering onNavigate={onNavigate} />
+			<Remembering kept={kept} storyCount={storyCount} onNavigate={onNavigate} />
 		</nav>
 	);
 }
 
 /** What the coach keeps: the memory mode (changed on Facts) and a row to Knowledge. */
-function Remembering({ onNavigate }: { onNavigate: () => void }) {
+function Remembering(props: Pick<ConversationRailProps, "kept" | "storyCount" | "onNavigate">) {
+	const { onNavigate } = props;
 	const { profile } = useProfile();
-	const knowledge = useCoachKnowledge(null);
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
 	const mode = profile?.memoryMode;
 	const modeLabel =
 		mode === "auto" ? t`Automatically` : mode === "off" ? t`Never` : mode === "ask" ? t`Ask first` : null;
-	const facts = plural(knowledge.kept, { one: "# fact", other: "# facts" });
-	const storyCount = stories.data ? plural(stories.data.length, { one: "# story", other: "# stories" }) : null;
+	const facts = plural(props.kept, { one: "# fact", other: "# facts" });
+	const stories =
+		props.storyCount !== undefined ? plural(props.storyCount, { one: "# story", other: "# stories" }) : null;
 	return (
 		<>
 			<SectionHeading>
@@ -750,7 +757,7 @@ function Remembering({ onNavigate }: { onNavigate: () => void }) {
 				<ListRow
 					render={<Link to="/dashboard/career/knowledge/facts" onClick={onNavigate} />}
 					title={<Trans>Knowledge</Trans>}
-					subtitle={[facts, storyCount, t`preferences`].filter(Boolean).join(" · ")}
+					subtitle={[facts, stories, t`preferences`].filter(Boolean).join(" · ")}
 					caret
 				/>
 			</List>

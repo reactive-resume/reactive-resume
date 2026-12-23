@@ -659,6 +659,7 @@ describe.skipIf(!process.env.OAUTH_TEST_DATABASE_URL)("account wrapper ownership
 				},
 			});
 			const suppliedIdentity = { userId: other.id };
+			await expect(Reflect.apply(client.currentAccount, undefined, [suppliedIdentity])).resolves.toBe(owner.id);
 			await expect(Reflect.apply(client.getProfile, undefined, [suppliedIdentity])).resolves.toEqual({
 				id: owner.id,
 				name: owner.name,
@@ -677,6 +678,7 @@ describe.skipIf(!process.env.OAUTH_TEST_DATABASE_URL)("account wrapper ownership
 					resHeaders: new Headers(),
 				},
 			});
+			await expect(anonymous.currentAccount({})).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 			await expect(anonymous.getProfile()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 		});
 	});

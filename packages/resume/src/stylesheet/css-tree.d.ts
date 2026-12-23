@@ -21,12 +21,25 @@ declare module "css-tree" {
 		onComment?: (value: string, location: CssLocation) => void;
 		onToken?: (...args: unknown[]) => void;
 	};
+}
 
+declare module "css-tree/generator" {
+	import type { CssNode } from "css-tree";
+	export default function generate(node: CssNode): string;
+}
+
+declare module "css-tree/parser" {
+	import type { CssNode, ParseOptions } from "css-tree";
+	export default function parse(source: string, options?: ParseOptions): CssNode;
+}
+
+declare module "css-tree/utils" {
 	export const ident: {
 		decode(value: string): string;
 	};
+}
 
-	export function generate(node: CssNode): string;
-	export function parse(source: string, options?: ParseOptions): CssNode;
-	export function walk(node: CssNode, enter: (node: CssNode) => void): void;
+declare module "css-tree/walker" {
+	import type { CssNode } from "css-tree";
+	export default function walk(node: CssNode, enter: (node: CssNode) => void): void;
 }

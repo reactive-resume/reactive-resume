@@ -15,6 +15,12 @@ export function ownerViewer(context: { user?: { id: string } | null; authenticat
 }
 
 export const sharingRouter = {
+	getLinkTarget: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(z.union([z.object({ id: z.string().min(1) }), z.object({ primary: z.literal(true) })]))
+		.output(resumeDto.getById.output.pick({ id: true, name: true, isPublic: true }).nullable())
+		.handler(({ context, input }) => resumeService.getLinkTarget({ ...input, userId: context.user.id })),
+
 	previewUrl: protectedProcedure
 		.route({
 			method: "GET",

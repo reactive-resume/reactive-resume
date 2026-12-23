@@ -184,7 +184,7 @@ msgstr "{0, plural, one {#টি উত্তর} other {#টি উত্তর
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# আবেদন “আরেকটি প্রস্তাব গ্রহণ” হিসেবে বন্ধ হয়েছে} other {# আবেদন “আরেকটি প্রস্তাব গ্রহণ” হিসেবে বন্ধ হয়েছে}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {#টি আবেদন ট্র্যাশে সরানো হয়েছে} other {#টি আবেদন ট্র্যাশে সরানো হয়েছে}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {#টি এন্ট্রি} other {#টি এন্
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# সারির কোন কোম্পানি �
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {#টি সারি} other {#টি সারি}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {#টি সংরক্ষিত আইটেম} other {#টি সংরক্ষিত আইটেম}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {#টি বিভাগ} other {#টি বিভাগ}} · {1, plural, one {#টি এন্ট্রি} other {#টি এন্ট্রি}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · কেবল সত্য হলে যোগ করুন"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · সংযুক্ত · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "আজ {0}টি · পদ খোঁজা প্রতিদিন {clock}-এ চলে"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0}টি আপডেট হয়েছে; {1}টি ব্যর্থ হয়েছে। ব্যর্থ পদগুলো নির্বাচিত থাকবে।"
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} চালু"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} চালু · পরবর্তী {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} সরানো হয়েছে: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{0}টির মধ্যে {position} নম্বর অবস্থানে {title} সরানো হয়েছে"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} বিরতিতে"
 
@@ -2632,7 +2630,7 @@ msgstr "একটি চাকরি যোগ করুন…"
 msgid "Add a keyword…"
 msgstr "একটি কীওয়ার্ড যোগ করুন…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "একটি লিঙ্ক যোগ করুন"
 
@@ -2759,7 +2757,7 @@ msgstr "প্রস্তুতির পরিকল্পনা করতে 
 msgid "Add an offer"
 msgstr "একটি অফার যোগ করুন"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "আরেকটি সংযোগ যোগ করুন"
 
@@ -2806,7 +2804,7 @@ msgstr "তথ্য যোগ করুন"
 msgid "Add facts about your work"
 msgstr "আপনার কাজ সম্পর্কে তথ্য যোগ করুন"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "ক্ষেত্র যোগ করুন"
 
@@ -3072,7 +3070,7 @@ msgstr "এআই সংযোগ"
 msgid "AI connections are unavailable."
 msgstr "এআই সংযোগ উপলব্ধ নেই।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "ENCRYPTION_SECRET সেট না করা পর্যন্ত এই সার্ভারে AI সংযোগ উপলব্ধ নয়।"
@@ -3093,11 +3091,11 @@ msgstr "এআই বিশদটি পূরণ করতে পারেন�
 msgid "AI edit"
 msgstr "এআই সম্পাদনা"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI ফিচারগুলো আপনার নিজের প্রদানকারী ব্যবহার করে। কী সার্ভারে এনক্রিপ্ট করা থাকে এবং আর কখনো দেখানো হয় না।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI প্রস্তুত"
@@ -4531,7 +4529,7 @@ msgstr "স্ক্যান করা যাচ্ছে না? অ্যা�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "বন্ধ করুন"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5955,8 +5953,7 @@ msgstr "ইমেল পরিবর্তন করা যায়নি. আ�
 msgid "Couldn't change the schedule. Try again."
 msgstr "সময়সূচি পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "এই সময়সূচি পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 
@@ -5999,7 +5996,7 @@ msgstr "আবেদন সরানো নিশ্চিত করা যা�
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "আপনার {providerName} অ্যাকাউন্ট সংযুক্ত করা যায়নি। আবার চেষ্টা করুন।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "সংযোগ করা যায়নি। কী চেক করুন এবং আবার চেষ্টা করুন।"
 
@@ -6084,8 +6081,7 @@ msgstr "নির্বাচিত নথিগুলো মুছে ফেল
 msgid "Couldn't delete this conversation. Try again."
 msgstr "এই কথোপকথনটি মুছে ফেলা যায়নি। আবার চেষ্টা করুন।"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "এই সময়সূচি মুছে ফেলা যায়নি। আবার চেষ্টা করুন।"
 
@@ -6227,6 +6223,7 @@ msgstr "এই লিঙ্কটি লোড করা যায়নি।"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "এটি লোড করা যায়নি। আপনার সংরক্ষিত ডেটা বদলায়নি।"
@@ -7245,7 +7242,7 @@ msgstr "অফারটি নিয়ে সিদ্ধান্ত নিন
 msgid "Deep breath."
 msgstr "গভীর শ্বাস নিন।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7699,7 +7696,7 @@ msgstr "সম্পন্ন"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7945,7 +7942,7 @@ msgstr "সর্বনাম বাদ দিয়ে ক্রিয়াপ
 msgid "Drop to check"
 msgstr "যাচাই করতে ছাড়ুন"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "আমদানি করতে বাদ দিন"
@@ -8003,7 +8000,7 @@ msgstr "চাকরির বিজ্ঞপ্তির প্রতিটি 
 msgid "Each requirement, with the evidence for it"
 msgstr "প্রতিটি প্রয়োজনীয়তা, তার প্রমাণসহ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "প্রতিটি কাজ আপনার ডেটা শেয়ার করার আগে জিজ্ঞাসা করে।"
 
@@ -8131,7 +8128,7 @@ msgstr "Reactive Resume-এ এটি সম্পাদনা করুন"
 msgid "Edit keyword"
 msgstr "সম্পাদনা কীওয়ার্ড"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "লিঙ্ক সম্পাদনা করুন"
 
@@ -8852,7 +8849,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "সাপোর্ট টিকিট কমে যাওয়ার কথাটি এখনও কোনো সংখ্যা দিয়ে সমর্থিত নয়। এটিকে আপনার পর্যবেক্ষণ হিসেবে বলুন।"
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "ক্ষেত্র {0}"
 
@@ -10881,7 +10878,7 @@ msgid "Kept yours"
 msgstr "আপনারটি রাখা হয়েছে"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "কী শেষ হয় {0} দিয়ে · সংরক্ষিত, এনক্রিপ্ট করা"
 
@@ -10976,8 +10973,8 @@ msgstr "এই বার্তার জন্য জ্ঞানভান্ড
 msgid "Knowledge that's switched on"
 msgstr "চালু থাকা জ্ঞানভান্ডার"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "চালু থাকা জ্ঞানভান্ডার: {0, plural, one {#টি তথ্য} other {#টি তথ্য}}, {1, plural, one {#টি গল্প} other {#টি গল্প}} এবং আপনার পছন্দসমূহ"
@@ -11189,7 +11186,7 @@ msgstr "নতুন ব্যবহারকারীদের শুরুর 
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "অনবোর্ডিং রিডিজাইনের গবেষণায় নেতৃত্ব দিয়েছি; অ্যাক্টিভেশন ৩১% থেকে বেড়ে ৪৪% হয়েছে।"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "বাম"
 
@@ -11426,7 +11423,7 @@ msgstr "একটি Reactive Resume লিংক করুন (প্রস্�
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "প্রতিটি শর্তের বিপরীতে ফিট যাচাই ও মানিয়ে নেওয়ার জন্য একটি Reactive Resume লিঙ্ক করুন।"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "লিঙ্ক ঠিকানা"
@@ -11594,6 +11591,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "নামযুক্ত পর্যায় আমদানির আগে আপনার পর্যায়গুলো লোড করুন। আপনার CSV ডেটা রাখা হবে।"
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "লোড হচ্ছে"
@@ -11692,12 +11691,14 @@ msgstr "ওয়ার্কস্পেস লোড হচ্ছে…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "লোড হচ্ছে..."
 
@@ -12352,7 +12353,7 @@ msgstr "সব কনটেন্ট পৃষ্ঠার সীমানার
 msgid "Move down"
 msgstr "নিচে সরান"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "ফিল্ড উপরে সরান"
 
@@ -12619,7 +12620,7 @@ msgstr "আরও সংকীর্ণ"
 msgid "near-black text on white"
 msgstr "সাদার উপর প্রায়-কালো লেখা"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "সাদার উপর প্রায়-কালো লেখা পরিষ্কারভাবে ছাপা হয় এবং আবেদনকারী ট্র্যাকিং সিস্টেম এটিই আশা করে।"
 
@@ -13187,6 +13188,7 @@ msgstr "কোন সাড়া নেই"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "কোন ফলাফল খুঁজে পাওয়া যায়নি।"
 
@@ -14332,7 +14334,7 @@ msgstr "অথবা আপনার নিজের ভাষায়..."
 msgid "Or paste its rows."
 msgstr "অথবা এর সারিগুলো পেস্ট করুন।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "অথবা এটিতে চেষ্টা করুন"
 
@@ -14761,7 +14763,7 @@ msgstr "PDF, JSON ও LinkedIn ফাইল এটি ছাড়াই এই 
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown এবং JSON। JSON রপ্তানি যেকোন Reactive Resume-এ আবার আমদানি করে, যার মধ্যে আপনি নিজে হোস্ট করেন, তাই আপনার ডেটা কখনই লক করা হয় না।"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word বা JSON। এটি থেকে একটি জীবনবৃত্তান্ত তৈরি হয়।"
@@ -15481,7 +15483,7 @@ msgstr "প্রোটোটাইপিং"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "আপনার সার্ভার দ্বারা প্রদত্ত: {connectedProvider}। পরিবর্তনের জন্য আপনার অ্যাডমিনিস্ট্রেটরকে জিজ্ঞাসা করুন।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16314,7 +16316,7 @@ msgstr "সংযোগ সরান…"
 msgid "Remove domain"
 msgstr "ডোমেইন সরান"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "ক্ষেত্র সরান"
 
@@ -17071,7 +17073,7 @@ msgstr "{0} প্রত্যাহার করুন"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "\"{name}\" প্রত্যাহার করা হয়েছে৷ এটি ব্যবহার করা অ্যাপগুলি এখন কাজ করা বন্ধ করে দিয়েছে।"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "ঠিক"
 
@@ -17313,7 +17315,7 @@ msgstr "কোনো পাসওয়ার্ড বা অনুমতি �
 msgid "Save and link this resume"
 msgstr "এই জীবনবৃত্তান্ত সেভ করে লিঙ্ক করুন"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "সংরক্ষণ করুন এবং পরীক্ষা করুন"
@@ -17643,7 +17645,7 @@ msgstr "সংরক্ষণ করা হচ্ছে {0}/{username}/{slug}...
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "সংরক্ষণ প্রত্যাশার চেয়ে বেশি সময় নিচ্ছে। আপনার পরিবর্তনগুলি এখনও খোলা আছে।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "সংরক্ষণ করলে একটি পরীক্ষামূলক প্রম্পট পাঠানো হয়। আপনার কী দিয়ে করা অনুরোধের জন্য আপনার প্রদানকারী চার্জ নিতে পারে।"
 
@@ -17694,8 +17696,7 @@ msgstr "{0}-এ একটি ইন্টারভিউ নির্ধার�
 msgid "Schedule an interview…"
 msgstr "একটি সাক্ষাত্কারের সময়সূচী করুন..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "সময়সূচি মুছে ফেলা হয়েছে"
 
@@ -18288,7 +18289,7 @@ msgid "Set up"
 msgstr "সেট আপ করুন"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "AI সেট আপ করুন"
@@ -18629,7 +18630,7 @@ msgstr "পৃষ্ঠায় দেখানো হচ্ছে, শুধ�
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "আজ-এ এবং তালিকায় পরবর্তী ধাপ হিসেবে দেখানো হয়। সময় {zone} অনুযায়ী।"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "পাশে"
 
@@ -18645,11 +18646,11 @@ msgstr "সাইডবার"
 msgid "Sidebar is read after the main column"
 msgstr "সাইডবার প্রধান কলামের পরে পড়া হয়"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "সাইডবার সাইড"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "সাইডবারের প্রস্থ"
 
@@ -18871,7 +18872,6 @@ msgid "Skip to content"
 msgstr "বিষয়বস্তু এড়িয়ে যান"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "মূল বিষয়বস্তুতে যান"
@@ -19831,7 +19831,7 @@ msgstr "আবার পরীক্ষা করুন"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} দিয়ে অনুসন্ধান এবং পড়া পরীক্ষা করা হচ্ছে..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "সংযোগ পরীক্ষা করা হচ্ছে..."
@@ -19862,7 +19862,7 @@ msgstr "পাঠ্য"
 msgid "Text alignment"
 msgstr "টেক্সট সারিবদ্ধকরণ"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "লেখা ও পটভূমি"
 
@@ -19941,7 +19941,7 @@ msgstr "সেই অ্যাকাউন্টের পাসওয়ার�
 msgid "That code doesn't match. Check it and try again."
 msgstr "কোড মিলছে না। যাচাই করে আবার চেষ্টা করুন।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "সেই সংযোগটি বৈধ নয়। বেস URL যাচাই করুন।"
@@ -20228,7 +20228,7 @@ msgstr "এক্সপোর্ট করা PDF চেক করা যায�
 msgid "The file couldn't be read as a resume."
 msgstr "ফাইলটি একটি সারসংকলন হিসাবে পড়া যাবে না।"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "প্রথম সংযোগটিই ডিফল্ট। প্রতিটি কাজ আপনার ডেটা শেয়ার করার আগে জিজ্ঞাসা করে।"
 
@@ -20913,7 +20913,7 @@ msgstr "এই তালিকা"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "এটি মাপে সফটওয়্যার এই ফাইলের লেখা কতটা নির্ভুলভাবে বের করতে পারে। কোনো আবেদন বাতিল হবে কি না তার পূর্বাভাস এটি দেয় না, এবং কোনো টুলই তা পারে না। আপনার ফাইলটি এই ব্রাউজারেই পড়া হয়েছে, কখনও আপলোড করা হয়নি।"
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "এর জন্য AI প্রয়োজন।"
 
@@ -22276,7 +22276,7 @@ msgstr "আপনার পছন্দ ও পাওয়া পদগুল�
 msgid "Uses your stories and applications"
 msgstr "আপনার গল্প ও আবেদন ব্যবহার করে"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "ব্যবহার করে: {0}"
@@ -23075,7 +23075,7 @@ msgstr "প্রশস্ত মার্জিন"
 msgid "Wider"
 msgstr "আরও প্রশস্ত"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "প্রস্থ"
 
@@ -23870,7 +23870,7 @@ msgstr "আপনার জীবনবৃত্তান্ত, লাইভ �
 msgid "Your resumes and cover letters live here"
 msgstr "আপনার জীবনবৃত্তান্ত ও কভার লেটার এখানে থাকে"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "আপনার সংরক্ষিত সংযোগগুলোতে মনোযোগ প্রয়োজন। <0>সেটিংস › AI</0>-এ এগুলো ঠিক করুন, অথবা এখানে একটি যোগ করুন।"
 

@@ -84,9 +84,10 @@ function targetsMentioning(data: ResumeData, term: string): PageMapTarget[] {
 }
 
 type CheckPageLayerProps = {
+	nearViewport: boolean;
 	pageIndex: number;
 	pageMap: PageMap | undefined;
-	document: PDFDocumentProxy;
+	document: PDFDocumentProxy | null;
 	pageScale: number;
 };
 
@@ -94,7 +95,7 @@ type CheckPageLayerProps = {
  * Check's marks on one page: numbered warn pins with a wavy underline for open issues, numbered accent markers for
  * proposed edits (while Writing is open), and a highlight on the entries that mention the picked job-match term.
  */
-export function CheckPageLayer({ pageIndex, pageMap, document, pageScale }: CheckPageLayerProps) {
+export function CheckPageLayer({ pageIndex, pageMap, document, pageScale, nearViewport }: CheckPageLayerProps) {
 	const check = useCheck();
 	const applications = useResumeStore((state) => state.proposalApplications);
 	const tab = useEditorStore((state) => state.checkTab);
@@ -151,7 +152,7 @@ export function CheckPageLayer({ pageIndex, pageMap, document, pageScale }: Chec
 
 	return (
 		<div data-slot="check-page-layer" className="pointer-events-none absolute inset-0">
-			{tab === "match" && highlightTerm && (
+			{document && nearViewport && tab === "match" && highlightTerm && (
 				<TermHighlights document={document} pageIndex={pageIndex} scale={pageScale} term={highlightTerm} />
 			)}
 			{pins.map(({ issue, node, stack }) => {

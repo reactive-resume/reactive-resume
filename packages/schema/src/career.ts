@@ -3,55 +3,32 @@ import { searchRegionsSchema } from "@reactive-resume/utils/region";
 import { timezoneSchema } from "@reactive-resume/utils/timezone";
 import { aiOperationIdsSchema } from "./ai-usage";
 import { applicationClosedReasonSchema, applicationStatusSchema } from "./applications/data";
+import { careerScopeSchema } from "./career-knowledge";
 
-/** The workspace tabs of one application, in the order a search happens. */
-export const WORKSPACE_TABS = ["fit", "apply", "prepare", "practise", "debrief", "messages", "saved"] as const;
-export const workspaceTabSchema = z.enum(WORKSPACE_TABS);
-export type WorkspaceTab = z.infer<typeof workspaceTabSchema>;
+export {
+	EMPTY_WORKSPACE,
+	MAX_RESUME_FACT_CHARACTERS,
+	WORKSPACE_TABS,
+	workspaceTabSchema,
+	type WorkspaceTab,
+} from "./career-defaults";
 
-export const careerScopeSchema = z.object({ applicationId: z.string().min(1).nullable().default(null) });
-
-export const careerSourceSchema = z.object({
-	kind: z.enum([
-		"user-message",
-		"resume",
-		"letter",
-		"resume-version",
-		"letter-version",
-		"attachment",
-		"manual",
-		"debrief",
-	]),
-	id: z.string().max(255),
-	quote: z.string().max(4000),
-});
-export type CareerSource = z.infer<typeof careerSourceSchema>;
-
-export const factCategorySchema = z.enum(["accomplishment", "experience", "skill", "preference"]);
-export type FactCategory = z.infer<typeof factCategorySchema>;
-
-export const careerFactRevisionSchema = z.object({
-	text: z.string(),
-	at: z.string(),
-	category: z.string().optional(),
-	applicationId: z.string().nullable().optional(),
-});
-export type CareerFactRevision = z.infer<typeof careerFactRevisionSchema>;
-
-/** A separate correction contract prevents older servers from saving text while ignoring its private scope. */
-export const careerFactCorrectionSchema = z
-	.object({
-		id: z.string().min(1),
-		before: z.object({ text: z.string(), category: z.string(), applicationId: z.string().nullable() }),
-		text: z.string().trim().min(1).max(2000).optional(),
-		category: factCategorySchema.optional(),
-		applicationId: z.string().min(1).nullable().optional(),
-	})
-	.strict()
-	.refine((input) => input.text !== undefined || input.category !== undefined || input.applicationId !== undefined, {
-		message: "Choose a correction.",
-	});
-export type CareerFactCorrection = z.infer<typeof careerFactCorrectionSchema>;
+export {
+	type CareerFactCorrection,
+	careerFactCorrectionSchema,
+	careerFactInputSchema,
+	type CareerFactRevision,
+	careerFactRevisionSchema,
+	careerScopeSchema,
+	type CareerSource,
+	careerSourceSchema,
+	type CareerStoryData,
+	careerStoryInputSchema,
+	type FactCategory,
+	factCategorySchema,
+	resumeFactProposalSchema,
+	resumeFactsReviewSchema,
+} from "./career-knowledge";
 
 export const memoryModeSchema = z.enum(["ask", "auto", "off"]);
 export type MemoryMode = z.infer<typeof memoryModeSchema>;
@@ -104,49 +81,6 @@ export const careerProfileDataSchema = careerProfileUpdateSchema.extend({
 	memoryMode: careerProfileUpdateSchema.shape.memoryMode.default("ask"),
 });
 export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
-
-export const careerFactInputSchema = careerScopeSchema.extend({
-	text: z.string().trim().min(1).max(2000),
-	category: factCategorySchema,
-	source: careerSourceSchema,
-});
-
-// Bound submitted input before normalization so runtime and published lengths agree.
-export const MAX_RESUME_FACT_CHARACTERS = 2000;
-const resumeFactTextSchema = z.string().max(MAX_RESUME_FACT_CHARACTERS).trim().min(1).regex(/\S/);
-
-export const resumeFactProposalSchema = careerFactInputSchema.pick({ text: true, category: true }).extend({
-	text: resumeFactTextSchema.describe(
-		"Non-blank fact text. At most 2,000 characters including surrounding whitespace; trimmed before saving.",
-	),
-	quote: resumeFactTextSchema.describe(
-		"Non-blank source quotation. At most 2,000 characters including surrounding whitespace; trimmed before saving.",
-	),
-});
-export const resumeFactsReviewSchema = z.object({
-	resumeId: z.string().min(1),
-	updatedAt: z.coerce.date(),
-	proposals: z.array(resumeFactProposalSchema).min(1).max(50),
-	restoreForgottenFactIds: z
-		.array(z.string().min(1))
-		.max(50)
-		.optional()
-		.describe(
-			"Current forgotten fact IDs from the preview, for excerpts the user explicitly selected to re-add. Omitting this field keeps forgotten facts suppressed.",
-		),
-});
-
-export const careerStoryInputSchema = careerScopeSchema.extend({
-	title: z.string().trim().min(1).max(200),
-	situation: z.string().trim().min(1).max(4000),
-	task: z.string().trim().min(1).max(4000),
-	action: z.string().trim().min(1).max(6000),
-	result: z.string().trim().max(4000).default(""),
-	reflection: z.string().trim().max(4000).default(""),
-	factIds: z.array(z.string().min(1)).max(30).default([]),
-	tags: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
-});
-export type CareerStoryData = z.infer<typeof careerStoryInputSchema>;
 
 const validBonus = (terms: { variable: number | null; variablePercent?: number | null | undefined }) =>
 	terms.variable === null || terms.variablePercent == null;
@@ -385,14 +319,6 @@ export const careerWorkspaceSchema = z.object({
 });
 export const careerWorkspaceDataSchema = careerWorkspaceSchema.omit({ submissionReview: true });
 export type CareerWorkspace = z.infer<typeof careerWorkspaceSchema>;
-export const EMPTY_WORKSPACE: CareerWorkspace = {
-	answers: [],
-	checklist: [],
-	questions: [],
-	evidence: {},
-	ticks: {},
-	message: "",
-};
 
 /** What a tab asks the coach to write. */
 export const generateTaskSchema = z.discriminatedUnion("task", [

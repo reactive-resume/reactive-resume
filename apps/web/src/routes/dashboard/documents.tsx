@@ -4,7 +4,9 @@ import { t } from "@lingui/core/macro";
 import { createFileRoute, redirect, stripSearchParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { documentsSearchDefaults, documentsSearchSchema } from "./-documents-search";
+import { prefetchDashboardNavigation } from "@/features/applications/queries";
 import { DocumentsPage } from "@/features/documents/documents-page";
+import { documentPageInput, documentPageQueryOptions, isLibraryStart } from "@/features/documents/page-query";
 import { useStartDocument } from "@/features/documents/use-start-document";
 import { getPageTitle } from "@/libs/seo";
 
@@ -12,10 +14,16 @@ export const Route = createFileRoute("/dashboard/documents")({
 	head: () => ({ meta: [{ title: getPageTitle(t`Documents`) }] }),
 	validateSearch: documentsSearchSchema,
 	search: { middlewares: [stripSearchParams(documentsSearchDefaults)] },
-	beforeLoad: ({ search }) => {
+	beforeLoad: ({ search, cause, preload, context }) => {
 		if (search.letter) {
 			throw redirect({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: search.letter }, replace: true });
 		}
+		if (preload || cause !== "enter" || search.new || search.template) return;
+		// Filtered results are deliberately short-lived. Their render owns the debounce.
+		const input = documentPageInput(search, 0);
+		if (!isLibraryStart(input)) return;
+		prefetchDashboardNavigation(context.queryClient, "navigation");
+		void context.queryClient.prefetchQuery(documentPageQueryOptions(input));
 	},
 	component: RouteComponent,
 });

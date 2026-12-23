@@ -1,33 +1,30 @@
+import type { LocaleCombobox } from "@/features/locale/combobox";
 import type { CSSProperties } from "react";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { AppleLogoIcon, GooglePlayLogoIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { templateSchema } from "@reactive-resume/schema/templates";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { getLanguageName, isRTL, supportedLocales } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
 import { prefersReducedMotion, SCENE, useLanding } from "./scroll";
+import { useStarCount, useTotals } from "./statistics";
 import { CtaLink, SignInLink, Doodle, labelClass } from "./ui";
 import { RollingNumber } from "@/components/ui/rolling-number";
-import { LocaleCombobox } from "@/features/locale/combobox";
 import { localeMap } from "@/libs/locale";
-import { orpc } from "@/libs/orpc/client";
 
 const crowdinUrl = "https://crowdin.com/project/reactive-resume";
 const githubUrl = "https://github.com/reactive-resume/reactive-resume";
-// The statistics service caches the totals for six hours.
-const statisticsStaleTime = 6 * 60 * 60 * 1000;
 // A fresh self-hosted install has a handful of users; a total that small reads as a joke, so it isn't shown.
 const smallestTotalShown = 100;
 
 /** 08 Numbers: the live community totals, side by side, each figure over what it counts. */
 export function Numbers() {
 	const inView = useLanding((state) => state.numbersInView);
-	const totals = useQuery(orpc.statistics.getTotals.queryOptions({ staleTime: statisticsStaleTime }));
-	const starCount = useQuery(orpc.statistics.github.getStarCount.queryOptions({ staleTime: statisticsStaleTime }));
+	const totals = useTotals();
+	const starCount = useStarCount();
 	const { data } = totals;
 	const stars = starCount.data;
 	// A proof section shows proof or nothing: a total that failed to load is dropped, not left as a dash.
@@ -197,10 +194,12 @@ function languageHref(locale: string) {
 	return `/?${url.searchParams}#languages`;
 }
 
-type LanguageDoorwayProps = { className?: string; nameClassName?: string; story?: boolean };
+/** Only the standalone tools import the picker. Home links to its own language section. */
+export type LanguagePickerProps = { languagePicker?: typeof LocaleCombobox | undefined };
+type LanguageDoorwayProps = LanguagePickerProps & { className?: string; nameClassName?: string };
 
 /** Home uses its Languages scene; standalone pages can change language even when a resume replaces the home. */
-export function LanguageDoorway({ className, nameClassName, story = true }: LanguageDoorwayProps) {
+export function LanguageDoorway({ className, nameClassName, languagePicker: LanguagePicker }: LanguageDoorwayProps) {
 	const { i18n } = useLingui();
 	const name = getLanguageName(i18n.locale, i18n.locale, false);
 	const content = (
@@ -211,9 +210,9 @@ export function LanguageDoorway({ className, nameClassName, story = true }: Lang
 			</span>
 		</>
 	);
-	if (!story)
+	if (LanguagePicker)
 		return (
-			<LocaleCombobox
+			<LanguagePicker
 				render={(props) => (
 					<button
 						{...props}

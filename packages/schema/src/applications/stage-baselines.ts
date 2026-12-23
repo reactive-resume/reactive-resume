@@ -13,17 +13,19 @@ type SavedStage = { id: string } & StageBaseline;
 
 /** An application as the client has it: a list row, or the server's answer to a write. */
 type ListedRow = {
+	/** Offers can omit redundant stage events. The latest stage ID comes first. */
+	stageIds?: readonly string[] | undefined;
 	status: ApplicationStatus;
 	laneId?: string | null | undefined;
-	closedReason: ApplicationClosedReason | null;
+	closedReason?: ApplicationClosedReason | null | undefined;
 	activity: readonly (Pick<ApplicationTimelineEntry, "id" | "type" | "at"> & { writeSequence?: number | undefined })[];
 };
 
 const baselineOf = (row: ListedRow): StageBaseline => ({
 	status: row.status,
 	laneId: row.laneId ?? null,
-	closedReason: row.closedReason,
-	stageEntryId: latestStageEntryId(row.activity),
+	closedReason: row.closedReason ?? null,
+	stageEntryId: row.stageIds?.[0] ?? latestStageEntryId(row.activity),
 });
 
 /**
@@ -43,7 +45,10 @@ function createStageBaselines() {
 
 	const fromList = (key: string, row: ListedRow) => {
 		const last = saved.get(key);
-		const listIsBehind = last?.stageEntryId && !row.activity.some((entry) => entry.id === last.stageEntryId);
+		const listIsBehind =
+			last?.stageEntryId &&
+			!row.stageIds?.includes(last.stageEntryId) &&
+			!row.activity.some((entry) => entry.id === last.stageEntryId);
 		return listIsBehind ? last : baselineOf(row);
 	};
 	const follow = (key: string, outcome: Promise<StageBaseline | null>) => {

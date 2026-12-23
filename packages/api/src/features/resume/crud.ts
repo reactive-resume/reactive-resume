@@ -3,11 +3,10 @@ import { generateId } from "@reactive-resume/utils/string";
 import { protectedProcedure } from "../../context";
 import { resumeDto } from "../../dto/resume";
 import { resumeMutationRateLimit } from "../../middleware/rate-limit";
-import { paginate } from "../../pagination";
+import { setPaginationHeaders } from "../../pagination";
 import { suggestDuplicateName } from "../documents/naming";
 import { documentsService } from "../documents/service";
 import { createResumeData } from "./initial-data";
-import { parseStoredResumeData } from "./resume-data-validation";
 import { resumeService } from "./service";
 import { findFreeResumeName } from "./slugs";
 
@@ -37,17 +36,11 @@ export const crudRouter = {
 		})
 		.input(resumeDto.list.input.optional().default({ tags: [], sort: "lastUpdatedAt" }))
 		.output(resumeDto.list.output)
-		.handler(async ({ input, context }) =>
-			paginate(
-				await resumeService.list({
-					userId: context.user.id,
-					tags: input.tags,
-					sort: input.sort,
-				}),
-				input,
-				context.resHeaders,
-			),
-		),
+		.handler(async ({ input, context }) => {
+			const { items, total } = await resumeService.list({ ...input, userId: context.user.id });
+			setPaginationHeaders(input, total, context.resHeaders);
+			return items;
+		}),
 
 	getById: protectedProcedure
 		.route({
@@ -62,7 +55,9 @@ export const crudRouter = {
 		})
 		.input(resumeDto.getById.input)
 		.output(resumeDto.getById.output)
-		.handler(({ context, input }) => resumeService.getById({ id: input.id, userId: context.user.id })),
+		.handler(({ context, input }) =>
+			resumeService.getById({ id: input.id, userId: context.user.id, batch: context.documentBatch }),
+		),
 
 	create: protectedProcedure
 		.route({
@@ -270,7 +265,6 @@ export const crudRouter = {
 		})
 		.handler(async ({ context, input }) => {
 			const original = await resumeService.getById({ id: input.id, userId: context.user.id });
-			const data = parseStoredResumeData(original.data);
 
 			return resumeService.create({
 				userId: context.user.id,
@@ -279,7 +273,7 @@ export const crudRouter = {
 				tags: input.tags ?? original.tags,
 				// A copy keeps its source's page language; only an explicit choice changes it.
 				...(input.pageLocale ? { locale: input.pageLocale } : {}),
-				data,
+				data: original.data,
 				aiOperationIds: original.aiOperationIds,
 			});
 		}),

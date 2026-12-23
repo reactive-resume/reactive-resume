@@ -3,8 +3,8 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect, stripSearchParams, useNavigate } from "@tanstack/react-router";
-import { useCallback, useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import { createFileRoute, lazyRouteComponent, redirect, stripSearchParams, useNavigate } from "@tanstack/react-router";
+import { Suspense, useCallback, useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import z from "zod";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -21,17 +21,11 @@ import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
+import { ROW_PRELOAD_DELAY } from "@/components/calm/list-row";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
+import { DeferredOverlay } from "@/components/ui/deferred-overlay";
 import { takePostingCapture } from "@/features/applications/capture";
-import { AddApplicationDialog } from "@/features/applications/components/add-application-dialog";
-import { ApplicationBoard } from "@/features/applications/components/board";
-import { ApplicationCalendar } from "@/features/applications/components/calendar-view";
-import { ExportApplicationsSheet } from "@/features/applications/components/export-applications-sheet";
-import { ImportApplicationsSheet } from "@/features/applications/components/import-applications-sheet";
-import { ApplicationInsights, InsightsSkeleton } from "@/features/applications/components/insights-view";
-import { ApplicationList } from "@/features/applications/components/list-view";
-import { ManageLanesSheet } from "@/features/applications/components/manage-lanes-sheet";
 import { getNextStep, needsFollowUp, needsYou as stepNeedsYou } from "@/features/applications/next-step";
 import {
 	applicationDetailQueryOptions,
@@ -46,8 +40,48 @@ import { useCareerTime, useNow } from "@/features/career/shared";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { toastError } from "@/libs/error-message";
+import { orpc } from "@/libs/orpc/client";
 import { getPageTitle } from "@/libs/seo";
 
+const ApplicationList = lazyRouteComponent(
+	() => import("@/features/applications/components/list-view"),
+	"ApplicationList",
+);
+const ApplicationBoard = lazyRouteComponent(
+	() => import("@/features/applications/components/board"),
+	"ApplicationBoard",
+);
+const ApplicationCalendar = lazyRouteComponent(
+	() => import("@/features/applications/components/calendar-view"),
+	"ApplicationCalendar",
+);
+const ApplicationInsights = lazyRouteComponent(
+	() => import("@/features/applications/components/insights-view"),
+	"ApplicationInsights",
+);
+const AddApplicationDialog = lazyRouteComponent(
+	() => import("@/features/applications/components/add-application-dialog"),
+	"AddApplicationDialog",
+);
+const ImportApplicationsSheet = lazyRouteComponent(
+	() => import("@/features/applications/components/import-applications-sheet"),
+	"ImportApplicationsSheet",
+);
+const ManageLanesSheet = lazyRouteComponent(
+	() => import("@/features/applications/components/manage-lanes-sheet"),
+	"ManageLanesSheet",
+);
+const ExportApplicationsSheet = lazyRouteComponent(
+	() => import("@/features/applications/components/export-applications-sheet"),
+	"ExportApplicationsSheet",
+);
+
+const views = {
+	list: ApplicationList,
+	board: ApplicationBoard,
+	calendar: ApplicationCalendar,
+	insights: ApplicationInsights,
+};
 const VIEWS = ["list", "board", "calendar", "insights"] as const;
 type View = (typeof VIEWS)[number];
 
@@ -76,7 +110,13 @@ export const Route = createFileRoute("/dashboard/applications/")({
 	// Today, notifications, emails and the phone apps link to one application as `?applicationId=`. An application is
 	// a page now, so the old address goes there, with its stage and details open as the old sheet showed them.
 	beforeLoad: ({ search }) => {
-		if (!search.applicationId) return;
+		if (!search.applicationId) {
+			// A direct Save a job link needs both modules. Avoid a second lazy load once the list has mounted.
+			return {
+				viewReady: views[search.view].preload?.(),
+				addForm: search.create ? { ready: AddApplicationDialog.preload?.() } : undefined,
+			};
+		}
 		throw redirect({
 			to: "/dashboard/applications/$applicationId/{-$tab}",
 			params: { applicationId: search.applicationId },
@@ -89,14 +129,31 @@ export const Route = createFileRoute("/dashboard/applications/")({
 	// slow or failing requests never hold the page (it shows the defaults and the lanes' own error). A failed list still
 	// renders the page, which shows its error and retry.
 	// The two requests can share one batch, so one bound covers both.
-	loader: async ({ context }) => {
+	loader: async ({ context, preload }) => {
+		// The shell mounts after this loader. Let its sidebar join the list batch without
+		// delaying the page or doing extra work for a hovered link.
+		if (!preload) {
+			void context.queryClient.prefetchQuery(orpc.documents.navigationCounts.queryOptions());
+			// These reads are unconditional once the form opens. Join the list batch without blocking on them.
+			if (context.addForm) {
+				void context.queryClient.prefetchQuery(orpc.webAccess.status.queryOptions());
+				void context.queryClient.prefetchQuery(orpc.documents.choices.queryOptions());
+				void context.queryClient.prefetchQuery(orpc.aiProviders.list.queryOptions());
+			}
+		}
+		let deadline: ReturnType<typeof setTimeout> | undefined;
 		await Promise.race([
 			Promise.allSettled([
+				context.viewReady,
+				context.addForm?.ready,
 				context.queryClient.ensureQueryData(applicationsListQueryOptions()),
 				context.queryClient.ensureQueryData(applicationLanesQueryOptions()),
 			]),
-			new Promise((resolve) => setTimeout(resolve, LOADER_WAIT_MS)),
+			new Promise<void>((resolve) => {
+				deadline = setTimeout(resolve, LOADER_WAIT_MS);
+			}),
 		]);
+		clearTimeout(deadline);
 	},
 });
 
@@ -124,13 +181,14 @@ function RouteComponent() {
 	const { q, view, closed, followUp, needsYou, create } = Route.useSearch();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const phone = useBreakpoint() === "mobile";
+	const preloadPage = Route.useRouteContext({ select: (context) => context.preloadPage });
 	// Typing filters at once; the URL only seeds the search.
 	const [query, setQuery] = useState(q);
 	const overlayScope = `applications-overlay-${useId()}`;
 	const pageRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [capture, setCapture] = useState(takePostingCapture);
-	const [adding, setAdding] = useState(!!capture);
+	const [adding, setAdding] = useState(create || !!capture);
 	const [importing, setImporting] = useState(false);
 	const [exporting, setExporting] = useState(false);
 	const [exportLoading, setExportLoading] = useState(false);
@@ -157,7 +215,7 @@ function RouteComponent() {
 	const queryClient = useQueryClient();
 	const { data: fullApplications } = useQuery({ ...applicationsFullListQueryOptions(), enabled: exporting });
 
-	const PREFETCH_LIMIT = 12;
+	const PREFETCH_LIMIT = 3;
 	const prefetchInFlight = useRef(new Set<string>());
 	const prefetch = useCallback(
 		(id: string) => {
@@ -171,7 +229,7 @@ function RouteComponent() {
 				return;
 			prefetchInFlight.current.add(id);
 			void queryClient
-				.fetchQuery(options)
+				.fetchQuery({ ...options, gcTime: 60_000 })
 				.catch(() => {})
 				.finally(() => prefetchInFlight.current.delete(id));
 		},
@@ -184,40 +242,49 @@ function RouteComponent() {
 		for (const application of applications) hydrateApplicationDetail(queryClient, application);
 	}, [applications, queryClient]);
 
-	// Pointing at or focusing a row's, card's or calendar entry's link fetches the application before the click.
+	// Give all three views one dwell timer for both code and data. A quick J/K sequence or a swipe
+	// should not fetch every job it passes. Actual navigation still runs all guards and loaders.
 	useEffect(() => {
+		if (phone) return;
 		let timer: number | undefined;
+		let movedInside = false;
 		const openControl = (target: EventTarget | null) =>
 			target instanceof Element ? target.closest<HTMLElement>("[data-application-open]") : null;
-		const onPointerOver = (event: PointerEvent) => {
+		const schedule = (event: PointerEvent | FocusEvent) => {
+			// A menu closing or Undo restoring a row can fire pointerover under a stationary
+			// cursor. Wait for actual movement, without resetting the timer on each pixel.
+			if ("pointerType" in event) {
+				if (event.pointerType === "touch" || movedInside) return;
+				movedInside = true;
+			}
 			const open = openControl(event.target);
-			if (!open || open.contains(event.relatedTarget as Node | null)) return;
+			if (!open || open.closest("[data-selecting]") || open.contains(event.relatedTarget as Node | null)) return;
 			const id = open.closest<HTMLElement>("[data-application-id]")?.dataset.applicationId;
 			if (!id) return;
 			window.clearTimeout(timer);
-			timer = window.setTimeout(() => prefetch(id), 120);
+			timer = window.setTimeout(() => {
+				if (!open.isConnected || open.closest("[data-selecting]")) return;
+				if (open instanceof HTMLAnchorElement) preloadPage(open.pathname);
+				prefetch(id);
+			}, ROW_PRELOAD_DELAY);
 		};
-		const onPointerOut = (event: PointerEvent) => {
+		const cancel = (event: PointerEvent | FocusEvent) => {
+			if ("pointerType" in event) movedInside = false;
 			const open = openControl(event.target);
 			if (open && !open.contains(event.relatedTarget as Node | null)) window.clearTimeout(timer);
 		};
-		const onFocusIn = (event: FocusEvent) => {
-			const id = openControl(event.target)?.closest<HTMLElement>("[data-application-id]")?.dataset.applicationId;
-			if (id) {
-				window.clearTimeout(timer);
-				prefetch(id);
-			}
-		};
-		document.addEventListener("pointerover", onPointerOver);
-		document.addEventListener("pointerout", onPointerOut);
-		document.addEventListener("focusin", onFocusIn);
+		document.addEventListener("pointermove", schedule, { passive: true });
+		document.addEventListener("pointerout", cancel);
+		document.addEventListener("focusin", schedule);
+		document.addEventListener("focusout", cancel);
 		return () => {
-			document.removeEventListener("pointerover", onPointerOver);
-			document.removeEventListener("pointerout", onPointerOut);
-			document.removeEventListener("focusin", onFocusIn);
+			document.removeEventListener("pointermove", schedule);
+			document.removeEventListener("pointerout", cancel);
+			document.removeEventListener("focusin", schedule);
+			document.removeEventListener("focusout", cancel);
 			window.clearTimeout(timer);
 		};
-	}, [prefetch]);
+	}, [phone, prefetch, preloadPage]);
 	const setSearch = (patch: Partial<Search>) =>
 		void navigate({ resetScroll: false, search: (prev: Search) => ({ ...prev, ...patch }) });
 	const filterByTag = useCallback((tag: string) => setQuery(tag), []);
@@ -237,17 +304,23 @@ function RouteComponent() {
 	const text = useDeferredValue(query).trim().toLowerCase();
 	const now = useNow();
 	const { timeZone } = useCareerTime();
-	const offers = useOfferHints();
-	const owed = (application: ApplicationSummary) =>
-		(offers === undefined && application.status === "offer") ||
-		stepNeedsYou(getNextStep(application, now, timeZone, offerHintFor(offers, application.id)), now);
-	const matching = (applications ?? []).filter(
-		(application) =>
-			matches(application, text) && (!followUp || needsFollowUp(getNextStep(application, now, timeZone), now)),
-	);
-	const owedCount = matching.filter(owed).length;
-	const filtered = needsYou ? matching.filter(owed) : matching;
-	const closedCount = filtered.filter((application) => application.status === "closed").length;
+	const offers = useOfferHints(applications?.some((application) => application.status === "offer") ?? false);
+	const filtered: ApplicationSummary[] = [];
+	let owedCount = 0;
+	let closedCount = 0;
+	for (const application of applications ?? []) {
+		if (!matches(application, text)) continue;
+		// The follow-up filter considers reminders even when a saved offer has its own deadline.
+		const reminder = followUp ? getNextStep(application, now, timeZone) : undefined;
+		if (reminder && !needsFollowUp(reminder, now)) continue;
+		const hint = offerHintFor(offers, application.id);
+		const step = reminder && !hint ? reminder : getNextStep(application, now, timeZone, hint);
+		const owed = (offers === undefined && application.status === "offer") || stepNeedsYou(step, now);
+		if (owed) owedCount++;
+		else if (needsYou) continue;
+		if (application.status === "closed") closedCount++;
+		filtered.push(application);
+	}
 	// Columns wrap at narrow widths, so every view stays available on phones.
 	const shown: View = view;
 	const empty = !!applications && applications.length === 0;
@@ -256,10 +329,13 @@ function RouteComponent() {
 	// Every application is closed and closed ones are hidden: say so, as the phone app does, instead of a bare header.
 	const allClosed =
 		!!applications && !empty && !closed && !text && filtered.length > 0 && closedCount === filtered.length;
-	const filteredIds = new Set(filtered.map((application) => application.id));
-	const filteredFullApplications = fullApplications?.filter((application) => filteredIds.has(application.id)) ?? [];
+	const filteredIds = exporting ? new Set(filtered.map((application) => application.id)) : null;
+	const filteredFullApplications = filteredIds
+		? (fullApplications?.filter((application) => filteredIds.has(application.id)) ?? [])
+		: [];
 	const openExport = async () => {
 		if (exportLoading) return;
+		void ExportApplicationsSheet.preload?.();
 		setExportLoading(true);
 		try {
 			await queryClient.fetchQuery({ ...applicationsFullListQueryOptions(), staleTime: 0 });
@@ -293,6 +369,8 @@ function RouteComponent() {
 		<Button
 			variant="primary"
 			onClick={() => setAdding(true)}
+			onPointerEnter={() => void AddApplicationDialog.preload?.()}
+			onFocus={() => void AddApplicationDialog.preload?.()}
 			aria-label={t`Save a job`}
 			className="max-sm:size-11 max-sm:p-0"
 		>
@@ -359,19 +437,39 @@ function RouteComponent() {
 							}}
 							className="max-sm:w-full"
 						>
-							<SegmentedControlItem value="list" className={segment}>
+							<SegmentedControlItem
+								value="list"
+								className={segment}
+								onPointerEnter={() => void views.list.preload?.()}
+								onFocus={() => void views.list.preload?.()}
+							>
 								<Icon name="list" />
 								<Trans>List</Trans>
 							</SegmentedControlItem>
-							<SegmentedControlItem value="board" className={segment}>
+							<SegmentedControlItem
+								value="board"
+								className={segment}
+								onPointerEnter={() => void views.board.preload?.()}
+								onFocus={() => void views.board.preload?.()}
+							>
 								<Icon name="kanban" />
 								<Trans>Board</Trans>
 							</SegmentedControlItem>
-							<SegmentedControlItem value="calendar" className={segment}>
+							<SegmentedControlItem
+								value="calendar"
+								className={segment}
+								onPointerEnter={() => void views.calendar.preload?.()}
+								onFocus={() => void views.calendar.preload?.()}
+							>
 								<Icon name="calendar-blank" />
 								<Trans>Calendar</Trans>
 							</SegmentedControlItem>
-							<SegmentedControlItem value="insights" className={segment}>
+							<SegmentedControlItem
+								value="insights"
+								className={segment}
+								onPointerEnter={() => void views.insights.preload?.()}
+								onFocus={() => void views.insights.preload?.()}
+							>
 								<Icon name="chart-line-up" />
 								<Trans>Insights</Trans>
 							</SegmentedControlItem>
@@ -498,62 +596,72 @@ function RouteComponent() {
 						className="mt-6"
 					/>
 				) : (
-					<div
-						key={shown}
-						className={cn(
-							viewSwitched
-								? "transition-[opacity,translate] duration-standard ease-enter starting:translate-y-1 starting:opacity-0"
-								: // The list fades in on its first appearance, after its skeleton.
-									shown === "list" && "transition-opacity duration-standard ease-enter starting:opacity-0",
-						)}
-					>
-						{shown === "list" && (
-							<ApplicationList
-								applications={filtered}
-								showClosed={closed}
-								onTagSelect={filterByTag}
-								footer={closedLine}
-							/>
-						)}
-						{shown === "board" && (
-							<>
-								<ApplicationBoard applications={filtered} showClosed={closed} onSaveJob={() => setAdding(true)} />
-								{closedLine}
-							</>
-						)}
-						{shown === "calendar" && (
-							<ApplicationCalendar
-								compact={phone}
-								applications={filtered.filter((application) => closed || application.status !== "closed")}
-								allApplications={applications ?? []}
-								onClearFilters={text || needsYou || followUp ? clearFilters : undefined}
-							/>
-						)}
-						{shown === "insights" && <ApplicationInsights applications={applications ?? []} />}
-					</div>
+					<Suspense fallback={<ViewSkeleton view={shown} />}>
+						<div
+							key={shown}
+							className={cn(
+								viewSwitched
+									? "transition-[opacity,translate] duration-standard ease-enter starting:translate-y-1 starting:opacity-0"
+									: // The list fades in on its first appearance, after its skeleton.
+										shown === "list" && "transition-opacity duration-standard ease-enter starting:opacity-0",
+							)}
+						>
+							{shown === "list" && (
+								<ApplicationList
+									applications={filtered}
+									showClosed={closed}
+									onTagSelect={filterByTag}
+									footer={closedLine}
+								/>
+							)}
+							{shown === "board" && (
+								<>
+									<ApplicationBoard applications={filtered} showClosed={closed} onSaveJob={() => setAdding(true)} />
+									{closedLine}
+								</>
+							)}
+							{shown === "calendar" && (
+								<ApplicationCalendar
+									compact={phone}
+									applications={filtered.filter((application) => closed || application.status !== "closed")}
+									allApplications={applications ?? []}
+									onClearFilters={text || needsYou || followUp ? clearFilters : undefined}
+								/>
+							)}
+							{shown === "insights" && <ApplicationInsights applications={applications ?? []} />}
+						</div>
+					</Suspense>
 				)}
 			</PageBody>
 
 			<HotkeysProvider scope={overlayScope} exclusive enabled={adding || importing || exporting || managingLanes}>
-				<AddApplicationDialog
-					open={adding}
-					initialCapture={capture}
-					onOpenChange={(open) => {
-						setAdding(open);
-						if (!open) setCapture(null);
-					}}
-					onAdded={(id) =>
-						void navigate({ to: "/dashboard/applications/$applicationId/{-$tab}", params: { applicationId: id } })
-					}
-				/>
-				<ImportApplicationsSheet open={importing} onOpenChange={setImporting} />
-				<ManageLanesSheet open={managingLanes} onOpenChange={setManagingLanes} />
-				<ExportApplicationsSheet
-					open={exporting}
-					onOpenChange={setExporting}
-					applications={fullApplications ?? []}
-					filtered={filteredFullApplications.filter((application) => closed || application.status !== "closed")}
-				/>
+				<DeferredOverlay open={adding}>
+					<AddApplicationDialog
+						open={adding}
+						initialCapture={capture}
+						onOpenChange={(open) => {
+							setAdding(open);
+							if (!open) setCapture(null);
+						}}
+						onAdded={(id) =>
+							void navigate({ to: "/dashboard/applications/$applicationId/{-$tab}", params: { applicationId: id } })
+						}
+					/>
+				</DeferredOverlay>
+				<DeferredOverlay open={importing}>
+					<ImportApplicationsSheet open={importing} onOpenChange={setImporting} />
+				</DeferredOverlay>
+				<DeferredOverlay open={managingLanes}>
+					<ManageLanesSheet open={managingLanes} onOpenChange={setManagingLanes} />
+				</DeferredOverlay>
+				<DeferredOverlay open={exporting}>
+					<ExportApplicationsSheet
+						open={exporting}
+						onOpenChange={setExporting}
+						applications={fullApplications ?? []}
+						filtered={filteredFullApplications.filter((application) => closed || application.status !== "closed")}
+					/>
+				</DeferredOverlay>
 			</HotkeysProvider>
 		</Page>
 	);
@@ -571,4 +679,13 @@ function ViewSkeleton({ view }: { view: View }) {
 			</div>
 		);
 	return <Skeleton className="mt-3 h-96 rounded-lg" />;
+}
+
+function InsightsSkeleton() {
+	return (
+		<div className="flex flex-col gap-8 pt-6">
+			<Skeleton className="h-[58px] max-w-2xl" />
+			<Skeleton className="h-56" />
+		</div>
+	);
 }

@@ -4,9 +4,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { legacyDocumentsSearch } from "./-documents-search";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
+import { prefetchDashboardNavigation } from "@/features/applications/queries";
 import { useOverlayHistory } from "@/features/career/hooks";
 import { useCareerTime, useNow, ZoneNamedOnPage } from "@/features/career/shared";
 import { TodayPage, TodayTimezoneNote } from "@/features/career/today";
+import { todayNotifications, recentDocuments } from "@/features/career/today-queries";
 import { getPageTitle } from "@/libs/seo";
 
 export const Route = createFileRoute("/dashboard/")({
@@ -20,8 +22,13 @@ export const Route = createFileRoute("/dashboard/")({
 			...(documents ? { documents } : {}),
 		};
 	},
-	beforeLoad: ({ search }) => {
+	beforeLoad: ({ search, cause, preload, context }) => {
 		if (search.documents) throw redirect({ to: "/dashboard/documents", search: search.documents, replace: true });
+		if (preload || cause !== "enter") return;
+		// These queries are required even for an empty Today. Schedules and roles still wait for activity.
+		prefetchDashboardNavigation(context.queryClient, "today");
+		void context.queryClient.prefetchQuery(todayNotifications());
+		void context.queryClient.prefetchQuery(recentDocuments());
 	},
 	component: RouteComponent,
 });

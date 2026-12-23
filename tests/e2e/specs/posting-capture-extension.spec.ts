@@ -13,24 +13,47 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 	await import("node:fs/promises").then((fs) => fs.mkdir(archive, { recursive: true }));
 	test.setTimeout(120000);
 	const context = await chromium.launchPersistentContext(archive + "/extension-profile", {
-		headless: false,
+		headless: !!process.env.CAPTURE_BROWSER_PATH,
+		executablePath: process.env.CAPTURE_BROWSER_PATH,
 		channel: "chromium",
 		ignoreDefaultArgs: ["--disable-extensions"],
 		args: [
 			"--enable-unsafe-extension-debugging",
-			"--disable-extensions-except=" + resolve("apps/web/dist/capture-helper"),
-			"--load-extension=" + resolve("apps/web/dist/capture-helper"),
+			...(!process.env.CAPTURE_BROWSER_PATH?.includes("Google Chrome")
+				? [
+						"--disable-extensions-except=" + resolve("apps/web/dist/capture-helper"),
+						"--load-extension=" + resolve("apps/web/dist/capture-helper"),
+					]
+				: []),
 		],
 	});
 	try {
 		const browser = context.browser();
 		if (!browser) throw new Error("Missing extension browser");
 		const cdp = await browser.newBrowserCDPSession();
+		const path = resolve("apps/web/dist/capture-helper");
 		const ext = await cdp.send("Extensions.getExtensions");
-		const extension = ext.extensions.find((x) => x.path === resolve("apps/web/dist/capture-helper"));
-		if (!extension) throw new Error("MV3 helper did not load");
-		const id = extension.id;
-		console.log("EXTENSION", ext);
+		// Branded Chrome can ignore --load-extension. Use the debugger's temporary installation in that case.
+		let extension = ext.extensions.find((x) => x.path === path);
+		if (!extension) {
+			// Developer mode applies only to the disposable test profile.
+			const manager = await context.newPage();
+			await manager.goto("chrome://extensions/");
+			const toggle = manager.locator("#devMode");
+			if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
+			await cdp.send("Extensions.loadUnpacked", { path });
+			await expect
+				.poll(
+					async () => (await cdp.send("Extensions.getExtensions")).extensions.some((x) => x.path === path && x.enabled),
+					{ timeout: 3500 },
+				)
+				.toBe(true);
+			await manager.close();
+			extension = (await cdp.send("Extensions.getExtensions")).extensions.find((x) => x.path === path);
+		}
+		if (!extension?.enabled) throw new Error("Extension failed to load in the test profile");
+		const { id } = extension;
+		console.log("EXTENSION", extension);
 		const signup = await context.request.post(server + "/api/auth/sign-up/email", {
 			headers: { origin: server },
 			data: {
@@ -56,6 +79,10 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 		await job.goto("https://jobs.example.test/job/independent?jk=74&token=QUERY_PRIVATE#FRAGMENT_PRIVATE");
 		const action = () => openExtensionAction(cdp, id, job);
 		let popup = await action();
+		await expect.poll(() => popup("document.querySelector('#role').textContent")).toBe("Session Engineer");
+		expect(await popup("document.querySelector('#description').value")).toBe("Build session-visible tools.");
+		expect(await popup("chrome.storage.local.get(null)")).toEqual({});
+		await popup("document.querySelector('#settings').click()");
 		await popup(
 			`document.querySelector('#server').value=${JSON.stringify(server)};document.querySelector('#connect').dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}))`,
 		);
@@ -94,9 +121,11 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 		await dialog.getByRole("button", { name: "Update posting details" }).click();
 		await expect(dialog).not.toBeVisible();
 		popup = await action();
+		await popup("document.querySelector('#settings').click()");
 		await popup("document.querySelector('#disconnect').click()");
-		await expect.poll(() => popup("document.querySelector('#connect').hidden")).toBe(false);
+		await expect.poll(() => popup("document.querySelector('#connection').textContent")).toBe("https://rxresu.me");
 		expect(await popup("chrome.storage.local.get(null)")).toEqual({});
+		await popup("document.querySelector('#settings').click()");
 		await popup(
 			`document.querySelector('#server').value=${JSON.stringify(server)};document.querySelector('#connect').dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}))`,
 		);
@@ -114,6 +143,20 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 			JSON.stringify({ id, extension: ext, posts, final }, null, 2),
 		);
 		console.log("BASELINE ACTUAL EXTENSION PASS");
+		await popup.close();
+		// Explicitly selected text wins even when the page also advertises a different structured job.
+		await job.evaluate(() => {
+			const article = document.querySelector("article");
+			if (!article) throw new Error("Missing selection fixture");
+			article.textContent = "Designer — Lumen Workshop (Berlin)";
+			const range = document.createRange();
+			range.selectNodeContents(article);
+			getSelection()?.removeAllRanges();
+			getSelection()?.addRange(range);
+		});
+		popup = await action();
+		expect(await popup("document.querySelector('#role').textContent")).toBe("Designer");
+		expect(await popup("document.querySelector('#company').textContent")).toBe("Lumen Workshop");
 		await popup.close();
 		await job.goto("https://jobs.example.test/job/selection");
 		await job.evaluate(() => {
@@ -305,12 +348,70 @@ test("actual MV3 action through real extension popup and isolated Chrome injecti
 		popup = await action();
 		const pagesBefore = context.pages().length;
 		await popup("document.querySelector('#capture').click()");
-		await expect
-			.poll(() => popup("document.querySelector('#status').textContent"))
-			.toContain("No single structured posting found");
+		await expect.poll(() => popup("document.querySelector('#status').textContent")).toContain("Highlight the job text");
 		expect(context.pages()).toHaveLength(pagesBefore);
 		writeFileSync(archive + "/disclosure-hidden-only.json", JSON.stringify({ destinationOpened: false }, null, 2));
+		await popup.close();
+		await job.goto("https://jobs.example.test/job/independent?unknown=SECRET");
+		popup = await action();
+		expect(await popup("document.querySelector('#link-row').getClientRects().length")).toBe(0);
+		expect(await popup("document.querySelector('#warning').textContent")).toContain("Link omitted");
+		await popup(
+			"document.querySelector('#description').value='Edited job description';document.querySelector('#description').dispatchEvent(new Event('input'))",
+		);
+		dest = context.waitForEvent("page");
+		await popup("document.querySelector('#capture').click()").catch(() => {});
+		review = await dest;
+		dialog = review.getByRole("dialog", { name: "Save a job", exact: true });
+		await expect(dialog.getByLabel("Saved description")).toHaveValue("Edited job description");
+		await expect(dialog.getByLabel("Job link or posting text")).toHaveValue("");
 		expect(posts.filter((u) => /ai\/|parse-posting|autofill/.test(u))).toEqual([]);
+
+		// Use the real popup, packet parser and isolated-world script on a synthetic employer page.
+		const targetUrl = "https://jobs.lever.co/fictional/role";
+		await context.route(targetUrl, (route) =>
+			route.fulfill({
+				contentType: "text/html",
+				body: '<form><input id="email" type="email"><input name="name" value="Existing name"><button>Submit</button></form>',
+			}),
+		);
+		await job.goto(targetUrl);
+		popup = await action();
+		const packet = {
+			format: "reactive-resume-application-packet",
+			version: 1,
+			approvedAt: "2026-11-01T00:00:00.000Z",
+			review: {
+				selection: { applicationId: "job", targetUrl, includeContact: true, answerIds: [], letterWords: null },
+				fingerprint: "a".repeat(64),
+				application: { id: "job", company: "Fictional", role: "Designer" },
+				contact: { givenName: "Maya", familyName: "Chen", email: "maya@example.test", phone: "" },
+				profileRevision: "1",
+				profileReviewedAt: null,
+				experience: "",
+				letterText: "",
+				answers: [],
+				documents: [],
+			},
+			documents: [],
+		};
+		await popup(`
+		  document.querySelector("#open-packet").click();
+		  const transfer=new DataTransfer();
+		  transfer.items.add(new File([JSON.stringify(${JSON.stringify(packet)})],"review.json",{type:"application/json"}));
+		  const picker=document.querySelector("#packet-file");
+		  picker.files=transfer.files;
+		  picker.dispatchEvent(new Event("change"));
+		`);
+		await expect.poll(() => popup("document.querySelector('#approval').hidden")).toBe(false);
+		expect(await popup("document.querySelector('#fill-packet').disabled")).toBe(true);
+		await expect(job.locator("#email")).toHaveValue("");
+		await popup("document.querySelector('#packet-reviewed').click(); document.querySelector('#fill-packet').click()");
+		await expect.poll(() => popup("document.querySelector('#fill-report').textContent")).toContain("1 item filled");
+		await expect(job.locator("#email")).toHaveValue("maya@example.test");
+		await expect(job.locator("[name=name]")).toHaveValue("Existing name");
+		expect(job.url()).toBe(targetUrl);
+		expect(await popup("chrome.storage.local.get(null)")).toEqual({ installation: server });
 	} finally {
 		await context.close();
 	}

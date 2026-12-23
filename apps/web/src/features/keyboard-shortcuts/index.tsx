@@ -17,11 +17,13 @@ import { CharacterShortcutSetting } from "./character-shortcuts";
 import { APP_GROUP, groupShortcuts } from "./groups";
 import { useShortcutSettings } from "./settings";
 import { showKeyboardShortcuts, useShortcutHelp } from "./store";
+import { useClosingValue } from "@/hooks/use-closing-value";
 
 /** The `?` shortcut and its dialog. The sidebar's Shortcuts row and the command palette open the same list. */
 export function KeyboardShortcuts() {
 	const { t } = useLingui();
-	const { shortcuts, opener, page, description, close } = useShortcutHelp();
+	const help = useShortcutHelp((state) => (state.shortcuts ? state : null));
+	const [shown, onOpenChangeComplete] = useClosingValue(help);
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const scope = useId();
 	useHotkey(
@@ -40,24 +42,19 @@ export function KeyboardShortcuts() {
 		},
 	);
 
+	if (!shown?.shortcuts) return null;
+	const { shortcuts, opener, page, description, close } = shown;
 	return (
 		<Dialog
-			open={shortcuts !== null}
+			open={help !== null}
+			onOpenChangeComplete={onOpenChangeComplete}
 			onOpenChange={(value) => {
 				if (!value) close();
 			}}
 		>
-			{shortcuts !== null && (
-				<HotkeysProvider scope={scope} exclusive>
-					<ShortcutContent
-						shortcuts={shortcuts}
-						page={page}
-						description={description}
-						onClose={close}
-						opener={opener}
-					/>
-				</HotkeysProvider>
-			)}
+			<HotkeysProvider scope={scope} exclusive>
+				<ShortcutContent shortcuts={shortcuts} page={page} description={description} onClose={close} opener={opener} />
+			</HotkeysProvider>
 		</Dialog>
 	);
 }

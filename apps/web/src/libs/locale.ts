@@ -11,6 +11,7 @@ import {
 	localizedUrl,
 	supportedLocales,
 } from "@reactive-resume/utils/locale";
+import { getRelativeTimeFormatter } from "./formatters";
 
 const storageKey = "locale";
 const persistLocale = (locale: Locale) => Cookies.set(storageKey, locale, { expires: 365, path: "/", sameSite: "lax" });
@@ -89,19 +90,6 @@ export const resolveLocale = (locale: string): Locale => {
 	return isLocale(locale) && selectableLocales.includes(locale) ? locale : defaultLocale;
 };
 
-// Changing the locale reloads the page (`changeLocale`), so one formatter per locale is enough.
-const relativeTimeFormatters = new Map<string, Intl.RelativeTimeFormat>();
-
-function getRelativeTimeFormatter(locale: string, style: Intl.RelativeTimeFormatStyle = "long") {
-	const key = `${locale}:${style}`;
-	let formatter = relativeTimeFormatters.get(key);
-	if (!formatter) {
-		formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
-		relativeTimeFormatters.set(key, formatter);
-	}
-	return formatter;
-}
-
 /** "20 minutes ago"; with `short`, "20 min. ago", for narrow places such as a document card. */
 export function formatRelativeTime(value: Date | string, locale: string, style: Intl.RelativeTimeFormatStyle = "long") {
 	const formatter = getRelativeTimeFormatter(locale, style);
@@ -144,6 +132,38 @@ const loadMessages = async (locale: Locale) => {
 	return messages;
 };
 
+// Public and sign-in pages only load the translations their modules can use.
+// One pending read covers both the explicit-language preload and route activation.
+let entry: { locale: Locale; messages: Promise<Messages | undefined> } | undefined;
+let entryActive = false;
+
+export function isLocaleReady(locale: string, publicPage = false) {
+	return i18n.locale === locale && (publicPage || !entryActive);
+}
+
+function entryMessages(locale: Locale) {
+	if (entry?.locale === locale) return entry.messages;
+	const version = document.querySelector<HTMLMetaElement>('meta[name="entry-catalog"]')?.content;
+	if (!version || !/^[a-f0-9]{16}$/.test(version)) return;
+	const messages = fetch(`/assets/entry-${version}-${locale}.json`)
+		.then(async (response) => {
+			if (!response.ok) return;
+			const data: Messages = await response.json();
+			if (Object.hasOwn(data, localeMap["en-US"].id)) return data;
+		})
+		.catch(() => undefined);
+	entry = { locale, messages };
+	return messages;
+}
+
+// An explicit choice wins even when the session is still loading. Start its module fetch
+// now and leave activation, the fallback and any error to loadLocale after the session resolves.
+export function preloadLocale(locale: Locale, publicPage = false) {
+	if (isLocaleReady(locale, publicPage)) return;
+	if (publicPage && entryMessages(locale)) return;
+	void loadMessages(locale).catch(() => {});
+}
+
 export const getLocaleMessages = async (locale: string) => {
 	const resolvedLocale = resolveLocale(locale);
 	let messages: Messages;
@@ -157,11 +177,17 @@ export const getLocaleMessages = async (locale: string) => {
 	}
 };
 
-export const loadLocale = async (locale: string, current = () => true) => {
-	// Re-activating the active locale emits "change" and re-renders every translated component.
-	if (i18n.locale === locale) return;
-	const { locale: resolvedLocale, messages } = await getLocaleMessages(locale);
-	if (current()) i18n.loadAndActivate({ locale: resolvedLocale, messages });
+export const loadLocale = async (locale: string, current = () => true, publicPage = false) => {
+	// Upgrade once on entry into the app, and never downgrade the same active language.
+	// Re-activation emits "change" and renders all translated components.
+	if (isLocaleReady(locale, publicPage)) return;
+	const language = resolveLocale(locale);
+	const subset = publicPage ? await entryMessages(language) : undefined;
+	const catalog = subset ? { locale: language, messages: subset } : await getLocaleMessages(language);
+	if (!current()) return;
+	entry = undefined;
+	entryActive = !!subset;
+	i18n.loadAndActivate(catalog);
 };
 
 export const changeLocale = (value: string | null) => {

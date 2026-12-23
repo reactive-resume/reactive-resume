@@ -3,7 +3,10 @@ import { getSectionTitle } from "@/libs/resume/section";
 
 const hasTitle = (title: string): boolean => title.trim().length > 0;
 
-export const resolveLayoutSectionTitle = (data: ResumeData, sectionId: string): string => {
+export const resolveLayoutSectionTitle = (
+	data: Pick<ResumeData, "summary" | "sections" | "customSections">,
+	sectionId: string,
+): string => {
 	if (sectionId === "summary") return hasTitle(data.summary.title) ? data.summary.title : getSectionTitle("summary");
 
 	if (sectionId in data.sections) {

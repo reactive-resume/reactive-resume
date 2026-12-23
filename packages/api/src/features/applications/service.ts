@@ -7,33 +7,29 @@ import type {
 	ApplicationTimelineEntry,
 	InterviewDetails,
 } from "@reactive-resume/schema/applications/data";
+import type { SQL } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/client";
-import { and, arrayContains, asc, count, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import { and, arrayContains, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
-import { lintResumeForAts } from "@reactive-resume/resume/ats";
-import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { latestStageEntryId } from "@reactive-resume/schema/applications/data";
 import { SUBMITTED_DOCUMENT_LOCKED } from "@reactive-resume/schema/applications/errors";
 import { isDateOnlyFollowUp } from "@reactive-resume/schema/applications/follow-up";
-import { canonicalOpportunityUrl } from "@reactive-resume/schema/applications/posting-url";
-import { careerWorkspaceDataSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
-import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
+import { applicationNavigation } from "@reactive-resume/schema/applications/navigation";
 import { generateId } from "@reactive-resume/utils/string";
-import { requestRunCancellation } from "../agent/cancellation";
 import { prepareRunAt } from "../career/scheduling";
-import { coverLetterService, linkLetterToApplication } from "../cover-letters/service";
-import { writeLetterVersion } from "../cover-letters/versions";
-import { isLive } from "../documents/live";
+import { linkLetterToApplication } from "../cover-letters/service";
+import { readableByOwner } from "../documents/live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
-import { resumeService } from "../resume/service";
-import { writeVersion } from "../resume/version-history";
-import { getStorageService, uploadFile } from "../storage/service";
+import { uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
-import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
-import { syncFollowUp } from "./follow-up";
-import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
+import { bulkUpdate } from "./bulk";
+import { assertUntrackedPosting, findTrackedPosting, importPostingCheck } from "./duplicates";
+import { insertFollowUps, syncFollowUp } from "./follow-up";
+import { applicationTransitionValues, ensureApplicationPipeline } from "./lanes";
+import { hasSubmitted, isSentStage, recordSentResume, sentDocuments } from "./submissions";
+import { applicationTrash, deleteApplicationAttachments } from "./trash";
 
 /**
  * Saves a new application inside the caller's transaction, under the user's lock: Add application, and Copy for a job
@@ -132,6 +128,7 @@ function timelineDay(value: Date | string) {
 }
 
 function sortTimeline(activity: ApplicationTimelineEntry[]): ApplicationTimelineEntry[] {
+	if (activity.length < 2) return activity;
 	return [...activity].sort(
 		(a, b) =>
 			new Date(b.at).getTime() - new Date(a.at).getTime() ||
@@ -200,304 +197,25 @@ export async function assertApplicationVersion(
 		throw new ORPCError("CONFLICT", { message: "The application changed. Review it and try again." });
 }
 
-async function assertOwnedResume(userId: string, resumeId: string | null | undefined) {
-	if (!resumeId) return;
-	await resumeService.getById({ id: resumeId, userId });
+/** Use the same visibility as a full document read. Avoid loading contents, linked styles and AI usage to check IDs. */
+async function assertLinkedDocuments(
+	reader: DbOrTx,
+	userId: string,
+	items: Pick<EditableFields, "resumeId" | "coverLetterId">[],
+) {
+	for (const key of ["resumeId", "coverLetterId"] as const) {
+		const ids = [...new Set(items.map((item) => item[key]).filter((id): id is string => !!id))];
+		if (ids.length === 0) continue;
+		const table = key === "resumeId" ? schema.resume : schema.coverLetter;
+		const [row] = await reader
+			.select({ total: count() })
+			.from(table)
+			.where(readableByOwner(table, userId, ids));
+		if (row?.total !== ids.length) throw new ORPCError("NOT_FOUND");
+	}
 }
-
-async function assertOwnedCoverLetter(userId: string, coverLetterId: string | null | undefined) {
-	if (!coverLetterId) return;
-	await coverLetterService.getById({ id: coverLetterId, userId });
-}
-
-// Stages at which an application has been sent.
-const SENT_STAGES = new Set<ApplicationStatus>(["applied", "screening", "interview", "offer"]);
-
-/** Whether a stage means the application has already been sent (and so carries a submission record). */
-const isSentStage = (status: ApplicationStatus) => SENT_STAGES.has(status);
 
 type ApplicationRow = typeof schema.application.$inferSelect;
-
-type SubmissionHistory = Pick<
-	ApplicationRow,
-	"status" | "activity" | "sentResumeVersionId" | "sentCoverLetterVersionId" | "submittedAt"
->;
-
-/**
- * Whether this application has already been submitted at any point in its life. The immediate status alone is not
- * enough: a Closed job may have been Applied earlier, and reopening it must not turn a late-linked draft into a new
- * sent receipt. `submittedAt` is durable (timeline edits cannot remove it); sent versions and a stage entry in a sent
- * stage are fallbacks for rows created before the marker existed. appliedAt is not sound (Saved rows carry a default).
- */
-export const hasSubmitted = (row: SubmissionHistory) =>
-	row.submittedAt != null ||
-	isSentStage(row.status) ||
-	Boolean(row.sentResumeVersionId) ||
-	Boolean(row.sentCoverLetterVersionId) ||
-	row.activity.some((entry) => entry.type === "stage" && isSentStage(entry.stage));
-
-/**
- * Once an application has been sent (Applied or later), its linked resume is saved as a "sent" version, named after
- * the company, with its Check score at the time, and so is its linked letter. The application keeps pointing at
- * them, so it can open exactly what went out while the documents move on.
- */
-export async function recordSentResume(
-	row: ApplicationRow,
-	client: DbOrTx,
-	previouslySubmitted = false,
-): Promise<ApplicationRow> {
-	if (!SENT_STAGES.has(row.status)) return row;
-	const changes: Partial<ApplicationRow> = {};
-	const recordedAt = row.submittedAt ?? new Date();
-	// The first sent snapshot also fixes the durable lifetime submission marker. Later timeline edits cannot erase it.
-	if (!row.submittedAt) changes.submittedAt = recordedAt;
-	const [workspace] = await client
-		.select()
-		.from(schema.careerWorkspace)
-		.where(and(eq(schema.careerWorkspace.applicationId, row.id), eq(schema.careerWorkspace.userId, row.userId)));
-	if (!workspace?.submissionReview && !row.submittedAt && !previouslySubmitted) {
-		const data = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...workspace?.data });
-		const submissionReview = {
-			at: recordedAt.toISOString(),
-			checklist: [...data.checklist],
-			documents: Boolean(row.resumeId || row.coverLetterId || row.resumeFileUrl || row.coverLetterUrl),
-			answers: data.answers.length > 0,
-			answerVersionId: null,
-			stageEntryId:
-				row.activity.findLast(
-					(entry) => entry.type === "stage" && entry.stage === "applied" && entry.canonicalTransition !== false,
-				)?.id ?? null,
-		};
-		await client
-			.insert(schema.careerWorkspace)
-			.values({ applicationId: row.id, userId: row.userId, data, submissionReview })
-			// Recording review metadata must not make unchanged answers look edited after submission.
-			.onConflictDoUpdate({
-				target: schema.careerWorkspace.applicationId,
-				set: { submissionReview, updatedAt: sql`${schema.careerWorkspace.updatedAt}` },
-			});
-	}
-
-	if (row.resumeId && !row.sentResumeVersionId) {
-		const [resume] = await client
-			.select()
-			.from(schema.resume)
-			.where(and(eq(schema.resume.id, row.resumeId), eq(schema.resume.userId, row.userId), isLive(schema.resume)))
-			.for("update");
-		if (!resume)
-			throw new ORPCError("NOT_FOUND", { message: "The linked resume is unavailable. Restore it before submitting." });
-		const version = await writeVersion(client, {
-			resumeId: row.resumeId,
-			userId: row.userId,
-			data: resume.data,
-			aiOperationIds: resume.aiOperationIds,
-			kind: "sent",
-			name: row.company,
-		});
-		changes.sentResumeVersionId = version.id;
-		changes.sentCheckScore = lintResumeForAts(resume.data).score;
-	}
-
-	// The letter sent with it is kept the same way.
-	if (row.coverLetterId && !row.sentCoverLetterVersionId) {
-		const [stored] = await client
-			.select()
-			.from(schema.coverLetter)
-			.where(
-				and(
-					eq(schema.coverLetter.id, row.coverLetterId),
-					eq(schema.coverLetter.userId, row.userId),
-					isLive(schema.coverLetter),
-				),
-			)
-			.for("update");
-		if (!stored)
-			throw new ORPCError("NOT_FOUND", { message: "The linked letter is unavailable. Restore it before submitting." });
-		const letter = coverLetterSchema.parse(stored);
-		if (letter.sourceResumeId && (letter.senderLinked || letter.designLinked)) {
-			const [source] = await client
-				.select()
-				.from(schema.resume)
-				.where(
-					and(eq(schema.resume.id, letter.sourceResumeId), eq(schema.resume.userId, row.userId), isLive(schema.resume)),
-				)
-				.for("update");
-			if (source) {
-				const linked = copyCoverLetterStyle(source.data, letter.style.sectionId, letter.style.itemId);
-				letter.style = {
-					...letter.style,
-					...(letter.senderLinked ? { basics: linked.basics, picture: linked.picture } : {}),
-					...(letter.designLinked ? { metadata: linked.metadata } : {}),
-				};
-			}
-		}
-		const version = await writeLetterVersion(client, { letter, userId: row.userId, kind: "sent", name: row.company });
-		changes.sentCoverLetterVersionId = version.id;
-	}
-
-	if (Object.keys(changes).length === 0) return row;
-	const [updated] = await client
-		.update(schema.application)
-		.set(changes)
-		.where(eq(schema.application.id, row.id))
-		.returning();
-	return updated ?? row;
-}
-
-async function assertOwnedResumes(userId: string, resumeIds: (string | null | undefined)[]) {
-	const uniqueResumeIds = [...new Set(resumeIds.filter((id): id is string => !!id))];
-	await Promise.all(uniqueResumeIds.map((resumeId) => assertOwnedResume(userId, resumeId)));
-}
-
-function storageKeyFromApplicationUrl(userId: string, value: string | null | undefined) {
-	if (!value) return null;
-
-	let pathname: string;
-	try {
-		pathname = value.startsWith("/") ? value : new URL(value).pathname;
-	} catch {
-		return null;
-	}
-
-	// Only the single file uploadFile writes (pictures/<uuid>.pdf, older ones <timestamp>.pdf): an edited URL
-	// must never point delete at a folder or another kind of file.
-	const key = pathname.match(/^\/(?:api\/)?(uploads\/[^/]+\/pictures\/[\w-]+\.pdf)$/)?.[1];
-	return key?.startsWith(`uploads/${userId}/`) ? key : null;
-}
-
-async function deleteApplicationAttachments(
-	userId: string,
-	applications: Pick<EditableFields, "resumeFileUrl" | "coverLetterUrl" | "postingFileUrl">[],
-) {
-	const candidateKeys = [
-		...new Set(
-			applications.flatMap((application) => [
-				storageKeyFromApplicationUrl(userId, application.resumeFileUrl),
-				storageKeyFromApplicationUrl(userId, application.coverLetterUrl),
-				storageKeyFromApplicationUrl(userId, application.postingFileUrl),
-			]),
-		),
-	].filter((key): key is string => !!key);
-
-	if (candidateKeys.length === 0) return;
-
-	const remainingApplications = await db
-		.select({
-			resumeFileUrl: schema.application.resumeFileUrl,
-			coverLetterUrl: schema.application.coverLetterUrl,
-			postingFileUrl: schema.application.postingFileUrl,
-		})
-		.from(schema.application)
-		.where(eq(schema.application.userId, userId));
-
-	const referencedKeys = new Set(
-		remainingApplications.flatMap((application) => [
-			storageKeyFromApplicationUrl(userId, application.resumeFileUrl),
-			storageKeyFromApplicationUrl(userId, application.coverLetterUrl),
-			storageKeyFromApplicationUrl(userId, application.postingFileUrl),
-		]),
-	);
-	const keys = candidateKeys.filter((key) => !referencedKeys.has(key));
-
-	if (keys.length === 0) return;
-	const storageService = getStorageService();
-	await Promise.allSettled(keys.map((key) => storageService.delete(key)));
-}
-
-function applicationThreads(reader: DbOrTx, userId: string, applicationIds: string[]) {
-	if (!applicationIds.length) return Promise.resolve([]);
-	return reader
-		.select({ id: schema.agentThread.id, runId: schema.agentThread.activeRunId })
-		.from(schema.agentThread)
-		.where(and(eq(schema.agentThread.userId, userId), inArray(schema.agentThread.applicationId, applicationIds)));
-}
-
-/** Captured run IDs cannot cancel a newer conversation started after a restore. */
-async function stopApplicationRuns(threads: { runId: string | null }[]) {
-	await Promise.allSettled(
-		threads.flatMap((thread) => (thread.runId ? [requestRunCancellation(thread.runId, "APPLICATION_TRASHED")] : [])),
-	);
-}
-
-/** Preserve rows, foreign keys and files; serialize with application/document writers before hiding active work. */
-async function trashApplications(userId: string, ids: string[]) {
-	const result = await db.transaction(async (tx) => {
-		await lockUser(tx, userId);
-		const rows = await tx
-			.select()
-			.from(schema.application)
-			.where(and(activeApplications(userId), inArray(schema.application.id, ids)))
-			.orderBy(schema.application.id)
-			.for("update");
-		const threads = await applicationThreads(
-			tx,
-			userId,
-			rows.map((row) => row.id),
-		);
-		for (const row of rows) {
-			// Millisecond tokens stay distinct even when restore and re-trash occur within one clock tick.
-			const at = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
-			await tx
-				.update(schema.application)
-				.set({ trashedAt: at, updatedAt: at })
-				.where(and(eq(schema.application.id, row.id), activeApplications(userId)));
-		}
-		if (rows.length)
-			await tx
-				.update(schema.careerJob)
-				.set({ status: "canceled", lease: null, leaseUntil: null })
-				.where(
-					and(
-						eq(schema.careerJob.userId, userId),
-						inArray(
-							schema.careerJob.scheduleId,
-							tx
-								.select({ id: schema.careerSchedule.id })
-								.from(schema.careerSchedule)
-								.where(
-									and(
-										eq(schema.careerSchedule.userId, userId),
-										inArray(
-											schema.careerSchedule.applicationId,
-											rows.map((row) => row.id),
-										),
-									),
-								),
-						),
-						inArray(schema.careerJob.status, ["queued", "running"]),
-					),
-				);
-		return { deleted: rows.length, threads };
-	});
-	await stopApplicationRuns(result.threads);
-	return { deleted: result.deleted };
-}
-
-/** Trash keeps an application for 30 days, the same rule as documents (documents/service.ts). */
-const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-/**
- * Applications had no expiry before this rule shipped. Anything already in Trash then counts its 30 days from this
- * date, so nothing a person parked there under the old promise disappears early. Set to the release date.
- */
-const TRASH_RETENTION_FROM = Date.UTC(2026, 11, 1);
-
-/** When an application trashed at this time is deleted permanently. */
-function trashExpiresAt(trashedAt: Date) {
-	return new Date(Math.max(trashedAt.getTime(), TRASH_RETENTION_FROM) + TRASH_RETENTION_MS);
-}
-
-async function lockedTrash(tx: DbOrTx, input: { userId: string; id: string; trashedAt: Date }) {
-	await lockUser(tx, input.userId);
-	const [row] = await tx
-		.select()
-		.from(schema.application)
-		.where(and(eq(schema.application.id, input.id), eq(schema.application.userId, input.userId)))
-		.for("update");
-	if (!row) throw new ORPCError("NOT_FOUND");
-	if (!row.trashedAt || row.trashedAt.getTime() !== input.trashedAt.getTime())
-		throw new ORPCError("CONFLICT", { message: "This application changed in Trash. Reload before trying again." });
-	return row;
-}
 
 /**
  * A rescheduled round moves its briefings with it (24h, 2h or the morning before the new time); a removed round pauses
@@ -629,55 +347,269 @@ async function withDocumentFiles<T>(
 	}
 }
 
-const stripUserId = <T extends { userId: string; activity?: ApplicationTimelineEntry[] }>(row: T) => {
-	const { userId: _userId, ...rest } = row;
-	return rest.activity ? { ...rest, activity: sortTimeline(rest.activity) } : rest;
-};
-
 // Hash the stored snapshot before display sorting; a timestamp alone can collide within one millisecond.
 const applicationReplyVersion = (row: ApplicationRow) => createHash("sha256").update(JSON.stringify(row)).digest("hex");
 const applicationContactsVersion = (row: Pick<ApplicationRow, "contacts">) =>
 	createHash("sha256").update(JSON.stringify(row.contacts)).digest("hex");
-const applicationView = (row: ApplicationRow) => ({
-	...stripUserId(row),
-	replyVersion: applicationReplyVersion(row),
-	contactsVersion: applicationContactsVersion(row),
-});
+function applicationView(row: ApplicationRow) {
+	const { userId: _userId, ...item } = row;
+	return {
+		...item,
+		activity: sortTimeline(item.activity),
+		replyVersion: applicationReplyVersion(row),
+		contactsVersion: applicationContactsVersion(row),
+	};
+}
+
+const navigationColumns = {
+	id: schema.application.id,
+	status: schema.application.status,
+	appliedAt: schema.application.appliedAt,
+	followUpAt: schema.application.followUpAt,
+	followUpDateOnly: schema.application.followUpDateOnly,
+	resumeId: schema.application.resumeId,
+	coverLetterId: schema.application.coverLetterId,
+	sentResumeVersionId: schema.application.sentResumeVersionId,
+	sentCoverLetterVersionId: schema.application.sentCoverLetterVersionId,
+};
+
+const choiceColumns = {
+	id: schema.application.id,
+	company: schema.application.company,
+	role: schema.application.role,
+	status: schema.application.status,
+	resumeId: schema.application.resumeId,
+	coverLetterId: schema.application.coverLetterId,
+	sentCoverLetterVersionId: schema.application.sentCoverLetterVersionId,
+};
 
 const applicationSummarySelect = {
-	id: schema.application.id,
-	userId: schema.application.userId,
+	...navigationColumns,
 	company: schema.application.company,
 	role: schema.application.role,
 	location: schema.application.location,
 	salary: schema.application.salary,
-	status: schema.application.status,
 	closedReason: schema.application.closedReason,
-	resumeId: schema.application.resumeId,
 	resumeFileUrl: schema.application.resumeFileUrl,
 	coverLetterUrl: schema.application.coverLetterUrl,
-	coverLetterId: schema.application.coverLetterId,
-	sentResumeVersionId: schema.application.sentResumeVersionId,
-	sentCoverLetterVersionId: schema.application.sentCoverLetterVersionId,
 	source: schema.application.source,
 	tags: schema.application.tags,
 	sourceUrl: schema.application.sourceUrl,
 	matchScore: schema.application.matchScore,
-	followUpAt: schema.application.followUpAt,
 	followUpNote: schema.application.followUpNote,
-	followUpDateOnly: schema.application.followUpDateOnly,
 	contacts: schema.application.contacts,
 	activity: sql<ApplicationTimelineEntry[]>`(select coalesce(jsonb_agg(case when entry->>'type' = 'note'
 		then entry || '{"text":"Followed up"}'::jsonb else entry end), '[]'::jsonb)
 		from jsonb_path_query(${schema.application.activity},
-		'$[*] ? (@.type == "stage" || @.type == "interview" || (@.type == "note" && exists(@.followedUp)))') as entry)`,
-	appliedAt: schema.application.appliedAt,
+		'$[*] ? (@.type == "stage" || @.type == "interview" || (@.type == "note" && exists(@.followedUp)))') as entry)`.mapWith(
+		sortTimeline,
+	),
 	createdAt: schema.application.createdAt,
 	updatedAt: schema.application.updatedAt,
 	laneId: schema.application.laneId,
 };
 
+/** Saved and closed jobs without a reminder only supply interview labels. For a lone
+ * Applied event at the recorded submission time, the legacy appliedAt fallback gives
+ * the identical stage, sent and reply dates. Keep unknown dates and later moves. */
+function agendaTimeline(job: AgendaRow) {
+	const { activity, status, followUpAt, appliedAt } = job;
+	if (!activity.length) return activity;
+	if ((status === "saved" || status === "closed") && !followUpAt) {
+		return activity.filter((entry) => entry.type === "interview");
+	}
+	const entry = activity[0];
+	if (
+		status === "applied" &&
+		activity.length === 1 &&
+		entry?.type === "stage" &&
+		entry.stage === status &&
+		!entry.dateUnknown &&
+		new Date(entry.at).getTime() === appliedAt.getTime()
+	) {
+		return [];
+	}
+	return activity;
+}
+
+type AgendaRow = Pick<
+	ApplicationRow,
+	keyof typeof navigationColumns | "company" | "role" | "closedReason" | "followUpNote" | "activity"
+> &
+	Partial<Pick<ApplicationRow, "location" | "salary" | "laneId">>;
+
+/** Most job rows have neither a reminder note nor sent documents. Omit these keys
+ * when empty. Keep an explicit false for exact reminders, including UTC midnight. */
+function agendaItem(job: AgendaRow) {
+	return {
+		id: job.id,
+		company: job.company,
+		role: job.role,
+		status: job.status,
+		...(job.closedReason !== null && { closedReason: job.closedReason }),
+		// Every agenda row has this timestamp. Only sent and attention rows need a Date in the sidebar.
+		appliedAt: job.appliedAt.getTime(),
+		activity: agendaTimeline(job),
+		...(job.followUpAt !== null && { followUpAt: job.followUpAt, followUpDateOnly: job.followUpDateOnly }),
+		...(job.followUpNote !== null && { followUpNote: job.followUpNote }),
+		...(job.resumeId !== null && { resumeId: job.resumeId }),
+		...(job.coverLetterId !== null && { coverLetterId: job.coverLetterId }),
+		...(job.sentResumeVersionId !== null && { sentResumeVersionId: job.sentResumeVersionId }),
+		...(job.sentCoverLetterVersionId !== null && { sentCoverLetterVersionId: job.sentCoverLetterVersionId }),
+		...(job.laneId != null && { laneId: job.laneId }),
+		...(job.location != null && { location: job.location }),
+		...(job.salary != null && { salary: job.salary }),
+	};
+}
+
+/** Offers can move a job. When the sidebar doesn't need its timeline, preserve the
+ * latest stage ID first, plus the others to recognize earlier optimistic writes. */
+function offerItem(job: AgendaRow) {
+	const item = agendaItem(job);
+	if (item.activity === job.activity) return item;
+	const latest = latestStageEntryId(job.activity);
+	if (latest === null) return item;
+	const ids = [latest];
+	for (const entry of job.activity) if (entry.type === "stage" && entry.id !== latest) ids.push(entry.id);
+	return { ...item, stageIds: ids };
+}
+
 export const applicationService = {
+	/** Share the agenda with the sidebar. Career and Offers need labels for every job,
+	 * including jobs with no events and old conversations about closed jobs. */
+	async agenda(userId: string, page: "today" | "career" | "offers") {
+		const scope = activeApplications(userId);
+		const {
+			status,
+			followUpAt,
+			sentResumeVersionId,
+			sentCoverLetterVersionId,
+			company,
+			role,
+			closedReason,
+			followUpNote,
+			activity,
+			updatedAt,
+			id,
+		} = applicationSummarySelect;
+		const columns = { ...navigationColumns, company, role, closedReason, followUpNote, activity };
+		const order = [sql`${updatedAt} desc nulls last`, desc(id)];
+		if (page !== "today") {
+			// A new offer can move an application with Undo. Keep the stage IDs,
+			// lane and salary hints, without reading contacts or whole initial details.
+			const { location, laneId, salary } = applicationSummarySelect;
+			const items = await db
+				.select({ ...columns, ...(page === "offers" ? { location, laneId, salary } : {}) })
+				.from(schema.application)
+				.where(scope)
+				.orderBy(...order);
+			const active = items.reduce((count, item) => count + Number(item.status !== "closed"), 0);
+			return {
+				total: items.length,
+				active,
+				items: page === "offers" ? items.map(offerItem) : items.map(agendaItem),
+			};
+		}
+		// Today's first-run prompt needs the total even if the filtered agenda is empty.
+		const totals = db
+			.select({
+				total: count().as("total"),
+				active: sql<number>`count(*) filter (where ${status} <> 'closed')`.mapWith(Number).as("active"),
+			})
+			.from(schema.application)
+			.where(scope)
+			.as("totals");
+		const relevant = or(
+			isNotNull(sentResumeVersionId),
+			isNotNull(sentCoverLetterVersionId),
+			and(
+				ne(status, "closed"),
+				or(
+					ne(status, "saved"),
+					isNotNull(followUpAt),
+					sql`${schema.application.activity} @? '$[*] ? (@.type == "interview")'`,
+				),
+			),
+		);
+		const rows = await db
+			.select({
+				total: totals.total,
+				active: totals.active,
+				item: columns,
+			})
+			.from(totals)
+			.leftJoin(schema.application, and(scope, relevant))
+			.orderBy(...order);
+		return {
+			total: rows[0]?.total ?? 0,
+			active: rows[0]?.active ?? 0,
+			// A left-join miss still has an empty, computed activity array.
+			items: rows.flatMap(({ item }) => (item?.id != null ? [agendaItem(item)] : [])),
+		};
+	},
+
+	/** Document pickers need a label, submission guards and the recipient's name.
+	 * No timeline, other contact details or eager workspace data. */
+	choices(userId: string) {
+		const { id, contacts, updatedAt } = schema.application;
+		return db
+			.select({ ...choiceColumns, firstContactName: sql<string | null>`${contacts}->0->>'name'` })
+			.from(schema.application)
+			.where(activeApplications(userId))
+			.orderBy(sql`${updatedAt} desc nulls last`, desc(id))
+			.execute();
+	},
+
+	/** Keep the editor's linked job, assistant context and paired download in one read.
+	 * A shared resume can belong to many jobs. Return only each lookup's first match,
+	 * in the same order as the board, even when the matches overlap. */
+	documentLinks(userId: string, input: { applicationId?: string | undefined; resumeId?: string | undefined }) {
+		const { id, status, laneId, closedReason, appliedAt, resumeId, coverLetterId, sentResumeVersionId, updatedAt } =
+			schema.application;
+		const order = [sql`${updatedAt} desc nulls last`, desc(id)];
+		const active = activeApplications(userId);
+		const newest = (...conditions: SQL[]) =>
+			inArray(
+				id,
+				db
+					.select({ id })
+					.from(schema.application)
+					.where(and(active, ...conditions))
+					.orderBy(...order)
+					.limit(1),
+			);
+		const matches = [];
+		if (input.applicationId) matches.push(eq(id, input.applicationId));
+		if (input.resumeId) {
+			const linked = eq(resumeId, input.resumeId);
+			matches.push(
+				newest(linked),
+				newest(linked, isNotNull(coverLetterId)),
+				newest(eq(status, "saved"), isNull(resumeId)),
+			);
+		}
+		if (!matches.length) return Promise.resolve([]);
+		return db
+			.select({ ...choiceColumns, laneId, closedReason, appliedAt, sentResumeVersionId })
+			.from(schema.application)
+			.where(and(active, or(...matches)))
+			.orderBy(...order)
+			.execute();
+	},
+
+	async navigation(userId: string) {
+		// Skip timeline expansion for rows that only contribute to the total or a sent date.
+		const { status, followUpAt, activity } = applicationSummarySelect;
+		const timeline = sql<ApplicationTimelineEntry[]>`case
+			when ${status} = 'closed' or (${status} = 'saved' and ${followUpAt} is null) then '[]'::jsonb
+			else ${activity} end`.mapWith(sortTimeline);
+		const jobs = await db
+			.select({ ...navigationColumns, activity: timeline })
+			.from(schema.application)
+			.where(activeApplications(userId));
+		return applicationNavigation(jobs);
+	},
+
 	findPosting: (input: { userId: string; sourceUrl: string }) => findTrackedPosting(db, input.userId, input.sourceUrl),
 	list: async (input: {
 		userId: string;
@@ -729,15 +661,15 @@ export const applicationService = {
 			.where(where)
 			.orderBy(sql`${schema.application.updatedAt} desc nulls last`, desc(schema.application.id));
 		const paged = input.limit !== undefined || input.offset !== undefined;
-		const [rows, totals] = await Promise.all([
+		// The projection already excludes owner IDs and orders timeline entries. Keep
+		// these rows intact instead of copying the whole result once more for display.
+		const [items, totals] = await Promise.all([
 			paged ? query.limit(input.limit ?? 20).offset(input.offset ?? 0) : query,
 			paged ? db.select({ total: count() }).from(schema.application).where(where) : undefined,
 		]);
-
-		const items = rows.map(stripUserId);
 		const initialDetailCount = input.includeInitialDetails ?? 0;
 		if (initialDetailCount === 0 || items.length === 0) {
-			return { items, total: totals?.[0]?.total ?? rows.length };
+			return { items, total: totals?.[0]?.total ?? items.length };
 		}
 
 		// Web keeps SQL order within each stage. Mobile differs only when the cutoff
@@ -762,7 +694,7 @@ export const applicationService = {
 				candidateIds.add(item.id);
 			}
 		}
-		if (candidateIds.size === 0) return { items, total: totals?.[0]?.total ?? rows.length };
+		if (candidateIds.size === 0) return { items, total: totals?.[0]?.total ?? items.length };
 
 		// Fetch candidates together so the initial response adds one bounded query, never one query per row.
 		const fullRows = await db
@@ -775,7 +707,7 @@ export const applicationService = {
 				const initialDetail = details.get(item.id);
 				return initialDetail ? { ...item, initialDetail } : item;
 			}),
-			total: totals?.[0]?.total ?? rows.length,
+			total: totals?.[0]?.total ?? items.length,
 		};
 	},
 
@@ -880,8 +812,7 @@ export const applicationService = {
 		};
 		// A retry of a create that already landed (a lost response, a second press) returns the same application.
 		if (newId && (await isRetriedCreate(db, { table: "application", id: newId, userId, request }))) return newId;
-		await assertOwnedResume(userId, fields.resumeId);
-		await assertOwnedCoverLetter(userId, fields.coverLetterId);
+		await assertLinkedDocuments(db, userId, [fields]);
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, (uploadedFields) =>
 			db.transaction((tx) =>
 				insertApplication(tx, {
@@ -895,7 +826,7 @@ export const applicationService = {
 			),
 		);
 	},
-	importMany: async (input: {
+	importMany: (input: {
 		userId: string;
 		items: (EditableFields & {
 			company: string;
@@ -907,24 +838,15 @@ export const applicationService = {
 			applicationDate?: string | undefined;
 		})[];
 	}) => {
-		if (!input.items.length) return { imported: 0 };
-		await assertOwnedResumes(
-			input.userId,
-			input.items.map((item) => item.resumeId),
-		);
-		const coverLetterIds = new Set(input.items.map((item) => item.coverLetterId).filter((id) => !!id));
-		await Promise.all([...coverLetterIds].map((id) => assertOwnedCoverLetter(input.userId, id)));
+		if (!input.items.length) return Promise.resolve({ imported: 0 });
 		return db.transaction(async (tx) => {
 			await lockUser(tx, input.userId);
+			await assertLinkedDocuments(tx, input.userId, input.items);
 			const pipeline = await ensureApplicationPipeline(tx, input.userId);
 			const values = [];
-			const urls = new Set<string>();
+			const checkPosting = importPostingCheck(tx, input.userId);
 			for (const { status, laneId, closedReason, stageEnteredAt, applicationDate, ...fields } of input.items) {
-				await assertUntrackedPosting(tx, input.userId, fields.sourceUrl);
-				const url = fields.sourceUrl && canonicalOpportunityUrl(fields.sourceUrl);
-				if (url && urls.has(url))
-					throw new ORPCError("CONFLICT", { message: "Import contains the same posting twice." });
-				if (url) urls.add(url);
+				await checkPosting(fields.sourceUrl);
 				if (applicationDate && stageEnteredAt && stageEnteredAt < applicationDate)
 					throw new ORPCError("BAD_REQUEST", { message: "Stage date must be on or after the application date." });
 				const appliedDate = applicationDate ? atFromDateString(applicationDate) : undefined;
@@ -971,10 +893,20 @@ export const applicationService = {
 					...(appliedDate ? { appliedAt: appliedDate } : {}),
 				});
 			}
-			const rows = await tx.insert(schema.application).values(values).returning();
-			for (const row of rows) {
-				await recordSentResume(row, tx, true);
-				if (row.followUpAt) await syncFollowUp(tx, row);
+			// An import can establish submission history but has no manual review. Include the
+			// immutable receipts in the initial insert, without returning every full job description.
+			const sent = values.filter((row) => isSentStage(row.status));
+			const snapshots = await sentDocuments(tx, input.userId, sent);
+			await tx.insert(schema.application).values(
+				values.map((row) => {
+					const snapshot = snapshots.get(row.id);
+					if (!snapshot) return row;
+					const submittedAt = new Date();
+					return { ...row, ...snapshot, submittedAt, updatedAt: submittedAt };
+				}),
+			);
+			await insertFollowUps(tx, input.userId, values);
+			for (const row of values) {
 				if (row.coverLetterId)
 					await linkLetterToApplication(tx, {
 						userId: input.userId,
@@ -982,7 +914,7 @@ export const applicationService = {
 						applicationId: row.id,
 					});
 			}
-			return { imported: rows.length };
+			return { imported: values.length };
 		});
 	},
 
@@ -998,21 +930,31 @@ export const applicationService = {
 				closedReason?: ApplicationClosedReason | null | undefined;
 			},
 	) => {
-		const existing = await requireOwned(input.id, input.userId);
+		const { id, userId, canDeleteAttachments = false, ...changes } = input;
+		const { notes, contacts, source, salary, tags, ...other } = changes;
+		const details = { notes, contacts, source, salary, tags };
 
-		const {
-			id,
-			userId,
-			status,
-			laneId,
-			stageEnteredAt,
-			closedReason,
-			resumeFile,
-			coverLetterFile,
-			postingFile,
-			canDeleteAttachments = false,
-			...fields
-		} = input;
+		// Inline edits cannot move the application, change links, upload files or schedule
+		// reminders. Keep the owner lock and let the scoped UPDATE lock and return the row.
+		if (
+			Object.values(other).every((field) => field === undefined) &&
+			Object.values(details).some((field) => field !== undefined)
+		) {
+			return db.transaction(async (tx) => {
+				await lockUser(tx, userId);
+				const [updated] = await tx
+					.update(schema.application)
+					.set(details)
+					.where(and(eq(schema.application.id, id), activeApplications(userId)))
+					.returning();
+				if (!updated) throw new ORPCError("NOT_FOUND");
+				return applicationView(updated);
+			});
+		}
+
+		const existing = await requireOwned(id, userId);
+		const { status, laneId, stageEnteredAt, closedReason, resumeFile, coverLetterFile, postingFile, ...fields } =
+			changes;
 		const assertAttachmentPermission = (current: typeof existing) => {
 			if (
 				!canDeleteAttachments &&
@@ -1041,8 +983,7 @@ export const applicationService = {
 				data: { reason: SUBMITTED_DOCUMENT_LOCKED },
 			});
 		}
-		await assertOwnedResume(userId, fields.resumeId);
-		await assertOwnedCoverLetter(userId, fields.coverLetterId);
+		await assertLinkedDocuments(db, userId, [fields]);
 
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, async (uploadedFields) => {
 			const result = await db.transaction(async (tx) => {
@@ -1432,187 +1373,9 @@ export const applicationService = {
 		});
 	},
 
-	delete: async (input: { id: string; userId: string }) => {
-		const result = await trashApplications(input.userId, [input.id]);
-		if (!result.deleted) throw new ORPCError("NOT_FOUND");
-	},
+	...applicationTrash,
 
-	listTrash: async (input: { userId: string; limit: number; offset: number }) => {
-		const scope = and(eq(schema.application.userId, input.userId), isNotNull(schema.application.trashedAt));
-		const [items, [total]] = await Promise.all([
-			db
-				.select({
-					id: schema.application.id,
-					company: schema.application.company,
-					role: schema.application.role,
-					location: schema.application.location,
-					status: schema.application.status,
-					trashedAt: schema.application.trashedAt,
-				})
-				.from(schema.application)
-				.where(scope)
-				.orderBy(desc(schema.application.trashedAt), schema.application.id)
-				.limit(input.limit)
-				.offset(input.offset),
-			db.select({ count: count() }).from(schema.application).where(scope),
-		]);
-		return {
-			items: items.flatMap((row) =>
-				row.trashedAt ? [{ ...row, trashedAt: row.trashedAt, expiresAt: trashExpiresAt(row.trashedAt) }] : [],
-			),
-			total: total?.count ?? 0,
-		};
-	},
-
-	restore: (input: { userId: string; id: string; trashedAt: Date }) =>
-		db.transaction(async (tx) => {
-			const row = await lockedTrash(tx, input);
-			await assertUntrackedPosting(tx, input.userId, row.sourceUrl, row.id);
-			await tx
-				.update(schema.application)
-				.set({ trashedAt: null, updatedAt: new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1)) })
-				.where(
-					and(
-						eq(schema.application.id, input.id),
-						eq(schema.application.userId, input.userId),
-						eq(schema.application.trashedAt, input.trashedAt),
-					),
-				);
-		}),
-
-	purge: async (input: { userId: string; id: string; trashedAt: Date }) => {
-		const { row, threads } = await db.transaction(async (tx) => {
-			const row = await lockedTrash(tx, input);
-			const threads = await applicationThreads(tx, input.userId, [input.id]);
-			await tx
-				.delete(schema.application)
-				.where(
-					and(
-						eq(schema.application.id, input.id),
-						eq(schema.application.userId, input.userId),
-						eq(schema.application.trashedAt, input.trashedAt),
-					),
-				);
-			return { row, threads };
-		});
-		await stopApplicationRuns(threads);
-		await Promise.allSettled(
-			threads.map((thread) => getStorageService().delete(`uploads/${input.userId}/agent/${thread.id}`)),
-		);
-		await deleteApplicationAttachments(input.userId, [row]);
-	},
-
-	/**
-	 * Empty Trash: permanently deletes every application this account has in Trash, server-side, one generation at a
-	 * time. A concurrent restore wins: that row's purge is refused and it stays.
-	 */
-	emptyTrash: async (input: { userId: string }) => {
-		const rows = await db
-			.select({ id: schema.application.id, trashedAt: schema.application.trashedAt })
-			.from(schema.application)
-			.where(and(eq(schema.application.userId, input.userId), isNotNull(schema.application.trashedAt)));
-		const results = await Promise.allSettled(
-			rows.flatMap((row) =>
-				row.trashedAt ? [applicationService.purge({ userId: input.userId, id: row.id, trashedAt: row.trashedAt })] : [],
-			),
-		);
-		return { deleted: results.filter((result) => result.status === "fulfilled").length };
-	},
-
-	/**
-	 * Applications trashed more than 30 days ago go for good, across all accounts, a batch per scheduler tick. Rows
-	 * trashed before the rule shipped count from TRASH_RETENTION_FROM.
-	 */
-	purgeExpiredTrash: async (limit = 50) => {
-		const now = Date.now();
-		if (now < TRASH_RETENTION_FROM + TRASH_RETENTION_MS) return;
-		const rows = await db
-			.select({
-				id: schema.application.id,
-				userId: schema.application.userId,
-				trashedAt: schema.application.trashedAt,
-			})
-			.from(schema.application)
-			.where(lt(schema.application.trashedAt, new Date(now - TRASH_RETENTION_MS)))
-			.orderBy(asc(schema.application.trashedAt))
-			.limit(limit);
-		await Promise.allSettled(
-			rows.flatMap((row) =>
-				row.trashedAt ? [applicationService.purge({ userId: row.userId, id: row.id, trashedAt: row.trashedAt })] : [],
-			),
-		);
-	},
-
-	bulkUpdate: (input: {
-		userId: string;
-		ids: string[];
-		status?: ApplicationStatus | undefined;
-		laneId?: string | undefined;
-		closedReason?: ApplicationClosedReason | null | undefined;
-		addTags?: string[] | undefined;
-		expectedStages?:
-			| {
-					id: string;
-					status: ApplicationStatus;
-					laneId?: string | null | undefined;
-					closedReason: ApplicationClosedReason | null;
-					stageEntryId?: string | null | undefined;
-			  }[]
-			| undefined;
-	}) =>
-		db.transaction(async (tx) => {
-			await lockUser(tx, input.userId);
-			const pipeline = await ensureApplicationPipeline(tx, input.userId);
-			const scope = and(inArray(schema.application.id, input.ids), activeApplications(input.userId));
-			const rows = await tx.select().from(schema.application).where(scope).for("update");
-			const expected = new Map(input.expectedStages?.map((stage) => [stage.id, stage]));
-			// Each moved row's stage as saved, so the client's next move of it can start from there.
-			const stages: ReturnType<typeof savedStageOf>[] = [];
-			const saved = (row: ApplicationRow) => stages.push(savedStageOf(row));
-			let updated = 0;
-			for (const row of rows) {
-				// Rows are locked, so this check and the write below see the same stage: a move made since wins, even one
-				// that has come back to the same stage. Every move, lane-only ones too, adds a stage change, so a client that
-				// sends one is checked on it rather than on the lane, which also changes without a move (a retired lane's
-				// rows going to its replacement, a legacy row getting its default lane).
-				const stage = expected.get(row.id);
-				if (
-					stage &&
-					(stage.status !== row.status ||
-						(stage.closedReason ?? null) !== (row.closedReason ?? null) ||
-						(stage.stageEntryId === undefined
-							? stage.laneId !== undefined && (stage.laneId ?? null) !== (row.laneId ?? null)
-							: stage.stageEntryId !== latestStageEntryId(row.activity)))
-				)
-					continue;
-				updated += 1;
-				const { values, transition } = await applicationTransitionValues(
-					tx,
-					input.userId,
-					input,
-					row,
-					new Date(),
-					pipeline,
-				);
-				const tags = [...new Set([...row.tags, ...(input.addTags ?? [])])];
-				if (!transition.changed && tags.length === row.tags.length) {
-					saved(row);
-					continue;
-				}
-				const [written] = await tx
-					.update(schema.application)
-					.set({ ...values, tags })
-					.where(and(eq(schema.application.id, row.id), activeApplications(input.userId)))
-					.returning();
-				saved(written ?? row);
-				if (written && transition.canonicalTransition && !hasSubmitted(row)) await recordSentResume(written, tx);
-			}
-			return { updated, stages };
-		}),
-
-	bulkDelete: (input: { userId: string; ids: string[] }) => {
-		return trashApplications(input.userId, input.ids);
-	},
+	bulkUpdate,
 
 	// Raw counts for Insights; funnel/sankey/tiles are derived client-side from these.
 	stats: async (input: { userId: string }) => {

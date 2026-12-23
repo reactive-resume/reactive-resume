@@ -39,7 +39,33 @@ function isResumeUpdatedEvent(value: unknown): value is ResumeUpdatedEvent {
 	);
 }
 
-export async function publishResumeUpdated(event: ResumeUpdatedEvent) {
+export async function publishResumeUpdated(event: ResumeUpdatedEvent | ResumeUpdatedEvent[]) {
+	if (Array.isArray(event)) {
+		if (event.length === 0) return;
+		// Platform subscriptions use a per-resume channel. Each publish still has to address that channel.
+		if (getCoordination()) {
+			const sent = await Promise.allSettled(event.map(publishResumeUpdated));
+			const failure = sent.find((result) => result.status === "rejected");
+			if (failure) throw failure.reason;
+			return;
+		}
+		const payloads = event.map((row) => JSON.stringify(row));
+		const redis = getRedis();
+		if (redis) {
+			const pipeline = redis.pipeline();
+			const channel = redisKey(RESUME_UPDATED_CHANNEL);
+			for (const payload of payloads) pipeline.publish(channel, payload);
+			const failure = (await pipeline.exec())?.find(([error]) => error !== null);
+			if (failure) throw failure[0];
+			return;
+		}
+		// One round trip, still one distinct notification per changed resume for existing listeners.
+		await getPool().query("SELECT pg_notify($1, payload) FROM unnest($2::text[]) AS notices(payload)", [
+			RESUME_UPDATED_CHANNEL,
+			payloads,
+		]);
+		return;
+	}
 	const shared = getCoordination();
 	if (shared) return shared.publish(redisKey(RESUME_UPDATED_CHANNEL, event.resumeId), JSON.stringify(event));
 	const redis = getRedis();
@@ -50,12 +76,14 @@ export async function publishResumeUpdated(event: ResumeUpdatedEvent) {
 	await getPool().query("SELECT pg_notify($1, $2)", [RESUME_UPDATED_CHANNEL, JSON.stringify(event)]);
 }
 
-/** The event a notification carries, when it's one for this subscription. */
-function readEvent(payload: string | undefined, resumeId: string, userId: string) {
+// The feed is shared across accounts. Use an unambiguous pair, including for IDs with separators.
+const eventName = ({ userId, resumeId }: SubscribeResumeUpdatedInput) => JSON.stringify([userId, resumeId]);
+
+function readEvent(payload: string | undefined) {
 	if (!payload) return undefined;
 	try {
 		const event = JSON.parse(payload) as unknown;
-		if (isResumeUpdatedEvent(event) && event.resumeId === resumeId && event.userId === userId) return event;
+		if (isResumeUpdatedEvent(event)) return event;
 	} catch {
 		// Ignore malformed notifications; the refetch path is invalidation-only.
 	}
@@ -142,7 +170,12 @@ function joinFeed(owner: FeedOwner, connect: ConnectUpstream): Feed {
 		ended: false,
 	};
 	const fail = (error: unknown) => void endFeed(owner, feed, error).catch(() => {});
-	feed.ready = connect((payload) => feed.events.emit("payload", payload), fail, feed.cancel.signal).then((upstream) => {
+	// Parse once. An unrelated save must never enter a slow subscriber's iterator queue.
+	const dispatch = (payload: string | undefined) => {
+		const event = readEvent(payload);
+		if (event) feed.events.emit(eventName(event), event);
+	};
+	feed.ready = connect(dispatch, fail, feed.cancel.signal).then((upstream) => {
 		// The feed ended while this connection was still opening.
 		if (feed.ended) return upstream.close();
 		feed.open = upstream;
@@ -152,17 +185,22 @@ function joinFeed(owner: FeedOwner, connect: ConnectUpstream): Feed {
 	return feed;
 }
 
-async function* readFeed(owner: FeedOwner, connect: ConnectUpstream, signal?: AbortSignal) {
+async function* readFeed(owner: FeedOwner, connect: ConnectUpstream, subscription: SubscribeResumeUpdatedInput) {
+	const { signal } = subscription;
 	if (signal?.aborted) return;
 	const feed = joinFeed(owner, connect);
 	// `on` queues payloads from now on, so none that arrive while connecting are lost. It rethrows the feed's
 	// "error" event and ends with an AbortError when the signal aborts.
-	const payloads = on(feed.events, "payload", signal ? { signal } : {});
+	const payloads = on(feed.events, eventName(subscription), signal ? { signal } : {});
 	try {
 		// A feed that never connects still ends when the caller goes away.
 		await raceSignal(feed.ready, signal);
 		if (signal?.aborted) return;
-		for await (const [payload] of payloads) yield payload as string | undefined;
+		for await (const [event] of payloads) {
+			if (signal?.aborted) return;
+			// Each tab receives its own value, even when two are editing the same résumé.
+			yield { ...(event as ResumeUpdatedEvent) };
+		}
 	} catch (error) {
 		if (!isAbort(error, signal)) throw error;
 	} finally {
@@ -239,19 +277,20 @@ const subscribeOnRedis =
 		return { close };
 	};
 
-function readUpstream(signal?: AbortSignal) {
-	const redis = getRedis();
-	if (redis) return readFeed(redis, subscribeOnRedis(redis), signal);
-	const pool = getPool();
-	return readFeed(pool, listenOnPostgres(pool), signal);
-}
-
-export async function* subscribeResumeUpdated({ resumeId, userId, signal }: SubscribeResumeUpdatedInput) {
+export async function* subscribeResumeUpdated(subscription: SubscribeResumeUpdatedInput) {
+	const { signal, resumeId, userId } = subscription;
 	if (signal?.aborted) return;
 	const shared = getCoordination();
-	const payloads = shared ? shared.subscribe(redisKey(RESUME_UPDATED_CHANNEL, resumeId), signal) : readUpstream(signal);
-	for await (const payload of payloads) {
-		const event = readEvent(payload, resumeId, userId);
-		if (event) yield event;
+	if (shared) {
+		for await (const payload of shared.subscribe(redisKey(RESUME_UPDATED_CHANNEL, resumeId), signal)) {
+			const event = readEvent(payload);
+			if (signal?.aborted) return;
+			if (event && event.resumeId === resumeId && event.userId === userId) yield event;
+		}
+		return;
 	}
+	const redis = getRedis();
+	if (redis) return yield* readFeed(redis, subscribeOnRedis(redis), subscription);
+	const pool = getPool();
+	yield* readFeed(pool, listenOnPostgres(pool), subscription);
 }
