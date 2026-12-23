@@ -148,23 +148,36 @@ export const answerFactRevision = (fact: EvidenceFact) =>
 export const answerStoryRevision = (story: EvidenceStory) =>
 	`${story.updatedAt.toISOString()}:${fnv1a(JSON.stringify([story.applicationId, story.data.title, story.data.situation, story.data.task, story.data.action, story.data.result, story.data.reflection, story.data.factIds, story.data.tags]))}`;
 
-/** Includes facts backing selected stories, so correcting a story's evidence also invalidates review. */
+/** The server always recomputes the revisions from the records it reads at save time. */
 export function reviewedAnswerEvidence(
 	facts: EvidenceFact[],
 	stories: EvidenceStory[],
 	factIds: string[],
 	storyIds: string[],
 ): AnswerEvidence[] {
+	return selectAnswerEvidence(
+		facts.map((fact) => ({ id: fact.id, revision: answerFactRevision(fact) })),
+		stories.map((story) => ({ id: story.id, revision: answerStoryRevision(story), data: story.data })),
+		factIds,
+		storyIds,
+	);
+}
+
+/** Includes facts backing selected stories, so correcting a story's evidence also invalidates review. */
+export function selectAnswerEvidence(
+	facts: { id: string; revision: string }[],
+	stories: { id: string; revision: string; data: { factIds: string[] } }[],
+	factIds: string[],
+	storyIds: string[],
+): AnswerEvidence[] {
 	const selectedStories = stories.filter((story) => storyIds.includes(story.id));
 	const ids = new Set([...factIds, ...selectedStories.flatMap((story) => story.data.factIds)]);
 	return [
-		...facts
-			.filter((fact) => ids.has(fact.id))
-			.map((fact) => ({ kind: "fact" as const, id: fact.id, revision: answerFactRevision(fact) })),
+		...facts.filter((fact) => ids.has(fact.id)).map(({ id, revision }) => ({ kind: "fact" as const, id, revision })),
 		...selectedStories.map((story) => ({
 			kind: "story" as const,
 			id: story.id,
-			revision: answerStoryRevision(story),
+			revision: story.revision,
 		})),
 	].sort((a, b) => `${a.kind}:${a.id}`.localeCompare(`${b.kind}:${b.id}`));
 }

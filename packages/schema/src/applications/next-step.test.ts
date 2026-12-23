@@ -1,5 +1,6 @@
 import type { ApplicationStatus, ApplicationTimelineEntry } from "./data";
 import { expect, it } from "vite-plus/test";
+import { applicationNavigation } from "./navigation";
 import { applicationStageSince, compareNextStepSortKeys, getNextStep, nextStepSortKey } from "./next-step";
 import { computeOutcomes } from "./outcomes";
 
@@ -19,6 +20,24 @@ const app = (id: string, stage: ApplicationStatus, at: string, laneAt: string) =
 	const activity: ApplicationTimelineEntry[] = [event(stage, at), event(stage, laneAt, false)];
 	return { id, status: stage, appliedAt: new Date("2026-08-01"), activity, followUpAt: null, followUpNote: null };
 };
+
+it("preserves the follow-up boundary for backdated visits in the compact sidebar", () => {
+	const job = {
+		...app("job", "screening", "2026-10-22T12:00:00Z", "2026-10-30T12:00:00Z"),
+		resumeId: null,
+		coverLetterId: null,
+	};
+	const visit = { ...event("screening", "2026-10-18T08:00:00Z"), writeSequence: 3 };
+	job.activity.push(visit);
+	const projected = applicationNavigation([job]);
+	expect(projected.attention).toHaveLength(0);
+	const [due] = projected.replyDueAt;
+	if (!due) throw new Error("Missing reply deadline");
+	expect(getNextStep(job, new Date(due - 1)).kind).toBe("waiting");
+	expect(getNextStep(job, new Date(due)).kind).toBe("no-reply");
+	visit.dateUnknown = true;
+	expect(applicationNavigation([job]).replyDueAt).toHaveLength(0);
+});
 const order = (rows: ReturnType<typeof app>[], direction: "asc" | "desc" = "asc") =>
 	rows
 		.toSorted((a, b) =>
@@ -230,6 +249,33 @@ it("keeps the latest contact without a function-argument limit on long histories
 		...Array.from({ length: 150_000 }, (_, index) => ({ ...older, id: `old-contact-${index}` })),
 	];
 	expect(getNextStep(application, now)).toEqual({ kind: "waiting", days: 30 });
+});
+
+it("preserves the first tied event and includes interviews ending at this instant", () => {
+	const application = app("A", "interview", "2026-10-01", "2026-10-30");
+	application.activity.unshift({ ...event("interview", "2026-10-01"), id: "unknown", dateUnknown: true });
+	expect(applicationStageSince(application)).toBeNull();
+	const meeting: Extract<ApplicationTimelineEntry, { type: "interview" }> = {
+		id: "first",
+		type: "interview",
+		at: new Date("2026-10-31T11:00:00Z"),
+		durationMinutes: 60,
+		kind: "technical",
+		location: "",
+		notes: "",
+		participants: [],
+		audience: "practitioner",
+		timezone: "UTC",
+	};
+	application.activity.push({ ...meeting, id: "future", at: new Date("2026-11-03") }, meeting, {
+		...meeting,
+		id: "second",
+	});
+	expect(getNextStep(application, now)).toMatchObject({ kind: "interview", interview: { id: "first" } });
+	expect(getNextStep(application, new Date(now.getTime() + 1))).toMatchObject({
+		kind: "interview",
+		interview: { id: "future" },
+	});
 });
 
 it("counts interview silence from the later of its end and contact in this visit", () => {

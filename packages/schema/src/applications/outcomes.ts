@@ -5,7 +5,7 @@ export type OutcomeSource = {
 	status: ApplicationStatus;
 	closedReason: ApplicationClosedReason | null;
 	activity: readonly ApplicationTimelineEntry[];
-	appliedAt: Date | string;
+	appliedAt: Date | string | number;
 	resumeId: string | null;
 };
 
@@ -20,7 +20,7 @@ export function countSources(applications: readonly { source: string | null }[])
 }
 
 // Moves between lanes of one stage aren't milestones: only canonical stage changes count.
-const stageEntries = (application: OutcomeSource) =>
+const stageEntries = (application: Pick<OutcomeSource, "activity">) =>
 	application.activity
 		.flatMap((entry) =>
 			entry.type === "stage" && entry.canonicalTransition !== false ? [{ ...entry, at: new Date(entry.at) }] : [],
@@ -34,7 +34,9 @@ export function furthestStage(application: OutcomeSource) {
 }
 
 /** A recorded Applied date, or a legacy date without canonical history; a later-stage event cannot date its own submission. */
-export function applicationSentAt(application: OutcomeSource): Date | undefined {
+export function applicationSentAt(
+	application: Pick<OutcomeSource, "status" | "activity" | "appliedAt">,
+): Date | undefined {
 	const entries = stageEntries(application).filter((entry) => !entry.dateUnknown);
 	const applied = entries.find((entry) => entry.stage === "applied");
 	if (applied) return applied.at;
