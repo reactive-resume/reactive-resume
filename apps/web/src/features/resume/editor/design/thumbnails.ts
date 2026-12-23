@@ -7,6 +7,7 @@ import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { fnv1a } from "@reactive-resume/utils/string";
 import { createResumePdfBlob } from "@/features/resume/export/pdf-document";
+import { thumbnailPreview } from "@/features/resume/preview/editor-preview";
 import { createPdfFirstPageImage, releaseThumbnailUrls } from "@/features/resume/preview/pdf-thumbnail";
 import { enqueueThumbnailRender } from "@/features/resume/preview/resume-thumbnail.shared";
 
@@ -14,9 +15,23 @@ const QUERY_KEY = "template-thumbnail";
 // Twice the gallery card (about 172 × 243 CSS px), so thumbnails stay sharp on high-density screens.
 const SIZE = { width: 344, height: 486 };
 
-/** A hash of the content, so a thumbnail re-renders only when the resume changes. */
-const fingerprint = (data: ResumeData) =>
-	fnv1a(JSON.stringify({ ...data, metadata: { ...data.metadata, template: null } })).toString(36);
+// Every card receives the same immutable editor snapshot. Serialize it and check for content once,
+// without keeping the snapshot alive after the editor and its undo history release it.
+const snapshots = new WeakMap<ResumeData, { hash: string; hasContent: boolean }>();
+
+function describeSnapshot(data: ResumeData) {
+	const cached = snapshots.get(data);
+	if (cached) return cached;
+	const result = {
+		hash: fnv1a(JSON.stringify({ ...data, metadata: { ...data.metadata, template: null } })).toString(36),
+		// New resumes inherit account details, which alone do not show the template's section layout.
+		hasContent: Boolean(
+			buildMarkdown({ ...data, basics: defaultResumeData.basics }).trim() || (!data.picture.hidden && data.picture.url),
+		),
+	};
+	snapshots.set(data, result);
+	return result;
+}
 
 /** The newest image already rendered for `template` from this resume's earlier content (never another resume's). */
 function lastRender(queryClient: QueryClient, resumeId: string, template: Template): string | undefined {
@@ -34,11 +49,7 @@ function lastRender(queryClient: QueryClient, resumeId: string, template: Templa
  */
 export function useTemplateThumbnail(template: Template, data: ResumeData, enabled: boolean, resumeId = "") {
 	const queryClient = useQueryClient();
-	const hash = fingerprint(data);
-	// New resumes inherit account details; those alone don't show a template's section layout.
-	const hasContent = Boolean(
-		buildMarkdown({ ...data, basics: defaultResumeData.basics }).trim() || (!data.picture.hidden && data.picture.url),
-	);
+	const { hash, hasContent } = describeSnapshot(data);
 
 	useEffect(() => {
 		releaseThumbnailUrls(queryClient, QUERY_KEY);
@@ -49,12 +60,19 @@ export function useTemplateThumbnail(template: Template, data: ResumeData, enabl
 		queryKey: [QUERY_KEY, resumeId, template, hash],
 		queryFn: ({ signal }) =>
 			enqueueThumbnailRender(async () => {
-				const pdf = await createResumePdfBlob({ ...data, metadata: { ...data.metadata, template } }, undefined, {
-					previewOnly: true,
-				});
+				// The active template often has a render in flight in the adjacent editor canvas.
+				const current = resumeId && template === data.metadata.template ? thumbnailPreview(resumeId, data) : undefined;
+				const pdf =
+					current ??
+					createResumePdfBlob({ ...data, metadata: { ...data.metadata, template } }, undefined, {
+						previewOnly: true,
+					});
 				return URL.createObjectURL(await createPdfFirstPageImage(pdf, SIZE, signal));
 			}, signal),
 		enabled: enabled && hasContent,
+		subscribed: enabled,
+		// Each inactive query retains a render closure and a PNG for an older version.
+		gcTime: 60_000,
 		// Mutations invalidate every query; the same template and content draw the same image, so never refetch.
 		staleTime: "static",
 		// While the new image renders, show this template's last render of this resume (also after Design

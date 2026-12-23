@@ -16,6 +16,7 @@ import {
 	savePendingChanges,
 	saveResumeMetadata,
 	useBuilderResumeUpdateSubscription,
+	useCurrentResumeReader,
 	useResumeCleanup,
 	useResumeStore,
 	useResumeUpdateSubscription,
@@ -34,6 +35,7 @@ const useBlockerMock = vi.hoisted(() => vi.fn());
 const consumeEventIteratorMock = vi.hoisted(() => vi.fn());
 
 const queryClientMock = vi.hoisted(() => ({
+	removeQueries: vi.fn(),
 	setQueryData: vi.fn(),
 }));
 
@@ -72,7 +74,12 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
-		documents: { key: () => ["documents"] },
+		documents: {
+			key: () => ["documents"],
+			page: { key: () => ["documents", "page"] },
+			list: { key: () => ["documents", "list"] },
+			choices: { key: () => ["documents", "choices"] },
+		},
 		resume: {
 			getById: {
 				call: orpcMocks.getResumeById,
@@ -151,6 +158,48 @@ async function flushMicrotasks() {
 }
 
 describe("builder resume autosave", () => {
+	it("reads unsaved edits on demand without subscribing the caller or exposing the next document", () => {
+		const initial = makeResume("export");
+		useResumeStore.getState().initialize(initial);
+		routerParamsMock.value = { resumeId: initial.id };
+		const renders = vi.fn();
+		const hook = renderHook(() => {
+			renders();
+			return useCurrentResumeReader();
+		});
+		const read = hook.result.current;
+		act(() =>
+			useResumeStore.getState().updateResumeData((draft) => {
+				draft.basics.name = "Unflushed";
+			}),
+		);
+		expect(read()?.data.basics.name).toBe("Unflushed");
+		expect(renders).toHaveBeenCalledOnce();
+		hook.unmount();
+		useResumeStore.getState().initialize(makeResume("another"));
+		expect(read()).toBeUndefined();
+	});
+
+	it("waits for an in-flight autosave without resubmitting the same snapshot on navigation", async () => {
+		const initial = makeResume("navigation-autosaving");
+		const save = deferred<Resume>();
+		const updated = withBasicsName(initial, "Only edit");
+		orpcMocks.updateResume.mockReturnValueOnce(save.promise).mockResolvedValueOnce(updated);
+		useResumeStore.getState().initialize(initial);
+		useResumeStore.getState().updateResumeData((draft) => {
+			draft.basics.name = "Only edit";
+		});
+		await vi.advanceTimersByTimeAsync(500);
+		expect(orpcMocks.updateResume).toHaveBeenCalledTimes(1);
+
+		const ready = savePendingChanges(initial.id);
+		expect(useResumeStore.getState().saveStatus).toBe("saving");
+		save.resolve(updated);
+		expect(await ready).toBe(true);
+		expect(useResumeStore.getState().saveStatus).toBe("saved");
+		expect(orpcMocks.updateResume).toHaveBeenCalledTimes(1);
+	});
+
 	it("waits for a queued edit after an in-flight save before navigating", async () => {
 		const initial = makeResume("navigation-queued");
 		useResumeStore.getState().initialize(initial);
@@ -242,6 +291,7 @@ describe("builder resume autosave", () => {
 		orpcMocks.updateResume.mockReset();
 		consumeEventIteratorMock.mockReset();
 		queryClientMock.setQueryData.mockClear();
+		queryClientMock.removeQueries.mockClear();
 		routerParamsMock.value = {};
 		i18n.loadAndActivate({ locale: "en-US", messages: {} });
 		toastMocks.add.mockClear();
@@ -354,15 +404,14 @@ describe("builder resume autosave", () => {
 			...withBasicsName(initial, "Before rename"),
 			updatedAt: new Date(initial.updatedAt.getTime() + 1000),
 		};
-		const flushed = { ...saved, updatedAt: new Date(saved.updatedAt.getTime() + 1000) };
-		orpcMocks.updateResume.mockImplementationOnce(() => body.promise).mockResolvedValueOnce(flushed);
+		orpcMocks.updateResume.mockReturnValueOnce(body.promise);
 		useResumeStore.getState().updateResumeData((draft) => {
 			draft.basics.name = "Before rename";
 		});
 		await vi.advanceTimersByTimeAsync(500);
-		const renamed = { ...flushed, name: "Manual title", updatedAt: new Date(flushed.updatedAt.getTime() + 1000) };
+		const renamed = { ...saved, name: "Manual title", updatedAt: new Date(saved.updatedAt.getTime() + 1000) };
 		const write = vi.fn(async (expectedUpdatedAt?: Date) => {
-			if (expectedUpdatedAt?.getTime() !== flushed.updatedAt.getTime()) throw new ORPCError("RESUME_VERSION_CONFLICT");
+			if (expectedUpdatedAt?.getTime() !== saved.updatedAt.getTime()) throw new ORPCError("RESUME_VERSION_CONFLICT");
 			return renamed;
 		});
 		const renaming = saveResumeMetadata(initial.id, write);
@@ -370,6 +419,7 @@ describe("builder resume autosave", () => {
 		expect(write).not.toHaveBeenCalled();
 		body.resolve(saved);
 		await renaming;
+		expect(orpcMocks.updateResume).toHaveBeenCalledTimes(1);
 		useResumeStore.getState().updateResumeData((draft) => {
 			draft.basics.headline = "After rename";
 		});
@@ -379,36 +429,49 @@ describe("builder resume autosave", () => {
 		expect(useResumeStore.getState().resume?.name).toBe("Manual title");
 	});
 
-	it("waits for an own metadata response before applying its early stream echo", async () => {
-		const initial = makeResume("metadata-early-echo");
-		routerParamsMock.value = { resumeId: initial.id };
-		useResumeStore.getState().initialize(initial);
-		const saved = { ...withBasicsName(initial, "Saved name"), updatedAt: new Date(initial.updatedAt.getTime() + 1000) };
-		orpcMocks.updateResume.mockResolvedValueOnce(saved);
-		useResumeStore.getState().updateResumeData((draft) => {
-			draft.basics.name = "Saved name";
-		});
-		await vi.advanceTimersByTimeAsync(500);
-		const response = deferred<Resume>();
-		const renamed = { ...saved, name: "Manual title", updatedAt: new Date(saved.updatedAt.getTime() + 1000) };
-		const writing = saveResumeMetadata(initial.id, () => response.promise);
-		await flushMicrotasks();
-		orpcMocks.getResumeById.mockResolvedValueOnce(renamed);
-		consumeEventIteratorMock.mockReturnValueOnce(async () => undefined);
-		const hook = renderHook(() => useBuilderResumeUpdateSubscription());
-		const handler = consumeEventIteratorMock.mock.lastCall?.[1].onEvent;
-		assert(handler);
-		const event = handler({ mutation: "update" });
-		await flushMicrotasks();
-		expect(useResumeStore.getState().undoStack).toHaveLength(1);
-		expect(useResumeStore.getState().resume?.name).toBe(saved.name);
-		response.resolve(renamed);
-		await writing;
-		await event;
-		expect(useResumeStore.getState().undoStack).toHaveLength(1);
-		expect(useResumeStore.getState().resume?.name).toBe("Manual title");
-		hook.unmount();
-	});
+	it.each([
+		{ hasRevision: true, reads: 0 },
+		{ hasRevision: false, reads: 1 },
+	])(
+		"waits for an own metadata response before applying its early stream echo (hasRevision=$hasRevision)",
+		async ({ hasRevision, reads }) => {
+			const initial = makeResume("metadata-early-echo");
+			routerParamsMock.value = { resumeId: initial.id };
+			useResumeStore.getState().initialize(initial);
+			const saved = {
+				...withBasicsName(initial, "Saved name"),
+				updatedAt: new Date(initial.updatedAt.getTime() + 1000),
+			};
+			orpcMocks.updateResume.mockResolvedValueOnce(saved);
+			useResumeStore.getState().updateResumeData((draft) => {
+				draft.basics.name = "Saved name";
+			});
+			await vi.advanceTimersByTimeAsync(500);
+			const response = deferred<Resume>();
+			const renamed = { ...saved, name: "Manual title", updatedAt: new Date(saved.updatedAt.getTime() + 1000) };
+			const writing = saveResumeMetadata(initial.id, () => response.promise);
+			await flushMicrotasks();
+			orpcMocks.getResumeById.mockResolvedValueOnce(renamed);
+			consumeEventIteratorMock.mockReturnValueOnce(async () => undefined);
+			const hook = renderHook(() => useBuilderResumeUpdateSubscription());
+			const handler = consumeEventIteratorMock.mock.lastCall?.[1].onEvent;
+			assert(handler);
+			const event = handler({
+				mutation: "update",
+				updatedAt: hasRevision ? renamed.updatedAt.toISOString() : undefined,
+			});
+			await flushMicrotasks();
+			expect(useResumeStore.getState().undoStack).toHaveLength(1);
+			expect(useResumeStore.getState().resume?.name).toBe(saved.name);
+			response.resolve(renamed);
+			await writing;
+			await event;
+			expect(orpcMocks.getResumeById).toHaveBeenCalledTimes(reads);
+			expect(useResumeStore.getState().undoStack).toHaveLength(1);
+			expect(useResumeStore.getState().resume?.name).toBe("Manual title");
+			hook.unmount();
+		},
+	);
 
 	it("releases a stalled metadata request and stream, ignoring its late answer", async () => {
 		const initial = makeResume("metadata-stalled");
@@ -729,6 +792,32 @@ describe("builder resume autosave", () => {
 		await vi.advanceTimersByTimeAsync(500);
 
 		expect(orpcMocks.updateResume.mock.lastCall?.[0].expectedUpdatedAt).toEqual(initial.updatedAt);
+	});
+
+	it("keeps a read-only visit warm and drops the cached library once the saved revision changes", () => {
+		const initial = makeResume("library-revision");
+		routerParamsMock.value = { resumeId: initial.id };
+		const hook = renderHook(() => useResumeCleanup());
+		const store = useResumeStore.getState();
+		store.initialize(initial);
+		store.mergeResumeMetadata({ ...initial, updatedAt: new Date(initial.updatedAt) });
+		expect(queryClientMock.removeQueries).not.toHaveBeenCalled();
+		store.mergeResumeMetadata({ ...initial, updatedAt: new Date(+initial.updatedAt + 1) });
+		store.mergeResumeMetadata({ ...initial, updatedAt: new Date(+initial.updatedAt + 2) });
+		expect(queryClientMock.removeQueries).toHaveBeenCalledTimes(3);
+		expect(queryClientMock.removeQueries).toHaveBeenCalledWith({
+			queryKey: ["documents", "choices"],
+			type: "inactive",
+		});
+		expect(queryClientMock.removeQueries).toHaveBeenCalledWith({
+			queryKey: ["documents", "page"],
+			type: "inactive",
+		});
+		expect(queryClientMock.removeQueries).toHaveBeenCalledWith({
+			queryKey: ["documents", "list"],
+			type: "inactive",
+		});
+		hook.unmount();
 	});
 
 	it("keeps a failed draft in the builder and retries on the next navigation", async () => {
@@ -1613,6 +1702,58 @@ describe("resume update stream subscription", () => {
 			vi.advanceTimersByTime(2500);
 		});
 		expect(orpcMocks.streamSubscribe).toHaveBeenCalledTimes(subscribes);
+	});
+
+	it("aborts the previous HTTP stream immediately even while its iterator is still closing", async () => {
+		const closing = deferred<void>();
+		const cancel = vi.fn(() => closing.promise);
+		consumeEventIteratorMock.mockReturnValue(cancel);
+		const onUpdate = vi.fn();
+		const onError = vi.fn();
+		const hook = renderHook((resumeId: string) => useResumeUpdateSubscription({ resumeId, onUpdate, onError }), {
+			initialProps: "first",
+		});
+		const first: AbortSignal = orpcMocks.streamSubscribe.mock.calls[0]?.[1].signal;
+		const handlers = consumeEventIteratorMock.mock.calls[0]?.[1];
+		expect(first.aborted).toBe(false);
+		hook.rerender("second");
+		const second: AbortSignal = orpcMocks.streamSubscribe.mock.calls[1]?.[1].signal;
+		expect(first.aborted).toBe(true);
+		expect(second.aborted).toBe(false);
+		await handlers.onEvent({ mutation: "update" });
+		handlers.onError(new Error("Previous connection ended"));
+		act(() => {
+			vi.advanceTimersByTime(2500);
+		});
+		expect(orpcMocks.streamSubscribe).toHaveBeenCalledTimes(2);
+		expect(onUpdate).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
+
+		hook.unmount();
+		expect(second.aborted).toBe(true);
+		expect(cancel).toHaveBeenCalledTimes(2);
+		closing.resolve();
+	});
+
+	it("skips a matching stream revision but refreshes changes missed during a disconnect", async () => {
+		const initial = makeResume("resume-sync");
+		const remote = { ...withBasicsName(initial, "Remote Name"), updatedAt: new Date(initial.updatedAt.getTime() + 1) };
+		consumeEventIteratorMock.mockReturnValue(vi.fn().mockResolvedValue(undefined));
+		orpcMocks.getResumeById.mockResolvedValue(remote);
+		routerParamsMock.value = { resumeId: initial.id };
+		useResumeStore.getState().initialize(initial);
+		renderHook(() => useBuilderResumeUpdateSubscription());
+		const onEvent = consumeEventIteratorMock.mock.lastCall?.[1].onEvent;
+		await act(async () => {
+			await onEvent({ mutation: "sync", updatedAt: initial.updatedAt.toISOString() });
+			await onEvent({ mutation: "update", updatedAt: initial.updatedAt.toISOString() });
+		});
+		expect(orpcMocks.getResumeById).not.toHaveBeenCalled();
+		await act(async () => {
+			await onEvent({ mutation: "sync", updatedAt: remote.updatedAt.toISOString() });
+		});
+		expect(orpcMocks.getResumeById).toHaveBeenCalledTimes(1);
+		expect(useResumeStore.getState().resume?.data.basics.name).toBe("Remote Name");
 	});
 
 	it("replaces the builder draft from the server when there are no pending local edits", async () => {

@@ -11,6 +11,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { AiResultUsage } from "@/features/ai/usage";
+import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
@@ -47,6 +48,7 @@ type ImprovePanelProps = {
  * replaces it; if the line was edited meanwhile, the suggestion is not applied.
  */
 export function ImprovePanel({ editor, line, where, onClose, onAccept, kind }: ImprovePanelProps) {
+	// Formatting text needs no provider lookup. Load connections when Improve opens.
 	const providers = useHasUsableAiProvider();
 	const provider = providers.usableProviders[0];
 	// "custom" asks what to change; "result" asks what the result was, since only the user knows it.
@@ -145,11 +147,15 @@ export function ImprovePanel({ editor, line, where, onClose, onAccept, kind }: I
 							</span>
 						)}
 					</div>
-					{!provider && (
-						<SetUpAi
-							needs={<Trans>Improve needs AI.</Trans>}
-							works={<Trans>Editing and formatting work without it.</Trans>}
-						/>
+					{providers.isUnavailable ? (
+						<AiProviderLoadState state={providers} />
+					) : (
+						!provider && (
+							<SetUpAi
+								needs={<Trans>Improve needs AI.</Trans>}
+								works={<Trans>Editing and formatting work without it.</Trans>}
+							/>
+						)
 					)}
 					<div className="rounded-lg bg-sunken px-3 py-2.5">
 						<span className="block t-caption text-ink-3">
@@ -157,7 +163,7 @@ export function ImprovePanel({ editor, line, where, onClose, onAccept, kind }: I
 						</span>
 						<blockquote className="t-small whitespace-pre-wrap text-ink-2">{line.text}</blockquote>
 					</div>
-					{!provider && (
+					{!providers.isUnavailable && !provider && (
 						<ul className="grid gap-1 t-small text-ink-2">
 							<li className="flex items-start gap-1.5">
 								<Icon name="lightning" size={14} className="mt-px shrink-0" />

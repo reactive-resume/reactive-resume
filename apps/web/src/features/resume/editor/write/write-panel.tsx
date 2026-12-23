@@ -1,24 +1,23 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
+import { Suspense } from "react";
 import { Alert, AlertDescription } from "@reactive-resume/ui/components/alert";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { useEditorStore } from "../store";
 import { AddSectionMenu, isSuggestedSection, StartSuggestions, SUGGESTED_SECTIONS } from "./add-section";
-import { BasicsView } from "./basics-card";
-import { EntryView } from "./entry-view";
 import { getOutlineRows, summarizeContent } from "./model";
 import { Outline } from "./outline";
-import { SectionView } from "./section-view";
+import { BasicsView, EntryView, SectionView } from "./panels";
 import { viewOf } from "./view";
 import { useDialogStore } from "@/dialogs/store";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { useCurrentBuilderResumeSelector, useIsResumeLocked } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { PanelBody, PanelFoot, PanelHeader } from "@/features/resume/editor/chrome/panel";
@@ -36,11 +35,16 @@ export function WritePanel() {
 	const selection = useEditorStore((state) => state.selection);
 	const view = viewOf(selection);
 
-	if (view.kind === "basics") return <BasicsView locked={locked} />;
-	if (view.kind === "section") return <SectionView key={view.sectionId} sectionId={view.sectionId} locked={locked} />;
-	if (view.kind === "entry")
-		return <EntryView sectionId={view.sectionId} entryId={view.entryId} locked={locked} page={page} />;
-	return <OutlineView locked={locked} />;
+	if (view.kind === "outline") return <OutlineView locked={locked} />;
+	return (
+		<Suspense fallback={<Spinner className="m-auto size-5" aria-label={t`Loading`} />}>
+			{view.kind === "basics" && <BasicsView locked={locked} />}
+			{view.kind === "section" && <SectionView key={view.sectionId} sectionId={view.sectionId} locked={locked} />}
+			{view.kind === "entry" && (
+				<EntryView sectionId={view.sectionId} entryId={view.entryId} locked={locked} page={page} />
+			)}
+		</Suspense>
+	);
 }
 
 /** The whole resume as rows: Basics, then each section with a line saying what it holds. */
@@ -118,10 +122,15 @@ function OutlineView({ locked }: { locked: boolean }) {
  */
 function ImportedNote() {
 	const { imported } = useSearch({ strict: false }) as { imported?: string };
+	return imported ? <ImportSummary imported={imported} /> : null;
+}
+
+type ImportSummaryProps = { imported: string };
+
+function ImportSummary({ imported }: ImportSummaryProps) {
 	const navigate = useNavigate();
 	const data = useCurrentBuilderResumeSelector((resume) => resume.data);
 	const { sections, entries, toCheck } = summarizeContent(data);
-	if (!imported) return null;
 
 	const dismiss = () =>
 		void navigate({
@@ -186,7 +195,7 @@ function useLockReason() {
 	const { session } = useRouteContext({ strict: false });
 	const id = useCurrentBuilderResumeSelector((resume) => resume.id);
 	const applicationId = useCurrentBuilderResumeSelector((resume) => resume.applicationId ?? null);
-	const { data: applications } = useQuery({ ...applicationsListQueryOptions(), enabled: !!applicationId });
+	const applications = useDocumentApplications(applicationId, applicationId ? id : undefined);
 	const application = applications?.find((item) => item.id === applicationId && item.resumeId === id);
 	if (!application?.sentResumeVersionId || !application.appliedAt) return null;
 	const company = application.company;

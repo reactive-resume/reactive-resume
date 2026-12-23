@@ -24,6 +24,8 @@ import { parseResumeData, withSavedMetadata } from "@reactive-resume/schema/resu
 import { syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { generateId } from "@reactive-resume/utils/string";
+import { registerEditorReset } from "@/libs/auth/editor-state";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { orpc, streamClient } from "@/libs/orpc/client";
 
 export type Resume = {
@@ -50,7 +52,7 @@ export type Resume = {
 
 // Mirrors the server-side ResumeUpdatedEvent discriminator (packages/api resume/events.ts).
 type ResumeUpdateMutation = "sync" | "create" | "update" | "patch" | "lock" | "password" | "delete";
-type ResumeUpdateEvent = { mutation: ResumeUpdateMutation };
+type ResumeUpdateEvent = { mutation: ResumeUpdateMutation; updatedAt?: string };
 
 /**
  * `conflict`: saving pauses until the local draft is kept as a copy and the server version is reloaded.
@@ -342,18 +344,6 @@ function getResumeQueryKey(id: string): QueryKey {
 	return orpc.resume.getById.queryOptions({ input: { id } }).queryKey as QueryKey;
 }
 
-export function isEditableElementFocused(): boolean {
-	const element = document.activeElement as HTMLElement | null;
-	if (!element) return false;
-	return (
-		element.tagName === "INPUT" ||
-		element.tagName === "TEXTAREA" ||
-		element.tagName === "SELECT" ||
-		element.isContentEditable ||
-		element.closest(".cm-editor") !== null
-	);
-}
-
 function externalUpdateMessage(mutation: ResumeUpdateMutation): string {
 	if (mutation === "patch") return t`This resume was updated by an AI agent.`;
 	if (mutation === "lock" || mutation === "password") return t`This resume's sharing settings changed elsewhere.`;
@@ -427,7 +417,7 @@ async function flushResumeSave(id: string) {
 		return;
 
 	const submitted = runtime.pendingResume;
-	const submittedData = structuredClone(submitted.data);
+	const submittedData = submitted.data;
 	const submittedApplications = runtime.pendingProposalApplications;
 	runtime.pendingResume = undefined;
 	runtime.isSaving = true;
@@ -469,7 +459,9 @@ async function flushResumeSave(id: string) {
 		const currentDataStillMatchesSubmission =
 			contentStillMatchesSubmission && Object.keys(runtime.pendingProposalApplications).length === 0;
 
-		if (currentDataStillMatchesSubmission && !runtime.pendingResume) {
+		// Leaving during autosave can queue the same immutable snapshot a second time.
+		if (currentDataStillMatchesSubmission && (!runtime.pendingResume || runtime.pendingResume === submitted)) {
+			runtime.pendingResume = undefined;
 			runtime.hasPendingLocalChanges = false;
 			// The local data still equals what we just saved, so the client already holds the canonical
 			// data — only server-owned metadata (updatedAt, etc.) can differ. Merge just that instead of
@@ -484,7 +476,7 @@ async function flushResumeSave(id: string) {
 
 			if (!runtime.pendingResume && currentResume?.id === submitted.id && !contentStillMatchesSubmission) {
 				runtime.syncResume.cancel();
-				runtime.pendingResume = structuredClone(currentResume);
+				runtime.pendingResume = currentResume;
 			}
 		}
 
@@ -519,7 +511,8 @@ async function flushResumeSave(id: string) {
 function queueResumeSave(resume: Resume) {
 	const runtime = getRuntime(resume.id);
 	if (runtime.conflict) return;
-	runtime.pendingResume = structuredClone(resume);
+	// Immer publishes immutable snapshots. Later edits produce a new object, just as they do for Undo.
+	runtime.pendingResume = resume;
 	runtime.hasPendingLocalChanges = true;
 	runtime.saveFailed = false;
 	void flushResumeSave(resume.id);
@@ -1119,7 +1112,7 @@ export function usePatchResume() {
 	return useResumeStore((state) => state.patchResume);
 }
 
-function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
 	const params = useParams({ strict: false }) as { resumeId?: string };
 	const resumeId = params.resumeId;
 
@@ -1137,6 +1130,15 @@ export function useCurrentBuilderResumeSelector<T>(selector: (resume: Resume) =>
 
 function useResume(): Resume | undefined {
 	return useBuilderResumeSelector((resume) => resume);
+}
+
+/** Event handlers can read the current draft on demand without subscribing to each keystroke. */
+export function useCurrentResumeReader() {
+	const id = useCurrentBuilderResumeSelector((resume) => resume.id);
+	return useCallback(() => {
+		const { resume } = useResumeStore.getState();
+		return resume?.id === id ? resume : undefined;
+	}, [id]);
 }
 
 export function useCurrentResume(): Resume {
@@ -1176,20 +1178,23 @@ export function useResumeUpdateSubscription({ resumeId, onUpdate, onError }: Res
 	useEffect(() => {
 		if (!resumeId) return;
 
-		let didCancel = false;
+		const controller = new AbortController();
+		const { signal } = controller;
 		let retryTimer: number | undefined;
-		const cancel = consumeEventIterator(streamClient.resume.updates.subscribe({ id: resumeId }), {
+		const stream = streamClient.resume.updates.subscribe({ id: resumeId }, { signal });
+		const cancel = consumeEventIterator(stream, {
 			onEvent: async (event) => {
+				if (signal.aborted) return;
 				const update = (event ?? { mutation: "sync" }) as ResumeUpdateEvent;
 				try {
 					await onUpdate(update);
 				} catch (error) {
-					if (error instanceof DOMException && error.name === "AbortError") return;
+					if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
 					onError?.(error);
 				}
 			},
 			onError: (error) => {
-				if (didCancel) return;
+				if (signal.aborted) return;
 				// A signed-out session stays signed out; retrying would only repeat the 401.
 				if (error instanceof ORPCError && error.code === "UNAUTHORIZED") return;
 				onError?.(error);
@@ -1198,8 +1203,10 @@ export function useResumeUpdateSubscription({ resumeId, onUpdate, onError }: Res
 		});
 
 		return () => {
-			didCancel = true;
-			if (retryTimer) window.clearTimeout(retryTimer);
+			// Returning the iterator can wait for the next event. Release the HTTP connection now,
+			// including when the subscription is still waiting for its response headers.
+			controller.abort();
+			if (retryTimer !== undefined) window.clearTimeout(retryTimer);
 			void cancel().catch(() => {});
 		};
 	}, [onError, onUpdate, resumeId, retryNonce]);
@@ -1255,8 +1262,16 @@ export function useBuilderResumeUpdateSubscription() {
 			if (!visit) return;
 
 			bindRuntimeQueryClient(resumeId, queryClient);
+			// The subscription starts (and reconnects) with the saved revision. Either kind of save can echo
+			// before its response lands. Compare only with an acknowledged baseline, never a local edit.
+			if (event.updatedAt && (event.mutation === "sync" || event.mutation === "update")) {
+				if (visit.saveSettled) await visit.saveSettled;
+				if (visit.metadataWriting) await visit.metadataWrite?.catch(() => undefined);
+				if (runtimes.get(resumeId) !== visit) return;
+				if (visit.baseData && visit.baseUpdatedAt?.getTime() === timeOf(event.updatedAt)) return;
+			}
 			const resume = (await orpc.resume.getById.call({ id: resumeId })) as Resume;
-			// Let this visit acknowledge its own metadata before an early stream echo can rebase its history.
+			// The event may lack a revision, or another write may have started during the read.
 			await visit.metadataWrite?.catch(() => undefined);
 
 			const runtime = runtimes.get(resumeId);
@@ -1315,7 +1330,7 @@ export function savePendingChanges(id: string): boolean | Promise<boolean> {
 	if (runtime.conflict) return false;
 
 	runtime.syncResume.cancel();
-	runtime.pendingResume = structuredClone(current);
+	runtime.pendingResume = current;
 	useResumeStore.getState().setSaveStatus("saving");
 
 	return new Promise<boolean>((resolve) => {
@@ -1359,9 +1374,25 @@ export function savePendingChanges(id: string): boolean | Promise<boolean> {
 }
 
 export function useResumeCleanup() {
+	const queryClient = useQueryClient();
 	const params = useParams({ strict: false }) as { resumeId?: string };
 	const resumeId = params.resumeId;
 	const reset = useResumeStore((state) => state.reset);
+
+	// An autosave or another tab can advance the revision without going through the mutation cache.
+	// Drop the inactive library snapshot on the first change. Reading alone leaves Back instant.
+	useEffect(() => {
+		if (!resumeId) return;
+		const unsubscribe = useResumeStore.subscribe(({ resume }, previous) => {
+			if (!resume || resume.id !== resumeId || previous.resume?.id !== resumeId) return;
+			if (resume.updatedAt.getTime() === previous.resume.updatedAt.getTime()) return;
+			queryClient.removeQueries({ queryKey: orpc.documents.page.key(), type: "inactive" });
+			queryClient.removeQueries({ queryKey: orpc.documents.list.key(), type: "inactive" });
+			queryClient.removeQueries({ queryKey: orpc.documents.choices.key(), type: "inactive" });
+			unsubscribe();
+		});
+		return unsubscribe;
+	}, [resumeId, queryClient]);
 
 	const blocker = useBlocker({
 		shouldBlockFn: async ({ next }) => {
@@ -1437,3 +1468,5 @@ export function useResumeCleanup() {
 		};
 	}, [resumeId, reset]);
 }
+
+registerEditorReset("resume", clearResumeDrafts);

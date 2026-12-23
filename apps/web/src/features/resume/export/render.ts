@@ -3,6 +3,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { createResumePdfBlob } from "@reactive-resume/pdf/browser";
 
 export type RenderInput = {
+	includePageMap: boolean;
 	previewOnly?: boolean | undefined;
 	data: ResumeData;
 	renderOptions?: { includeCoverLetterHeader?: boolean } | undefined;
@@ -15,6 +16,7 @@ export async function renderResumePdf({
 	data,
 	renderOptions,
 	fontMirrorUrl,
+	includePageMap,
 	previewOnly,
 }: RenderInput): Promise<Rendered> {
 	let pageMap: PageMap | undefined;
@@ -24,9 +26,11 @@ export async function renderResumePdf({
 		renderOptions,
 		fontMirrorUrl,
 		previewOnly,
-		onPageMap: (map) => {
-			pageMap = map;
-		},
+		onPageMap: includePageMap
+			? (map) => {
+					pageMap = map;
+				}
+			: undefined,
 		onLostCharacters: (characters) => {
 			lostCharacters = characters;
 		},

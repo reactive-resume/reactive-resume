@@ -10,17 +10,58 @@ interface FontDisplayProps {
 	type: "standard" | "web";
 	url?: string | undefined;
 	highlight?: string;
+	priority?: boolean;
 }
 
-const loadedFonts = new Set<string>();
 const MAX_PREVIEW_BYTES = 32 * 1024 * 1024;
 const PREVIEW_TIMEOUT_MS = 20_000;
+const MAX_ACTIVE_PREVIEWS = 4;
+const MAX_CACHED_BYTES = 8 * 1024 * 1024;
+const previews = new Map<string, ArrayBuffer>();
+let cachedBytes = 0;
+const waiting = new Set<() => void>();
+let active = 0;
 
-/** A mirror is an operator's static host: bound how long and how much one preview may take. */
-async function readPreview(source: string, signal: AbortSignal): Promise<ArrayBuffer> {
+/** Keep only compact source bytes for revisits. The browser can discard decoded faces outside the list. */
+function rememberPreview(source: string, bytes: ArrayBuffer) {
+	if (bytes.byteLength > MAX_CACHED_BYTES || previews.has(source)) return;
+	for (const [key, oldest] of previews) {
+		if (cachedBytes + bytes.byteLength <= MAX_CACHED_BYTES) break;
+		cachedBytes -= oldest.byteLength;
+		previews.delete(key);
+	}
+	previews.set(source, bytes);
+	cachedBytes += bytes.byteLength;
+}
+
+/** Skip rows passed during a fling and keep the remaining visible rows ahead of new ones. */
+function schedulePreview(load: () => Promise<void>, priority: boolean) {
+	const run = () => {
+		waiting.delete(run);
+		active++;
+		void load().finally(() => {
+			active--;
+			waiting.values().next().value?.();
+		});
+	};
+	const timer = setTimeout(
+		() => {
+			if (active < MAX_ACTIVE_PREVIEWS) run();
+			else waiting.add(run);
+		},
+		priority ? 0 : 105,
+	);
+	return () => {
+		clearTimeout(timer);
+		waiting.delete(run);
+	};
+}
+
+/** All downloads are cancellable. A configured mirror must not redirect to another font host. */
+async function readPreview(source: string, signal: AbortSignal, mirrored: boolean): Promise<ArrayBuffer> {
 	const response = await fetch(source, {
 		signal: AbortSignal.any([signal, AbortSignal.timeout(PREVIEW_TIMEOUT_MS)]),
-		redirect: "error",
+		redirect: mirrored ? "error" : "follow",
 	});
 	const reader = response.ok ? response.body?.getReader() : undefined;
 	if (!reader) throw new Error("Font preview unavailable");
@@ -40,14 +81,14 @@ async function readPreview(source: string, signal: AbortSignal): Promise<ArrayBu
 	return new Blob(chunks as BlobPart[]).arrayBuffer();
 }
 
-export function FontDisplay({ family, label, type, url, highlight }: FontDisplayProps) {
+export function FontDisplay({ family, label, type, url, highlight, priority = false }: FontDisplayProps) {
 	const match = highlight?.trim() ? label.toLocaleLowerCase().indexOf(highlight.trim().toLocaleLowerCase()) : -1;
 	const fontMirrorUrl = getFontMirrorUrl();
 	const source = url ? resolveFontSource(url, fontMirrorUrl) : undefined;
 	const previewName = type === "standard" ? family : `rr-preview-${encodeURIComponent(`${family}:${source ?? ""}`)}`;
 
 	const containerRef = useRef<HTMLDivElement>(null);
-	const [loadedKey, setLoadedKey] = useState(() => (loadedFonts.has(previewName) ? previewName : undefined));
+	const [loadedKey, setLoadedKey] = useState<string>();
 	const [failedKey, setFailedKey] = useState<string>();
 	const isLoaded = type === "standard" || loadedKey === previewName;
 	// A failed preview shows its label in the system font at full strength, not as if still loading.
@@ -55,23 +96,34 @@ export function FontDisplay({ family, label, type, url, highlight }: FontDisplay
 	const isInView = useInView(containerRef, { once: true, amount: 0.1, margin: "50px" });
 
 	useEffect(() => {
-		if (!isInView || isSettled || !source) return;
+		if (!isInView || type === "standard" || !source) return;
 		const controller = new AbortController();
-		const load = async () => {
-			// Loading bytes explicitly lets mirror mode refuse redirects to a third-party font host.
-			const bytes = fontMirrorUrl ? await readPreview(source, controller.signal) : `url(${source})`;
-			const face = await new FontFace(previewName, bytes, { display: "swap" }).load();
-			if (controller.signal.aborted) return;
-			document.fonts.add(face);
-			loadedFonts.add(previewName);
-			setLoadedKey(previewName);
+		let attached: FontFace | undefined;
+		const cancel = schedulePreview(
+			async () => {
+				try {
+					const bytes = previews.get(source) ?? (await readPreview(source, controller.signal, Boolean(fontMirrorUrl)));
+					controller.signal.throwIfAborted();
+					const face = await new FontFace(previewName, bytes, { display: "swap" }).load();
+					if (controller.signal.aborted) return;
+					document.fonts.add(face);
+					attached = face;
+					rememberPreview(source, bytes);
+					setLoadedKey(previewName);
+				} catch {
+					// An unavailable preview keeps its readable system-font label. Exports report missing fonts separately.
+					if (!controller.signal.aborted) setFailedKey(previewName);
+				}
+			},
+			priority || previews.has(source),
+		);
+		// This virtual row owns its face. The document otherwise retains every font ever scrolled past.
+		return () => {
+			cancel();
+			controller.abort();
+			if (attached) document.fonts.delete(attached);
 		};
-		// An unavailable preview keeps its readable system-font label. Exports report missing fonts separately.
-		void load().catch(() => {
-			if (!controller.signal.aborted) setFailedKey(previewName);
-		});
-		return () => controller.abort();
-	}, [isInView, isSettled, previewName, source, fontMirrorUrl]);
+	}, [isInView, type, previewName, source, fontMirrorUrl, priority]);
 
 	return (
 		<div ref={containerRef} className="inline-flex items-baseline gap-2">

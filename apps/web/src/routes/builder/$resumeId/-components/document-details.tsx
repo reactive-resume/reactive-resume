@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
+import { useRouteContext } from "@tanstack/react-router";
 import { publicResumeUrl } from "@reactive-resume/resume/sharing";
 import { DialogDescription, DialogHeader, DialogTitle } from "@reactive-resume/ui/components/dialog";
 import { templates } from "@/dialogs/resume/template/data";
 import { useCurrentResume } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useShareOrigin } from "@/features/resume/share/use-share-origin";
-import { authClient } from "@/libs/auth/client";
 import { formatRelativeTime, localeMap, resolveLocale } from "@/libs/locale";
 
 /** The page language as Design › Page and the letter name it: "British English", not "English (United Kingdom)". */
@@ -38,7 +38,7 @@ export function DocumentDetails() {
 	const { i18n } = useLingui();
 	const resume = useCurrentResume();
 	const pageCount = useEditorStore((state) => state.rendered.pageCount);
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/builder/$resumeId" });
 	const { template, page } = resume.data.metadata;
 	const origin = useShareOrigin();
 	const url = publicResumeUrl(origin, { username: session?.user.username ?? "", slug: resume.slug });

@@ -5,12 +5,13 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { cn } from "@reactive-resume/utils/style";
 import { DocumentMenu } from "./document-menu";
+import { preloadMode } from "./panels";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
-import { useCurrentResume, useResumeStore } from "@/features/resume/builder/draft";
+import { useCurrentResumeReader, useResumeStore } from "@/features/resume/builder/draft";
 import { useOpenIssueCount } from "@/features/resume/editor/check/use-check";
 import { DownloadButtons, EditorBarFrame } from "@/features/resume/editor/chrome/bar";
 import { useEditorMode } from "@/features/resume/editor/use-editor-mode";
-import { preloadDocumentExport, useResumeExport } from "@/features/resume/export/use-resume-export";
+import { useResumeExport } from "@/features/resume/export/use-resume-export";
 import { ResumeDownloadMenu } from "@/features/resume/share/download-menu";
 
 type EditorBarProps = {
@@ -26,8 +27,8 @@ type EditorBarProps = {
 export function EditorBar({ layout, pinnable }: EditorBarProps) {
 	// Download needs a connection.
 	const offline = useResumeStore((state) => state.saveStatus === "offline");
-	const resume = useCurrentResume();
-	const { onDownloadPDF, isExporting } = useResumeExport(resume);
+	const readResume = useCurrentResumeReader();
+	const { onDownloadPDF, isExporting } = useResumeExport(readResume);
 	const [, setMode] = useEditorMode();
 
 	return (
@@ -42,7 +43,6 @@ export function EditorBar({ layout, pinnable }: EditorBarProps) {
 			<DownloadButtons
 				busy={isExporting}
 				onDownload={() => void onDownloadPDF()}
-				onPreload={preloadDocumentExport}
 				compact={layout === "mobile"}
 				iconOnly={layout === "tablet"}
 				disabled={offline}
@@ -102,6 +102,8 @@ function ModeTabs({ compact, offline }: ModeTabsProps) {
 				<TabsTrigger
 					key={mode}
 					value={mode}
+					onPointerEnter={() => void preloadMode(mode)}
+					onFocus={() => void preloadMode(mode)}
 					disabled={mode === "share" && offline}
 					className={cn(
 						"flex-none disabled:text-ink-2 disabled:opacity-100 data-disabled:text-ink-2 data-disabled:opacity-100",

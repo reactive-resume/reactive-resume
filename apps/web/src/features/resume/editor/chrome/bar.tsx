@@ -9,10 +9,10 @@ import { formatShortcut, Kbd } from "@reactive-resume/ui/components/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
-import { loadAssistantPanel } from "@/features/assistant/dock";
+import { AssistantPanel } from "@/features/assistant/lazy-panel";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
-import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
+import { useBuilderResumeSelector, useResumeStore } from "@/features/resume/builder/draft";
 import { BackLink, DrawerControls } from "@/features/resume/editor/chrome";
 import { pendingProposals } from "@/features/resume/editor/proposals/proposals";
 import { useEditorStore } from "@/features/resume/editor/store";
@@ -116,11 +116,11 @@ function AssistantToggle() {
 	const open = useEditorStore((state) => state.assistantOpen);
 	const setOpen = useEditorStore((state) => state.setAssistantOpen);
 	const labelled = useBreakpoint() === "wide";
-	const data = useResumeData();
 	const assistantProposals = useEditorStore((state) => state.assistantProposals);
+	const data = useBuilderResumeSelector((resume) => (assistantProposals.length ? resume.data : undefined));
 	const applications = useResumeStore((state) => state.proposalApplications);
 	const proposed = data ? pendingProposals(data, assistantProposals, undefined, applications).length : 0;
-	const preload = () => void loadAssistantPanel();
+	const preload = () => void AssistantPanel.preload?.();
 
 	if (!labelled) {
 		return (
@@ -177,8 +177,6 @@ type DownloadButtonsProps = {
 	/** Tablets drop the label so the bar fits beside the mode switch; the button keeps its name. */
 	iconOnly: boolean;
 	disabled?: boolean;
-	/** Starts loading the export code before the ▾ is pressed. */
-	onPreload?: () => void;
 	/**
 	 * The ▾ segment as a menu: wrap the given button as the menu's trigger and return the menu. Without it, the ▾
 	 * opens the Download & history sheet on Download.
@@ -193,7 +191,6 @@ export function DownloadButtons({
 	compact,
 	iconOnly,
 	disabled = false,
-	onPreload,
 	renderMore,
 }: DownloadButtonsProps) {
 	const setSheetTab = useEditorStore((state) => state.setSheetTab);
@@ -220,8 +217,6 @@ export function DownloadButtons({
 			disabled={disabled || busy}
 			aria-label={t`More download formats`}
 			className="group w-[34px] [--icon-size:16px]"
-			onPointerEnter={onPreload}
-			onFocus={onPreload}
 			onClick={renderMore ? undefined : () => setSheetTab("download")}
 		>
 			<Icon name="caret-down" className="group-data-popup-open:rotate-180" />

@@ -5,13 +5,11 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { hasUnsupportedTableMarkup, toPreviewHtml } from "@/components/input/rich-text-markup";
 
-// Tiptap and ProseMirror are most of the builder's script. The editor loads when a field first renders (or earlier,
-// see preloadRichTextEditor), and the field shows its text read-only until then, so the first render doesn't wait.
-const loadField = () => import("./rich-text-editor-field");
-const RichTextEditorField = lazy(() => loadField().then((module) => ({ default: module.RichTextEditor })));
-
-/** Starts loading the editor, so fields are editable as soon as they show. */
-export const preloadRichTextEditor = () => void loadField();
+// Tiptap and ProseMirror are most of the builder's script. Load them when a field is shown. The
+// field displays its text read-only until then so navigation and the preview never have to wait.
+const RichTextEditorField = lazy(() =>
+	import("./rich-text-editor-field").then((module) => ({ default: module.RichTextEditor })),
+);
 
 /** Rich text for descriptions. See ./rich-text-editor-field.tsx. */
 export function RichTextEditor(props: RichTextEditorProps) {

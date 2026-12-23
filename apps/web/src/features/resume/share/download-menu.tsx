@@ -16,7 +16,7 @@ import { getExportFormats, useLinkedLetter } from "./download-tab";
 import { useResumeFileName } from "./file-name";
 import { IconTile, rowGroundClassName } from "@/components/calm/list-row";
 import { createLetterFile, letterFileName } from "@/features/letters/export";
-import { useCurrentResume } from "@/features/resume/builder/draft";
+import { useCurrentResume, useCurrentResumeReader } from "@/features/resume/builder/draft";
 import { useOpenIssueCount } from "@/features/resume/editor/check/use-check";
 import { useEditorStore } from "@/features/resume/editor/store";
 import {
@@ -29,9 +29,41 @@ import { getReadableErrorMessage } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { client } from "@/libs/orpc/client";
 
-type DownloadMenuProps<Id extends string> = {
-	/** The ▾ of the split button (`DownloadButtons` `renderMore`). */
+type DownloadPopoverProps = {
 	trigger: ReactElement;
+	children: (close: () => void) => ReactNode;
+};
+
+/** Only the trigger is present during editing. Queries and format choices live inside the open popover. */
+export function DownloadPopover({ trigger, children }: DownloadPopoverProps) {
+	const popup = useRef<HTMLDivElement>(null);
+	const [open, setOpen] = useState(false);
+	return (
+		<Popover open={open} onOpenChange={setOpen}>
+			{/* The ▾ turns to ▴ while the menu is open (B16). */}
+			<PopoverTrigger
+				render={trigger}
+				className="[&_[data-slot=icon]]:transition-transform data-popup-open:[&_[data-slot=icon]]:rotate-180"
+			/>
+			<PopoverContent
+				ref={popup}
+				initialFocus={() =>
+					popup.current?.querySelector<HTMLButtonElement>("[data-download-format]:not(:disabled)") ?? true
+				}
+				align="end"
+				sideOffset={14}
+				aria-label={t`Download`}
+				data-design="menu"
+				className="w-[476px] max-w-[calc(100vw-16px)] gap-0 rounded-lg p-4"
+			>
+				{children(() => setOpen(false))}
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+type DownloadMenuProps<Id extends string> = {
+	close: () => void;
 	formats: DownloadFormat<Id>[];
 	/** The default file name, without its ending. */
 	defaultFileName: string;
@@ -53,7 +85,7 @@ type DownloadMenuProps<Id extends string> = {
  * PDF stays one click on the split button; this is its ▾. A file that can't be made offers PDF instead.
  */
 export function DownloadMenu<Id extends string>({
-	trigger,
+	close,
 	formats,
 	defaultFileName,
 	savedFileName,
@@ -64,9 +96,7 @@ export function DownloadMenu<Id extends string>({
 	issues,
 }: DownloadMenuProps<Id>) {
 	const id = useId();
-	const popup = useRef<HTMLDivElement>(null);
 	const phone = useBreakpoint() === "mobile";
-	const [open, setOpen] = useState(false);
 	const [fileName, setFileName] = useState<string | null>(null);
 	const [busy, setBusy] = useState<Id | null>(null);
 	const [failed, setFailed] = useState<DownloadFormat<Id> | null>(null);
@@ -94,166 +124,151 @@ export function DownloadMenu<Id extends string>({
 	};
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			{/* The ▾ turns to ▴ while the menu is open (B16). */}
-			<PopoverTrigger
-				render={trigger}
-				className="[&_[data-slot=icon]]:transition-transform data-popup-open:[&_[data-slot=icon]]:rotate-180"
-			/>
-			<PopoverContent
-				ref={popup}
-				initialFocus={() =>
-					popup.current?.querySelector<HTMLButtonElement>("[data-download-format]:not(:disabled)") ?? true
-				}
-				align="end"
-				sideOffset={14}
-				aria-label={t`Download`}
-				data-design="menu"
-				onPointerEnter={preloadDocumentExport}
-				className="w-[476px] max-w-[calc(100vw-16px)] gap-0 rounded-lg p-4"
-			>
-				<label htmlFor={id} className="mb-2 text-[13px]/[18px] font-medium text-ink-2">
-					<Trans>File name</Trans>
-				</label>
-				<div className="flex h-10 items-center overflow-hidden rounded-md border border-control-border bg-raised pe-3 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft">
-					<input
-						id={id}
-						value={name}
-						spellCheck={false}
-						aria-describedby={`${id}-hint`}
-						maxLength={EXPORT_FILE_NAME_MAX_LENGTH}
-						onChange={(event) => {
-							const next = sanitizeFileName(event.target.value);
-							setFileName(next);
-							onFileNameChange?.(next);
+		<>
+			<label htmlFor={id} className="mb-2 text-[13px]/[18px] font-medium text-ink-2">
+				<Trans>File name</Trans>
+			</label>
+			<div className="flex h-10 items-center overflow-hidden rounded-md border border-control-border bg-raised pe-3 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft">
+				<input
+					id={id}
+					value={name}
+					spellCheck={false}
+					aria-describedby={`${id}-hint`}
+					maxLength={EXPORT_FILE_NAME_MAX_LENGTH}
+					onChange={(event) => {
+						const next = sanitizeFileName(event.target.value);
+						setFileName(next);
+						onFileNameChange?.(next);
+					}}
+					onBlur={() => {
+						if (onFileNameChange) setFileName(null);
+					}}
+					className="h-full min-w-0 flex-1 bg-transparent ps-3 font-mono text-[13px] font-medium text-ink outline-none"
+				/>
+				<span className="font-mono text-[13px]/4 font-medium text-ink-3">{ending}</span>
+			</div>
+			<p id={`${id}-hint`} className="mt-1.5 text-xs/4 text-ink-3">
+				<Trans>Recruiters see this name. The ending follows the format you pick.</Trans>
+			</p>
+
+			<div className="-mx-2 mt-4 flex flex-col gap-0 border-t border-line pt-1">
+				{formats.map((format) => (
+					<FormatRow
+						key={format.id}
+						format={format}
+						busy={busy === format.id}
+						disabled={busy !== null || format.disabled}
+						onHover={(id) => {
+							setHovered(id);
+							if (id) preloadDocumentExport(id);
 						}}
-						onBlur={() => {
-							if (onFileNameChange) setFileName(null);
-						}}
-						className="h-full min-w-0 flex-1 bg-transparent ps-3 font-mono text-[13px] font-medium text-ink outline-none"
+						onClick={() => void run(format)}
 					/>
-					<span className="font-mono text-[13px]/4 font-medium text-ink-3">{ending}</span>
+				))}
+			</div>
+
+			{companion && (
+				<div className="flex items-center gap-2.5 py-2 text-sm">
+					<Checkbox
+						id={`${id}-companion`}
+						checked={companion.checked}
+						onCheckedChange={(checked) => companion.onCheckedChange(checked === true)}
+					/>
+					<label htmlFor={`${id}-companion`} className="cursor-pointer">
+						{companion.label}
+					</label>
 				</div>
-				<p id={`${id}-hint`} className="mt-1.5 text-xs/4 text-ink-3">
-					<Trans>Recruiters see this name. The ending follows the format you pick.</Trans>
-				</p>
+			)}
 
-				<div className="-mx-2 mt-4 flex flex-col gap-0 border-t border-line pt-1">
-					{formats.map((format) => (
-						<FormatRow
-							key={format.id}
-							format={format}
-							busy={busy === format.id}
-							disabled={busy !== null || format.disabled}
-							onHover={setHovered}
-							onClick={() => void run(format)}
-						/>
-					))}
-				</div>
-
-				{companion && (
-					<div className="flex items-center gap-2.5 py-2 text-sm">
-						<Checkbox
-							id={`${id}-companion`}
-							checked={companion.checked}
-							onCheckedChange={(checked) => companion.onCheckedChange(checked === true)}
-						/>
-						<label htmlFor={`${id}-companion`} className="cursor-pointer">
-							{companion.label}
-						</label>
-					</div>
-				)}
-
-				{onPrint && (
-					<div className="-mx-2 flex flex-col border-t border-line py-1">
-						<FormatRow
-							format={{
-								id: "print",
-								label: t`Print`,
-								extension: "",
-								icon: "printer",
-								description: t`Sends the PDF to your printer.`,
-							}}
-							busy={false}
-							disabled={busy !== null}
-							onHover={() => undefined}
-							onClick={() => {
-								setOpen(false);
-								onPrint();
-							}}
-						/>
-					</div>
-				)}
-
-				<div className="-mx-2 flex flex-col border-t border-line py-1 xl:hidden">
+			{onPrint && (
+				<div className="-mx-2 flex flex-col border-t border-line py-1">
 					<FormatRow
 						format={{
-							id: "history",
-							label: t`Version history`,
+							id: "print",
+							label: t`Print`,
 							extension: "",
-							icon: "clock-counter-clockwise",
-							description: t`Review earlier saved versions.`,
+							icon: "printer",
+							description: t`Sends the PDF to your printer.`,
 						}}
 						busy={false}
 						disabled={busy !== null}
 						onHover={() => undefined}
 						onClick={() => {
-							setOpen(false);
-							if (phone) useEditorStore.getState().setSheetTab("history");
-							else useEditorStore.getState().setHistoryOpen(true);
+							close();
+							onPrint();
 						}}
 					/>
 				</div>
+			)}
 
-				{failed && failed.id !== "pdf" && pdf ? (
-					<p role="alert" className="flex items-center gap-2 border-t border-line pt-3 t-small text-danger-text">
-						<Icon name="warning-circle" size={16} />
-						<span className="min-w-0 flex-1">
-							<Trans>The {failed.label} file couldn't be made.</Trans>
-						</span>
-						<button type="button" className="font-medium text-accent-text" onClick={() => void run(pdf)}>
-							<Trans>Download PDF instead</Trans>
-						</button>
-					</p>
-				) : done ? (
-					<p className={cn(ENTER_CLASS, "flex items-center gap-2 border-t border-line pt-3 t-small text-ink-2")}>
-						<Icon name="hand-heart" size={16} className="shrink-0 text-ink-3" />
-						<span className="min-w-0 flex-1">
-							<Trans>Good luck out there. Reactive Resume stays free because people chip in.</Trans>
-						</span>
-						<a
-							href="https://opencollective.com/reactive-resume/donate"
-							target="_blank"
-							rel="noopener noreferrer"
-							className="font-medium text-accent-text"
-						>
-							<Trans>Donate</Trans>
-						</a>
-					</p>
-				) : issues && issues.count > 0 ? (
-					<p className="flex items-center gap-2 border-t border-line pt-3 t-small text-ink-2">
-						<Icon name="list-checks" size={16} className="shrink-0 text-ink-3" />
-						<span className="min-w-0 flex-1">
-							<Plural
-								value={issues.count}
-								one="Check has # thing to review. You can still download."
-								other="Check has # things to review. You can still download."
-							/>
-						</span>
-						<button
-							type="button"
-							className="font-medium text-accent-text"
-							onClick={() => {
-								setOpen(false);
-								issues.onReview();
-							}}
-						>
-							<Trans>Review</Trans>
-						</button>
-					</p>
-				) : null}
-			</PopoverContent>
-		</Popover>
+			<div className="-mx-2 flex flex-col border-t border-line py-1 xl:hidden">
+				<FormatRow
+					format={{
+						id: "history",
+						label: t`Version history`,
+						extension: "",
+						icon: "clock-counter-clockwise",
+						description: t`Review earlier saved versions.`,
+					}}
+					busy={false}
+					disabled={busy !== null}
+					onHover={() => undefined}
+					onClick={() => {
+						close();
+						if (phone) useEditorStore.getState().setSheetTab("history");
+						else useEditorStore.getState().setHistoryOpen(true);
+					}}
+				/>
+			</div>
+
+			{failed && failed.id !== "pdf" && pdf ? (
+				<p role="alert" className="flex items-center gap-2 border-t border-line pt-3 t-small text-danger-text">
+					<Icon name="warning-circle" size={16} />
+					<span className="min-w-0 flex-1">
+						<Trans>The {failed.label} file couldn't be made.</Trans>
+					</span>
+					<button type="button" className="font-medium text-accent-text" onClick={() => void run(pdf)}>
+						<Trans>Download PDF instead</Trans>
+					</button>
+				</p>
+			) : done ? (
+				<p className={cn(ENTER_CLASS, "flex items-center gap-2 border-t border-line pt-3 t-small text-ink-2")}>
+					<Icon name="hand-heart" size={16} className="shrink-0 text-ink-3" />
+					<span className="min-w-0 flex-1">
+						<Trans>Good luck out there. Reactive Resume stays free because people chip in.</Trans>
+					</span>
+					<a
+						href="https://opencollective.com/reactive-resume/donate"
+						target="_blank"
+						rel="noopener noreferrer"
+						className="font-medium text-accent-text"
+					>
+						<Trans>Donate</Trans>
+					</a>
+				</p>
+			) : issues && issues.count > 0 ? (
+				<p className="flex items-center gap-2 border-t border-line pt-3 t-small text-ink-2">
+					<Icon name="list-checks" size={16} className="shrink-0 text-ink-3" />
+					<span className="min-w-0 flex-1">
+						<Plural
+							value={issues.count}
+							one="Check has # thing to review. You can still download."
+							other="Check has # things to review. You can still download."
+						/>
+					</span>
+					<button
+						type="button"
+						className="font-medium text-accent-text"
+						onClick={() => {
+							close();
+							issues.onReview();
+						}}
+					>
+						<Trans>Review</Trans>
+					</button>
+				</p>
+			) : null}
+		</>
 	);
 }
 
@@ -306,17 +321,28 @@ type ResumeDownloadMenuProps = { trigger: ReactElement; onReview: () => void };
 
 /** The resume's Download menu: its five formats, Print, its job's letter as a second file, and Check's count. */
 export function ResumeDownloadMenu({ trigger, onReview }: ResumeDownloadMenuProps) {
+	return (
+		<DownloadPopover trigger={trigger}>
+			{(close) => <ResumeFormats close={close} onReview={onReview} />}
+		</DownloadPopover>
+	);
+}
+
+type ResumeFormatsProps = { close: () => void; onReview: () => void };
+
+function ResumeFormats({ close, onReview }: ResumeFormatsProps) {
 	const resume = useCurrentResume();
 	const count = useOpenIssueCount();
 	const linkedLetter = useLinkedLetter(resume);
-	const { onPrint } = useResumeExport(resume);
+	const readResume = useCurrentResumeReader();
+	const { onPrint } = useResumeExport(readResume);
 	const fileName = useResumeFileName(resume);
 	const [withLetter, setWithLetter] = useState(false);
 	const formats = getExportFormats();
 
 	return (
 		<DownloadMenu
-			trigger={trigger}
+			close={close}
 			formats={formats}
 			defaultFileName={fileName.generated}
 			savedFileName={fileName.saved}

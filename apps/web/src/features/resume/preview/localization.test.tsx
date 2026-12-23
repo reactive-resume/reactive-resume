@@ -12,8 +12,7 @@ import { JdCoverage } from "@/features/ats-checker/report/jd-coverage";
 
 vi.mock("./pdfjs", () => ({
 	AnnotationMode: {},
-	getDocument: vi.fn(),
-	getPdfWorker: vi.fn(),
+	openPdfDocument: vi.fn(),
 	RenderingCancelledException: Error,
 }));
 beforeEach(() => {
@@ -45,14 +44,7 @@ it("translates loading and rendered page names and fallback captions", () => {
 	expect(loading).toContain("Seite 1 von 3");
 	expect(loading).toContain('aria-label="Lebenslaufseite wird geladen 1 von 3"');
 	const rendered = markup(
-		<PdfCanvasPage
-			document={{} as never}
-			onLoadSuccess={() => {}}
-			pageNumber={2}
-			totalPages={3}
-			pageScale={1}
-			showPageNumbers
-		/>,
+		<PdfCanvasPage document={{} as never} pageNumber={2} totalPages={3} pageScale={1} showPageNumbers />,
 	);
 	expect(rendered).toContain("Seite 2 von 3");
 	expect(rendered).toContain('aria-label="Lebenslaufseite 2 von 3"');
@@ -83,14 +75,7 @@ it("uses Arabic numerals in both loading and rendered page captions and names", 
 	const markup = (node: React.ReactNode) => renderToStaticMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>);
 	expect(markup(<ResumePreviewLoader pageCount={3} showPageNumbers />)).toContain("Page ١ of ٣");
 	const rendered = markup(
-		<PdfCanvasPage
-			document={{} as never}
-			onLoadSuccess={() => {}}
-			pageNumber={2}
-			totalPages={3}
-			pageScale={1}
-			showPageNumbers
-		/>,
+		<PdfCanvasPage document={{} as never} pageNumber={2} totalPages={3} pageScale={1} showPageNumbers />,
 	);
 	expect(rendered).toContain("Page ٢ of ٣");
 	expect(rendered).toContain('aria-label="Resume page ٢ of ٣"');
