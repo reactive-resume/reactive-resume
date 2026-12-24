@@ -140,8 +140,10 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 						{
 							id: "item-1",
 							visible: true,
-							// No 'name' — this is a description-only item
-							description: "React, TypeScript, GraphQL",
+							// A description-only item: v4 exports the empty name and summary too
+							name: "",
+							description: "React, TypeScript & GraphQL",
+							summary: "",
 						},
 					],
 				},
@@ -156,7 +158,7 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 		// company is a required field on experience items; #1 is the expected fallback for nameless items
 		expect(item.company).toBe("#1");
 		// The description content must appear in the BODY field (not silently discarded)
-		expect(item.description).toBe("React, TypeScript, GraphQL");
+		expect(item.description).toBe("<p>React, TypeScript &amp; GraphQL</p>");
 		// position (subtitle) must be empty — description IS the whole content, not a subtitle
 		expect(item.position).toBe("");
 	});
@@ -190,7 +192,7 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 		expect(item.position).toBe("Received for outstanding contributions");
 	});
 
-	it("falls back to summary for the body when both summary and description are present", () => {
+	it("uses the summary as the body and the description as the subtitle when both are present", () => {
 		const v4 = makeV4Base({
 			custom: {
 				extra: {
@@ -203,9 +205,10 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 						{
 							id: "item-3",
 							visible: true,
-							// No name — description-only
-							description: "plain text fallback",
+							name: "",
+							description: "Plain text line",
 							summary: "<p>Rich HTML content</p>",
+							keywords: ["Go", "Rust"],
 						},
 					],
 				},
@@ -213,9 +216,9 @@ describe("parseReactiveResumeV4JSON – custom section description-only items", 
 		});
 
 		const result = parseReactiveResumeV4JSON(JSON.stringify(v4));
-		const item = result.customSections[0]?.items[0] as { description: string };
-		// summary takes priority over description
-		expect(item.description).toBe("<p>Rich HTML content</p>");
+		const item = result.customSections[0]?.items[0] as { position: string; description: string };
+		expect(item.position).toBe("Plain text line");
+		expect(item.description).toBe("<p>Rich HTML content</p>\n<p>Go, Rust</p>");
 	});
 
 	it("defaults item to visible when 'visible' field is missing in v4 data", () => {

@@ -4,7 +4,7 @@ import z, { ZodError } from "zod";
 import { resumeDataSchema } from "@reactive-resume/schema/resume/data";
 import { templateSchema } from "@reactive-resume/schema/templates";
 import { parseColorString } from "@reactive-resume/utils/color";
-import { generateId } from "@reactive-resume/utils/string";
+import { escapeHtml, generateId } from "@reactive-resume/utils/string";
 import { rethrowAsImportError } from "./error";
 
 function colorToRgba(color: string): string {
@@ -62,7 +62,7 @@ type V4ResumeData = {
 		phone: string;
 		location: string;
 		url: V4Url;
-		customFields: Array<{ id?: string; icon?: string; text?: string }>;
+		customFields: Array<{ id?: string; icon?: string; name?: string; value?: string }>;
 		picture: {
 			url: string;
 			size: number;
@@ -237,6 +237,29 @@ const toWebsite = (url?: V4Url) => ({
 	inlineLink: false,
 });
 
+// v4 linked a custom field whose value is a URL, with the name as its label, and printed the others as "name: value".
+const toCustomField = (field: V4ResumeData["basics"]["customFields"][number]) => {
+	const value = field.value?.trim() ?? "";
+	const isLink = /^https?:\/\//i.test(value);
+	return {
+		id: field.id ?? generateId(),
+		icon: field.icon ?? "",
+		text: isLink ? field.name?.trim() || value : [field.name?.trim(), value].filter(Boolean).join(": "),
+		link: isLink ? value : "",
+	};
+};
+
+// v4 always writes a summary; its editor leaves "" or "<p></p>" when there is none.
+const isEmptySummary = (summary?: string) => ["", "<p></p>"].includes(summary?.trim() ?? "");
+
+const toParagraph = (text?: string) => (text?.trim() ? `<p>${escapeHtml(text.trim())}</p>` : "");
+
+/** v4 printed a plain line above an item's summary and its keywords below it. Both go here when v5 has no field for them. */
+const toDescription = (item: { summary?: string; keywords?: string[] }, line?: string) =>
+	[toParagraph(line), isEmptySummary(item.summary) ? "" : item.summary, toParagraph(item.keywords?.join(", "))]
+		.filter(Boolean)
+		.join("\n");
+
 // ponytail: stateless single-method class → plain function
 export function parseReactiveResumeV4JSON(json: string): ResumeData {
 	try {
@@ -269,12 +292,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 					url: v4Data.basics.url?.href ?? "",
 					label: v4Data.basics.url?.label ?? "",
 				},
-				customFields: (v4Data.basics.customFields ?? []).map((field) => ({
-					id: field.id ?? generateId(),
-					icon: field.icon ?? "",
-					text: field.text ?? "",
-					link: "",
-				})),
+				customFields: (v4Data.basics.customFields ?? []).map(toCustomField),
 			},
 			summary: {
 				...baseSection(v4Data.sections.summary),
@@ -334,7 +352,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 							name: item.name ?? "",
 							period: item.date ?? "",
 							website: toWebsite(item.url),
-							description: item.summary ?? item.description ?? "",
+							description: toDescription(item, item.description),
 						})),
 				},
 				skills: {
@@ -425,7 +443,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 							location: item.location ?? "",
 							period: item.date ?? "",
 							website: toWebsite(item.url),
-							description: item.summary ?? "",
+							description: toDescription(item, item.position),
 						})),
 				},
 				references: {
@@ -452,21 +470,18 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 				keepTogether: false,
 				startOnNewPage: false,
 				items: section.items.map((item, index) => {
-					const hasName = Boolean(item.name?.trim());
+					// Without a name or a summary, the description IS the primary content and goes to the body below
+					const isDescriptionOnly = !item.name?.trim() && isEmptySummary(item.summary);
 					return {
 						id: item.id || generateId(),
 						hidden: !(item.visible ?? true),
 						company: item.name?.trim() || `#${index + 1}`,
-						// Only use description as subtitle when item has a name;
-						// otherwise description IS the primary content and goes to the body below
-						position: hasName ? (item.description ?? "") : "",
+						position: isDescriptionOnly ? "" : (item.description ?? ""),
 						location: item.location ?? "",
 						period: item.date ?? "",
 						website: toWebsite(item.url),
 						roles: [],
-						// Prefer HTML summary; fall back to plain description
-						// (for description-only items, description IS the body content)
-						description: item.summary ?? item.description ?? "",
+						description: toDescription(item, isDescriptionOnly ? item.description : ""),
 					};
 				}),
 			})),
