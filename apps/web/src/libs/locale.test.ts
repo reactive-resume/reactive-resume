@@ -6,6 +6,7 @@ import { i18n } from "@lingui/core";
 import Cookies from "js-cookie";
 import {
 	changeLocale,
+	formatRelativeTime,
 	getLocale,
 	hasLocalePreference,
 	isLocaleReady,
@@ -173,5 +174,30 @@ describe("changeLocale", () => {
 		expect(window.location.href).toBe(href);
 		expect(Cookies.get("locale")).toBe("de-DE");
 		expect(window.location.reload).not.toHaveBeenCalled();
+	});
+});
+
+describe("formatRelativeTime", () => {
+	const now = new Date("2026-03-10T12:00:00Z").getTime();
+	const ago = (ms: number) => formatRelativeTime(new Date(now - ms), "en-US");
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+	});
+	afterEach(() => vi.useRealTimers());
+
+	it("moves to the next unit when the rounded value reaches it", () => {
+		expect(ago(59 * 60_000 + 50_000)).toBe("1 hour ago");
+		expect(ago(23 * 3_600_000 + 40 * 60_000)).toBe("yesterday");
+		expect(ago(6 * 86_400_000 + 13 * 3_600_000)).toBe("last week");
+		expect(formatRelativeTime(new Date(now + 59 * 60_000 + 50_000), "en-US")).toBe("in 1 hour");
+	});
+
+	it("keeps the unit while the rounded value is below the next one", () => {
+		expect(ago(30_000)).toBe("now");
+		expect(ago(59 * 60_000 + 20_000)).toBe("59 minutes ago");
+		expect(ago(100 * 60_000)).toBe("2 hours ago");
+		expect(ago(23 * 3_600_000 + 20 * 60_000)).toBe("23 hours ago");
 	});
 });
