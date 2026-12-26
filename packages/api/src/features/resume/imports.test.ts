@@ -195,6 +195,7 @@ it.each(importMatrixTemplates)(
 		if (!sampleRole) throw new Error("Sample resume must include an experience fixture.");
 		source.sections.experience.items = diverseRoles.map(([company, position, location], index) => ({
 			...sampleRole,
+			companyDescription: "",
 			id: generateId(),
 			company,
 			position,
@@ -283,6 +284,7 @@ it.each(flowTemplates)(
 		source.sections.experience.items = [
 			{
 				...original,
+				companyDescription: "",
 				company: "Example Labs",
 				position: "Engineer",
 				location: "Remote",
@@ -359,6 +361,7 @@ it.each(boundaryTemplates)(
 		source.sections.experience.items = [
 			{
 				...original,
+				companyDescription: "",
 				company: "eBay",
 				position: "Engineer, Platform",
 				location: "Remote",
@@ -508,6 +511,7 @@ it.each(importMatrixTemplates.flatMap((template) => geometryCases.map((kind) => 
 			source.sections.experience.items = [
 				{
 					...original,
+					companyDescription: "",
 					company: "eBay",
 					position: "Engineer, Platform",
 					location: "Remote",
@@ -632,6 +636,7 @@ it.each(importMatrixTemplates.flatMap((template) => recordCases.map((kind) => ({
 		source.sections.experience.items = [
 			{
 				...original,
+				companyDescription: "",
 				company: "Orbital Labs",
 				position: "Engineer, Platform",
 				location: "HQ",

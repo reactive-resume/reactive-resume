@@ -1091,7 +1091,20 @@ function foldStackedHeaders(source: ImportLine[]): ImportLine[] {
 			if (lead) {
 				const first = rows.findIndex((row) => row.spans.includes(lead));
 				const dateRow = date ? rows.findIndex((row) => row.spans.includes(date)) : -1;
-				const headerRows = rows.slice(first, dateRow >= 0 ? dateRow + 1 : undefined);
+				let end = dateRow >= 0 ? dateRow + 1 : rows.length;
+				// Without a date to end the header, smaller lines below its full-size fields are the entry's body, such as
+				// the company description, not more of the position.
+				const atLeft = (span: TextSpan) => Math.abs(span.x - left) < span.fontSize * 0.2;
+				const small = (span: TextSpan) => span.fontSize < lead.fontSize * 0.95;
+				const fullSizeField = (row: ImportLine) =>
+					row.spans.some((span) => span.fontRef !== lead.fontRef && atLeft(span) && !small(span));
+				while (
+					!date &&
+					rows[end - 1]?.spans.every((span) => atLeft(span) && small(span)) &&
+					rows.slice(first, end - 1).some(fullSizeField)
+				)
+					end--;
+				const headerRows = rows.slice(first, end);
 				const headerSpans = headerRows.flatMap((row) => row.spans);
 				const content = headerSpans.filter((span) => !dates.includes(span));
 				const right = date ? date.x + date.width : (headerRows[0]?.right ?? Infinity);
