@@ -21,7 +21,7 @@ vi.mock("@/libs/auth/client", () => ({ authClient: { apiKey: { list: async () =>
 vi.mock("@/libs/orpc/client", () => ({
 	client: { auth: { deleteAccount: remove, exportData: exported.request } },
 	orpc: {
-		documents: { counts: { queryOptions: () => ({ queryKey: ["counts"], queryFn: async () => ({}) }) } },
+		documents: { navigationCounts: { queryOptions: () => ({ queryKey: ["counts"], queryFn: async () => ({}) }) } },
 		applications: { list: { queryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }) } },
 	},
 }));

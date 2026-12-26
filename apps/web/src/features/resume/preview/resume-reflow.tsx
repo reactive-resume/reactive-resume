@@ -1,11 +1,12 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { IconName } from "@reactive-resume/ui/components/icon";
+import { memo } from "react";
+import { getReadingOrder } from "@reactive-resume/pdf/reading-order";
 import { getResumeSectionTitle } from "@reactive-resume/pdf/section-title";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { contrastOnWhite } from "@reactive-resume/utils/color";
 import { isRTL } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
-import { reflowOrder } from "./reflow";
 import { RichText } from "./rich-text";
 
 type Entry = Record<string, unknown> & { id: string };
@@ -43,7 +44,10 @@ function sectionOf(data: ResumeData, sectionId: string): { type: string; items: 
 	return custom ? { type: custom.type, items: custom.items as unknown as Entry[] } : null;
 }
 
-function EntryView({ type, entry }: { type: string; entry: Entry }) {
+// Each edit rebuilds the print order. Unchanged entries keep their references, including rich text.
+type EntryViewProps = { type: string; entry: Entry };
+
+const EntryView = memo(function EntryView({ type, entry }: EntryViewProps) {
 	const shape = SHAPES[type] ?? SHAPES.projects;
 	const roles = Array.isArray(entry.roles) ? (entry.roles as Entry[]).filter((role) => text(role, "position")) : [];
 	const repeatedPosition =
@@ -97,7 +101,7 @@ function EntryView({ type, entry }: { type: string; entry: Entry }) {
 			))}
 		</article>
 	);
-}
+});
 
 type ContactPill = { icon: IconName; label: string; href?: string };
 
@@ -130,7 +134,7 @@ type ResumeReflowProps = { data: ResumeData };
  * font. Contact details are tap targets. The PDF stays the exact page.
  */
 export function ResumeReflow({ data }: ResumeReflowProps) {
-	const order = reflowOrder(data);
+	const order = getReadingOrder(data);
 	const { basics } = data;
 	// The template's colour, darkened where it would be too faint to read on white.
 	const primary = data.metadata.design.colors.primary;
@@ -171,8 +175,9 @@ export function ResumeReflow({ data }: ResumeReflowProps) {
 			{order.map(({ sectionId, itemIds }) => {
 				const section = sectionOf(data, sectionId);
 				if (!section) return null;
-				const entries = itemIds.length
-					? itemIds.map((id) => section.items.find((item) => item.id === id)).filter((item): item is Entry => !!item)
+				const byId = itemIds.length ? new Map(section.items.map((item) => [item.id, item])) : null;
+				const entries = byId
+					? itemIds.map((id) => byId.get(id)).filter((item): item is Entry => !!item)
 					: section.items.filter((item) => !item.hidden);
 				if (entries.length === 0) return null;
 				return (

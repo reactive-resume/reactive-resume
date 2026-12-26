@@ -1,7 +1,9 @@
 import type { RouterOutput } from "@/libs/orpc/client";
+import { getRelativeTimeFormatter } from "@/libs/formatters";
 import { formatRelativeTime } from "@/libs/locale";
 
 export type DocumentSummary = RouterOutput["documents"]["list"][number];
+export type DocumentChoice = RouterOutput["documents"]["choices"][number];
 export type DocumentTypeFilter = "all" | "resume" | "letter";
 export type DocumentSort = "edited" | "name" | "created";
 
@@ -10,12 +12,19 @@ export type DocumentSort = "edited" | "name" | "created";
  * every copy should come from), or the most recent one when every resume is a job copy.
  */
 export function defaultCopySource<
-	T extends Pick<DocumentSummary, "updatedAt" | "application"> & Partial<Pick<DocumentSummary, "editedAt">>,
+	T extends Pick<DocumentChoice, "updatedAt" | "application"> & Partial<Pick<DocumentChoice, "editedAt">>,
 >(resumes: readonly T[]): T | undefined {
-	const recent = resumes.toSorted(
-		(a, b) => new Date(b.editedAt ?? b.updatedAt).getTime() - new Date(a.editedAt ?? a.updatedAt).getTime(),
-	);
-	return recent.find((resume) => !resume.application) ?? recent[0];
+	let candidate: T | undefined;
+	let latest = -Infinity;
+	for (const resume of resumes) {
+		if (candidate && !candidate.application && resume.application) continue;
+		const time = (resume.editedAt ?? resume.updatedAt).getTime();
+		if (!candidate || (candidate.application && !resume.application) || time > latest) {
+			candidate = resume;
+			latest = time;
+		}
+	}
+	return candidate;
 }
 
 export const documentKey = (document: Pick<DocumentSummary, "type" | "id">) => `${document.type}:${document.id}`;
@@ -30,7 +39,7 @@ export function formatEdited(editedAt: Date | string, locale: string, now = Date
 	const date = new Date(editedAt);
 	const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
 	if (Number.isNaN(days) || days <= 0) return formatRelativeTime(date, locale);
-	if (days === 1) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-1, "day");
+	if (days === 1) return getRelativeTimeFormatter(locale).format(-1, "day");
 	if (days < 5) return date.toLocaleDateString(locale, { weekday: "long" });
 	const sameYear = date.getFullYear() === new Date(now).getFullYear();
 	return date.toLocaleDateString(locale, { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });

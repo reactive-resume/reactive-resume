@@ -6,7 +6,7 @@ import z from "zod";
 import { UNSUPPORTED_CLAIM_KINDS } from "@reactive-resume/resume/proposals";
 import { resumeChangeSchema } from "@reactive-resume/resume/structural-proposals";
 import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
-import { careerStoryInputSchema } from "@reactive-resume/schema/career";
+import { careerStoryInputSchema } from "@reactive-resume/schema/career-knowledge";
 
 export const askUserQuestionInputSchema = z.object({
 	question: z.string().trim().min(1),
@@ -106,24 +106,7 @@ export function agentApprovalRequests(message: UIMessage): ApprovalRequest[] {
 	});
 }
 
-/**
- * Why a reply failed, as the server words it. Plain English so older clients still read it; current clients look the
- * message up and show their own translation. Provider failures are the ones a different connection can fix.
- */
-export const AGENT_REPLY_ERRORS = {
-	providerKey: "The AI provider rejected the saved key. Check the key in Settings, or change the connection.",
-	providerModel: "The AI provider doesn't offer this model. Choose another model, or change the connection.",
-	providerLimit:
-		"The AI provider is limiting requests (rate limit or quota). Wait a minute and try again, or change the connection.",
-	providerDown: "The AI provider is unavailable right now. Try again in a moment, or change the connection.",
-	provider: "The AI provider couldn't finish this reply. Try again, or change the connection.",
-	failed: "This reply couldn't finish. Try again.",
-} as const;
-export type AgentReplyError = keyof typeof AGENT_REPLY_ERRORS;
-
-/** The reply error a message names, or null for any other message (a safe server reason or a browser error). */
-export const agentReplyError = (message: string): AgentReplyError | null =>
-	(Object.keys(AGENT_REPLY_ERRORS) as AgentReplyError[]).find((key) => AGENT_REPLY_ERRORS[key] === message) ?? null;
+export { AGENT_REPLY_ERRORS, agentReplyError, type AgentReplyError } from "./reply-errors";
 
 const knowledgeOutputSchema = z.object({
 	facts: z.array(z.object({ id: z.string(), text: z.string() })).catch([]),
@@ -454,12 +437,18 @@ export function tailoringAllows(message: UIMessage, output: unknown, madeFor: st
 /** The `before` of a pending edit that can't be accepted here: no document contains it, so every app shows it out of date. */
 export const REVOKED_PASSAGE = '<p data-revoked=""></p>';
 
-/** Whether a propose_edits result cites a Knowledge fact, whose text the app looks up while it's still switched on. */
-export function citesKnowledge(output: unknown) {
-	const { edits = [], requirements = [] } = (output ?? {}) as Partial<ProposeEditsOutput>;
-	return [...edits.flatMap((edit) => edit.evidence ?? []), ...requirements.flatMap((item) => item.evidence)].some(
-		(item) => item.kind === "fact",
-	);
+/** Collect Knowledge citations from both edits and requirement coverage. Older edits may have no evidence. */
+export function citedFactIds(outputs: readonly unknown[]) {
+	const ids = new Set<string>();
+	for (const output of outputs) {
+		const { edits, requirements } = (output ?? {}) as Partial<ProposeEditsOutput>;
+		for (const entries of [edits, requirements]) {
+			for (const entry of entries ?? []) {
+				for (const item of entry.evidence ?? []) if (item.kind === "fact") ids.add(item.id);
+			}
+		}
+	}
+	return [...ids].sort();
 }
 
 // All-optional and loose: legacy rows have no metadata and must keep rendering.

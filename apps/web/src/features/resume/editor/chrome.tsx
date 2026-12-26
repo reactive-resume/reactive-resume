@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@reactive-resume/ui/components/button";
@@ -14,7 +13,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { useFloatingToolbarSpace } from "@reactive-resume/ui/hooks/use-floating-toolbar-space";
 import { clampZoom, FIT_MAX, useEditorStore, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./store";
 import { anchoredScroll, wheelZoom, type ZoomAnchor } from "./zoom-wheel";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { usePreviewPausedStore } from "@/features/resume/builder/draft";
 
@@ -264,7 +263,7 @@ export function DocumentMenuTrigger({ name, isLocked: _isLocked, ...props }: Doc
 export function BackLink() {
 	const params = useParams({ strict: false });
 	const { applicationId } = useSearch({ strict: false });
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const applications = useDocumentApplications(applicationId, applicationId ? params.resumeId : undefined);
 	const application = applications?.find(
 		(item) =>
 			item.id === applicationId &&

@@ -5,6 +5,9 @@ import { packetRouter } from "./packet-router";
 
 export const applicationsRouter = {
 	listTrash: crudRouter.listTrash,
+	trashSelection: crudRouter.trashSelection,
+	restoreSelection: crudRouter.restoreSelection,
+	purgeSelection: crudRouter.purgeSelection,
 	trash: crudRouter.trash,
 	bulkTrash: crudRouter.bulkTrash,
 	restore: crudRouter.restore,
@@ -16,6 +19,10 @@ export const applicationsRouter = {
 	priorNoResponse: crudRouter.priorNoResponse,
 	list: crudRouter.list,
 	listSummary: crudRouter.listSummary,
+	choices: crudRouter.choices,
+	documentLinks: crudRouter.documentLinks,
+	agenda: crudRouter.agenda,
+	navigation: crudRouter.navigation,
 	getById: crudRouter.getById,
 	create: crudRouter.create,
 	import: crudRouter.import,

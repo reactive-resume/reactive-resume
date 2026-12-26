@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# одговор} few {# одговора} other {# о�
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# пријава затворена као „Прихваћена друга понуда“} few {# пријаве затворене као „Прихваћена друга понуда“} other {# пријава затворено као „Прихваћена друга понуда“}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# пријава је премештена у Отпад} few {# пријаве су премештене у Отпад} other {# пријава је премештено у Отпад}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# унос} few {# уноса} other {# уноса}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# ред нема компанију или улогу 
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ред} few {# реда} other {# редова}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# сачувана ставка} few {# сачуване ставке} other {# сачуваних ставки}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# одељак} few {# одељка} other {# одељака}} · {1, plural, one {# ставка} few {# ставке} other {# ставки}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · додајте само ако је тачно"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Повезано · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "Данас: {0} · откривање радних места покреће се сваког дана у {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "Ажурирано: {0}; неуспешно: {1}. Неуспела радна места остају изабрана."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} је укључено"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title}: укључено · следеће {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} премештено: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} премештено на позицију {position} од {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title}: паузирано"
 
@@ -2632,7 +2630,7 @@ msgstr "Додај посао…"
 msgid "Add a keyword…"
 msgstr "Додајте кључну реч…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Додајте везу"
 
@@ -2759,7 +2757,7 @@ msgstr "Додајте интервју да бисте га испланира�
 msgid "Add an offer"
 msgstr "Додај понуду"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Додај још једну везу"
 
@@ -2806,7 +2804,7 @@ msgstr "Додај чињенице"
 msgid "Add facts about your work"
 msgstr "Додајте чињенице о свом раду"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Додај поље"
 
@@ -3072,7 +3070,7 @@ msgstr "АИ веза"
 msgid "AI connections are unavailable."
 msgstr "АИ везе нису доступне."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "AI везе нису доступне на овом серверу док се не подеси ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "АИ није могао да испуни детаље. Оглас за
 msgid "AI edit"
 msgstr "АИ едит"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI функције користе вашег провајдера. Кључ је шифрован на серверу и никада се више не приказује."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "ВИ је спремна"
@@ -4531,7 +4529,7 @@ msgstr "Не можете да скенирате? Унесите овај кљ�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "затвори"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Није могуће променити имејл. Покушајте 
 msgid "Couldn't change the schedule. Try again."
 msgstr "Није могуће променити распоред. Покушајте поново."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Није могуће променити овај распоред. Покушајте поново."
 
@@ -6003,7 +6000,7 @@ msgstr "Премештање пријаве није могло да се пот
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Није могуће повезати ваш {providerName} налог. Покушајте поново."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Повезивање није успело. Проверите кључ и покушајте поново."
 
@@ -6088,8 +6085,7 @@ msgstr "Брисање изабраних докумената није успе
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Није могуће обрисати овај разговор. Покушајте поново."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Није могуће обрисати овај распоред. Покушајте поново."
 
@@ -6231,6 +6227,7 @@ msgstr "Учитавање ове везе није успело."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Није могуће учитати ово. Ваши сачувани подаци нису промењени."
@@ -7249,7 +7246,7 @@ msgstr "Одлучите о понуди"
 msgid "Deep breath."
 msgstr "Дубок удах."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "готово"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "Изоставите заменице и почните од глаго�
 msgid "Drop to check"
 msgstr "Отпустите за проверу"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Испустите да бисте увезли"
@@ -8007,7 +8004,7 @@ msgstr "Сваки захтев у огласу проверава се у од�
 msgid "Each requirement, with the evidence for it"
 msgstr "Сваки захтев, са доказима за њега"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Сваки задатак пита пре него што подели ваше податке."
 
@@ -8135,7 +8132,7 @@ msgstr "Измените га у Reactive Resume"
 msgid "Edit keyword"
 msgstr "Уреди кључну реч"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Уреди везу"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Мање захтева за подршку још није поткрепљено бројем. Реците то као нешто што сте приметили."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Поље {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Задржана ваша верзија"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Кључ се завршава са {0} · сачуван, шифрован"
 
@@ -10980,8 +10977,8 @@ msgstr "Знање је искључено за ову поруку: савет�
 msgid "Knowledge that's switched on"
 msgstr "Укључено знање"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Укључено знање: {0, plural, one {# чињеница} few {# чињенице} other {# чињеница}}, {1, plural, one {# прича} few {# приче} other {# прича}} и ваше преференције"
@@ -11193,7 +11190,7 @@ msgstr "Водио сам <0>истраживање корисника</0> за 
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Водио истраживање за редизајн увођења; активација је порасла са 31% на 44%."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "Лево"
 
@@ -11430,7 +11427,7 @@ msgstr "Повежите Reactive Resume (препоручено)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Повежите Reactive Resume резиме да бисте користили проверу уклапања према сваком захтеву и прилагођавање."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Адреса везе"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Учитајте своје фазе пре увоза именованих фаза. Ваши CSV подаци се чувају."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Учитавање"
@@ -11696,12 +11695,14 @@ msgstr "Учитавање радног простора…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Учитавање…"
 
@@ -12356,7 +12357,7 @@ msgstr "Преместите сав садржај унутар граница �
 msgid "Move down"
 msgstr "Помери се доле"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Помери поље горе"
 
@@ -12623,7 +12624,7 @@ msgstr "Уже"
 msgid "near-black text on white"
 msgstr "скоро црн текст на белом"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Скоро црн текст на белом штампа се чисто и то је оно што системи за праћење кандидата очекују."
 
@@ -13191,6 +13192,7 @@ msgstr "Нема одговора"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Нема резултата."
 
@@ -14336,7 +14338,7 @@ msgstr "Или својим речима…"
 msgid "Or paste its rows."
 msgstr "Или налепите њене редове."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Или га испробајте на"
 
@@ -14765,7 +14767,7 @@ msgstr "PDF, JSON и LinkedIn датотеке се увозе на овом у�
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown и JSON. JSON извози увоз назад у било који Reactive Resume, укључујући онај који сами хостујете, тако да ваши подаци никада нису закључани."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word или JSON. Од њега се прави резиме."
@@ -15485,7 +15487,7 @@ msgstr "Израда прототипа"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Обезбеђује ваш сервер: {connectedProvider}. За измене се обратите администратору."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "Уклони везу…"
 msgid "Remove domain"
 msgstr "Уклони домен"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Уклони поље"
 
@@ -17075,7 +17077,7 @@ msgstr "Опозовите {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Опозвано “{name}”. Апликације које га користе сада престају да раде."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Тачно"
 
@@ -17317,7 +17319,7 @@ msgstr "Сачувајте незаштићену копију, без лози�
 msgid "Save and link this resume"
 msgstr "Сачувај и повежи овај резиме"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Сачувајте и тестирајте"
@@ -17647,7 +17649,7 @@ msgstr "Чување {0}/{username}/{slug}… Копија је доступна
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Чување траје дуже него што се очекивало. Ваше промене су још увек отворене."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Чување шаље један тест упит. Ваш провајдер може наплатити захтеве направљене вашим кључем."
 
@@ -17698,8 +17700,7 @@ msgstr "Закажи интервју за {0}"
 msgid "Schedule an interview…"
 msgstr "Закажите интервју…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Распоред обрисан"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "Подеси"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Подеси ВИ"
@@ -18633,7 +18634,7 @@ msgstr "Приказано на страници, само за читање."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Приказује се у Данас и на листи као следећи корак. Време је у зони {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Бочно"
 
@@ -18649,11 +18650,11 @@ msgstr "Бочна трака"
 msgid "Sidebar is read after the main column"
 msgstr "Бочна трака се чита после главне колоне"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Сидебар сиде"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Ширина бочне траке"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "Пређи на садржај"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Прескочи на главни садржај"
@@ -19835,7 +19835,7 @@ msgstr "Тестирај поново"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Тестирање претраге и читања са {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Тестирање везе…"
@@ -19866,7 +19866,7 @@ msgstr "Текст"
 msgid "Text alignment"
 msgstr "Поравнање текста"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Текст и позадина"
 
@@ -19945,7 +19945,7 @@ msgstr "Лозинка тог налога је промењена и одјав
 msgid "That code doesn't match. Check it and try again."
 msgstr "Код се не подудара. Проверите га и покушајте поново."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Та веза није исправна. Проверите основни URL."
@@ -20232,7 +20232,7 @@ msgstr "Извезени PDF није могао да се провери. По�
 msgid "The file couldn't be read as a resume."
 msgstr "Датотека није могла да се прочита као резиме."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Прва веза је подразумевана. Сваки задатак пита пре него што подели ваше податке."
 
@@ -20917,7 +20917,7 @@ msgstr "Ова листа"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Ово мери колико верно софтвер може да извуче текст овог фајла. Не предвиђа да ли ће пријава бити одбијена, нити то може било који алат. Ваш фајл је прочитан у овом прегледачу и никада није отпремљен."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "За ово је потребан AI."
 
@@ -22280,7 +22280,7 @@ msgstr "Користи ваше преференције и пронађена �
 msgid "Uses your stories and applications"
 msgstr "Користи ваше приче и пријаве"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Користи: {0}"
@@ -23079,7 +23079,7 @@ msgstr "широке маргине"
 msgid "Wider"
 msgstr "Шире"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Ширина"
 
@@ -23874,7 +23874,7 @@ msgstr "Ваш резиме, уживо на"
 msgid "Your resumes and cover letters live here"
 msgstr "Ваши резимеи и пропратна писма налазе се овде"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Вашим сачуваним везама је потребна пажња. Поправите их у <0>Подешавања › AI</0> или додајте нову овде."
 

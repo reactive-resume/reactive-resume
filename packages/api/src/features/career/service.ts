@@ -1,10 +1,11 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { CareerFactCorrection, CareerSource } from "@reactive-resume/schema/career";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type z from "zod";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { ORPCError } from "@orpc/client";
-import { and, desc, eq, inArray, isNull, notLike, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, notLike, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { buildMarkdown, resumeFactProposals } from "@reactive-resume/resume/markdown";
@@ -24,7 +25,8 @@ import {
 	type OfferTerms,
 	type SavedItemData,
 } from "@reactive-resume/schema/career";
-import { canUseCareerStory } from "@reactive-resume/schema/career-practice";
+import { factListItem } from "@reactive-resume/schema/career-knowledge";
+import { careerStoryFilter } from "@reactive-resume/schema/career-practice";
 import { countryForTimeZone } from "@reactive-resume/utils/region";
 import { generateId } from "@reactive-resume/utils/string";
 import { requestRunCancellation } from "../agent/cancellation";
@@ -32,15 +34,15 @@ import { aiProvidersService } from "../ai-providers/service";
 import { assertAiOperations, combineAiUsage, readAiUsages } from "../ai/usage";
 import { availableApplicationContext } from "../applications/access";
 import { activeApplications } from "../applications/access";
-import { findTrackedPosting } from "../applications/duplicates";
 import { syncFollowUp } from "../applications/follow-up";
-import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "../applications/lanes";
-import { applicationService, assertApplicationVersion, hasSubmitted, recordSentResume } from "../applications/service";
+import { applicationLaneService, applicationTransitionValues, savedStageOf } from "../applications/lanes";
+import { applicationService, assertApplicationVersion } from "../applications/service";
+import { hasSubmitted, recordSentResume } from "../applications/submissions";
 import { isLive } from "../documents/live";
 import { assertSharedDocument, idInUse, isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
-import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
+import { pendingRoles, trackOpportunities } from "./opportunities";
 
 type Owned = { userId: string; applicationId?: string | null | undefined };
 type FactInput = z.infer<typeof careerFactInputSchema>;
@@ -69,8 +71,10 @@ const savedItemOperations = (item: { aiOperationId: string | null; data: SavedIt
 		...(item.data.kind === "answers" ? answerOperations(item.data.answers) : []),
 	]),
 ];
-const visible = (column: typeof tables.careerFact.applicationId, applicationId?: string | null) =>
-	applicationId ? or(isNull(column), eq(column, applicationId)) : isNull(column);
+const visible = (
+	column: typeof tables.careerFact.applicationId | typeof tables.careerStory.applicationId,
+	applicationId?: string | null,
+) => (applicationId ? or(isNull(column), eq(column, applicationId)) : isNull(column));
 const ownedFact = (id: string, userId: string) =>
 	and(
 		eq(tables.careerFact.id, id),
@@ -97,6 +101,16 @@ export async function requireCareerApplication(input: Owned & { interviewId?: st
 			message: "This interview is no longer part of this application. Choose another interview.",
 		});
 	return application;
+}
+
+/** List reads need only the ownership and Trash checks, not the posting, contacts and sorted timeline. */
+async function checkApplicationScope(input: Owned, reader: DbOrTx = db) {
+	if (!input.applicationId) return;
+	const [row] = await reader
+		.select({ id: tables.application.id })
+		.from(tables.application)
+		.where(and(eq(tables.application.id, input.applicationId), activeApplications(input.userId)));
+	if (!row) throw new ORPCError("NOT_FOUND");
 }
 
 /** The text a source holds, and its stored id (a chat message is found by its row or its message id). */
@@ -175,11 +189,22 @@ async function sourceText(
 	});
 }
 
-/** How many stories each fact backs and how many saved items used it. */
-const factUsage = {
-	stories: sql<number>`(select count(*)::int from ${tables.careerStory} s where s.user_id = ${tables.careerFact.userId} and s.data->'factIds' ? ${tables.careerFact.id})`,
-	savedItems: sql<number>`(select count(*)::int from ${tables.careerArtifact} a where a.user_id = ${tables.careerFact.userId} and a.evidence->'factIds' ? ${tables.careerFact.id})`,
-};
+/** Expand the account's references once. A repeated ID in the same story or item counts only once. */
+function factUsage(userId: string, source: "stories" | "saved_items") {
+	const table = source === "stories" ? tables.careerStory : tables.careerArtifact;
+	const data = source === "stories" ? tables.careerStory.data : tables.careerArtifact.evidence;
+	const id = sql<string>`backing.id`;
+	return db
+		.select({
+			factId: id.as("fact_id"),
+			count: sql<number>`count(distinct ${table.id})::int`.as("uses"),
+		})
+		.from(table)
+		.crossJoin(sql`jsonb_array_elements_text(${data}->'factIds') as backing(id)`)
+		.where(eq(table.userId, userId))
+		.groupBy(id)
+		.as(source);
+}
 
 async function requireFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
 	if (!ids.length) return [];
@@ -225,7 +250,7 @@ async function ownedFactIds(reader: DbOrTx, userId: string, answers: { factIds: 
 	return ids.filter((id) => owned.has(id));
 }
 
-export const modelFact = (fact: typeof tables.careerFact.$inferSelect) => ({
+const modelFact = (fact: typeof tables.careerFact.$inferSelect) => ({
 	id: fact.id,
 	text: fact.text,
 	category: fact.category,
@@ -242,6 +267,13 @@ async function pipelineRevision(userId: string, reader: DbOrTx) {
 	return pipeline?.revision ?? 0;
 }
 
+const withheldSources = (userId: string) =>
+	and(
+		eq(tables.careerFact.userId, userId),
+		availableApplicationContext(userId, tables.careerFact.applicationId),
+		or(sql`${tables.careerFact.status} <> 'active'`, sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`),
+	);
+
 async function memoryVersion(userId: string, reader: DbOrTx = db) {
 	// New facts can be remembered within a turn; corrections/exclusions invalidate every in-flight draft.
 	const revisions = await reader
@@ -252,12 +284,7 @@ async function memoryVersion(userId: string, reader: DbOrTx = db) {
 			revisions: tables.careerFact.revisions,
 		})
 		.from(tables.careerFact)
-		.where(
-			and(
-				and(eq(tables.careerFact.userId, userId), availableApplicationContext(userId, tables.careerFact.applicationId)),
-				or(sql`${tables.careerFact.status} <> 'active'`, sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`),
-			),
-		)
+		.where(withheldSources(userId))
 		.orderBy(tables.careerFact.id);
 	return hash(JSON.stringify(revisions));
 }
@@ -292,44 +319,232 @@ function knowledgeSignature(
 	);
 }
 
-async function knowledgeVersion(input: Owned, reader: DbOrTx = db) {
-	const [[profile], facts, stories, [owner]] = await Promise.all([
-		reader.select().from(tables.careerProfile).where(eq(tables.careerProfile.userId, input.userId)),
-		reader
-			.select()
-			.from(tables.careerFact)
-			.where(
-				and(
-					and(
-						eq(tables.careerFact.userId, input.userId),
-						availableApplicationContext(input.userId, tables.careerFact.applicationId),
-					),
-					visible(tables.careerFact.applicationId, input.applicationId),
-					sql`${tables.careerFact.status} <> 'forgotten'`,
-				),
-			),
-		reader
-			.select()
-			.from(tables.careerStory)
-			.where(
-				and(
-					and(
-						eq(tables.careerStory.userId, input.userId),
-						availableApplicationContext(input.userId, tables.careerStory.applicationId),
-					),
-					input.applicationId
-						? or(isNull(tables.careerStory.applicationId), eq(tables.careerStory.applicationId, input.applicationId))
-						: isNull(tables.careerStory.applicationId),
-				),
-			),
-		reader.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, input.userId)),
-	]);
-	return knowledgeSignature(
-		careerProfileDataSchema.parse(profile?.data ?? {}),
-		facts,
-		stories,
-		owner?.timezone ?? "UTC",
+const scopedFacts = (input: Owned) =>
+	and(
+		eq(tables.careerFact.userId, input.userId),
+		availableApplicationContext(input.userId, tables.careerFact.applicationId),
+		visible(tables.careerFact.applicationId, input.applicationId),
 	);
+
+const factSearch = (query?: string) =>
+	query?.trim()
+		? sql`to_tsvector('simple', ${tables.careerFact.text}) @@ plainto_tsquery('simple', ${query.trim()})`
+		: undefined;
+
+const scopedStories = (input: Owned) =>
+	and(
+		eq(tables.careerStory.userId, input.userId),
+		availableApplicationContext(input.userId, tables.careerStory.applicationId),
+		visible(tables.careerStory.applicationId, input.applicationId),
+	);
+
+async function profileWithTimezone(reader: DbOrTx, userId: string) {
+	const [row] = await reader
+		.select({ data: tables.careerProfile.data, timezone: tables.user.timezone })
+		.from(tables.user)
+		.leftJoin(tables.careerProfile, eq(tables.careerProfile.userId, tables.user.id))
+		.where(eq(tables.user.id, userId));
+	return { preferences: careerProfileDataSchema.parse(row?.data ?? {}), timezone: row?.timezone ?? "UTC" };
+}
+
+const readStories = (reader: DbOrTx, input: Owned) =>
+	reader
+		.select()
+		.from(tables.careerStory)
+		.where(scopedStories(input))
+		.orderBy(desc(tables.careerStory.updatedAt), desc(tables.careerStory.id));
+
+/** Career and Coach show counts and record each prompt's sources. Leave quotes, story text and usage counts on the server. */
+export async function knowledgeSummary(userId: string, applicationId: string | null = null) {
+	await checkApplicationScope({ userId, applicationId });
+	const { careerFact: fact, careerStory: story } = tables;
+	// Only two bounded arrays cross the database boundary. Match careerStoryFilter
+	// at JavaScript Date precision. Expand the references once for all stories.
+	// The left join makes a missing or ineligible reference fail the whole group.
+	const eligible = and(eq(fact.userId, userId), visible(fact.applicationId, applicationId), eq(fact.status, "active"));
+	// The Knowledge header includes all jobs. For an individual job, Fit counts shared
+	// and job-specific facts, including those switched off for coaching.
+	const listed = and(
+		eq(fact.userId, userId),
+		sql`${fact.status} <> 'forgotten'`,
+		availableApplicationContext(userId, fact.applicationId),
+		applicationId ? visible(fact.applicationId, applicationId) : undefined,
+	);
+	const result = await db.execute<{
+		factCount: number;
+		activeCount: number;
+		storyCount: number;
+		hasPendingRoles: boolean;
+		hasEditableResume: boolean;
+		active: string[];
+		stories: string[];
+	}>(sql`
+		with visible as (
+			select ${fact.id} as id, ${fact.createdAt} as created, ${eligible} as usable
+			from ${fact} where ${listed}
+		), in_scope as (
+			select ${story.id} as id, ${story.updatedAt} as edited, ${story.data}->'factIds' as ids
+			from ${story} where ${scopedStories({ userId, applicationId })}
+		)
+		select count(*)::int as "factCount", (count(*) filter(where usable))::int as "activeCount",
+			(select count(*)::int from in_scope) as "storyCount",
+			exists(select 1 from ${tables.careerOpportunity} where ${pendingRoles(userId)}) as "hasPendingRoles",
+			exists(select 1 from ${tables.resume} where ${and(eq(tables.resume.userId, userId), isLive(tables.resume), eq(tables.resume.isLocked, false))}) as "hasEditableResume",
+			array(select id from visible where usable order by created desc, id desc limit 30) as active,
+			array(
+				select in_scope.id from in_scope
+				cross join lateral jsonb_array_elements_text(in_scope.ids) as backing(id)
+				left join ${fact} on ${fact.id} = backing.id and ${eligible}
+				group by in_scope.id, in_scope.edited
+				having bool_and(${fact.id} is not null and (jsonb_array_length(${fact.revisions}) = 0 or
+					date_trunc('milliseconds', ${fact.updatedAt}) <= date_trunc('milliseconds', in_scope.edited)))
+				order by in_scope.edited desc, in_scope.id desc limit 8
+			) as stories
+		from visible
+	`);
+	const summary = result.rows[0];
+	if (!summary) throw new Error("Missing Knowledge counts");
+	return { ...summary, active: summary.active.map((id) => ({ id })), stories: summary.stories.map((id) => ({ id })) };
+}
+
+type VersionedRow = { id: string; updatedAt: Date };
+
+/** Generated items persist this exact ordering. Share it with the badge check. */
+function contextVersion(input: {
+	memory: string;
+	application: Date | null | undefined;
+	pipeline: number | null | undefined;
+	profile: CareerProfileData & { timezone: string };
+	facts: VersionedRow[];
+	stories: VersionedRow[];
+	resume: string | null | undefined;
+	letter: string | null | undefined;
+}) {
+	return hash(
+		JSON.stringify([
+			input.memory,
+			input.application,
+			input.pipeline,
+			input.profile,
+			input.facts.map((fact) => [fact.id, fact.updatedAt]),
+			input.stories.map((story) => [story.id, story.updatedAt]),
+			input.resume,
+			input.letter,
+		]),
+	);
+}
+
+type WithheldFact = Pick<typeof tables.careerFact.$inferSelect, "id" | "text" | "status" | "revisions"> & {
+	kind: string;
+	sourceId: string;
+};
+
+/** A saved item's badge needs only the version, never model input. One statement
+ * observes a consistent snapshot of profile, Knowledge and document revisions. */
+async function savedContextVersion(reader: DbOrTx, input: Owned): Promise<string> {
+	const { userId, applicationId } = input;
+	const {
+		user,
+		careerProfile,
+		application,
+		applicationPipeline,
+		resume,
+		resumeVersion,
+		coverLetter,
+		coverLetterVersion,
+		careerFact: fact,
+		careerStory: story,
+	} = tables;
+	const [row] = await reader
+		.select({
+			profile: careerProfile.data,
+			timezone: user.timezone,
+			application: application.updatedAt,
+			pipeline: applicationPipeline.revision,
+			resumeId: application.resumeId,
+			letterId: application.coverLetterId,
+			sentResumeId: application.sentResumeVersionId,
+			sentLetterId: application.sentCoverLetterVersionId,
+			liveResume: resume.updatedAt,
+			liveLetter: coverLetter.updatedAt,
+			sentResume: resumeVersion.id,
+			sentLetter: coverLetterVersion.id,
+			facts: sql<[string, string][]>`(select coalesce(json_agg(json_build_array(${fact.id}, ${fact.updatedAt})
+				order by ${fact.createdAt} desc, ${fact.id} desc),'[]')
+				from ${fact} where ${scopedFacts(input)} and ${fact.status} <> 'forgotten')`,
+			stories: sql<[string, string][]>`(select coalesce(json_agg(json_build_array(${story.id}, ${story.updatedAt})
+				order by ${story.updatedAt} desc, ${story.id} desc),'[]')
+				from ${story} where ${scopedStories(input)})`,
+			blocked: sql<WithheldFact[]>`(select coalesce(json_agg(json_build_object(
+				'id', ${fact.id}, 'text', ${fact.text}, 'status', ${fact.status}, 'revisions', ${fact.revisions},
+				'kind', ${fact.source}->>'kind', 'sourceId', ${fact.source}->>'id') order by ${fact.id}),'[]')
+				from ${fact} where ${withheldSources(userId)})`,
+		})
+		.from(user)
+		.leftJoin(careerProfile, eq(careerProfile.userId, user.id))
+		.leftJoin(
+			application,
+			applicationId ? and(eq(application.id, applicationId), activeApplications(userId)) : sql`false`,
+		)
+		.leftJoin(applicationPipeline, eq(applicationPipeline.userId, application.userId))
+		.leftJoin(resume, and(eq(resume.id, application.resumeId), eq(resume.userId, user.id), isLive(resume)))
+		.leftJoin(
+			coverLetter,
+			and(eq(coverLetter.id, application.coverLetterId), eq(coverLetter.userId, user.id), isLive(coverLetter)),
+		)
+		.leftJoin(
+			resumeVersion,
+			and(eq(resumeVersion.id, application.sentResumeVersionId), eq(resumeVersion.userId, user.id)),
+		)
+		.leftJoin(
+			coverLetterVersion,
+			and(eq(coverLetterVersion.id, application.sentCoverLetterVersionId), eq(coverLetterVersion.userId, user.id)),
+		)
+		.where(eq(user.id, userId));
+	if (!row || (applicationId && !row.application)) throw new ORPCError("NOT_FOUND");
+	// Preserve lazy initialization on an older account without a pipeline.
+	if (applicationId && row.pipeline === null) return (await careerService.context(input)).version;
+	const hidden = (kind: string, id: string | null) => row.blocked.some((f) => f.kind === kind && f.sourceId === id);
+	const versions = (pairs: [string, string][]) => pairs.map(([id, at]) => ({ id, updatedAt: new Date(at) }));
+	return contextVersion({
+		memory: hash(
+			JSON.stringify(row.blocked.map(({ id, text, status, revisions }) => ({ id, text, status, revisions }))),
+		),
+		application: row.application,
+		pipeline: row.pipeline,
+		profile: { ...careerProfileDataSchema.parse(row.profile ?? {}), timezone: row.timezone ?? "UTC" },
+		facts: versions(row.facts),
+		stories: versions(row.stories),
+		resume:
+			hidden("resume", row.resumeId) || hidden("resume-version", row.sentResumeId)
+				? null
+				: row.sentResumeId
+					? row.sentResume
+					: row.liveResume?.toISOString(),
+		letter:
+			hidden("letter", row.letterId) || hidden("letter-version", row.sentLetterId)
+				? null
+				: row.sentLetterId
+					? row.sentLetter
+					: row.liveLetter?.toISOString(),
+	});
+}
+
+/** Also runs on a single transaction connection. The caller already checked the application. */
+async function readKnowledge(reader: DbOrTx, input: Owned) {
+	const { preferences, timezone } = await profileWithTimezone(reader, input.userId);
+	// The coach and its revision checks never display the per-fact usage counters or company names.
+	const facts = await reader
+		.select()
+		.from(tables.careerFact)
+		.where(and(scopedFacts(input), sql`${tables.careerFact.status} <> 'forgotten'`))
+		.orderBy(desc(tables.careerFact.createdAt), desc(tables.careerFact.id));
+	const stories = await readStories(reader, input);
+	return { preferences, timezone, facts, stories, version: knowledgeSignature(preferences, facts, stories, timezone) };
+}
+
+async function knowledgeVersion(input: Owned, reader: DbOrTx = db) {
+	return (await readKnowledge(reader, input)).version;
 }
 
 /**
@@ -370,6 +585,55 @@ export function hasFitEvidence(context: {
 	resume: { text: string } | null;
 }) {
 	return context.facts.length > 0 || context.stories.length > 0 || !!context.resume?.text.trim();
+}
+
+/**
+ * The Fit tab only needs a boolean. A usable story requires at least one visible active fact (careerStoryFilter).
+ * Otherwise check the same resume and exclusions as context(), all in one application-scoped snapshot.
+ */
+export async function fitEvidence(input: { userId: string; applicationId: string }) {
+	const { application, careerFact, resume, resumeVersion } = tables;
+	const activeFact = db
+		.select({ id: careerFact.id })
+		.from(careerFact)
+		.where(and(scopedFacts(input), eq(careerFact.status, "active")))
+		.limit(1)
+		.as("active_fact");
+	const withheld = exists(
+		db
+			.select({ id: careerFact.id })
+			.from(careerFact)
+			.where(
+				and(
+					withheldSources(input.userId),
+					or(
+						sql`${careerFact.source}->>'kind' = 'resume' AND ${careerFact.source}->>'id' = ${application.resumeId}`,
+						sql`${careerFact.source}->>'kind' = 'resume-version' AND ${careerFact.source}->>'id' = ${application.sentResumeVersionId}`,
+					),
+				),
+			),
+	);
+	const [row] = await db
+		.select({
+			factId: activeFact.id,
+			// Never read the draft in place of a missing submitted version.
+			data: sql<ResumeData | null>`case
+			when ${activeFact.id} is not null then null
+			when ${application.sentResumeVersionId} is null and ${application.resumeId} is null then null
+			when ${withheld} then null
+			when ${application.sentResumeVersionId} is not null then ${resumeVersion.data}
+			else ${resume.data} end`,
+		})
+		.from(application)
+		.leftJoin(activeFact, sql`true`)
+		.leftJoin(
+			resumeVersion,
+			and(eq(resumeVersion.id, application.sentResumeVersionId), eq(resumeVersion.userId, input.userId)),
+		)
+		.leftJoin(resume, and(eq(resume.id, application.resumeId), eq(resume.userId, input.userId), isLive(resume)))
+		.where(and(activeApplications(input.userId), eq(application.id, input.applicationId)));
+	if (!row) throw new ORPCError("NOT_FOUND");
+	return row.factId !== null || !!(row.data && buildMarkdown(row.data).trim());
 }
 
 /**
@@ -581,6 +845,37 @@ async function resumeForFacts(userId: string, resumeId: string, reader: DbOrTx =
 
 const QUOTE_NOT_IN_SOURCE = "The source does not contain that quotation.";
 
+const submissionHistory = {
+	status: tables.application.status,
+	submittedAt: tables.application.submittedAt,
+	activity: tables.application.activity,
+	sentResumeVersionId: tables.application.sentResumeVersionId,
+	sentCoverLetterVersionId: tables.application.sentCoverLetterVersionId,
+};
+
+const workspaceFields = {
+	data: tables.careerWorkspace.data,
+	submissionReview: tables.careerWorkspace.submissionReview,
+};
+
+/** Take the application lock first. A writer that waited must read the previous writer's committed workspace. */
+async function lockWorkspace(tx: DbOrTx, userId: string, applicationId: string) {
+	const [application] = await tx
+		.select(submissionHistory)
+		.from(tables.application)
+		.where(and(eq(tables.application.id, applicationId), activeApplications(userId)))
+		.for("update");
+	if (!application) throw new ORPCError("NOT_FOUND");
+	const [row] = await tx
+		.select(workspaceFields)
+		.from(tables.careerWorkspace)
+		.where(and(eq(tables.careerWorkspace.applicationId, applicationId), eq(tables.careerWorkspace.userId, userId)));
+	const current = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...row?.data });
+	const submitted = hasSubmitted(application);
+	const review = row?.submissionReview || submitted ? { submissionReview: row?.submissionReview ?? null } : {};
+	return { current, submitted, review };
+}
+
 /** The application fields applying an employer's message owns, as stored on the reply for Undo. */
 const appliedFields = (row: typeof tables.application.$inferSelect) => ({
 	status: row.status,
@@ -655,13 +950,104 @@ export const careerService = {
 				.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data, updatedAt: new Date() } });
 			return data;
 		}),
+	/** Conversation chips, stories and approvals need labels, eligibility and the
+	 * originating message for already remembered facts. Keep the order of facts(all). */
+	coachFacts: async (userId: string) => {
+		const { careerFact: fact, application } = tables;
+		const rows = await db
+			.select({
+				id: fact.id,
+				applicationId: fact.applicationId,
+				company: application.company,
+				text: fact.text,
+				status: fact.status,
+				updatedAt: fact.updatedAt,
+				// A status-only edit also changes updatedAt. The story warning concerns the last correction.
+				revisedAt: sql<string | null>`(${fact.revisions} -> -1) ->> 'at'`,
+				messageId: sql<
+					string | null
+				>`case when ${fact.source}->>'kind' = 'user-message' then ${fact.source}->>'id' end`,
+			})
+			.from(fact)
+			.leftJoin(application, and(eq(application.id, fact.applicationId), eq(application.userId, userId)))
+			.where(
+				and(
+					eq(fact.userId, userId),
+					availableApplicationContext(userId, fact.applicationId),
+					sql`${fact.status} <> 'forgotten'`,
+				),
+			)
+			.orderBy(desc(fact.createdAt), desc(fact.id));
+		// The coach only compares timestamps for corrected facts. Avoid a Date and
+		// the corresponding RPC type metadata for every unmodified row.
+		return rows.map(({ company, messageId, revisedAt, updatedAt, ...item }) => ({
+			...item,
+			...(company !== null && { company }),
+			...(messageId !== null && { messageId }),
+			...(revisedAt !== null && { correction: { at: revisedAt, updatedAt } }),
+		}));
+	},
+	/** A document conversation can cite more than one job. Only resolve citations that are still active. */
+	citedFacts: (userId: string, ids?: string[]) => {
+		const fact = tables.careerFact;
+		return db
+			.select({ id: fact.id, text: fact.text })
+			.from(fact)
+			.where(
+				and(
+					eq(fact.userId, userId),
+					availableApplicationContext(userId, fact.applicationId),
+					eq(fact.status, "active"),
+					ids && inArray(fact.id, ids),
+				),
+			);
+	},
+	/** Apply and Saved show the text of linked facts, including switched-off facts retained for review. */
+	factReferences: async (input: Owned & { ids?: string[] | undefined }) => {
+		await checkApplicationScope(input);
+		const fact = tables.careerFact;
+		return db
+			.select({ id: fact.id, text: fact.text })
+			.from(fact)
+			.where(and(scopedFacts(input), sql`${fact.status} <> 'forgotten'`, input.ids && inArray(fact.id, input.ids)));
+	},
+	/** Search the same active facts as context(), without loading source quotes, revisions or usage counts. */
+	modelFacts: async (input: Owned & { query?: string; limit?: number }): Promise<ReturnType<typeof modelFact>[]> => {
+		await checkApplicationScope(input);
+		const fact = tables.careerFact;
+		const rows = db
+			.select({
+				id: fact.id,
+				text: fact.text,
+				category: fact.category,
+				applicationId: fact.applicationId,
+				source: {
+					kind: sql<CareerSource["kind"]>`${fact.source}->>'kind'`,
+					id: sql<string>`${fact.source}->>'id'`,
+				},
+				updatedAt: fact.updatedAt,
+			})
+			.from(fact)
+			.where(and(scopedFacts(input), eq(fact.status, "active"), factSearch(input.query)))
+			.orderBy(desc(fact.createdAt), desc(fact.id));
+		return input.limit === undefined ? rows : rows.limit(input.limit);
+	},
 	/** Facts the coach can use for an application (or shared ones). `all` lists every scope, for Knowledge. */
 	facts: async (input: Owned & { query?: string | undefined; all?: boolean | undefined }) => {
-		await requireCareerApplication(input);
+		await checkApplicationScope(input);
+		const stories = factUsage(input.userId, "stories");
+		const savedItems = factUsage(input.userId, "saved_items");
 		const rows = await db
-			.select({ fact: tables.careerFact, company: tables.application.company, ...factUsage })
+			.select({
+				fact: tables.careerFact,
+				company: tables.application.company,
+				stories: stories.count,
+				savedItems: savedItems.count,
+			})
 			.from(tables.careerFact)
 			.leftJoin(tables.application, eq(tables.application.id, tables.careerFact.applicationId))
+			.leftJoin(stories, eq(stories.factId, tables.careerFact.id))
+			.leftJoin(savedItems, eq(savedItems.factId, tables.careerFact.id))
 			.where(
 				and(
 					and(
@@ -670,16 +1056,24 @@ export const careerService = {
 					),
 					input.all ? undefined : visible(tables.careerFact.applicationId, input.applicationId),
 					sql`${tables.careerFact.status} <> 'forgotten'`,
-					input.query?.trim()
-						? sql`to_tsvector('simple', ${tables.careerFact.text}) @@ plainto_tsquery('simple', ${input.query.trim()})`
-						: undefined,
+					factSearch(input.query),
 				),
 			)
 			.orderBy(desc(tables.careerFact.createdAt), desc(tables.careerFact.id));
-		return rows.map(({ fact, company, stories, savedItems }) => ({
+		return rows.map(({ fact, company, stories: storyCount, savedItems: itemCount }) => ({
 			...fact,
 			company,
-			usedBy: { stories, savedItems },
+			usedBy: { stories: storyCount ?? 0, savedItems: itemCount ?? 0 },
+		}));
+	},
+	/** Keep expanding a row local, without sending internal identity keys, duplicate
+	 * quotes or empty usage counts for every fact in the Knowledge library. */
+	factList: async (userId: string) => {
+		const facts = await careerService.facts({ userId, applicationId: null, all: true });
+		return facts.map((fact) => ({
+			...factListItem(fact),
+			company: fact.company,
+			...(fact.usedBy.stories + fact.usedBy.savedItems > 0 && { usedBy: fact.usedBy }),
 		}));
 	},
 	/** Project metadata in SQL: even legacy forgotten rows must never leave this boundary with private text. */
@@ -874,23 +1268,25 @@ export const careerService = {
 			await invalidateMemory(userId, id, tx, true);
 		});
 	},
-	stories: async (input: Owned) => {
-		await requireCareerApplication(input);
+	/** Facts and interview prep link to stories. Keep the narrative and private notes out of those reads. */
+	storyReferences: async (input: Owned) => {
+		await checkApplicationScope(input);
+		const story = tables.careerStory;
 		return db
-			.select()
-			.from(tables.careerStory)
-			.where(
-				and(
-					and(
-						eq(tables.careerStory.userId, input.userId),
-						availableApplicationContext(input.userId, tables.careerStory.applicationId),
-					),
-					input.applicationId
-						? or(isNull(tables.careerStory.applicationId), eq(tables.careerStory.applicationId, input.applicationId))
-						: isNull(tables.careerStory.applicationId),
-				),
-			)
-			.orderBy(desc(tables.careerStory.updatedAt));
+			.select({
+				id: story.id,
+				data: {
+					title: sql<string>`${story.data} ->> 'title'`,
+					factIds: sql<string[]>`coalesce(${story.data} -> 'factIds','[]'::jsonb)`,
+				},
+			})
+			.from(story)
+			.where(scopedStories(input))
+			.orderBy(desc(story.updatedAt), desc(story.id));
+	},
+	stories: async (input: Owned) => {
+		await checkApplicationScope(input);
+		return readStories(db, input);
 	},
 	saveStory: async (userId: string, input: StoryInput, id?: string, expectedMemoryVersion?: string) => {
 		const application = await requireCareerApplication({ userId, applicationId: input.applicationId });
@@ -946,27 +1342,15 @@ export const careerService = {
 	context: async (input: Owned & { interviewId?: string | null | undefined }) => {
 		const memoryRevision = await memoryVersion(input.userId);
 		const storedApplication = await requireCareerApplication(input);
-		const pipeline = storedApplication
-			? await db.transaction(async (tx) => {
-					await lockUser(tx, input.userId);
-					return ensureApplicationPipeline(tx, input.userId);
-				})
-			: null;
+		const pipeline = storedApplication ? await applicationLaneService.get(input.userId) : null;
 		const lane = pipeline?.lanes.find(
 			(lane) =>
 				lane.id === storedApplication?.laneId ||
 				(!storedApplication?.laneId && lane.systemKey === storedApplication?.status),
 		);
 		const application = storedApplication ? { ...storedApplication, laneLabel: lane?.label ?? null } : null;
-		const [preferences, facts, stories, [owner]] = await Promise.all([
-			careerService.profile(input.userId),
-			careerService.facts(input),
-			careerService.stories(input),
-			db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, input.userId)),
-		]);
-		// The coach reads times in the user's timezone (Settings → Preferences) with the rest of their preferences.
-		const profile = { ...preferences, timezone: owner?.timezone ?? "UTC" };
-		const knowledgeRevision = knowledgeSignature(preferences, facts, stories, profile.timezone);
+		const { preferences, timezone, facts, stories, version: knowledgeRevision } = await readKnowledge(db, input);
+		const profile = { ...preferences, timezone };
 		let resume: { text: string; version: string; submitted: boolean; source: { kind: string; id: string } } | null =
 			null;
 		let letter: { text: string; version: string; submitted: boolean; source: { kind: string; id: string } } | null =
@@ -1044,18 +1428,13 @@ export const careerService = {
 					source: { kind: "letter", id: row.id },
 				};
 		}
-		const blockedSources = await db
-			.select({ source: tables.careerFact.source })
-			.from(tables.careerFact)
-			.where(
-				and(
-					and(
-						eq(tables.careerFact.userId, input.userId),
-						availableApplicationContext(input.userId, tables.careerFact.applicationId),
-					),
-					or(sql`${tables.careerFact.status} <> 'active'`, sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`),
-				),
-			);
+		const blockedSources =
+			resume || letter
+				? await db
+						.select({ source: tables.careerFact.source })
+						.from(tables.careerFact)
+						.where(withheldSources(input.userId))
+				: [];
 		if (
 			blockedSources.some(
 				({ source }) =>
@@ -1076,21 +1455,19 @@ export const careerService = {
 			? (application?.activity.find((entry) => entry.type === "interview" && entry.id === input.interviewId) ?? null)
 			: null;
 		const activeFacts = facts.filter((fact) => fact.status === "active").map(modelFact);
-		const usableStories = stories.filter((story) => canUseCareerStory(story, facts, input.applicationId ?? null));
+		const usableStories = stories.filter(careerStoryFilter(facts, input.applicationId ?? null));
 		if (memoryRevision !== (await memoryVersion(input.userId)) || knowledgeRevision !== (await knowledgeVersion(input)))
 			throw new ORPCError("CONFLICT", { message: "Career memory changed while preparing context. Try again." });
-		const version = hash(
-			JSON.stringify([
-				memoryRevision,
-				application?.updatedAt,
-				pipeline?.revision,
-				profile,
-				facts.map((fact) => [fact.id, fact.updatedAt]),
-				stories.map((story) => [story.id, story.updatedAt]),
-				resume?.version,
-				letter?.version,
-			]),
-		);
+		const version = contextVersion({
+			memory: memoryRevision,
+			application: application?.updatedAt,
+			pipeline: pipeline?.revision,
+			profile,
+			facts,
+			stories,
+			resume: resume?.version,
+			letter: letter?.version,
+		});
 		return {
 			application,
 			interview,
@@ -1111,7 +1488,6 @@ export const careerService = {
 		reader: DbOrTx = db,
 		contextOverride?: { version: string } | null,
 	) => {
-		const context = contextOverride ?? (input.applicationId !== undefined ? await careerService.context(input) : null);
 		const rows = await reader
 			.select({
 				item: tables.careerArtifact,
@@ -1138,6 +1514,14 @@ export const careerService = {
 				),
 			)
 			.orderBy(desc(tables.careerArtifact.createdAt), desc(tables.careerArtifact.id));
+		// Only generated items display an outdated flag. Empty lists and answer snapshots have no
+		// context version to compare, but an explicit application still requires an ownership check.
+		let context = contextOverride ?? null;
+		if (!context && input.applicationId !== undefined) {
+			if (rows.some(({ item }) => item.data.kind !== "answers"))
+				context = { version: await savedContextVersion(reader, input) };
+			else await checkApplicationScope(input, reader);
+		}
 		const usage = await readAiUsages(
 			input.userId,
 			rows.flatMap(({ item }) => savedItemOperations(item)),
@@ -1423,51 +1807,48 @@ export const careerService = {
 			}
 			if (knowledge?.sources) {
 				const expectedSources = knowledge.sources;
-				const [facts, stories, [profile], [owner]] = await Promise.all([
-					tx
-						.select({ id: tables.careerFact.id, updatedAt: tables.careerFact.updatedAt })
-						.from(tables.careerFact)
-						.where(
-							and(
+				const scope = { userId, applicationId: knowledge.applicationId };
+				const facts = expectedSources.facts.length
+					? await tx
+							.select({ id: tables.careerFact.id, updatedAt: tables.careerFact.updatedAt })
+							.from(tables.careerFact)
+							.where(
 								and(
-									eq(tables.careerFact.userId, userId),
-									availableApplicationContext(userId, tables.careerFact.applicationId),
+									scopedFacts(scope),
+									eq(tables.careerFact.status, "active"),
+									inArray(
+										tables.careerFact.id,
+										expectedSources.facts.map(({ id }) => id),
+									),
 								),
-								visible(tables.careerFact.applicationId, knowledge.applicationId),
-								eq(tables.careerFact.status, "active"),
-							),
-						),
-					tx
-						.select({ id: tables.careerStory.id, updatedAt: tables.careerStory.updatedAt })
-						.from(tables.careerStory)
-						.where(
-							and(
+							)
+					: [];
+				const stories = expectedSources.stories.length
+					? await tx
+							.select({ id: tables.careerStory.id, updatedAt: tables.careerStory.updatedAt })
+							.from(tables.careerStory)
+							.where(
 								and(
-									eq(tables.careerStory.userId, userId),
-									availableApplicationContext(userId, tables.careerStory.applicationId),
+									scopedStories(scope),
+									inArray(
+										tables.careerStory.id,
+										expectedSources.stories.map(({ id }) => id),
+									),
 								),
-								knowledge.applicationId
-									? or(
-											isNull(tables.careerStory.applicationId),
-											eq(tables.careerStory.applicationId, knowledge.applicationId),
-										)
-									: isNull(tables.careerStory.applicationId),
-							),
-						),
-					tx.select().from(tables.careerProfile).where(eq(tables.careerProfile.userId, userId)),
-					tx.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, userId)),
-				]);
-				const changed = (before: readonly { id: string; updatedAt: Date }[], now: { id: string; updatedAt: Date }[]) =>
-					before.some(
-						(entry) => !now.some((row) => row.id === entry.id && row.updatedAt.getTime() === entry.updatedAt.getTime()),
-					);
+							)
+					: [];
+				const { preferences, timezone } = await profileWithTimezone(tx, userId);
+				const changed = (
+					before: readonly { id: string; updatedAt: Date }[],
+					now: { id: string; updatedAt: Date }[],
+				) => {
+					const times = new Map(now.map(({ id, updatedAt }) => [id, updatedAt.getTime()]));
+					return before.some((entry) => times.get(entry.id) !== entry.updatedAt.getTime());
+				};
 				if (
 					changed(expectedSources.facts, facts) ||
 					changed(expectedSources.stories, stories) ||
-					!isDeepStrictEqual(
-						{ ...careerProfileDataSchema.parse(profile?.data ?? {}), timezone: owner?.timezone ?? "UTC" },
-						expectedSources.profile,
-					)
+					!isDeepStrictEqual({ ...preferences, timezone }, expectedSources.profile)
 				)
 					throw new ORPCError("CONFLICT", { message: "Shared Knowledge changed. Start a new reply." });
 			}
@@ -1736,14 +2117,17 @@ export const careerService = {
 			return { stages: transition.changed ? [savedStageOf(updated)] : [] };
 		}),
 	workspace: async (userId: string, applicationId: string) => {
-		const application = await requireCareerApplication({ userId, applicationId });
 		const [row] = await db
-			.select()
-			.from(tables.careerWorkspace)
-			.where(and(eq(tables.careerWorkspace.applicationId, applicationId), eq(tables.careerWorkspace.userId, userId)));
-		const data: CareerWorkspace = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...row?.data });
-		if (row?.submissionReview || (application && hasSubmitted(application)))
-			data.submissionReview = row?.submissionReview ?? null;
+			.select({ ...submissionHistory, ...workspaceFields })
+			.from(tables.application)
+			.leftJoin(
+				tables.careerWorkspace,
+				and(eq(tables.careerWorkspace.applicationId, tables.application.id), eq(tables.careerWorkspace.userId, userId)),
+			)
+			.where(and(eq(tables.application.id, applicationId), activeApplications(userId)));
+		if (!row) throw new ORPCError("NOT_FOUND");
+		const data: CareerWorkspace = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...row.data });
+		if (row.submissionReview || hasSubmitted(row)) data.submissionReview = row.submissionReview;
 		return data;
 	},
 	/** Each widget saves its whole key; keys it doesn't send keep their stored values. */
@@ -1755,21 +2139,9 @@ export const careerService = {
 	) => {
 		if (Object.hasOwn(patch, "submissionReview") || Object.hasOwn(expected, "submissionReview"))
 			throw new ORPCError("BAD_REQUEST", { message: "Submission review is read-only." });
-		await requireCareerApplication({ userId, applicationId });
-		// The application row is the lock, so two saves to different keys can't read the same old copy.
-		return db.transaction(async (tx) => {
-			const [application] = await tx
-				.select()
-				.from(tables.application)
-				.where(and(eq(tables.application.id, applicationId), activeApplications(userId)))
-				.for("update");
-			const [row] = await tx
-				.select()
-				.from(tables.careerWorkspace)
-				.where(and(eq(tables.careerWorkspace.applicationId, applicationId), eq(tables.careerWorkspace.userId, userId)));
-			if (!application) throw new ORPCError("NOT_FOUND");
-			const current: CareerWorkspace = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...row?.data });
-			if (hasSubmitted(application)) {
+		return await db.transaction(async (tx) => {
+			const { current, submitted, review } = await lockWorkspace(tx, userId, applicationId);
+			if (submitted) {
 				if (patch.checklist !== undefined && !isDeepStrictEqual(patch.checklist, current.checklist))
 					throw new ORPCError("CONFLICT", { message: "Review checks cannot change after submission." });
 			}
@@ -1779,7 +2151,7 @@ export const careerService = {
 			const reviewed = expected.answers
 				? { ...expected, answers: inheritAnswerUsage(expected.answers, current.answers) }
 				: expected;
-			for (const key of Object.keys(proposed) as (keyof CareerWorkspace)[]) {
+			for (const key of Object.keys(proposed) as (keyof typeof current)[]) {
 				if (proposed[key] === undefined) continue;
 				if (!Object.hasOwn(reviewed, key))
 					throw new ORPCError("BAD_REQUEST", {
@@ -1800,34 +2172,18 @@ export const careerService = {
 				.insert(tables.careerWorkspace)
 				.values({ applicationId, userId, data })
 				.onConflictDoUpdate({ target: tables.careerWorkspace.applicationId, set: { data, updatedAt: new Date() } });
-			return {
-				...data,
-				...(row?.submissionReview || hasSubmitted(application)
-					? { submissionReview: row?.submissionReview ?? null }
-					: {}),
-			};
+			return { ...data, ...review };
 		});
 	},
 	/** The application lock serializes removal with workspace saves; only the unchanged target is removed. */
-	deleteWorkspaceAnswer: async (
+	deleteWorkspaceAnswer: (
 		userId: string,
 		applicationId: string,
 		id: string,
 		expected: CareerWorkspace["answers"][number],
 	) => {
-		await requireCareerApplication({ userId, applicationId });
 		return db.transaction(async (tx) => {
-			const [application] = await tx
-				.select()
-				.from(tables.application)
-				.where(and(eq(tables.application.id, applicationId), activeApplications(userId)))
-				.for("update");
-			if (!application) throw new ORPCError("NOT_FOUND");
-			const [row] = await tx
-				.select()
-				.from(tables.careerWorkspace)
-				.where(and(eq(tables.careerWorkspace.applicationId, applicationId), eq(tables.careerWorkspace.userId, userId)));
-			const current = careerWorkspaceDataSchema.parse({ ...EMPTY_WORKSPACE, ...row?.data });
+			const { current, review } = await lockWorkspace(tx, userId, applicationId);
 			const answer = current.answers.find((item) => item.id === id);
 			if (answer && !isDeepStrictEqual(answer, expected))
 				throw new ORPCError("CONFLICT", {
@@ -1841,12 +2197,7 @@ export const careerService = {
 					.where(
 						and(eq(tables.careerWorkspace.applicationId, applicationId), eq(tables.careerWorkspace.userId, userId)),
 					);
-			return {
-				...data,
-				...(row?.submissionReview || hasSubmitted(application)
-					? { submissionReview: row?.submissionReview ?? null }
-					: {}),
-			};
+			return { ...data, ...review };
 		});
 	},
 	/** The submitted answers, document versions and stage are one committed action. */
@@ -1940,42 +2291,16 @@ export const careerService = {
 					);
 		}),
 	/** Saves a discovered role to Applications at Saved, with the posting link and why it matched. */
-	trackOpportunity: (userId: string, id: string) => {
-		// The opportunity row is the lock: a double click or a second tab returns the same application.
-		return db.transaction(async (tx) => {
-			await lockUser(tx, userId);
-			const [opportunity] = await tx
-				.select()
-				.from(tables.careerOpportunity)
-				.where(and(eq(tables.careerOpportunity.id, id), eq(tables.careerOpportunity.userId, userId)))
-				.for("update");
-			if (!opportunity) throw new ORPCError("NOT_FOUND");
-			if (opportunity.trackedApplicationId) return { applicationId: opportunity.trackedApplicationId };
-			if (opportunity.dismissedAt)
-				throw new ORPCError("CONFLICT", { message: "This role was dismissed. Refresh the review queue." });
-			const [profile] = await tx.select().from(tables.careerProfile).where(eq(tables.careerProfile.userId, userId));
-			const { matches } = matchPosting(opportunity, careerProfileDataSchema.parse(profile?.data ?? {}));
-			const duplicate = await findTrackedPosting(tx, userId, opportunity.url);
-			const applicationId = duplicate?.id ?? generateId();
-			const { values } = await applicationTransitionValues(tx, userId, { status: "saved" });
-			if (!duplicate)
-				await tx.insert(tables.application).values({
-					id: applicationId,
-					userId,
-					company: opportunity.company || new URL(opportunity.url).hostname.replace(/^www\./, ""),
-					role: opportunity.role,
-					location: opportunity.location || null,
-					sourceUrl: opportunity.url,
-					jobDescription: opportunity.description || opportunity.snippet,
-					...values,
-					...(matches.length ? { notes: `Matched: ${matches.join(" · ")}` } : {}),
-				});
-			await tx
-				.update(tables.careerOpportunity)
-				.set({ trackedApplicationId: applicationId })
-				.where(eq(tables.careerOpportunity.id, id));
-			return { applicationId };
-		});
+	trackOpportunity: async (userId: string, id: string) => {
+		const applicationId = (await trackOpportunities(userId, [id])).get(id);
+		if (applicationId === undefined) throw new ORPCError("NOT_FOUND");
+		if (!applicationId)
+			throw new ORPCError("CONFLICT", { message: "This role was dismissed. Refresh the review queue." });
+		return { applicationId };
+	},
+	trackOpportunities: async (userId: string, ids: string[]) => {
+		const links = await trackOpportunities(userId, ids);
+		return { failed: ids.filter((id) => !links.get(id)) };
 	},
 	exportData: async (userId: string) => {
 		const [

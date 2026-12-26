@@ -1,16 +1,9 @@
 import type { StorageReadOptions } from "./read";
+import type { S3Client, S3ClientConfig } from "@aws-sdk/client-s3";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { dirname, extname, join, relative } from "node:path";
-import {
-	DeleteObjectCommand,
-	GetObjectCommand,
-	paginateListObjectsV2,
-	PutObjectCommand,
-	S3Client,
-} from "@aws-sdk/client-s3";
 import { ORPCError } from "@orpc/server";
-import sharp from "sharp";
 import { db } from "@reactive-resume/db/client";
 import { env } from "@reactive-resume/env/server";
 import { getLocalDataDirectory } from "@reactive-resume/utils/monorepo.node";
@@ -120,6 +113,7 @@ export async function processImageForUpload(file: File): Promise<ProcessedImage>
 
 	if (env.FLAG_DISABLE_IMAGE_PROCESSING) return { data, contentType };
 
+	const { default: sharp } = await import("sharp");
 	// The pixel cap stops a small file from decoding into a huge bitmap.
 	const image = sharp(data, { limitInputPixels: 25_000_000 });
 	const { format } = await image.metadata().catch(() => ({ format: undefined }));
@@ -293,7 +287,8 @@ class LocalStorageService implements StorageService {
 
 class S3StorageService implements StorageService {
 	private readonly bucket: string;
-	private readonly client: S3Client;
+	private readonly config: S3ClientConfig;
+	private client?: S3Client;
 
 	constructor() {
 		if (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY || !env.S3_BUCKET) {
@@ -301,7 +296,7 @@ class S3StorageService implements StorageService {
 		}
 
 		this.bucket = env.S3_BUCKET;
-		this.client = new S3Client({
+		this.config = {
 			region: env.S3_REGION,
 			forcePathStyle: env.S3_FORCE_PATH_STYLE,
 			...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT } : {}),
@@ -309,12 +304,19 @@ class S3StorageService implements StorageService {
 				accessKeyId: env.S3_ACCESS_KEY_ID,
 				secretAccessKey: env.S3_SECRET_ACCESS_KEY,
 			},
-		});
+		};
+	}
+
+	private async connect() {
+		const sdk = await import("@aws-sdk/client-s3");
+		const client = (this.client ??= new sdk.S3Client(this.config));
+		return { client, sdk };
 	}
 
 	async list(prefix: string): Promise<string[]> {
 		const keys: string[] = [];
-		for await (const page of paginateListObjectsV2({ client: this.client }, { Bucket: this.bucket, Prefix: prefix })) {
+		const { client, sdk } = await this.connect();
+		for await (const page of sdk.paginateListObjectsV2({ client }, { Bucket: this.bucket, Prefix: prefix })) {
 			for (const object of page.Contents ?? []) {
 				if (object.Key) keys.push(object.Key);
 			}
@@ -325,21 +327,23 @@ class S3StorageService implements StorageService {
 	async write({ key, data, contentType }: StorageWriteInput): Promise<void> {
 		// BucketOwnerEnforced rejects object ACLs. Public files use the application proxy
 		// with authenticated S3 reads; private attachments retain their access checks.
-		const command = new PutObjectCommand({
+		const { client, sdk } = await this.connect();
+		const command = new sdk.PutObjectCommand({
 			Bucket: this.bucket,
 			Key: key,
 			Body: data,
 			ContentType: contentType,
 		});
 
-		await this.client.send(command);
+		await client.send(command);
 	}
 
 	async read(key: string, options?: StorageReadOptions): Promise<StorageReadResult | null> {
 		try {
 			options?.signal?.throwIfAborted();
-			const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
-			const response = await this.client.send(command, options?.signal ? { abortSignal: options.signal } : {});
+			const { client, sdk } = await this.connect();
+			const command = new sdk.GetObjectCommand({ Bucket: this.bucket, Key: key });
+			const response = await client.send(command, options?.signal ? { abortSignal: options.signal } : {});
 			if (!response.Body) return null;
 
 			const arrayBuffer = options
@@ -368,8 +372,9 @@ class S3StorageService implements StorageService {
 		if (keys.length === 0) return false;
 
 		// Delete all matching keys using Promise.allSettled
-		const deleteCommands = keys.map((k) => new DeleteObjectCommand({ Bucket: this.bucket, Key: k }));
-		const results = await Promise.allSettled(deleteCommands.map((c) => this.client.send(c)));
+		const { client, sdk } = await this.connect();
+		const deleteCommands = keys.map((k) => new sdk.DeleteObjectCommand({ Bucket: this.bucket, Key: k }));
+		const results = await Promise.allSettled(deleteCommands.map((c) => client.send(c)));
 
 		// Return true if at least one deletion succeeded
 		return results.some((r) => r.status === "fulfilled");
@@ -377,11 +382,12 @@ class S3StorageService implements StorageService {
 
 	async healthcheck(): Promise<StorageHealthResult> {
 		try {
-			const putCommand = new PutObjectCommand({ Bucket: this.bucket, Key: "healthcheck", Body: "OK" });
-			await this.client.send(putCommand);
+			const { client, sdk } = await this.connect();
+			const putCommand = new sdk.PutObjectCommand({ Bucket: this.bucket, Key: "healthcheck", Body: "OK" });
+			await client.send(putCommand);
 
-			const deleteCommand = new DeleteObjectCommand({ Bucket: this.bucket, Key: "healthcheck" });
-			await this.client.send(deleteCommand);
+			const deleteCommand = new sdk.DeleteObjectCommand({ Bucket: this.bucket, Key: "healthcheck" });
+			await client.send(deleteCommand);
 
 			return {
 				type: "s3",

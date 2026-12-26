@@ -1,19 +1,17 @@
 import type { DocumentSummary } from "./filter";
 // @vitest-environment happy-dom
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DocumentCard } from "./document-card";
+import { DocumentMenus } from "./document-menus";
 
 const letters = vi.hoisted(() => ({ load: vi.fn() }));
 const viewing = vi.hoisted(() => ({ inView: true }));
 
-vi.mock("motion/react", async (importOriginal) => ({
-	...(await importOriginal<typeof import("motion/react")>()),
-	useInView: () => viewing.inView,
-}));
+vi.mock("./use-thumbnail-visibility", () => ({ useThumbnailVisibility: () => viewing.inView }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, ...props }: React.ComponentProps<"a">) => (
 		<a href="/documents" {...props}>
@@ -65,7 +63,18 @@ function renderCard(document: DocumentSummary, { inView = true }: { inView?: boo
 	const tree = (next: DocumentSummary) => (
 		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
-				<DocumentCard document={next} onTags={() => {}} onLink={() => {}} />
+				<DocumentMenus
+					documents={[next]}
+					disabled={false}
+					grid
+					selected={new Set()}
+					onOpen={vi.fn()}
+					onSelect={vi.fn()}
+					onTags={vi.fn()}
+					onLink={vi.fn()}
+				>
+					<DocumentCard document={next} />
+				</DocumentMenus>
 			</I18nProvider>
 		</QueryClientProvider>
 	);
@@ -115,4 +124,26 @@ it("fetches a new preview after the letter's content edit", async () => {
 
 	await waitFor(() => expect(description()).toBe("Northwind Labs. Second version."));
 	await waitFor(() => expect(letters.load).toHaveBeenCalledTimes(2));
+});
+
+it("ignores a stationary pointer returning from a menu but lets a real hover preload the editor", () => {
+	renderCard(letter(new Date("2026-10-19T00:00:00.000Z")), { inView: false });
+	const link = screen.getByRole("link", { name: "Untitled letter" });
+	const { container } = render(
+		<div>
+			<nav />
+			<div data-slot="context-menu-portal">
+				<div />
+			</div>
+			<div data-slot="dropdown-menu-portal">
+				<div />
+			</div>
+		</div>,
+	);
+	const enterFrom = (from: Element) => fireEvent.mouseOut(from, { relatedTarget: link, cancelable: true });
+
+	expect(enterFrom(screen.getByRole("navigation"))).toBe(true);
+	const backdrops = container.querySelectorAll("[data-slot] > div");
+	expect(backdrops).toHaveLength(2);
+	for (const backdrop of backdrops) expect(enterFrom(backdrop)).toBe(false);
 });

@@ -184,7 +184,7 @@ msgstr "{0, plural, other {ចម្លើយ #}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {ពាក្យសុំការងារ # ត្រូវបានបិទជា បានទទួលយកការផ្តល់ការងារផ្សេងទៀត} other {ពាក្យសុំការងារ # ត្រូវបានបិទជា បានទទួលយកការផ្តល់ការងារផ្សេងទៀត}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, other {បានផ្លាស់ទីពាក្យសុំ # ទៅធុងសំរាម}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {ធាតុ #} other {ធាតុ #}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {ជួរ # មិនមានក្រុមហ៊ុ�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {# ជួរដេក}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, other {ធាតុដែលបានរក្សាទុក #}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, other {# ផ្នែក}} · {1, plural, other {# ធាតុ}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · បន្ថែមតែបើពិត"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · បានភ្ជាប់ · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} ថ្ងៃនេះ · ការស្វែងរកមុខតំណែងដំណើរការរៀងរាល់ថ្ងៃនៅម៉ោង {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "បានធ្វើបច្ចុប្បន្នភាព {0} បរាជ័យ {1}។ មុខតំណែងដែលបរាជ័យនៅតែត្រូវបានជ្រើសរើស។"
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} បើក"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} ត្រូវបានបើក · បន្ទាប់ {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} បានផ្លាស់ទីទៅ {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} បានផ្លាស់ទីទៅទីតាំង {position} នៃ {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} ត្រូវបានផ្អាក"
 
@@ -2632,7 +2630,7 @@ msgstr "បន្ថែមការងារ…"
 msgid "Add a keyword…"
 msgstr "បន្ថែមពាក្យគន្លឹះ…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "បន្ថែមតំណ"
 
@@ -2759,7 +2757,7 @@ msgstr "បន្ថែមការសម្ភាសន៍ ដើម្បី�
 msgid "Add an offer"
 msgstr "បន្ថែមការផ្ដល់ការងារ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "បន្ថែមការតភ្ជាប់មួយទៀត"
 
@@ -2806,7 +2804,7 @@ msgstr "បន្ថែមការពិត"
 msgid "Add facts about your work"
 msgstr "បន្ថែមការពិតអំពីការងាររបស់អ្នក"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "បន្ថែមវាល"
 
@@ -3072,7 +3070,7 @@ msgstr "ការតភ្ជាប់ AI"
 msgid "AI connections are unavailable."
 msgstr "ការតភ្ជាប់ AI មិនអាចប្រើបានទេ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "ការតភ្ជាប់ AI មិនមាននៅលើម៉ាស៊ីនមេនេះទេ រហូតដល់ ENCRYPTION_SECRET ត្រូវបានកំណត់។"
@@ -3093,11 +3091,11 @@ msgstr "AI មិនអាចបំពេញព័ត៌មានលម្អិ
 msgid "AI edit"
 msgstr "AI កែសម្រួល"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "មុខងារ AI ប្រើអ្នកផ្ដល់សេវាផ្ទាល់ខ្លួនរបស់អ្នក។ សោត្រូវបានអ៊ិនគ្រីបនៅលើម៉ាស៊ីនមេ ហើយមិនបង្ហាញម្ដងទៀតឡើយ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI រួចរាល់ហើយ"
@@ -4531,7 +4529,7 @@ msgstr "មិនអាចស្កេនបានទេ? បញ្ចូលក�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "បិទ"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "មិន​អាច​ផ្លាស់ប្ដូរ​អ៊ីម
 msgid "Couldn't change the schedule. Try again."
 msgstr "មិនអាចផ្លាស់ប្តូរកាលវិភាគបានទេ។ ព្យាយាមម្តងទៀត។"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "មិនអាចផ្លាស់ប្តូរកាលវិភាគនេះបានទេ។ ព្យាយាមម្តងទៀត។"
 
@@ -6003,7 +6000,7 @@ msgstr "មិនអាចបញ្ជាក់ការផ្លាស់ទី
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "មិនអាចតភ្ជាប់គណនី {providerName} របស់អ្នកបានទេ។ ព្យាយាមម្តងទៀត។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "មិនអាចភ្ជាប់បានទេ។ ពិនិត្យសោ ហើយព្យាយាមម្តងទៀត។"
 
@@ -6088,8 +6085,7 @@ msgstr "មិនអាចលុបឯកសារដែលបានជ្រើ
 msgid "Couldn't delete this conversation. Try again."
 msgstr "មិនអាចលុបការសន្ទនានេះបានទេ។ ព្យាយាមម្តងទៀត។"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "មិនអាចលុបកាលវិភាគនេះបានទេ។ ព្យាយាមម្តងទៀត។"
 
@@ -6231,6 +6227,7 @@ msgstr "មិនអាចផ្ទុកតំណនេះបានទេ។"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "មិនអាចផ្ទុកវាបានទេ។ ទិន្នន័យដែលបានរក្សាទុករបស់អ្នកមិនបានផ្លាស់ប្តូរទេ។"
@@ -7249,7 +7246,7 @@ msgstr "សម្រេចចិត្តលើការផ្តល់ការ
 msgid "Deep breath."
 msgstr "ដកដង្ហើមវែងៗ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "រួចរាល់"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "លុបសព្វនាមចោល ហើយចាប់ផ្ត�
 msgid "Drop to check"
 msgstr "ទម្លាក់ដើម្បីពិនិត្យ"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "ទម្លាក់ដើម្បីនាំចូល"
@@ -8007,7 +8004,7 @@ msgstr "តម្រូវការនីមួយៗក្នុងការប
 msgid "Each requirement, with the evidence for it"
 msgstr "លក្ខខណ្ឌតម្រូវនីមួយៗ ជាមួយភស្តុតាងសម្រាប់វា"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "កិច្ចការនីមួយៗសួរមុនពេលវាចែករំលែកទិន្នន័យរបស់អ្នក។"
 
@@ -8135,7 +8132,7 @@ msgstr "កែវាក្នុង Reactive Resume"
 msgid "Edit keyword"
 msgstr "កែសម្រួលពាក្យគន្លឹះ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "កែសម្រួលតំណ"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "ការថយចុះសំបុត្រជំនួយ មិនទាន់មានលេខគាំទ្រនៅឡើយទេ។ សូមនិយាយវាជាអ្វីដែលអ្នកបានកត់សម្គាល់។"
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "វាល {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "បានរក្សារបស់អ្នក"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "សោបញ្ចប់ដោយ {0} · បានរក្សាទុក បានអ៊ិនគ្រីប"
 
@@ -10980,8 +10977,8 @@ msgstr "ចំណេះដឹងត្រូវបានបិទសម្រា
 msgid "Knowledge that's switched on"
 msgstr "ចំណេះដឹងដែលបានបើក"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "ចំណេះដឹងដែលបានបើក៖ {0, plural, other {ការពិត #}} {1, plural, other {# រឿង}} និងចំណូលចិត្តរបស់អ្នក"
@@ -11193,7 +11190,7 @@ msgstr "បានដឹកនាំ<0>ការស្រាវជ្រាវអ
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "បានដឹកនាំការស្រាវជ្រាវសម្រាប់ការរចនាឡើងវិញនូវការណែនាំអ្នកប្រើថ្មី; អត្រាធ្វើឱ្យសកម្មបានកើនពី 31% ដល់ 44%។"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "ឆ្វេង"
 
@@ -11430,7 +11427,7 @@ msgstr "ភ្ជាប់ Reactive Resume (បានណែនាំ)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "ភ្ជាប់ Reactive Resume ដើម្បីប្រើការពិនិត្យភាពសមស្របធៀបនឹងតម្រូវការនីមួយៗ និងការសម្រប។"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "អាសយដ្ឋានភ្ជាប់"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "ផ្ទុកដំណាក់កាលរបស់អ្នក មុនពេលនាំចូលដំណាក់កាលដែលមានឈ្មោះ។ ទិន្នន័យ CSV របស់អ្នកត្រូវបានរក្សាទុក។"
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "កំពុងផ្ទុក"
@@ -11696,12 +11695,14 @@ msgstr "កំពុងផ្ទុកផ្ទៃការងារ…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "កំពុងផ្ទុក…"
 
@@ -12356,7 +12357,7 @@ msgstr "ផ្លាស់ទីមាតិកាទាំងអស់ទៅក
 msgid "Move down"
 msgstr "ផ្លាស់ទីចុះក្រោម"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "ផ្លាស់ទីវាលឡើង"
 
@@ -12623,7 +12624,7 @@ msgstr "បង្រួម"
 msgid "near-black text on white"
 msgstr "អត្ថបទជិតខ្មៅលើផ្ទៃស"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "អត្ថបទជិតខ្មៅលើផ្ទៃសបោះពុម្ពបានស្អាត ហើយជាអ្វីដែលប្រព័ន្ធតាមដានបេក្ខជនរំពឹងទុក។"
 
@@ -13191,6 +13192,7 @@ msgstr "គ្មានការឆ្លើយតប"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "រក​មិន​ឃើញ​លទ្ធផល។"
 
@@ -14336,7 +14338,7 @@ msgstr "ឬនៅក្នុងពាក្យផ្ទាល់ខ្លួន
 msgid "Or paste its rows."
 msgstr "ឬបិទភ្ជាប់ជួរដេករបស់វា។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "ឬសាកល្បងវាលើ"
 
@@ -14765,7 +14767,7 @@ msgstr "ឯកសារ PDF, JSON និង LinkedIn នាំចូលនៅល
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown និង JSON ។ ការនាំចេញ JSON ត្រឡប់ទៅ Reactive Resume ណាមួយ រួមទាំងអ្នកបង្ហោះដោយខ្លួនឯង ដូច្នេះទិន្នន័យរបស់អ្នកមិនត្រូវបានចាក់សោទេ។"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word ឬ JSON។ ប្រវត្តិរូបសង្ខេបត្រូវបានបង្កើតចេញពីវា។"
@@ -15485,7 +15487,7 @@ msgstr "ការបង្កើតគំរូសាកល្បង"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "ផ្ដល់ដោយម៉ាស៊ីនមេរបស់អ្នក៖ {connectedProvider}។ សួរអ្នកគ្រប់គ្រងរបស់អ្នកអំពីការផ្លាស់ប្ដូរ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "ដកការតភ្ជាប់ចេញ…"
 msgid "Remove domain"
 msgstr "លុបដែន"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "លុប​វាល"
 
@@ -17075,7 +17077,7 @@ msgstr "ដកហូត {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "បានដកហូត \"{name}\" ។ កម្មវិធីដែលប្រើវាឈប់ដំណើរការឥឡូវនេះ។"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "ត្រូវហើយ។"
 
@@ -17317,7 +17319,7 @@ msgstr "រក្សាទុកច្បាប់ចម្លងដែលមិ
 msgid "Save and link this resume"
 msgstr "រក្សាទុក និងភ្ជាប់ប្រវត្តិរូបនេះ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "រក្សាទុកនិងសាកល្បង"
@@ -17647,7 +17649,7 @@ msgstr "កំពុងរក្សាទុក {0}/{username}/{slug}… ច្�
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "ការសន្សំចំណាយពេលយូរជាងការរំពឹងទុក។ ការផ្លាស់ប្តូររបស់អ្នកនៅតែបើកចំហ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "ការរក្សាទុកផ្ញើសំណើសាកល្បងមួយ។ អ្នកផ្ដល់សេវារបស់អ្នកអាចគិតថ្លៃសំណើដែលធ្វើដោយសោរបស់អ្នក។"
 
@@ -17698,8 +17700,7 @@ msgstr "កំណត់ពេលសម្ភាសន៍នៅ {0}"
 msgid "Schedule an interview…"
 msgstr "កំណត់ពេលសម្ភាសន៍…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "បានលុបកាលវិភាគ"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "រៀបចំ"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "រៀបចំ AI"
@@ -18633,7 +18634,7 @@ msgstr "បង្ហាញនៅលើទំព័រ អានតែប៉ុ�
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "បង្ហាញនៅលើថ្ងៃនេះ និងក្នុងបញ្ជីជាជំហានបន្ទាប់។ ពេលវេលាគិតតាម {zone}។"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "ចំហៀង"
 
@@ -18649,11 +18650,11 @@ msgstr "របារ​បាត"
 msgid "Sidebar is read after the main column"
 msgstr "របារចំហៀងត្រូវបានអានបន្ទាប់ពីជួរឈរមេ"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "របារចំហៀង"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "ទទឹងរបារចំហៀង"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "រំលងទៅមាតិកា"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "រំលង​ទៅ​មាតិកា​មេ"
@@ -19835,7 +19835,7 @@ msgstr "សាកល្បងម្ដងទៀត"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "កំពុងធ្វើតេស្តស្វែងរក និងអានជាមួយ {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "កំពុង​សាកល្បង​ការ​តភ្ជាប់..."
@@ -19866,7 +19866,7 @@ msgstr "អត្ថបទ"
 msgid "Text alignment"
 msgstr "ការតម្រឹមអត្ថបទ"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "អត្ថបទ និងផ្ទៃខាងក្រោយ"
 
@@ -19945,7 +19945,7 @@ msgstr "ពាក្យសម្ងាត់របស់គណនីនោះប
 msgid "That code doesn't match. Check it and try again."
 msgstr "កូដមិនត្រូវគ្នា។ សូមពិនិត្យហើយសាកល្បងម្ដងទៀត។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "ការតភ្ជាប់នោះមិនត្រឹមត្រូវទេ។ ពិនិត្យ URL មូលដ្ឋាន។"
@@ -20232,7 +20232,7 @@ msgstr "មិនអាចពិនិត្យ PDF ដែលបាននាំ�
 msgid "The file couldn't be read as a resume."
 msgstr "ឯកសារមិនអាចអានជាប្រវត្តិរូបសង្ខេបបានទេ។"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "ការតភ្ជាប់ដំបូងគឺជាលំនាំដើម។ កិច្ចការនីមួយៗសួរមុនពេលវាចែករំលែកទិន្នន័យរបស់អ្នក។"
 
@@ -20917,7 +20917,7 @@ msgstr "បញ្ជីនេះ"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "នេះវាស់ថាតើកម្មវិធីអាចទាញយកអត្ថបទរបស់ឯកសារនេះបានត្រឹមត្រូវប៉ុណ្ណា។ វាមិនព្យាករណ៍ថាតើពាក្យសុំនឹងត្រូវបានបដិសេធឬអត់នោះទេ ហើយគ្មានឧបករណ៍ណាអាចធ្វើបានដែរ។ ឯកសាររបស់អ្នកត្រូវបានអាននៅក្នុងកម្មវិធីរុករកនេះ ហើយមិនដែលត្រូវបានផ្ទុកឡើងទេ។"
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "មុខងារនេះត្រូវការ AI។"
 
@@ -22280,7 +22280,7 @@ msgstr "ប្រើចំណូលចិត្តរបស់អ្នក ន�
 msgid "Uses your stories and applications"
 msgstr "ប្រើរឿង និងពាក្យសុំរបស់អ្នក"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "ប្រើ៖ {0}"
@@ -23079,7 +23079,7 @@ msgstr "រឹមធំទូលាយ"
 msgid "Wider"
 msgstr "ពង្រីក"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "ទទឹង"
 
@@ -23874,7 +23874,7 @@ msgstr "ប្រវត្តិរូបសង្ខេបរបស់អ្ន
 msgid "Your resumes and cover letters live here"
 msgstr "ប្រវត្តិរូបសង្ខេប និងលិខិតអមរបស់អ្នកនៅទីនេះ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "ការតភ្ជាប់ដែលបានរក្សាទុករបស់អ្នកត្រូវការការយកចិត្តទុកដាក់។ ជួសជុលវានៅក្នុង <0>ការកំណត់ › AI</0> ឬបន្ថែមមួយនៅទីនេះ។"
 

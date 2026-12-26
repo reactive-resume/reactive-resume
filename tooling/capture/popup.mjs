@@ -1,186 +1,241 @@
-import { applicationPacketSchema, packetFillPlan } from "@reactive-resume/schema/applications/autofill";
+import { readPastedPostingHeader } from "@reactive-resume/import/job-posting";
 import {
 	captureInstallation,
 	capturePostingUrl,
 	postingCaptureSchema,
 } from "@reactive-resume/schema/applications/capture";
+import { api, contactPermission, needsFormConsent } from "./api.mjs";
+import { setupPacket } from "./packet.mjs";
+
 const $ = (id) => document.getElementById(id);
-const status = $("status");
-let installation = null;
-let packet = null;
-let approvedPacket = null;
-let packetGeneration = 0;
-function setPacket(value) {
-	packet = value;
-	approvedPacket = null;
-	$("packet-reviewed").checked = false;
-	$("fill-packet").disabled = true;
-	$("packet-summary").textContent = "";
-	$("fill-report").textContent = "";
+const hosted = "https://rxresu.me";
+const description = $("description");
+const clearPacket = setupPacket();
+function formAccess(allowed) {
+	$("packet-consent").hidden = allowed;
+	$("packet-picker").hidden = !allowed;
 }
+$("grant").onclick = async () => {
+	try {
+		if (await api.permissions.request(contactPermission)) {
+			formAccess(true);
+			$("packet-file").focus();
+			return;
+		}
+	} catch {
+		/* A denied or unavailable permission must leave job capture usable. */
+	}
+	$("consent-error").textContent = "Form filling is off. You can still save jobs and copy your answers from Apply.";
+};
+let installation;
+let posting;
+let sending = false;
+let clipped = false;
+let linkWarning = "";
+let details;
+let usePostingDetails = true;
+
+function view(id) {
+	for (const panel of ["preferences", "posting", "packet-section"]) $(panel).hidden = id !== panel;
+	$("settings").setAttribute("aria-expanded", String(id === "preferences"));
+	$("open-packet").hidden = id !== "posting";
+	if (id !== "packet-section") clearPacket();
+	if (id === "preferences") {
+		$("server-error").textContent = "";
+		$("server").value = installation ?? hosted;
+		$("server").select();
+	} else if (id === "packet-section") $("back").focus();
+}
+
 function show(origin) {
 	installation = origin;
-	$("connection").textContent = origin
-		? `Connected to ${origin}`
-		: "Connect your installation. No credentials are stored by this helper.";
-	$("connect").hidden = !!origin;
-	$("capture").hidden = !origin;
-	$("disconnect").hidden = !origin;
-	$("fallback").hidden = !origin;
-	$("packet-section").hidden = !origin;
+	$("connection").textContent = origin;
+	$("connection").title = "Change server · " + origin;
+	$("applications").href = origin + "/dashboard/applications/";
+	$("disconnect").hidden = origin === hosted;
+	view("posting");
 }
-await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
-const saved = await chrome.storage.local.get("installation");
-try {
-	show(saved.installation ? captureInstallation(saved.installation) : null);
-} catch {
-	show(null);
+
+function settings() {
+	view($("preferences").hidden ? "preferences" : "posting");
 }
-$("connect").addEventListener("submit", async (event) => {
+$("settings").onclick = settings;
+$("connection").onclick = settings;
+$("open-packet").onclick = async () => {
+	view("packet-section");
+	$("consent-error").textContent = "";
+	formAccess(!needsFormConsent);
+	if (needsFormConsent) formAccess(await api.permissions.contains(contactPermission).catch(() => false));
+};
+$("back").onclick = () => {
+	view("posting");
+	$("open-packet").focus();
+};
+
+async function changeServer(origin) {
+	const controls = [$("disconnect"), $("connect").querySelector("button"), $("settings"), $("connection")];
+	for (const control of controls) control.disabled = true;
+	try {
+		if (origin === hosted) await api.storage.local.remove("installation");
+		else await api.storage.local.set({ installation: origin });
+		show(origin);
+		if (!posting) await preview();
+	} catch {
+		$("server-error").textContent = "Couldn’t change servers. Check your browser settings and try again.";
+	} finally {
+		for (const control of controls) control.disabled = false;
+	}
+}
+$("connect").onsubmit = (event) => {
 	event.preventDefault();
 	try {
-		const origin = captureInstallation($("server").value.trim());
-		await chrome.storage.local.set({ installation: origin });
-		show(origin);
-		status.textContent = "Connected. Capture opens this installation for review; sign in there if needed.";
+		return changeServer(captureInstallation($("server").value.trim()));
 	} catch {
-		status.textContent =
-			"Use your installation's HTTPS origin (or HTTP localhost for development), without a path or credentials.";
+		$("server-error").textContent =
+			"Enter an HTTPS address without a path, query or password. Localhost also supports HTTP.";
 	}
-});
-$("disconnect").addEventListener("click", async () => {
-	++packetGeneration;
-	setPacket(null);
-	$("packet-file").value = "";
-	show(null);
-	await chrome.storage.local.remove("installation");
-	status.textContent = "Disconnected. No capture data is kept by the helper.";
-});
+};
+$("disconnect").onclick = () => changeServer(hosted);
 
-$("packet-file").addEventListener("change", async () => {
-	const generation = ++packetGeneration;
-	setPacket(null);
-	if (!installation) return;
+function updateActions() {
+	const text = description.value.trim();
+	const header = usePostingDetails && (posting.role || posting.company) ? posting : readPastedPostingHeader(text);
+	$("restore").hidden = !posting.description || description.value === posting.description;
+	details = {
+		role: header?.role || "",
+		company: header?.company || "",
+		location: header?.location?.slice(0, 500) || "",
+	};
+	const hasText = !!text;
+	$("preview").hidden = !hasText;
+	$("empty").hidden = hasText;
+	$("role").textContent =
+		details.role || (details.company || !posting.description || !usePostingDetails ? "Job posting" : "Selected text");
+	$("company").textContent = details.company;
+	$("location").textContent = details.location;
+	$("warning").textContent = [
+		clipped ? "Only the first 20,000 characters fit. Check for missing details." : "",
+		linkWarning,
+	]
+		.filter(Boolean)
+		.join(" ");
+
+	const link = !!posting.url && $("include-link").checked;
+	$("count").textContent = description.value.length.toLocaleString() + " / 20,000";
+	$("capture").hidden = !hasText;
+	$("fallback").hidden = hasText || !link;
+	$("next").textContent =
+		hasText || link ? "You’ll confirm before saving. No AI needed." : "Paste a description to continue.";
+	$("transfer-error").textContent = "";
+}
+$("restore").onclick = () => {
+	description.value = posting.description;
+	usePostingDetails = true;
+	clipped = posting.truncated;
+	updateActions();
+	description.focus();
+};
+description.oninput = () => {
+	if (!description.value.trim()) usePostingDetails = false;
+	if (description.value.length > 20_000) {
+		description.value = description.value.slice(0, 20_000);
+		clipped = true;
+	} else if (!description.value) clipped = false;
+	if (description.value === posting.description) {
+		usePostingDetails = true;
+		clipped = posting.truncated;
+	}
+	updateActions();
+};
+$("include-link").onchange = updateActions;
+
+async function preview() {
+	let url = "";
+	let unavailable = false;
+	let result;
 	try {
-		const file = $("packet-file").files[0];
-		if (!file || file.size > 4_000_000) throw new Error("Packet missing or too large.");
-		const contents = await file.text();
-		if (generation !== packetGeneration || !installation) return;
-		setPacket(applicationPacketSchema.parse(JSON.parse(contents)));
-		$("packet-summary").textContent = JSON.stringify(
-			{
-				destination: packet.review.selection.targetUrl,
-				approvedAt: packet.approvedAt,
-				application: packet.review.application,
-				contact: packet.review.contact,
-				experience: packet.review.experience,
-				answers: packet.review.answers,
-				documents: packet.documents.map(({ base64: _bytes, ...document }) => document),
-			},
-			null,
-			2,
-		);
-		$("fill-report").textContent = packetFillPlan(packet)
-			? "Review every field and PDF version, then explicitly approve filling the exact page. No credentials or packet data are stored by this helper."
-			: "Unsupported form. Use the packet's exact PDFs and copyable answers in Apply; complete this form manually.";
+		const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+		if (!tab?.id || !/^https?:/.test(tab.url ?? "") || new URL(tab.url).origin === installation) {
+			unavailable = true;
+		} else {
+			url = capturePostingUrl(tab.url);
+			if (url.length > 2048) url = "";
+			const [injected] = await api.scripting.executeScript({
+				target: { tabId: tab.id },
+				world: "ISOLATED",
+				files: ["content.js"],
+			});
+			result = postingCaptureSchema.parse(injected?.result);
+			// Never substitute a different page's URL if navigation raced injection.
+			if (result.url !== url) {
+				url = "";
+				result = null;
+			}
+		}
 	} catch {
-		if (generation !== packetGeneration || !installation) return;
-		setPacket(null);
-		$("fill-report").textContent =
-			"Invalid packet. Download a freshly reviewed application packet from Apply. Nothing filled.";
+		unavailable = true;
 	}
-});
-$("packet-reviewed").addEventListener("change", () => {
-	approvedPacket = $("packet-reviewed").checked ? packet : null;
-	$("fill-packet").disabled = !installation || !approvedPacket || !packetFillPlan(approvedPacket);
-});
-$("fill-packet").addEventListener("click", async () => {
-	const selectedPacket = approvedPacket;
-	const generation = packetGeneration;
-	const current = () => installation && generation === packetGeneration && packet === selectedPacket;
-	if (!selectedPacket || !current() || !$("packet-reviewed").checked) return;
-	approvedPacket = null;
-	$("packet-reviewed").checked = false;
-	$("fill-packet").disabled = true;
+	posting = result ?? { url, role: "", company: "", location: "", description: "", truncated: false };
+	clipped = posting.truncated;
+	$("loading").hidden = true;
+	$("draft").hidden = false;
+	$("empty-title").textContent = "Save a job";
+	$("status").textContent = unavailable
+		? "Open the extension on a job posting, or paste the description below."
+		: "Highlight the job text and reopen the extension, or paste it below.";
+	$("link-row").hidden = !posting.url;
+	$("include-link").checked = !!posting.url;
+	$("host").textContent = posting.url ? new URL(posting.url).host : "";
+	$("address").textContent = posting.url;
+	linkWarning =
+		!posting.url && !unavailable
+			? "Link omitted because it may contain private information. You can add a public link in Applications."
+			: "";
+	description.value = posting.description;
+	updateActions();
+}
+
+async function review() {
+	if (!posting || sending || !installation) return;
+	const text = description.value.trim();
+	const url = $("include-link").checked ? posting.url : "";
+	if (!text && !url) return;
+	sending = true;
 	try {
-		const plan = packetFillPlan(selectedPacket);
-		if (!plan) throw new Error("Unsupported form. Complete it manually.");
-		const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-		if (!current()) return;
-		if (!tab?.id || tab.url !== plan.targetUrl)
-			throw new Error("Destination changed. Open the exact reviewed form URL; nothing filled.");
-		await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "ISOLATED", files: ["form-fill.js"] });
-		if (!current()) return;
-		const [result] = await chrome.scripting.executeScript({
-			target: { tabId: tab.id },
-			world: "ISOLATED",
-			func: (plan) => globalThis.RRFormFill(plan),
-			args: [plan],
+		const capture = postingCaptureSchema.parse({
+			...details,
+			url,
+			description: text,
+			truncated: clipped,
+			...(!text && { role: "", company: "", location: "", truncated: false }),
 		});
-		if (!current()) return;
-		$("fill-report").textContent = JSON.stringify(
-			result?.result ?? { error: "No fill report. Complete the form manually." },
-			null,
-			2,
-		);
-	} catch (error) {
-		if (!current()) return;
-		$("fill-report").textContent =
-			error instanceof Error ? error.message : "Filling failed. Attach exact downloads and copy answers manually.";
-	}
-});
-$("capture").addEventListener("click", async () => {
-	$("capture").disabled = true;
-	try {
-		if (!installation) return;
-		const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-		if (!tab?.id || !/^https?:/.test(tab.url ?? "")) throw new Error("unsupported");
-		const [injected] = await chrome.scripting.executeScript({
-			target: { tabId: tab.id },
-			world: "ISOLATED",
-			files: ["content.js"],
-		});
-		const capture = postingCaptureSchema.parse(injected?.result);
-		if (!capture.url) {
-			status.textContent =
-				"This URL cannot be captured safely without losing job identity. Copy its URL or posting text into Applications explicitly.";
-			return;
-		}
-		if (!capture.description) {
-			status.textContent =
-				"No single structured posting found. Select only the posting text and capture again, or paste its URL/text in Applications.";
-			return;
-		}
-		// A fragment is never sent in an HTTP request or Referer. The app consumes and erases it before review.
-		await chrome.tabs.create({
-			url: `${captureInstallation(installation)}/dashboard/applications/#posting=${encodeURIComponent(JSON.stringify(capture))}`,
+		// The app consumes the fragment before review. It is never part of an HTTP request.
+		await api.tabs.create({
+			url: installation + "/dashboard/applications/#posting=" + encodeURIComponent(JSON.stringify(capture)),
 		});
 		window.close();
 	} catch {
-		status.textContent = "Capture unavailable here. Select one posting, or use URL/pasted-text import in Applications.";
+		$("transfer-error").textContent = "Couldn’t open Applications. Try again or copy the description into Save a job.";
 	} finally {
-		$("capture").disabled = false;
+		sending = false;
 	}
-});
+}
+$("capture").onclick = () => {
+	if (description.value.trim()) return review();
+};
+$("fallback").onclick = () => {
+	if (!description.value.trim()) return review();
+};
 
-$("fallback").addEventListener("click", async () => {
-	if (!installation) return;
-	const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-	const capture = postingCaptureSchema.parse({
-		url: capturePostingUrl(tab?.url ?? ""),
-		role: "",
-		company: "",
-		location: "",
-		description: "",
-		truncated: false,
-	});
-	if (!capture.url) {
-		status.textContent =
-			"This URL cannot be captured safely without losing job identity. Copy its URL or posting text into Applications explicitly.";
-		return;
-	}
-	await chrome.tabs.create({
-		url: `${captureInstallation(installation)}/dashboard/applications/#posting=${encodeURIComponent(JSON.stringify(capture))}`,
-	});
-	window.close();
-});
+try {
+	await api.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
+	const saved = await api.storage.local.get("installation");
+	show(saved.installation ? captureInstallation(saved.installation) : hosted);
+	await preview();
+} catch {
+	$("loading").textContent = "Couldn’t load your server. Choose a server in settings to try again.";
+	$("open-packet").hidden = true;
+}
+
+$("settings").disabled = false;
+$("connection").disabled = false;

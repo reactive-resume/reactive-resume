@@ -21,10 +21,6 @@ const api = vi.hoisted(() => ({
 }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryKey: () => ["applications"],
-	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: api.jobs }),
-}));
 vi.mock("@/features/resume/import/pdf-text", () => ({
 	readPdfResume: api.readPdfResume,
 	readPdfSource: api.readPdfSource,
@@ -36,18 +32,25 @@ vi.mock("@/libs/orpc/client", () => ({
 		ai: { parsePdf: api.parsePdf, parseDocx: api.parseDocx },
 	},
 	orpc: {
-		applications: { key: () => ["applications"] },
+		applications: {
+			key: () => ["applications"],
+			listSummary: {
+				queryKey: () => ["applications"],
+				queryOptions: () => ({ queryKey: ["applications"], queryFn: api.jobs }),
+			},
+			choices: { queryOptions: () => ({ queryKey: ["jobs"], queryFn: api.jobs }) },
+		},
 		aiProviders: {
 			list: { queryOptions: () => ({ queryKey: ["providers"], queryFn: api.providers, retry: false }) },
 		},
 		documents: {
 			key: () => ["documents"],
 			copyForJob: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
-			list: {
-				queryKey: () => ["documents", "list"],
-				queryOptions: (options?: { input?: unknown }) => ({
-					queryKey: ["documents", "list", options?.input],
-					queryFn: () => api.listDocuments(options?.input),
+			choices: {
+				queryKey: () => ["documents", "choices"],
+				queryOptions: () => ({
+					queryKey: ["documents", "choices"],
+					queryFn: () => api.listDocuments({ trashed: false }),
 				}),
 			},
 		},

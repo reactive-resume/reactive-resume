@@ -8,9 +8,8 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { m, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
-import { WORKSPACE_TABS } from "@reactive-resume/schema/career";
+import { Suspense, useRef, useState } from "react";
+import { WORKSPACE_TABS } from "@reactive-resume/schema/career-defaults";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { DropdownMenuItem } from "@reactive-resume/ui/components/dropdown-menu";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -20,30 +19,27 @@ import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
 import { cn } from "@reactive-resume/utils/style";
 import { useDefaultProvider } from "../hooks";
 import { latest, useOverlayHistory, useSavedItems } from "../hooks";
+import { CoachSheet } from "../lazy-coach";
 import { tabLabel, useCareerTime, useNow } from "../shared";
-import { ApplyTab } from "./apply";
-import { CoachSheet } from "./coach-sheet";
-import { DebriefTab } from "./debrief";
-import { FitTab } from "./fit";
-import { MessagesTab } from "./messages";
+import { WorkspaceConnection } from "../workspace-connection";
 import { ApplicationOverview, workspaceIcons } from "./overview";
-import { PractiseTab } from "./practise";
-import { PrepareTab } from "./prepare";
-import { SavedTab } from "./saved";
+import { preloadWorkspaceTab, workspaceTabs } from "./tabs";
 import { Crumb, CrumbLink } from "@/components/calm/crumb";
 import { Page, PageBody } from "@/components/calm/page";
 import { SectionRail, SectionRailItem } from "@/components/calm/section-rail";
 import { StageDot } from "@/components/calm/stage-dot";
+import { DeferredOverlay } from "@/components/ui/deferred-overlay";
 import { ApplicationActionsMenu } from "@/features/applications/components/application-actions-menu";
-import { ApplicationDetailSheet } from "@/features/applications/components/application-detail-sheet";
-import { ApplicationFormSheet } from "@/features/applications/components/application-form-sheet";
-import { InterviewDialog } from "@/features/applications/components/interview-dialog";
+import {
+	ApplicationDetailSheet,
+	ApplicationFormSheet,
+	InterviewDialog,
+} from "@/features/applications/components/lazy-forms";
 import { isInterview } from "@/features/applications/interviews";
 import { getStageLabel } from "@/features/applications/stages";
-import { D1, EASE } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
 
-export type WorkspaceSearch = {
+type WorkspaceSearch = {
 	coach?: CoachConversation | undefined;
 	details?: boolean | undefined;
 	edit?: "interview" | undefined;
@@ -120,7 +116,15 @@ type WorkspaceProps = {
 	search: WorkspaceSearch;
 };
 
-export function Workspace({ applicationId, tab: requested, search }: WorkspaceProps) {
+export function Workspace(props: WorkspaceProps) {
+	return (
+		<WorkspaceConnection>
+			<WorkspaceBody {...props} />
+		</WorkspaceConnection>
+	);
+}
+
+function WorkspaceBody({ applicationId, tab: requested, search }: WorkspaceProps) {
 	const navigate = useNavigate();
 	const ai = useDefaultProvider();
 	const now = useNow();
@@ -131,13 +135,22 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const [editDetails, setEditDetails] = useState<Application | null>(null);
 	const query = useQuery(orpc.applications.getById.queryOptions({ input: { id: applicationId } }));
 	const saved = useSavedItems(applicationId);
-	// Items being deleted (Undo still offered) are already gone from the list: leave them out of the badge too.
-	const workspace = useQuery(orpc.career.workspace.queryOptions({ input: { applicationId } }));
+	// Local Fit uses the linked resume and Knowledge. Only a saved assessment or the AI tools
+	// have editable evidence in the workspace.
+	const needsFitWorkspace =
+		requested === "fit" &&
+		(Boolean(latest(saved.data, "fit")) || (!ai.isLoading && (ai.isUnavailable || Boolean(ai.provider))));
+	const needsWorkspace =
+		needsFitWorkspace || requested === "apply" || requested === "prepare" || requested === "messages";
+	const workspace = useQuery({
+		...orpc.career.workspace.queryOptions({ input: { applicationId } }),
+		enabled: needsWorkspace,
+		subscribed: needsWorkspace,
+	});
+
 	const overlay = useOverlayHistory();
 	const application = query.data;
 	const offer = latest(saved.data, "offer");
-	// Motion's reduced-motion setting keeps opacity fades; the tab swap ends at once instead.
-	const reduceMotion = useReducedMotion();
 
 	if (query.isPending)
 		return (
@@ -185,10 +198,10 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const version = search.version ? saved.data?.find((item) => item.id === search.version) : undefined;
 	const archived = search.version !== undefined;
 	const archiveUnavailable = archived && (!version || version.data.kind !== archiveKinds[tab]);
-	const waiting = saved.isPending || (!archived && tab !== "saved" && workspace.isPending);
+	const waiting = saved.isPending || (!archived && needsWorkspace && workspace.isPending);
 	const failed =
 		(saved.isError && saved.data === undefined) ||
-		(!archived && tab !== "saved" && workspace.isError && workspace.data === undefined);
+		(!archived && needsWorkspace && workspace.isError && workspace.data === undefined);
 	const blocked = waiting || failed || archiveUnavailable;
 	// Tabs fade their own panel in (120ms), so the page-wide view transition would only add a second fade.
 	const go = (next: WorkspaceTab, nextSearch: WorkspaceSearch = {}) =>
@@ -318,6 +331,8 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 										icon={workspaceIcons[value]}
 										to="/dashboard/applications/$applicationId/{-$tab}"
 										params={{ applicationId, tab: value }}
+										onPointerEnter={() => preloadWorkspaceTab(value)}
+										onFocus={() => preloadWorkspaceTab(value)}
 										search={search.round ? { round: search.round } : {}}
 									>
 										{tabLabel(value)}
@@ -329,12 +344,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							{WORKSPACE_TABS.map((value) => (
 								<TabsContent key={value} value={value} className="@container min-w-0">
 									{value === tab && (
-										<m.div
-											className="relative"
-											initial={reduceMotion ? false : { opacity: 0, transform: "translateY(4px)" }}
-											animate={{ opacity: 1, transform: "translateY(0px)" }}
-											transition={{ duration: D1, ease: EASE }}
-										>
+										<div className="relative transition-[opacity,translate] duration-quick ease-enter motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0">
 											{blocked ? (
 												<div className="grid justify-items-start gap-3 rounded-xl border border-line p-5">
 													{waiting ? (
@@ -364,7 +374,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 																variant="secondary"
 																onClick={() => {
 																	void saved.refetch();
-																	if (!archived) void workspace.refetch();
+																	if (!archived && needsWorkspace) void workspace.refetch();
 																}}
 															>
 																<Trans>Try again</Trans>
@@ -396,7 +406,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 													<TabBody tab={value} {...props} />
 												</>
 											)}
-										</m.div>
+										</div>
 									)}
 								</TabsContent>
 							))}
@@ -404,58 +414,65 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 					</div>
 				)}
 			</PageBody>
-			<ApplicationDetailSheet
-				application={search.details && !editDetails ? application : null}
-				onOpenChange={(open) => !open && closeSearch({ details: undefined })}
-				onEditDetails={setEditDetails}
-				returnFocus={() =>
-					detailsOpener.current?.isConnected
-						? detailsOpener.current
-						: document.querySelector<HTMLElement>("[data-details-trigger]")
-				}
-			/>
-			<ApplicationFormSheet
-				open={!!editDetails}
-				application={editDetails}
-				onOpenChange={(open) => !open && setEditDetails(null)}
-			/>
-			<CoachSheet
-				application={application}
-				tab={tab}
-				conversation={search.coach}
-				onConversationChange={(coach) =>
-					coach === undefined
-						? closeSearch({ coach })
-						: search.coach === undefined
-							? openSearch({ coach })
-							: setSearch({ coach })
-				}
-			/>
-			<InterviewDialog
-				application={application}
-				interview={editOpen ? (editingInterview ?? null) : null}
-				open={search.edit === "interview"}
-				onOpenChange={(open) => (open ? openSearch({ edit: "interview" }) : closeSearch({ edit: undefined }))}
-			/>
+			<DeferredOverlay open={!!search.details && !editDetails}>
+				<ApplicationDetailSheet
+					application={search.details && !editDetails ? application : null}
+					onOpenChange={(open) => !open && closeSearch({ details: undefined })}
+					onEditDetails={setEditDetails}
+					returnFocus={() => {
+						// The edit form takes focus while Details is still closing.
+						if (editDetails) return null;
+						return detailsOpener.current?.isConnected
+							? detailsOpener.current
+							: document.querySelector<HTMLElement>("[data-details-trigger]");
+					}}
+				/>
+			</DeferredOverlay>
+			<DeferredOverlay open={!!editDetails}>
+				<ApplicationFormSheet
+					open={!!editDetails}
+					application={editDetails}
+					onOpenChange={(open) => !open && setEditDetails(null)}
+				/>
+			</DeferredOverlay>
+			<DeferredOverlay open={search.coach !== undefined}>
+				<CoachSheet
+					application={application}
+					tab={tab}
+					conversation={search.coach}
+					onConversationChange={(coach) =>
+						coach === undefined
+							? closeSearch({ coach })
+							: search.coach === undefined
+								? openSearch({ coach })
+								: setSearch({ coach })
+					}
+				/>
+			</DeferredOverlay>
+			<DeferredOverlay open={editOpen}>
+				<InterviewDialog
+					application={application}
+					interview={editOpen ? (editingInterview ?? null) : null}
+					open={search.edit === "interview"}
+					onOpenChange={(open) => (open ? openSearch({ edit: "interview" }) : closeSearch({ edit: undefined }))}
+				/>
+			</DeferredOverlay>
 		</Page>
 	);
 }
 
 function TabBody({ tab, ...props }: WorkspaceTabProps & { tab: WorkspaceTab }) {
-	switch (tab) {
-		case "fit":
-			return <FitTab {...props} />;
-		case "apply":
-			return <ApplyTab {...props} />;
-		case "prepare":
-			return <PrepareTab {...props} />;
-		case "practise":
-			return <PractiseTab {...props} />;
-		case "debrief":
-			return <DebriefTab {...props} />;
-		case "messages":
-			return <MessagesTab {...props} />;
-		case "saved":
-			return <SavedTab {...props} />;
-	}
+	const Tool = workspaceTabs[tab];
+	return (
+		<Suspense
+			fallback={
+				<p role="status" className="flex items-center gap-2 text-sm text-ink-2">
+					<Spinner decorative />
+					<Trans>Loading workspace…</Trans>
+				</p>
+			}
+		>
+			<Tool {...props} />
+		</Suspense>
+	);
 }

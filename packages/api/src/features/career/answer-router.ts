@@ -1,11 +1,29 @@
 import z from "zod";
 import { aiOperationIdsSchema } from "@reactive-resume/schema/ai-usage";
 import { reviewedAnswerInputSchema, reuseAnswerInputSchema } from "@reactive-resume/schema/application-answers";
+import { careerStoryInputSchema } from "@reactive-resume/schema/career";
 import { protectedProcedure } from "../../context";
 import { reviewedAnswerSchema, reviewedAnswerViewSchema } from "../../dto/career";
 import { reviewedAnswers } from "./answers";
 
+const reference = z.object({ id: z.string(), applicationId: z.string().nullable(), revision: z.string() });
+
 export const answerRouter = {
+	evidence: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(
+			z.object({
+				applicationId: z.string().min(1),
+				selected: z.object({ factIds: z.array(z.string()).max(320), storyIds: z.array(z.string()).max(10) }).optional(),
+			}),
+		)
+		.output(
+			z.object({
+				facts: z.array(reference.extend({ text: z.string() })),
+				stories: z.array(reference.extend({ data: careerStoryInputSchema })),
+			}),
+		)
+		.handler(({ context, input }) => reviewedAnswers.evidence(context.user.id, input.applicationId, input.selected)),
 	list: protectedProcedure
 		.route({
 			method: "GET",

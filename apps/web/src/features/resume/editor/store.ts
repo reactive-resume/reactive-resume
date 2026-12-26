@@ -3,6 +3,7 @@ import type { PdfAtsReport } from "@reactive-resume/resume/ats-pdf";
 import type { Proposal } from "@reactive-resume/resume/proposals";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
+import { isEqual } from "es-toolkit";
 import { create } from "zustand/react";
 
 export const EDITOR_MODES = ["write", "design", "check", "share"] as const;
@@ -202,10 +203,20 @@ export const useEditorStore = create<EditorStore>()((set) => ({
 			state.addedSections.includes(sectionId) ? state : { addedSections: [...state.addedSections, sectionId] },
 		),
 	setRendered: (render, marked = false) =>
-		set((state) => ({
-			rendered: { ...render, version: state.rendered.version + 1 },
-			...(marked ? {} : { fitRendered: { pageCount: render.pageCount, pageMap: render.pageMap } }),
-		})),
+		set((state) => {
+			// A wording change often leaves every box unchanged. The parser needs the new file, but
+			// neither the page captions nor the assistant need to measure an identical layout again.
+			const fit = state.fitRendered;
+			const sameLayout = render.pageCount === fit.pageCount && isEqual(render.pageMap, fit.pageMap);
+			return {
+				rendered: {
+					...render,
+					pageMap: sameLayout ? fit.pageMap : render.pageMap,
+					version: state.rendered.version + 1,
+				},
+				...(marked || sameLayout ? {} : { fitRendered: { pageCount: render.pageCount, pageMap: render.pageMap } }),
+			};
+		}),
 	setProposalStatus: (ids, status) =>
 		set((state) => ({
 			proposals: state.proposals.map((proposal) => (ids.includes(proposal.id) ? { ...proposal, status } : proposal)),

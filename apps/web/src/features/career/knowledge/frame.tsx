@@ -2,18 +2,18 @@ import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsCount, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { CareerCrumb } from "../career-crumb";
-import { useRemoving } from "../removing";
 import { Page, PageBody, PageHeader } from "@/components/calm/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
-import { orpc } from "@/libs/orpc/client";
 
 type KnowledgeSection = "facts" | "stories" | "preferences";
 
+export type KnowledgeCounts = { factCount: number | undefined; storyCount: number | undefined };
+
 type KnowledgeFrameProps = {
+	counts: KnowledgeCounts;
 	current: KnowledgeSection;
 	/** The sub-page's header actions: its one accent button, or its save status. */
 	actions?: ReactNode;
@@ -21,13 +21,8 @@ type KnowledgeFrameProps = {
 };
 
 /** Knowledge (C2, C5, C6): one header under a link to Career, three tabs with counts, then the sub-page. */
-export function KnowledgeFrame({ current, actions, children }: KnowledgeFrameProps) {
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
-	// Stories being deleted (Undo still offered) are already gone from the list: leave them out here too.
-	const removing = useRemoving((state) => state.ids);
-	const factCount = facts.data?.filter((fact) => fact.status !== "forgotten").length;
-	const storyCount = stories.data?.filter((story) => !removing.has(story.id)).length;
+export function KnowledgeFrame({ current, actions, children, counts }: KnowledgeFrameProps) {
+	const { factCount, storyCount } = counts;
 
 	return (
 		<Page>

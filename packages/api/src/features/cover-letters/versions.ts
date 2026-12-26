@@ -51,6 +51,8 @@ export const writeLetterVersion = (
 		sessionId: input.sessionId,
 	});
 
+export const writeSentLetters = history.writeSent;
+
 export const saveLetterSessionVersion = (input: { letter: CoverLetter; userId: string; sessionId?: string }) =>
 	history.saveSession({
 		documentId: input.letter.id,

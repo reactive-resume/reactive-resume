@@ -29,6 +29,7 @@ vi.mock("@/libs/orpc/client", () => ({
 					queryFn: api.load,
 				}),
 			},
+			choices: { queryOptions: () => ({ queryKey: ["choices"], queryFn: async () => [] }) },
 			listSummary: {
 				queryKey: () => ["applications", "summary"],
 				queryOptions: () => ({ queryKey: ["applications", "summary"], queryFn: async () => [] }),

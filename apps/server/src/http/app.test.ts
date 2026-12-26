@@ -144,6 +144,21 @@ describe("createApp", () => {
 		15_000,
 	);
 
+	it("resolves a trusted client only for the handler that needs it", async () => {
+		const { createApp } = await import("./app");
+		const trustedClient = vi.fn(() => "192.0.2.10");
+		const app = createApp({ trustedClient });
+		mocks.serveWebDistStatic.mockImplementationOnce(() => new Response("asset"));
+		await expect((await app.request("/assets/main.js")).text()).resolves.toBe("asset");
+		await expect((await app.request("/api/health")).text()).resolves.toBe("health");
+		expect(trustedClient).not.toHaveBeenCalled();
+
+		const request = new Request("http://localhost/api/auth/get-session");
+		await app.fetch(request);
+		expect(trustedClient).toHaveBeenCalledExactlyOnceWith(request);
+		expect(mocks.handleAuth).toHaveBeenCalledWith(request, "192.0.2.10");
+	});
+
 	it.each([
 		["127.0.0.1", "127.0.0.1", "198.51.100.1", "198.51.100.1"],
 		["127.0.0.1", "::ffff:127.0.0.1", "198.51.100.1", "198.51.100.1"],
@@ -217,8 +232,8 @@ describe("createApp", () => {
 		await app.fetch(trustedOpenApiRequest, transportEnv("203.0.113.9"));
 		await app.fetch(unknownOpenApiRequest);
 
-		expect(mocks.handleRpc).toHaveBeenNthCalledWith(1, trustedRpcRequest, "203.0.113.9");
-		expect(mocks.handleRpc).toHaveBeenNthCalledWith(2, unknownRpcRequest, "unknown");
+		expect(mocks.handleRpc).toHaveBeenNthCalledWith(1, trustedRpcRequest, "203.0.113.9", undefined);
+		expect(mocks.handleRpc).toHaveBeenNthCalledWith(2, unknownRpcRequest, "unknown", undefined);
 		expect(mocks.handleOpenApi).toHaveBeenNthCalledWith(1, trustedOpenApiRequest, "203.0.113.9");
 		expect(mocks.handleOpenApi).toHaveBeenNthCalledWith(2, unknownOpenApiRequest, "unknown");
 	});

@@ -3,9 +3,19 @@ import fs from "node:fs/promises";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
-	env: { APP_URL: "https://rxresu.me", FONT_MIRROR_URL: undefined as string | undefined },
+	env: {
+		APP_URL: "https://rxresu.me",
+		FONT_MIRROR_URL: undefined as string | undefined,
+		OAUTH_CLIENT_ID: "fixture-client-id",
+		OAUTH_CLIENT_SECRET: "fixture-client-secret",
+		OAUTH_DISCOVERY_URL: "https://example.org/oidc",
+		OAUTH_PROVIDER_NAME: 'Example "><script>login</script>',
+	},
 	serveStatic: vi.fn(() => vi.fn()),
+	statistics: vi.fn(),
 }));
+
+vi.mock("@reactive-resume/api/features/statistics/cache", () => ({ getHomepageStatistics: mocks.statistics }));
 
 vi.mock("node:fs", () => ({
 	existsSync: vi.fn(() => true),
@@ -67,6 +77,28 @@ describe("web app fallback classification", () => {
 		const head = await handleWebApp(new Request(`${origin}${path}`, { method: "HEAD" }));
 		expect(head.headers.get("Link")).toBe(searchLink);
 		expect(await head.text()).toBe("");
+	});
+
+	it("embeds escaped, public deployment flags without loading the shell alongside a prerender", async () => {
+		vi.mocked(fs.readFile).mockResolvedValue("<html><head></head><body>prerender</body></html>");
+		mocks.env.FONT_MIRROR_URL = 'https://cdn.example.org/?x="><script>unsafe</script>&y=$&';
+		try {
+			const response = await handleWebApp(new Request("https://rxresu.me/"));
+			const html = await response.text();
+			expect(fs.readFile).toHaveBeenCalledTimes(1);
+			expect(html).toContain('<meta name="rr-flags"');
+			expect(html).toContain("&quot;passkey&quot;:&quot;Passkey&quot;");
+			expect(html).toContain("&quot;custom&quot;:&quot;Example ");
+			expect(html).toContain("&lt;script&gt;login&lt;/script&gt;");
+			expect(html).not.toContain("<script>login");
+			expect(html).not.toContain("fixture-client-");
+			expect(html).not.toContain("https://example.org/oidc");
+			expect(html).toContain("&quot;appUrl&quot;:&quot;https://rxresu.me&quot;");
+			expect(html).toContain("&lt;script&gt;unsafe&lt;/script&gt;&amp;y=$&amp;");
+			expect(html).not.toContain("<script>unsafe");
+		} finally {
+			mocks.env.FONT_MIRROR_URL = undefined;
+		}
 	});
 
 	it("injects canonical metadata and structured data into tracking-parameter root requests only", async () => {
@@ -306,4 +338,98 @@ describe("web app fallback classification", () => {
 			expect(fs.readFile).not.toHaveBeenCalled();
 		},
 	);
+});
+
+describe("prepared web pages", () => {
+	it("updates the homepage ETag when public counts become available or expire", async () => {
+		const cache = new Map();
+		const read = vi.fn(async () => "<html><head></head><body>site</body></html>");
+		const load = (path: string, etag = "") =>
+			handleWebApp(new Request(`https://example.test${path}`, { headers: { "If-None-Match": etag } }), read, cache);
+		const original = await load("/");
+		expect(await original.text()).not.toContain("rr-statistics");
+		mocks.statistics.mockReturnValueOnce({ users: 100, resumes: 200, stars: 300, cachedAt: 123 });
+		const fresh = await load("/", original.headers.get("ETag") ?? "");
+		expect(fresh.status).toBe(200);
+		expect(await fresh.text()).toContain('name="rr-statistics"');
+		const expired = await load("/", fresh.headers.get("ETag") ?? "");
+		expect(expired.status).toBe(200);
+		expect(await expired.text()).not.toContain("rr-statistics");
+		expect(await (await load("/dashboard")).text()).not.toContain("rr-statistics");
+		expect(read).toHaveBeenCalledTimes(3);
+	});
+
+	it("shares the build shell while keeping the feedback policy separate from app routes", async () => {
+		const cache = new Map();
+		const read = vi.fn(async () => "<html><head></head><body>app</body></html>");
+		const load = (path: string) => handleWebApp(new Request(`https://example.test${path}`), read, cache);
+		const [first, second] = await Promise.all([load("/dashboard"), load("/builder/some-id")]);
+		expect(read).toHaveBeenCalledOnce();
+		expect(await first.text()).toEqual(await second.text());
+		const feedback = await load("/feedback/one~two");
+		expect(feedback.headers.get("Referrer-Policy")).toBe("no-referrer");
+		expect(feedback.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+		expect((await load("/auth/login")).headers.get("X-Robots-Tag")).toBe("noindex, follow");
+		expect([...cache.keys()].join(" ")).not.toContain("one~two");
+	});
+
+	it("revalidates each language without transferring the unchanged HTML", async () => {
+		const cache = new Map();
+		const read = vi.fn(async (path: string) => `<html><head></head><body>${path.split("/").at(-1)}</body></html>`);
+		const load = (locale: string, tag = "") =>
+			handleWebApp(
+				new Request("https://example.test/", { headers: { cookie: `locale=${locale}`, "If-None-Match": tag } }),
+				read,
+				cache,
+			);
+		const first = await load("de-DE");
+		const tag = first.headers.get("ETag") ?? "";
+		expect(tag).toBeTruthy();
+		const same = await load("de-DE", tag);
+		expect(same.status).toBe(304);
+		expect(same.body).toBeNull();
+		expect(same.headers.get("Vary")).toBe("Cookie, Accept-Encoding");
+		expect(same.headers.get("ETag")).toBe(tag);
+		const other = await load("fr-FR", tag);
+		expect(other.status).toBe(200);
+		expect(other.headers.get("ETag")).not.toBe(tag);
+		expect(await other.text()).toContain("fr-FR.html");
+		expect(read).toHaveBeenCalledTimes(2);
+	});
+
+	it("isolates languages, locale canonicals and arbitrary query strings and bounds memory", async () => {
+		const cache = new Map();
+		const read = vi.fn(
+			async (path: string) =>
+				`<html><head></head><body>${path.split("/").at(-1)}<a href="/?locale=en-US#languages">English</a></body></html>`,
+		);
+		const load = async (search: string, cookie = "") =>
+			(await handleWebApp(new Request(`https://example.test/${search}`, { headers: { cookie } }), read, cache)).text();
+		const en = await load("");
+		expect(await load("")).toEqual(en);
+		expect(read).toHaveBeenCalledOnce();
+		expect(await load("?campaign=unique")).toContain("campaign=unique");
+		expect(await load("")).not.toContain("campaign=unique");
+		const de = await load("", "locale=de-DE");
+		expect(de).toContain("de-DE.html");
+		expect(de).not.toContain('rel="canonical" href="https://rxresu.me/?locale=de-DE"');
+		expect(await load("?locale=de-DE")).toContain('rel="canonical" href="https://rxresu.me/?locale=de-DE"');
+		for (const locale of ["ar-SA", "es-ES", "fr-FR", "it-IT", "tr-TR", "pt-BR", "hi-IN", "sv-SE", "en-US"]) {
+			await load(`?locale=${locale}`);
+		}
+		expect(cache.size).toBeLessThanOrEqual(8);
+		expect(await load("")).toEqual(en);
+	});
+
+	it("retries transient read failures instead of retaining an English fallback", async () => {
+		const cache = new Map();
+		const read = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("retry"))
+			.mockResolvedValueOnce("<head></head>shell")
+			.mockResolvedValueOnce("<head></head>translated");
+		const load = () => handleWebApp(new Request("https://example.test/?locale=fr-FR"), read, cache);
+		expect(await (await load()).text()).toContain("shell");
+		expect(await (await load()).text()).toContain("translated");
+	});
 });

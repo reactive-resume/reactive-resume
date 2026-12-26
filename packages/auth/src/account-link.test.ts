@@ -30,8 +30,7 @@ const mocks = vi.hoisted(() => {
 	return { update, updateSet, updateWhere, delete: deleteFn, deleteWhere, transaction, tx };
 });
 
-vi.mock("better-auth", async (importOriginal) => ({
-	...(await importOriginal<typeof import("better-auth")>()),
+vi.mock("better-auth/minimal", () => ({
 	betterAuth: () => ({ $context: Promise.resolve({}), api: {} }),
 }));
 vi.mock("@reactive-resume/db/client", () => ({

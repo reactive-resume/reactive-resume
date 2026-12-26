@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# atsakymas} few {# atsakymai} many {# atsakymo} other 
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# paraiška uždaryta kaip „Priimtas kitas pasiūlymas“} few {# paraiškos uždarytos kaip „Priimtas kitas pasiūlymas“} many {# paraiškų uždaryta kaip „Priimtas kitas pasiūlymas“} other {# paraiškų uždaryta kaip „Priimtas kitas pasiūlymas“}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# paraiška perkelta į šiukšliadėžę} few {# paraiškos perkeltos į šiukšliadėžę} many {# paraiškos perkelta į šiukšliadėžę} other {# paraiškų perkelta į šiukšliadėžę}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# įrašas} few {# įrašai} many {# įrašo} other {# 
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# eilutė neturi įmonės ar vaidmens ir bus praleista.
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# eilutė} few {# eilutės} many {# eilutės} other {# eilučių}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# išsaugotas elementas} few {# išsaugoti elementai} many {# išsaugoto elemento} other {# išsaugotų elementų}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# skyrius} few {# skyriai} many {# skyriaus} other {# skyrių}} · {1, plural, one {# įrašas} few {# įrašai} many {# įrašo} other {# įrašų}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · pridėkite tik jei tai tiesa"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Prijungta · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "Šiandien: {0} · pozicijų paieška vyksta kasdien {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "Atnaujinta: {0}; nepavyko: {1}. Nepavykusios pozicijos lieka pažymėtos."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} įjungta"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} įjungta · kitas {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} perkeltas: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} perkeltas į {position} poziciją (iš viso {0})"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} pristabdyta"
 
@@ -2632,7 +2630,7 @@ msgstr "Pridėti darbą…"
 msgid "Add a keyword…"
 msgstr "Pridėkite raktažodį…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Pridėti nuorodą"
 
@@ -2759,7 +2757,7 @@ msgstr "Pridėkite pokalbį, kad galėtumėte jam pasiruošti"
 msgid "Add an offer"
 msgstr "Pridėti pasiūlymą"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Pridėti dar vieną ryšį"
 
@@ -2806,7 +2804,7 @@ msgstr "Pridėti faktus"
 msgid "Add facts about your work"
 msgstr "Pridėkite faktų apie savo darbą"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Pridėti lauką"
 
@@ -3072,7 +3070,7 @@ msgstr "AI ryšys"
 msgid "AI connections are unavailable."
 msgstr "AI ryšiai nepasiekiami."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "DI ryšiai šiame serveryje nepasiekiami, kol nenustatytas ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "AI negalėjo užpildyti išsamios informacijos. Darbo skelbimas išsaugo
 msgid "AI edit"
 msgstr "AI redagavimas"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "DI funkcijos naudoja jūsų paslaugų teikėją. Raktas serveryje užšifruojamas ir daugiau niekada nerodomas."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "DI paruoštas"
@@ -4531,7 +4529,7 @@ msgstr "Nepavyksta nuskaityti? Įveskite šį raktą programėlėje:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "uždaryti"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Nepavyko pakeisti el. pašto adreso. Bandykite dar kartą."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Nepavyko pakeisti tvarkaraščio. Bandykite dar kartą."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Nepavyko pakeisti šio tvarkaraščio. Bandykite dar kartą."
 
@@ -6003,7 +6000,7 @@ msgstr "Nepavyko patvirtinti paraiškos perkėlimo. Prieš bandydami dar kartą 
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Nepavyko prijungti jūsų {providerName} paskyros. Bandykite dar kartą."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Nepavyko prisijungti. Patikrinkite raktą ir bandykite dar kartą."
 
@@ -6088,8 +6085,7 @@ msgstr "Nepavyko ištrinti pasirinktų dokumentų. Bandykite dar kartą."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Nepavyko ištrinti šio pokalbio. Bandykite dar kartą."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Nepavyko ištrinti šio tvarkaraščio. Bandykite dar kartą."
 
@@ -6231,6 +6227,7 @@ msgstr "Nepavyko įkelti šios nuorodos."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Nepavyko įkelti. Jūsų išsaugoti duomenys nepasikeitė."
@@ -7249,7 +7246,7 @@ msgstr "Nuspręskite dėl pasiūlymo"
 msgid "Deep breath."
 msgstr "Giliai įkvėpkite."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "atlikta"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "Atsisakykite įvardžių ir pradėkite nuo veiksmažodžio. Tai įprasta
 msgid "Drop to check"
 msgstr "Numeskite, kad patikrintumėte"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Numeskite, kad importuotumėte"
@@ -8007,7 +8004,7 @@ msgstr "Kiekvienas skelbimo reikalavimas tikrinamas pagal faktus ir istorijas j�
 msgid "Each requirement, with the evidence for it"
 msgstr "Kiekvienas reikalavimas su jį pagrindžiančiais įrodymais"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Kiekviena užduotis prieš dalindamasi jūsų duomenimis paklausia."
 
@@ -8135,7 +8132,7 @@ msgstr "Redaguokite jį Reactive Resume"
 msgid "Edit keyword"
 msgstr "Redaguoti raktinį žodį"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Redaguoti nuorodą"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Mažesnis pagalbos užklausų skaičius dar nepagrįstas skaičiais. Pateikite tai kaip savo pastebėjimą."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Laukas {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Palikta jūsų"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Rakto pabaiga {0} · išsaugotas, užšifruotas"
 
@@ -10980,8 +10977,8 @@ msgstr "Šiam pranešimui Žinios išjungtos: konsultantas jų neskaito ir neats
 msgid "Knowledge that's switched on"
 msgstr "Įjungtos Žinios"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Įjungtos Žinios: {0, plural, one {# faktas} few {# faktai} many {# fakto} other {# faktų}}, {1, plural, one {# istorija} few {# istorijos} many {# istorijos} other {# istorijų}} ir jūsų pageidavimai"
@@ -11193,7 +11190,7 @@ msgstr "Vadovavau <0>naudotojų tyrimams</0>, skirtiems naujų naudotojų įvedi
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Vadovavau naudotojų įvedimo pertvarkos tyrimui; aktyvacija išaugo nuo 31 % iki 44 %."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "Kairė"
 
@@ -11430,7 +11427,7 @@ msgstr "Susieti Reactive Resume (rekomenduojama)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Susiekite Reactive Resume gyvenimo aprašymą, kad galėtumėte tikrinti atitiktį kiekvienam reikalavimui ir pritaikyti jį."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Nuorodos adresas"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Prieš importuodami pavadintus etapus įkelkite savo etapus. Jūsų CSV duomenys išsaugomi."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Įkeliama"
@@ -11696,12 +11695,14 @@ msgstr "Įkeliama darbo erdvė…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Įkeliama…"
 
@@ -12356,7 +12357,7 @@ msgstr "Perkelkite visą turinį į puslapio ribas ir eksportuokite iš naujo."
 msgid "Move down"
 msgstr "Judėti žemyn"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Perkelti lauką aukštyn"
 
@@ -12623,7 +12624,7 @@ msgstr "Siauresnis"
 msgid "near-black text on white"
 msgstr "beveik juodas tekstas ant balto"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Beveik juodas tekstas ant balto fono gerai spausdinamas ir jo tikisi kandidatų atrankos sistemos."
 
@@ -13191,6 +13192,7 @@ msgstr "Jokio atsakymo"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Rezultatų nerasta."
 
@@ -14336,7 +14338,7 @@ msgstr "Arba savais žodžiais..."
 msgid "Or paste its rows."
 msgstr "Arba įklijuokite jo eilutes."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Arba išbandykite su"
 
@@ -14765,7 +14767,7 @@ msgstr "PDF, JSON ir LinkedIn failai šiame įrenginyje importuojami ir be jo."
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown ir JSON. JSON eksportuojamas atgal į bet kurį Reactive Resume, įskaitant tą, kurį priglobiate patys, todėl jūsų duomenys niekada nebus užrakinti."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word arba JSON. Iš jo sukuriamas gyvenimo aprašymas."
@@ -15485,7 +15487,7 @@ msgstr "Prototipų kūrimas"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Teikia jūsų serveris: {connectedProvider}. Dėl pakeitimų kreipkitės į administratorių."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "Pašalinti ryšį…"
 msgid "Remove domain"
 msgstr "Pašalinti domeną"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Pašalinti lauką"
 
@@ -17075,7 +17077,7 @@ msgstr "Atšaukti {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Panaikintas „{name}“. Ją naudojančios programos dabar nustoja veikti."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Teisingai"
 
@@ -17317,7 +17319,7 @@ msgstr "Išsaugokite neapsaugotą kopiją – be slaptažodžio ir be teisių ap
 msgid "Save and link this resume"
 msgstr "Išsaugoti ir susieti šį gyvenimo aprašymą"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Išsaugoti ir išbandyti"
@@ -17647,7 +17649,7 @@ msgstr "Išsaugomas {0}/{username}/{slug}… Išsaugojus galima kopijuoti."
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Taupymas užtrunka ilgiau nei tikėtasi. Jūsų pakeitimai vis dar galioja."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Išsaugant siunčiama viena bandomoji užklausa. Jūsų paslaugų teikėjas gali apmokestinti užklausas, atliktas su jūsų raktu."
 
@@ -17698,8 +17700,7 @@ msgstr "Suplanuoti pokalbį {0}"
 msgid "Schedule an interview…"
 msgstr "Suplanuokite pokalbį…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Tvarkaraštis ištrintas"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "Nustatyti"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Nustatyti DI"
@@ -18633,7 +18634,7 @@ msgstr "Rodoma puslapyje, tik skaitymui."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Rodoma skiltyje Šiandien ir sąraše kaip kitas žingsnis. Laikas nurodytas pagal {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Šoninis"
 
@@ -18649,11 +18650,11 @@ msgstr "Šoninė juosta"
 msgid "Sidebar is read after the main column"
 msgstr "Šoninė juosta skaitoma po pagrindinio stulpelio"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Šoninės juostos pusė"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Šoninės juostos plotis"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "Pereiti prie turinio"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Pereiti prie pagrindinio turinio"
@@ -19835,7 +19835,7 @@ msgstr "Tikrinti dar kartą"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Bandoma paieška ir skaitymas naudojant {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Bandomas ryšys…"
@@ -19866,7 +19866,7 @@ msgstr "Tekstas"
 msgid "Text alignment"
 msgstr "Teksto lygiavimas"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Tekstas ir fonas"
 
@@ -19945,7 +19945,7 @@ msgstr "Tos paskyros slaptažodis pasikeitė ir ji atjungta visur. Ši naršykl�
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kodas netinka. Patikrinkite jį ir bandykite dar kartą."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Šis ryšys netinkamas. Patikrinkite bazinį URL."
@@ -20232,7 +20232,7 @@ msgstr "Nepavyko patikrinti eksportuoto PDF. Bandykite dar kartą."
 msgid "The file couldn't be read as a resume."
 msgstr "Failo nepavyko perskaityti kaip gyvenimo aprašymo."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Pirmasis ryšys yra numatytasis. Kiekviena užduotis prieš dalindamasi jūsų duomenimis paklausia."
 
@@ -20917,7 +20917,7 @@ msgstr "Šis sąrašas"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Tai parodo, kaip tiksliai programinė įranga gali išgauti šio failo tekstą. Tai neprognozuoja, ar paraiška bus atmesta – to negali nė vienas įrankis. Jūsų failas buvo perskaitytas šioje naršyklėje ir niekada nebuvo įkeltas."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Tam reikia DI."
 
@@ -22280,7 +22280,7 @@ msgstr "Naudoja jūsų pageidavimus ir rastas pozicijas"
 msgid "Uses your stories and applications"
 msgstr "Naudoja jūsų istorijas ir paraiškas"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Naudoja: {0}"
@@ -23079,7 +23079,7 @@ msgstr "plačios paraštės"
 msgid "Wider"
 msgstr "Platesnis"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Plotis"
 
@@ -23874,7 +23874,7 @@ msgstr "Jūsų gyvenimo aprašymas, gyv"
 msgid "Your resumes and cover letters live here"
 msgstr "Čia gyvena jūsų gyvenimo aprašymai ir motyvaciniai laiškai"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Jūsų išsaugotiems ryšiams reikia dėmesio. Sutvarkykite juos skiltyje <0>Nustatymai › DI</0> arba pridėkite naują čia."
 

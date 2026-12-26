@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { fitLabel } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
@@ -29,15 +28,6 @@ import { orpc } from "@/libs/orpc/client";
 const CHARTS_FROM = 3;
 
 /** The page's shape while applications load: the three figures, then the charts. */
-export function InsightsSkeleton() {
-	return (
-		<div className="flex flex-col gap-8 pt-6">
-			<Skeleton className="h-[58px] max-w-2xl" />
-			<Skeleton className="h-56" />
-		</div>
-	);
-}
-
 type FunnelRow = { status: ApplicationStatus; label: string; color: string | undefined; reached: number };
 
 type ApplicationInsightsProps = {
@@ -51,7 +41,7 @@ type ApplicationInsightsProps = {
  * Under three sent applications only the figures show, with a line saying when the charts appear.
  */
 export function ApplicationInsights({ applications }: ApplicationInsightsProps) {
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
 	const { lanes } = useApplicationLanes();
 	const now = useNow();
 

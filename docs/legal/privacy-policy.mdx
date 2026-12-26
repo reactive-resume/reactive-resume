@@ -12,8 +12,8 @@ Reactive Resume is open-source and can be operated in different ways (for exampl
 - **Service Operator**: Amruth Pillai
 - **Contact**: amruth@rxresu.me
 - **Service URL**: https://rxresu.me
-- **Effective date**: 2023-01-01
-- **Last updated**: 2026-10-17
+- **Effective date**: 2026-12-23
+- **Last updated**: 2026-12-23
 
 If you are self-hosting, **you** are the Service Operator and responsible for compliance (including configuring email delivery, storage, and logging appropriately).
 
@@ -116,6 +116,16 @@ Some settings are stored on your device:
 - **Local storage**: some client-side state, such as view preferences and unsaved drafts
 
 These local-only values are stored in your browser and are not necessarily transmitted to the Service Operator unless you choose to use related features.
+
+---
+
+## Reactive Resume browser extension
+
+When you open the **Reactive Resume** extension, it reads the active tab’s address, job posting metadata and any visible text you select. The popup previews the posting locally. It stores only your server preference in extension storage. Switching back to rxresu.me clears that preference.
+
+Choosing **Review job in Applications** or **Review link only** opens your selected Reactive Resume site with the details you choose to include. The app removes the posting from the address bar, but local or synced browser history may retain the URL. Saved jobs follow the account retention and deletion rules of your selected service. The extension does not send your browsing history to an analytics service or sell your data.
+
+**Fill a form** is optional. When you choose an application packet, the extension reads the file locally. Only after you approve filling does it place supported answers, contact details and attachments on the exact employer page you reviewed. That page can read those values immediately, even before you submit. Its operator’s privacy policy applies. Closing the popup clears its in-memory packet. The original download remains on your device until you remove it.
 
 ---
 

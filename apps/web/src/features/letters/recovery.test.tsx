@@ -23,7 +23,7 @@ vi.mock("@/libs/orpc/client", () => ({
 	orpc: { documents: { key: () => ["documents"] } },
 }));
 vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryOptions: () => ({ queryKey: ["applications"] }),
+	useDocumentApplications: () => [],
 }));
 vi.mock("@tanstack/react-query", () => ({
 	useQuery: () => ({ data: [] }),

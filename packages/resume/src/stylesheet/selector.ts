@@ -1,7 +1,9 @@
 import type { SemanticNode } from "./types";
 import type { CssNode } from "css-tree";
-import SpecificityCalculator from "@bramus/specificity";
-import * as csstree from "css-tree";
+import { calculateForAST } from "@bramus/specificity/core";
+import generate from "css-tree/generator";
+import parse from "css-tree/parser";
+import { ident } from "css-tree/utils";
 import { SEMANTIC_CSS_LIMITS_V1 } from "./limits";
 import { SEMANTIC_NODE_KINDS, SEMANTIC_REGISTRY_V1 } from "./registry/semantic";
 
@@ -90,7 +92,7 @@ function childrenOf(node: SelectorAst): SelectorAst[] {
 }
 
 function identifier(value: string): string {
-	return csstree.ident.decode(value);
+	return ident.decode(value);
 }
 
 function astName(node: SelectorAst): string {
@@ -259,7 +261,7 @@ function compileComplex(node: SelectorAst, context: CompileContext): CompiledCom
 	if (selectors.length === 0 && compounds.length > 0) throw new Error("Selector cannot end with a combinator.");
 	validateCompound(selectors);
 	compounds.push({ selectors });
-	const specificity = SpecificityCalculator.calculateForAST(node).toArray();
+	const specificity = calculateForAST(node).toArray();
 	return { compounds, combinators, specificity: [specificity[0], specificity[1], specificity[2]] };
 }
 
@@ -277,11 +279,11 @@ function compileSelectorList(node: SelectorAst, context: CompileContext): readon
 
 export function compileSelector(source: string | CssNode): CompileSelectorResult {
 	try {
-		const text = typeof source === "string" ? source : csstree.generate(source);
+		const text = typeof source === "string" ? source : generate(source);
 		if (Array.from(text).length > SEMANTIC_CSS_LIMITS_V1.maxSelectorCodePoints)
 			throw new SelectorResourceLimitError("Selector is too long.");
 		const ast = (
-			typeof source === "string" ? csstree.parse(source, { context: "selectorList", positions: true }) : source
+			typeof source === "string" ? parse(source, { context: "selectorList", positions: true }) : source
 		) as SelectorAst;
 		return { selector: { selectors: compileSelectorList(ast, { depth: 0 }) } };
 	} catch (error) {

@@ -39,6 +39,8 @@ export const writeVersion = (
 		sessionId: input.sessionId,
 	});
 
+export const writeSentResumes = history.writeSent;
+
 export const saveSessionVersion = (input: Owned & { data: ResumeData; aiOperationIds: string[]; sessionId?: string }) =>
 	history.saveSession({
 		...ids(input),

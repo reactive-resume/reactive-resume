@@ -7,8 +7,7 @@ const mocks = vi.hoisted(() => ({
 	env: { APP_URL: "http://localhost:3000", AUTH_SECRET: "auth-lifecycle-test", FLAG_DISABLE_EMAIL_AUTH: false },
 }));
 
-vi.mock("better-auth", async (importOriginal) => ({
-	...(await importOriginal<typeof import("better-auth")>()),
+vi.mock("better-auth/minimal", () => ({
 	betterAuth: mocks.betterAuth,
 }));
 vi.mock("@reactive-resume/db/client", () => ({

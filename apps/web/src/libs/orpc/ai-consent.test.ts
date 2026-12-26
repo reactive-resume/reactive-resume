@@ -18,17 +18,17 @@ const provider = {
 	managed: false,
 };
 const api = {
-	auth: { getProfile: vi.fn() },
+	auth: { currentAccount: vi.fn() },
 	ai: { capabilities: vi.fn() },
 	aiProviders: { list: vi.fn() },
-	agent: { threads: { get: vi.fn() } },
+	agent: { threads: { recipient: vi.fn() } },
 	webAccess: { status: vi.fn() },
 };
 const consentApi = api as unknown as Parameters<typeof authorizeAiRequest>[2];
 beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	vi.clearAllMocks();
-	api.auth.getProfile.mockResolvedValue({ id: "owner" });
+	api.auth.currentAccount.mockResolvedValue("owner");
 	api.ai.capabilities.mockResolvedValue({ explicitNoAi: true, recipientApproval: 1 });
 	api.aiProviders.list.mockResolvedValue([provider]);
 	api.webAccess.status.mockResolvedValue({ revision: "web-1", provider: null, searxng: false, search: true });
@@ -37,7 +37,7 @@ it("usage history reads do not need a provider or sharing approval", async () =>
 	api.aiProviders.list.mockResolvedValue([]);
 	expect(await authorizeAiRequest(["ai", "usage"], {}, consentApi)).toBeUndefined();
 	expect(api.aiProviders.list).not.toHaveBeenCalled();
-	expect(api.auth.getProfile).not.toHaveBeenCalled();
+	expect(api.auth.currentAccount).not.toHaveBeenCalled();
 	expect(confirmOperation).not.toHaveBeenCalled();
 });
 it("does not approve a canceled operation", async () => {
@@ -60,7 +60,7 @@ it("rejects configuration or key changes made while consent is open", async () =
 it("approves only the chosen thread destination and discloses history when rebinding", async () => {
 	vi.mocked(confirmOperation).mockResolvedValue(true);
 	api.aiProviders.list.mockResolvedValue([{ ...provider, id: "other", label: "Previous connection" }, provider]);
-	api.agent.threads.get.mockResolvedValue({ thread: { aiProviderId: "other" } });
+	api.agent.threads.recipient.mockResolvedValue({ aiProviderId: "other" });
 	const approved = await authorizeAiRequest(
 		["agent", "threads", "update"],
 		{ id: "thread", aiProviderId: provider.id },
@@ -76,7 +76,7 @@ it("approves only the chosen thread destination and discloses history when rebin
 	expect(markup).toContain("Earlier messages and attachments");
 	expect(markup).toContain(`<code`);
 	expect(markup).toContain(provider.baseURL);
-	expect(api.agent.threads.get).toHaveBeenCalledWith({ id: "thread" }, {});
+	expect(api.agent.threads.recipient).toHaveBeenCalledWith({ id: "thread" }, {});
 });
 it("web search names its own destination without claiming to call an AI model", async () => {
 	vi.mocked(confirmOperation).mockResolvedValue(true);
@@ -175,12 +175,20 @@ it("refuses unconfirmed legacy manual mode and account changes without transmiss
 	expect(confirmOperation).not.toHaveBeenCalled();
 	api.aiProviders.list.mockResolvedValue([provider]);
 	vi.mocked(confirmOperation).mockImplementation(async () => {
-		api.auth.getProfile.mockResolvedValue({ id: "other" });
+		api.auth.currentAccount.mockResolvedValue("other");
 		return true;
 	});
 	await expect(authorizeAiRequest(["ai", "improve"], { line: "Private" }, consentApi)).rejects.toThrow(
 		/account changed/,
 	);
+});
+
+it("checks the initiating account again after resolving the destination, before showing the dialog", async () => {
+	api.auth.currentAccount.mockResolvedValueOnce("owner").mockResolvedValueOnce("other");
+	await expect(authorizeAiRequest(["ai", "improve"], { line: "Private" }, consentApi)).rejects.toThrow(
+		/account changed/,
+	);
+	expect(confirmOperation).not.toHaveBeenCalled();
 });
 
 it("cancels queued voice approval before dispatch", async () => {
@@ -239,7 +247,7 @@ it.each(["decline", "account", "provider", "web", "abort"])(
 		api.ai.capabilities.mockResolvedValue({ nativeWebSearch: 1 });
 		const abort = new AbortController();
 		vi.mocked(confirmOperation).mockImplementation(async () => {
-			if (change === "account") api.auth.getProfile.mockResolvedValue({ id: "other" });
+			if (change === "account") api.auth.currentAccount.mockResolvedValue("other");
 			if (change === "provider")
 				api.aiProviders.list.mockResolvedValue([{ ...nativeProvider, recipientVersion: "replacement" }]);
 			if (change === "web") api.webAccess.status.mockResolvedValue({ revision: "web-2" });
@@ -261,7 +269,7 @@ it.each([true, false, undefined])(
 	async (web) => {
 		api.aiProviders.list.mockResolvedValue([nativeProvider]);
 		api.ai.capabilities.mockResolvedValue({ nativeWebSearch: 1 });
-		api.agent.threads.get.mockResolvedValue({ thread: { aiProviderId: provider.id } });
+		api.agent.threads.recipient.mockResolvedValue({ aiProviderId: provider.id });
 		vi.mocked(confirmOperation).mockResolvedValue(true);
 		const approval = await authorizeAiRequest(
 			["agent", "messages", "send"],
@@ -301,4 +309,19 @@ it("Fit evidence disclosure does not authorize all Knowledge or private notes", 
 	expect(description).toContain("Shares only the selected Knowledge statement");
 	expect(description).toContain("Other Knowledge, private notes and web access are excluded");
 	expect(api.webAccess.status).not.toHaveBeenCalled();
+});
+
+it.each(["messages.send", "attachments.create"])("rechecks the live thread binding for %s", async (action) => {
+	api.aiProviders.list.mockResolvedValue([provider, { ...provider, id: "other", recipientVersion: "other-version" }]);
+	api.agent.threads.recipient.mockResolvedValue({ aiProviderId: provider.id });
+	vi.mocked(confirmOperation).mockImplementationOnce(async () => {
+		api.agent.threads.recipient.mockResolvedValue({ aiProviderId: "other" });
+		return true;
+	});
+	await expect(authorizeAiRequest(["agent", ...action.split(".")], { threadId: "thread" }, consentApi)).rejects.toThrow(
+		/settings changed/,
+	);
+	expect(api.agent.threads.recipient).toHaveBeenCalledTimes(2);
+	expect(api.agent.threads.recipient).toHaveBeenLastCalledWith({ id: "thread" }, {});
+	expect(api.aiProviders.list).toHaveBeenCalledTimes(2);
 });

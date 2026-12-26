@@ -1,5 +1,6 @@
 import type { Fact, Story } from "../hooks";
 import type { CareerStoryData } from "@reactive-resume/schema/career";
+import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -8,7 +9,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
 import { memo, useId, useState } from "react";
 import * as z from "zod";
-import { storyDraftFactIds } from "@reactive-resume/schema/career-practice";
+import { canUseCareerStory, storyDraftFactIds } from "@reactive-resume/schema/career-practice";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import {
@@ -27,19 +28,21 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerCrumb } from "../career-crumb";
-import { useCoachKnowledge } from "../coach-thread";
 import { useSessionDraft } from "../hooks";
 import { CareerLoadError, CareerLoading } from "../load-state";
 import { useRemoving } from "../removing";
 import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "../shared";
+import { type Knowledge, useCoachFacts } from "../use-coach-knowledge";
+import { WorkspaceConnection } from "../workspace-connection";
 import { StoryPractice } from "../workspace/practise";
 import { KnowledgeFrame } from "./frame";
 import { ChipField } from "./preferences";
+import { refreshKnowledge } from "./refresh";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Page, PageBody } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { collectInterviews, upcomingInterviews } from "@/features/applications/interviews";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationAgenda } from "@/features/applications/queries";
 import { toastError } from "@/libs/error-message";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
@@ -57,11 +60,15 @@ const parts = () =>
 
 const REQUIRED: PartKey[] = ["situation", "task", "action"];
 
+type StoryFact = Knowledge["all"][number];
+
 /** A backing fact was corrected after the story was last saved. */
-const factChanged = (story: Story, facts: Map<string, Fact>) =>
+const factChanged = (story: Story, facts: Map<string, StoryFact>) =>
 	story.data.factIds.some((id) => {
-		const at = facts.get(id)?.revisions.at(-1)?.at;
-		return at !== undefined && new Date(at) > new Date(story.updatedAt);
+		const fact = facts.get(id);
+		if (!fact) return false;
+		const at = "revisions" in fact ? fact.revisions.at(-1)?.at : fact.correction?.at;
+		return at != null && new Date(at) > new Date(story.updatedAt);
 	});
 
 /** A new story started from an interview plan's step: its title, and the step's detail shown as a note. */
@@ -74,14 +81,34 @@ type StoriesPageProps = {
 	start?: StoryStart | undefined;
 };
 
-export function StoriesPage({ storyId, edit, practice = false, start: planStart }: StoriesPageProps) {
+export function StoriesPage(props: StoriesPageProps) {
+	const { practice, storyId } = props;
+	// Practice is its own page under Career (W8-12): its header names it, and "Back to the story" sits in that header.
+	if (practice && storyId)
+		return (
+			<Page>
+				<PageBody>
+					<CareerCrumb />
+					<WorkspaceConnection>
+						<StoryPractice key={storyId} storyId={storyId} />
+					</WorkspaceConnection>
+				</PageBody>
+			</Page>
+		);
+
+	return <StoryCollection {...props} />;
+}
+
+function StoryCollection({ storyId, edit, start: planStart }: StoriesPageProps) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const storyQuery = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
-	const factQuery = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
+	const factQuery = useCoachFacts();
 	const stories = storyQuery.data;
 	const facts = factQuery.data;
 	const removing = useRemoving((state) => state.ids);
+	const list = stories?.filter((story) => !removing.has(story.id));
+	const counts = { factCount: facts?.length, storyCount: list?.length };
 	const { add: hide, drop: unhide } = useRemoving.getState();
 
 	const addStory = (
@@ -101,30 +128,29 @@ export function StoriesPage({ storyId, edit, practice = false, start: planStart 
 		</Button>
 	);
 
+	const retry = () => {
+		void storyQuery.refetch();
+		void factQuery.refetch();
+	};
 	if ((!stories && storyQuery.isError) || (!facts && factQuery.isError))
 		return (
-			<KnowledgeFrame current="stories">
+			<KnowledgeFrame current="stories" counts={counts}>
 				<div className="pt-6">
-					<CareerLoadError
-						onRetry={() => {
-							void storyQuery.refetch();
-							void factQuery.refetch();
-						}}
-					/>
+					<CareerLoadError onRetry={retry} />
 				</div>
 			</KnowledgeFrame>
 		);
-	if (!stories || !facts)
+	if (!list || !facts)
 		return (
-			<KnowledgeFrame current="stories">
+			<KnowledgeFrame current="stories" counts={counts}>
 				<div className="pt-6">
 					<CareerLoading />
 				</div>
 			</KnowledgeFrame>
 		);
 
-	const factsById = new Map((facts ?? []).map((fact) => [fact.id, fact]));
-	const list = stories.filter((story) => !removing.has(story.id));
+	const factsById = new Map<string, StoryFact>(facts.map((fact) => [fact.id, fact]));
+
 	const selected = storyId ? list.find((story) => story.id === storyId) : edit ? undefined : list[0];
 	const editing = edit && (selected !== undefined || !storyId);
 
@@ -159,28 +185,17 @@ export function StoriesPage({ storyId, edit, practice = false, start: planStart 
 		</Button>
 	);
 
-	// Practice is its own page under Career (W8-12): its header names it, and "Back to the story" sits in that header.
-	if (practice && storyId)
-		return (
-			<Page>
-				<PageBody>
-					<CareerCrumb />
-					<StoryPractice key={storyId} storyId={storyId} />
-				</PageBody>
-			</Page>
-		);
-
 	// Editing turns the story into a form in place, across the page: the list steps aside until it is saved or cancelled.
 	if (editing)
 		return (
-			<KnowledgeFrame current="stories">
+			<KnowledgeFrame current="stories" counts={counts}>
 				<div className="grid max-w-[560px] gap-2 pt-5">
 					{back(selected?.id)}
 					<h2 className="pb-2 t-section-title">{selected ? <Trans>Edit story</Trans> : <Trans>Add a story</Trans>}</h2>
 					<StoryEditor
 						key={selected?.id ?? "new"}
 						story={selected}
-						facts={facts ?? []}
+						facts={facts}
 						onSaved={(id) => open(id)}
 						onCancel={() => open(selected?.id)}
 						onDelete={selected ? () => remove(selected) : undefined}
@@ -191,7 +206,7 @@ export function StoriesPage({ storyId, edit, practice = false, start: planStart 
 		);
 
 	return (
-		<KnowledgeFrame current="stories" actions={list.length > 0 ? addStory : undefined}>
+		<KnowledgeFrame current="stories" counts={counts} actions={list.length > 0 ? addStory : undefined}>
 			{list.length === 0 && !storyId ? (
 				<EmptyState
 					className="mt-8"
@@ -228,7 +243,12 @@ export function StoriesPage({ storyId, edit, practice = false, start: planStart 
 					</div>
 
 					{selected ? (
-						<StoryReader story={selected} facts={factsById} onEdit={() => open(selected.id, true)} />
+						<StoryReader
+							story={selected}
+							facts={factsById}
+							retry={storyQuery.isError || factQuery.isError ? retry : undefined}
+							onEdit={() => open(selected.id, true)}
+						/>
 					) : (
 						<div role="status" className="grid justify-items-start gap-2 pt-6">
 							<h2 className="t-section-title">
@@ -290,9 +310,14 @@ const StoryRow = memo(function StoryRow({ story, selected, changed }: StoryRowPr
 
 // ---- Reader ----
 
-type StoryReaderProps = { story: Story; facts: Map<string, Fact>; onEdit: () => void };
+type StoryReaderProps = {
+	story: Story;
+	facts: Map<string, StoryFact>;
+	retry: (() => void) | undefined;
+	onEdit: () => void;
+};
 
-function StoryReader({ story, facts, onEdit }: StoryReaderProps) {
+function StoryReader({ story, facts, retry, onEdit }: StoryReaderProps) {
 	const titleId = useId();
 	const backing = story.data.factIds.flatMap((id) => facts.get(id) ?? []);
 
@@ -309,7 +334,7 @@ function StoryReader({ story, facts, onEdit }: StoryReaderProps) {
 					<Icon name="pencil-simple" />
 					<Trans>Edit</Trans>
 				</Button>
-				<PractiseButton storyId={story.id} />
+				<PractiseButton story={story} backing={backing} retry={retry} />
 			</header>
 
 			<div className="mt-4 border-t border-line">
@@ -373,52 +398,31 @@ function StoryReader({ story, facts, onEdit }: StoryReaderProps) {
 }
 
 /** Practise this story aloud in the workspace of the next upcoming interview. */
-type PractiseButtonProps = { storyId: string };
+type PractiseButtonProps = { story: Story; backing: StoryFact[]; retry: (() => void) | undefined };
 
 /**
  * Practice a story out loud, in the workspace of an upcoming interview: the next one says which, several open a menu.
  * Only a story the coach can use (every backing fact switched on and unchanged since) can be practised; otherwise
  * the button says what to fix.
  */
-function PractiseButton({ storyId }: PractiseButtonProps) {
-	const navigate = useNavigate();
-	const now = useNow();
-	const { when } = useCareerTime();
-	const knowledge = useCoachKnowledge(null);
-	const { data: applications, isPending, isError, refetch } = useQuery(applicationsListQueryOptions());
-	const open = (applications ?? []).filter((application) => application.status !== "closed");
-	const upcoming = upcomingInterviews(collectInterviews(open), now).slice(0, 5);
-	const story = knowledge.allStories.find((item) => item.id === storyId);
-	const usable = knowledge.stories.some((item) => item.id === storyId);
+function PractiseButton({ story, backing, retry }: PractiseButtonProps) {
 	const label = (
 		<>
 			<Icon name="microphone" />
 			<Trans context="Button: rehearse interview answers">Practice</Trans>
 		</>
 	);
-	if (isError || knowledge.isError)
+
+	if (retry)
 		return (
 			<div role="alert">
-				<Button
-					variant="secondary"
-					onClick={() => {
-						void refetch();
-						knowledge.retry();
-					}}
-				>
+				<Button variant="secondary" onClick={retry}>
 					<Trans>Couldn't load interviews. Retry</Trans>
 				</Button>
 			</div>
 		);
-	if (isPending || !knowledge.loaded)
-		return (
-			<Button variant="secondary" disabled>
-				<Trans>Loading interviews…</Trans>
-			</Button>
-		);
-
-	const reason = !usable
-		? story?.data.factIds.length
+	const reason = !canUseCareerStory(story, backing, null)
+		? story.data.factIds.length
 			? t`A fact this story uses is switched off or changed since. Edit the story to check it.`
 			: t`Link a fact to practice this story`
 		: null;
@@ -437,6 +441,30 @@ function PractiseButton({ storyId }: PractiseButtonProps) {
 			</Tooltip>
 		);
 
+	return <PracticeInterviews storyId={story.id} label={label} />;
+}
+
+function PracticeInterviews({ storyId, label }: { storyId: string; label: ReactNode }) {
+	const navigate = useNavigate();
+	const now = useNow();
+	const { when } = useCareerTime();
+	const { data: agenda, isPending, isError, refetch } = useApplicationAgenda("today");
+	if (isError)
+		return (
+			<div role="alert">
+				<Button variant="secondary" onClick={() => void refetch()}>
+					<Trans>Couldn't load interviews. Retry</Trans>
+				</Button>
+			</div>
+		);
+	if (isPending)
+		return (
+			<Button variant="secondary" disabled>
+				<Trans>Loading interviews…</Trans>
+			</Button>
+		);
+	const open = (agenda?.items ?? []).filter((application) => application.status !== "closed");
+	const upcoming = upcomingInterviews(collectInterviews(open), now).slice(0, 5);
 	const practise = (item: (typeof upcoming)[number]) =>
 		void navigate({
 			to: "/dashboard/applications/$applicationId/{-$tab}",
@@ -507,7 +535,7 @@ const storyDraftSchema = z.object({
 
 type StoryEditorProps = {
 	story: Story | undefined;
-	facts: Fact[];
+	facts: Pick<Fact, "id" | "text" | "applicationId" | "status">[];
 	onSaved: (id: string) => void;
 	onCancel: () => void;
 	onDelete: (() => void) | undefined;
@@ -560,7 +588,7 @@ export function StoryEditor({ story, facts, onSaved, onCancel, onDelete, proposa
 	const usable = new Set(shared.filter((fact) => fact.status === "active").map((fact) => fact.id));
 
 	const save = useMutation({
-		...orpc.career.saveStory.mutationOptions(),
+		...orpc.career.saveStory.mutationOptions({ meta: { noInvalidate: true } }),
 		onSuccess: (row) => {
 			clear();
 			// Newest first, as the server orders them, so the reader opens on it before the refetch lands.
@@ -568,10 +596,9 @@ export function StoryEditor({ story, facts, onSaved, onCancel, onDelete, proposa
 				row,
 				...(list ?? []).filter((item) => item.id !== row.id),
 			]);
-			void queryClient.invalidateQueries({ queryKey: orpc.career.stories.key() });
-			void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
 			onSaved(row.id);
 		},
+		onSettled: () => refreshKnowledge(queryClient, "story"),
 		onError: (error) => toastError(error, t`Couldn't save the story. Try again.`),
 	});
 

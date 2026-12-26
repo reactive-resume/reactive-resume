@@ -26,7 +26,6 @@ vi.mock("../../context", async () => {
 	return { protectedProcedure: os.$context<{ user: { id: string }; resHeaders?: Headers }>() };
 });
 vi.mock("./service", () => ({ resumeService: { getById: mocks.getById } }));
-vi.mock("./resume-data-validation", () => ({ parseStoredResumeData: (data: unknown) => data }));
 vi.mock("@reactive-resume/pdf/server", () => ({ createResumePdfFile: render }));
 
 import { createResumePdfDownload } from "./export";

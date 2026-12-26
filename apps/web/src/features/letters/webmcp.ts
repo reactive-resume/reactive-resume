@@ -1,7 +1,7 @@
 import type { LetterEdits } from "./store";
 import type { WebMcpTool } from "@/libs/webmcp";
 import { t } from "@lingui/core/macro";
-import { useMemo } from "react";
+import { useCallback } from "react";
 import z from "zod";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useLetterEditorStore } from "./store";
@@ -136,6 +136,6 @@ function createLetterTools(coverLetterId: string): readonly WebMcpTool[] {
 
 /** Offers the open cover letter to the browser's AI agent while the letter editor is mounted. */
 export function useLetterWebMcpTools(coverLetterId: string) {
-	const tools = useMemo(() => createLetterTools(coverLetterId), [coverLetterId]);
-	useWebMcpTools(tools);
+	const createTools = useCallback(() => createLetterTools(coverLetterId), [coverLetterId]);
+	useWebMcpTools(createTools);
 }

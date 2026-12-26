@@ -68,7 +68,7 @@ Keep `AUTH_SECRET` and `ENCRYPTION_SECRET` across deployments. Changing them inv
    - Set `vars.APP_URL` to your final HTTPS origin, for example `https://reactive-resume.<your-subdomain>.workers.dev` or `https://resume.example.com`.
    - If you chose another bucket name, update `r2_buckets[0].bucket_name`.
    - Keep `CLOUDFLARE=1`, `STORAGE_BACKEND=r2`, and `FLAG_DISABLE_IMAGE_PROCESSING=true`.
-   - Keep both compatibility flags. `global_fetch_strictly_public` is part of the external image/page reader's private-network protection.
+   - Keep all three compatibility flags. `global_fetch_strictly_public` protects the external image and page readers from private network access. On the pinned compatibility date, `fetch_redirect_error` lets the font reader reject redirects from a configured mirror.
 
    Wrangler creates the `Coordination` Durable Object namespace and its SQLite migration on deployment. No manual table or Redis setup is needed.
 
@@ -107,7 +107,7 @@ Publish the application and its static assets:
 pnpm deploy:cloudflare
 ```
 
-These commands compile the web app and Worker into `apps/server/dist-cloudflare`. Wrangler uploads the Worker, WebAssembly PDF engine, prompt files, and static assets. Database migrations run on your machine, not during requests. Builds and dry runs do not mutate the database.
+These commands compile the web app and Worker into `apps/server/dist-cloudflare`. Wrangler uploads the Worker, WebAssembly modules for PDF rendering, font subsetting and link previews, prompt files, and static assets. Database migrations run on your machine, not during requests. Builds and dry runs do not mutate the database.
 
 For Git deployments through **Workers Builds**, keep the repository root as the project root. Use `pnpm build:cloudflare` as the build command and `pnpm exec wrangler deploy` as the deploy command. Configure the same bindings and persistent secrets; apply migrations in a trusted deployment step before publishing. Preview builds need separate PostgreSQL, Hyperdrive, R2, and Durable Object resources.
 
@@ -167,7 +167,7 @@ With local PostgreSQL running, test the **built** Worker and its real emulated b
 pnpm test:cloudflare
 ```
 
-The smoke test creates, migrates, and deletes a new disposable database. It covers authentication, native cron reminders and duplicate protection, resume transactions, R2 uploads/access control, live updates, PDF pictures, assistant streaming/cancellation, atomic counters across eviction, and state expiry. It never deploys remotely. Its default admin URL is the development Compose PostgreSQL on `localhost:5432`; use `CLOUDFLARE_TEST_DATABASE_ADMIN_URL` to select another **local** database admin connection.
+The smoke test creates, migrates, and deletes a new disposable database. It covers authentication, native cron reminders and duplicate protection, resume transactions, R2 uploads/access control, live updates, pictures in PDFs, concurrent link preview requests and cache validation, assistant streaming/cancellation, atomic counters across eviction, and state expiry. It never deploys remotely. Its default admin URL is the development Compose PostgreSQL on `localhost:5432`; use `CLOUDFLARE_TEST_DATABASE_ADMIN_URL` to select another **local** database admin connection.
 
 ## Backups and upgrades
 

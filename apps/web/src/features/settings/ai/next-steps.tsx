@@ -14,6 +14,7 @@ import {
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { useDialogStore } from "@/dialogs/store";
+import { useApplicationChoices } from "@/features/applications/queries";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { orpc } from "@/libs/orpc/client";
@@ -67,7 +68,7 @@ export function TryItOn({ className, onLeave }: TryItOnProps) {
 		...orpc.resume.list.queryOptions(),
 		enabled: choice === "improve" || choice === "writing",
 	});
-	const applications = useQuery({ ...orpc.applications.listSummary.queryOptions(), enabled: choice === "fit" });
+	const applications = useApplicationChoices(choice === "fit");
 	const query = shown === "fit" ? applications : resumes;
 	const title = shown === "fit" ? t`Check fit` : shown === "writing" ? t`Review writing` : t`Improve selected line`;
 	const openResume = async (resumeId: string) => {

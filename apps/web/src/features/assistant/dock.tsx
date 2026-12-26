@@ -3,10 +3,11 @@ import type { Variants } from "motion/react";
 import type { ReactNode } from "react";
 import { useDirection } from "@base-ui/react/direction-provider";
 import { Trans } from "@lingui/react/macro";
-import { AnimatePresence, m } from "motion/react";
-import { lazy, Suspense } from "react";
+import { AnimatePresence, motion as m } from "motion/react";
+import { Suspense } from "react";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { useLetterAssistantDocument, useResumeAssistantDocument } from "./document";
+import { AssistantPanel } from "./lazy-panel";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { D3, EASE, EXIT } from "@/libs/motion";
 
@@ -57,10 +58,6 @@ export function AssistantOverlay({ place, children }: AssistantOverlayProps) {
 		</AnimatePresence>
 	);
 }
-
-// The panel (AI SDK, Markdown) loads when the assistant first opens; hovering ✦ starts it early.
-export const loadAssistantPanel = () => import("./assistant-panel");
-const AssistantPanel = lazy(() => loadAssistantPanel().then((module) => ({ default: module.AssistantPanel })));
 
 function Panel({ document }: { document: AssistantDocument }) {
 	return (

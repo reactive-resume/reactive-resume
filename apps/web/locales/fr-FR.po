@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# réponse} other {# réponses}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# candidature clôturée : une autre offre acceptée} other {# candidatures clôturées : une autre offre acceptée}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# candidature placée dans la Corbeille} other {# candidatures placées dans la Corbeille}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# entrée} other {# entrées}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {La ligne # n’a aucune société ni aucun rôle et ser
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ligne} other {# lignes}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# élément enregistré} other {# éléments enregistrés}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# section} other {# sections}} · {1, plural, one {# entrée} other {# entrées}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · à ajouter seulement si c'est vrai"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Connecté · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} aujourd'hui · la recherche de postes s'exécute chaque jour à {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} mis à jour ; {1} en échec. Les postes en échec restent sélectionnés."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} est activé"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} en marche · prochaine : {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} déplacé : {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} déplacé à la position {position} sur {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} en pause"
 
@@ -2632,7 +2630,7 @@ msgstr "Ajouter un emploi…"
 msgid "Add a keyword…"
 msgstr "Ajouter un mot-clé…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Ajouter un lien"
 
@@ -2759,7 +2757,7 @@ msgstr "Ajoutez un entretien pour le préparer"
 msgid "Add an offer"
 msgstr "Ajouter une offre"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Ajouter une autre connexion"
 
@@ -2806,7 +2804,7 @@ msgstr "Ajouter des faits"
 msgid "Add facts about your work"
 msgstr "Ajouter des faits sur votre travail"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Ajouter un champ"
 
@@ -3072,7 +3070,7 @@ msgstr "Connexion IA"
 msgid "AI connections are unavailable."
 msgstr "Les connexions IA ne sont pas disponibles."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "Les connexions IA ne sont pas disponibles sur ce serveur tant que ENCRYPTION_SECRET n'est pas défini."
@@ -3093,11 +3091,11 @@ msgstr "L'IA n'a pas pu fournir les détails. L'offre d'emploi est conservée; c
 msgid "AI edit"
 msgstr "Modification de l'IA"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "Les fonctions IA utilisent votre propre fournisseur. La clé est chiffrée sur le serveur et n'est plus jamais affichée."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "L’IA est prête"
@@ -4531,7 +4529,7 @@ msgstr "Impossible de scanner ? Saisissez cette clé dans l'application :"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "fermer"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Impossible de modifier l'e-mail. Essayer à nouveau."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Impossible de modifier la planification. Réessayez."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Impossible de modifier cette planification. Réessayez."
 
@@ -6003,7 +6000,7 @@ msgstr "Impossible de confirmer le déplacement de la candidature. Rechargez cet
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Impossible de connecter votre compte {providerName}. Réessayez."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Impossible de se connecter. Vérifiez la clé et réessayez."
 
@@ -6088,8 +6085,7 @@ msgstr "Impossible de supprimer les documents sélectionnés. Réessayez."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Impossible de supprimer cette conversation. Réessayez."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Impossible de supprimer cette planification. Réessayez."
 
@@ -6231,6 +6227,7 @@ msgstr "Impossible de charger ce lien."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Impossible de charger cet élément. Vos données enregistrées n'ont pas changé."
@@ -7249,7 +7246,7 @@ msgstr "Décider de l'offre"
 msgid "Deep breath."
 msgstr "Respirez."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "terminée"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "Supprimez les pronoms et commencez par le verbe. C'est la convention sur
 msgid "Drop to check"
 msgstr "Déposez pour vérifier"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Déposer pour importer"
@@ -8007,7 +8004,7 @@ msgstr "Chaque exigence de l'annonce est comparée aux faits et récits de vos C
 msgid "Each requirement, with the evidence for it"
 msgstr "Chaque exigence, avec ses preuves"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Chaque tâche demande votre accord avant de partager vos données."
 
@@ -8135,7 +8132,7 @@ msgstr "Modifiez-le dans Reactive Resume"
 msgid "Edit keyword"
 msgstr "Modifier le mot-clé"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Modifier le lien"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "La baisse des tickets de support n'est pas encore étayée par un chiffre. Présentez-la comme une observation."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Champ {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Votre version conservée"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "La clé se termine par {0} · enregistrée, chiffrée"
 
@@ -10980,8 +10977,8 @@ msgstr "Connaissances désactivées pour ce message : le coach ne le lit ni ne 
 msgid "Knowledge that's switched on"
 msgstr "Connaissances activées"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Connaissances activées : {0, plural, one {# fait} other {# faits}}, {1, plural, one {# récit} other {# récits}} et vos préférences"
@@ -11193,7 +11190,7 @@ msgstr "A dirigé la <0>recherche utilisateur</0> pour repenser le parcours d’
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "J'ai mené la recherche pour la refonte du parcours d'accueil ; le taux d'activation est passé de 31 % à 44 %."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "Gauche"
 
@@ -11430,7 +11427,7 @@ msgstr "Lier un Reactive Resume (recommandé)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Liez un Reactive Resume pour évaluer l'adéquation à chaque exigence et adapter le contenu."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Adresse du lien"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Chargez vos étapes avant d'importer des étapes nommées. Vos données CSV sont conservées."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Chargement"
@@ -11696,12 +11695,14 @@ msgstr "Chargement de l'espace de travail…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Chargement…"
 
@@ -12356,7 +12357,7 @@ msgstr "Déplacez tout le contenu à l'intérieur des limites de la page et rée
 msgid "Move down"
 msgstr "Descendre"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Déplacer le champ vers le haut"
 
@@ -12623,7 +12624,7 @@ msgstr "Plus étroit"
 msgid "near-black text on white"
 msgstr "texte presque noir sur blanc"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Un texte presque noir sur blanc s'imprime proprement et correspond à ce qu'attendent les logiciels de suivi des candidatures."
 
@@ -13191,6 +13192,7 @@ msgstr "Aucune réponse"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Aucun résultat trouvé."
 
@@ -14336,7 +14338,7 @@ msgstr "Ou avec vos propres mots…"
 msgid "Or paste its rows."
 msgstr "Ou collez ses lignes."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Ou essayez-la sur"
 
@@ -14765,7 +14767,7 @@ msgstr "Les fichiers PDF, JSON et LinkedIn s'importent sur cet appareil sans ell
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown et JSON. L'exportation JSON est réimportée dans n'importe quel Reactive Resume, y compris celui que vous hébergez vous-même, afin que vos données ne soient jamais verrouillées."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word ou JSON. Un CV est créé à partir de celui-ci."
@@ -15485,7 +15487,7 @@ msgstr "Prototypage"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Fourni par votre serveur : {connectedProvider}. Adressez-vous à votre administrateur pour toute modification."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "Supprimer la connexion…"
 msgid "Remove domain"
 msgstr "Supprimer le domaine"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Supprimer le champ"
 
@@ -17075,7 +17077,7 @@ msgstr "Révoquer {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Révoqué « {name} ». Les applications qui l'utilisent cessent de fonctionner maintenant."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Droite"
 
@@ -17317,7 +17319,7 @@ msgstr "Enregistrez une copie non protégée, sans mot de passe ni restriction d
 msgid "Save and link this resume"
 msgstr "Enregistrer et lier ce CV"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Enregistrer et tester"
@@ -17647,7 +17649,7 @@ msgstr "Enregistrement de {0}/{username}/{slug}… La copie est disponible aprè
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "L'enregistrement prend plus de temps que prévu. Vos modifications sont toujours en cours."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "L'enregistrement envoie un prompt de test. Votre fournisseur peut facturer les requêtes faites avec votre clé."
 
@@ -17698,8 +17700,7 @@ msgstr "Planifier un entretien le {0}"
 msgid "Schedule an interview…"
 msgstr "Planifier un entretien…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Planification supprimée"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "Configurer"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Configurer l’IA"
@@ -18633,7 +18634,7 @@ msgstr "Affichée sur la page, en lecture seule."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Affichée dans Aujourd'hui et dans la liste comme étape suivante. Les heures sont en {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Côté"
 
@@ -18649,11 +18650,11 @@ msgstr "Encart"
 msgid "Sidebar is read after the main column"
 msgstr "La barre latérale est lue après la colonne principale"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Côté barre latérale"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Largeur de l'encart"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "Passer au contenu"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Passer au contenu principal"
@@ -19835,7 +19835,7 @@ msgstr "Tester à nouveau"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Test de recherche et de lecture avec {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Test de la connexion…"
@@ -19866,7 +19866,7 @@ msgstr "Texte"
 msgid "Text alignment"
 msgstr "Alignement du texte"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Texte et arrière-plan"
 
@@ -19945,7 +19945,7 @@ msgstr "Le mot de passe de ce compte a changé et il est déconnecté partout. C
 msgid "That code doesn't match. Check it and try again."
 msgstr "Ce code ne correspond pas. Vérifiez-le et réessayez."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Cette connexion n'est pas valide. Vérifiez l'URL de base."
@@ -20232,7 +20232,7 @@ msgstr "Le PDF exporté n’a pas pu être vérifié. Essayer à nouveau."
 msgid "The file couldn't be read as a resume."
 msgstr "Le fichier n'a pas pu être lu comme un curriculum vitae."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "La première connexion est celle par défaut. Chaque tâche demande votre accord avant de partager vos données."
 
@@ -20917,7 +20917,7 @@ msgstr "Cette liste"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Cela mesure avec quelle fidélité un logiciel peut extraire le texte de ce fichier. Cela ne prédit pas si une candidature sera rejetée, et aucun outil ne le peut. Votre fichier a été lu dans ce navigateur et n'a jamais été envoyé."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Ceci nécessite l'IA."
 
@@ -22280,7 +22280,7 @@ msgstr "Utilise vos préférences et les postes trouvés"
 msgid "Uses your stories and applications"
 msgstr "Utilise vos récits et candidatures"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Utilise : {0}"
@@ -23079,7 +23079,7 @@ msgstr "marges larges"
 msgid "Wider"
 msgstr "Plus large"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Largeur"
 
@@ -23874,7 +23874,7 @@ msgstr "Votre CV, en direct à"
 msgid "Your resumes and cover letters live here"
 msgstr "Vos CV et lettres de motivation sont ici"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Vos connexions enregistrées nécessitent votre attention. Corrigez-les dans <0>Paramètres › IA</0>, ou ajoutez-en une ici."
 

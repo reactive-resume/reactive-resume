@@ -1,4 +1,4 @@
-import type { Fact, Story } from "../hooks";
+import type { RouterOutput } from "@/libs/orpc/client";
 import type { CareerFactCorrection, FactCategory, MemoryMode } from "@reactive-resume/schema/career";
 import type { KeyboardEvent } from "react";
 import { plural, t } from "@lingui/core/macro";
@@ -7,9 +7,9 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { memo, useDeferredValue, useEffect, useId, useRef, useState } from "react";
-import { factCategorySchema } from "@reactive-resume/schema/career";
+import { factCategorySchema, factListItem } from "@reactive-resume/schema/career-knowledge";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -29,25 +29,30 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { generateId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError, CareerLoading } from "../load-state";
+import { useRemoving } from "../removing";
 import { CollapseRow, flash, useCareerTime, withQueryUndo } from "../shared";
+import { factListOptions, useStoryReferences } from "../use-coach-knowledge";
 import { CATEGORIES, categoryLabel } from "./fact-categories";
 import { KnowledgeFrame } from "./frame";
 import { useProfile } from "./preferences";
+import { refreshKnowledge } from "./refresh";
 import { ResumeFacts } from "./resume-facts";
 import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationChoices } from "@/features/applications/queries";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
-import { isEditableElementFocused } from "@/features/resume/builder/draft";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
 /** Older rows may carry a retired category; they read as experience. */
-const categoryOf = (fact: Fact): FactCategory => factCategorySchema.catch("experience").parse(fact.category);
+const categoryOf = (fact: Fact): FactCategory =>
+	CATEGORIES.find((category) => category === fact.category) ?? "experience";
 
-const FACTS_INPUT = { applicationId: null, all: true };
+type Fact = RouterOutput["career"]["factList"][number];
 
 /** A text action at the end of a row or heading ("Change", "Show"). */
 const textAction = "relative z-10 rounded-xs text-sm/5 font-medium text-accent-text hover:underline";
@@ -59,10 +64,11 @@ type FactsPageProps = { highlight: string | undefined };
 /** C2 and C9: facts as flat rows with one tick each; adding is one line above them, and a fact opens in place. */
 export function FactsPage({ highlight }: FactsPageProps) {
 	const queryClient = useQueryClient();
-	const queryKey = orpc.career.facts.queryKey({ input: FACTS_INPUT });
-	const factQuery = useQuery(orpc.career.facts.queryOptions({ input: FACTS_INPUT }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const options = factListOptions();
+	const { queryKey } = options;
+	const factQuery = useQuery(options);
+	const stories = useStoryReferences(null);
+	const removing = useRemoving((state) => state.ids);
 	const facts = factQuery.data;
 	const [search, setSearch] = useState("");
 	const [type, setType] = useState<FactCategory | null>(null);
@@ -84,24 +90,50 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		{ enabled: characterShortcuts, meta: { name: t`Filter facts` } },
 	);
 
-	const refresh = () => {
-		void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
-		void queryClient.invalidateQueries({ queryKey: orpc.career.stories.key() });
-	};
+	const [account] = useState(() => ({ id: getAccountId(), generation: getAccountGeneration() }));
+	const mutationKey = [...orpc.career.updateFactUsage.key(), account.id];
 	const patch = (id: string, values: Partial<Fact>) =>
 		queryClient.setQueryData<Fact[]>(queryKey, (list) =>
 			list?.map((fact) => (fact.id === id ? { ...fact, ...values } : fact)),
 		);
 	// Only the stable `mutate`: the result object is new each render and would re-render every row.
 	const { mutate: updateFact } = useMutation({
-		...orpc.career.updateFact.mutationOptions(),
+		...orpc.career.updateFactUsage.mutationOptions({
+			meta: { noInvalidate: true },
+			context: account.id ? { accountId: account.id } : {},
+		}),
+		mutationKey,
+		scope: { id: `knowledge-usage:${account.generation}` },
 		onError: (error) => toastError(error, t`Couldn't save that change. Try again.`),
-		onSettled: refresh,
+		onSettled: (row, _error, input) => {
+			if (account.generation !== getAccountGeneration()) return;
+			// Keep a later optimistic click in place until its own write completes.
+			if (
+				queryClient.isMutating({
+					mutationKey,
+					predicate: (mutation) => (mutation.state.variables as { id: string }).id === input.id,
+				}) > 1
+			)
+				return;
+			const list = queryClient.getQueryState<Fact[]>(queryKey);
+			const current = list?.data?.find((fact) => fact.id === input.id);
+			if (
+				!row ||
+				!current ||
+				list?.fetchStatus !== "idle" ||
+				(row.applicationId !== null && row.applicationId !== current.applicationId)
+			) {
+				refreshKnowledge(queryClient, "fact");
+				return;
+			}
+			patch(row.id, { ...factListItem(row), company: row.applicationId === null ? null : current.company });
+			refreshKnowledge(queryClient, "patched");
+		},
 	});
 	const { mutateAsync: correctFact } = useMutation({
-		...orpc.career.correctFact.mutationOptions(),
+		...orpc.career.correctFact.mutationOptions({ meta: { noInvalidate: true } }),
 		onError: (error) => toastError(error, t`Couldn't save that change. Try again.`, { allowServerMessage: true }),
-		onSettled: refresh,
+		onSettled: () => refreshKnowledge(queryClient, "fact"),
 	});
 
 	// Scroll to and tint the fact a link pointed at, once its row exists.
@@ -115,12 +147,16 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	const shown = (facts ?? []).filter((fact) => fact.status !== "forgotten" && !hidden.includes(fact.id));
 	// The input updates at once; the list filters in a deferred render that typing can interrupt.
 	const query = useDeferredValue(search).trim().toLocaleLowerCase();
-	const visible = shown.filter(
-		(fact) =>
-			(type === null || categoryOf(fact) === type) &&
-			(!query || `${fact.text} ${sourceLabel(fact)}`.toLocaleLowerCase().includes(query)),
-	);
-	const types = CATEGORIES.filter((category) => shown.some((fact) => categoryOf(fact) === category));
+	const visible =
+		!query && type === null
+			? shown
+			: shown.filter(
+					(fact) =>
+						(type === null || categoryOf(fact) === type) &&
+						(!query || `${fact.text} ${sourceLabel(fact)}`.toLocaleLowerCase().includes(query)),
+				);
+	const present = new Set(shown.map(categoryOf));
+	const types = CATEGORIES.filter((category) => present.has(category));
 
 	// The source is said once above the list when every fact shares it; otherwise each row names its own.
 	const [first] = shown;
@@ -129,6 +165,14 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		shown.every(
 			(fact) => fact.source.kind === first.source.kind && (!isResume(first) || fact.source.id === first.source.id),
 		);
+	const showResumeName = Boolean(
+		(oneSource && first && isResume(first)) || (opened && shown.some((fact) => fact.id === opened && isResume(fact))),
+	);
+	const documents = useQuery({
+		...orpc.documents.choices.queryOptions(),
+		enabled: showResumeName,
+		subscribed: showResumeName,
+	});
 	const resumeName =
 		first && isResume(first) ? documents.data?.find((row) => row.id === first.source.id)?.name : undefined;
 	const count = plural(shown.length, { one: "# fact", other: "# facts" });
@@ -168,12 +212,37 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		// The new fact shows even when the current search or filter wouldn't match it.
 		setSearch("");
 		setType(null);
-		refresh();
+		refreshKnowledge(queryClient, "patched");
 	};
+
+	// A filter can remove hundreds of rows in a single frame. Avoid retaining
+	// each outgoing row and allocating a separate animation layer for it.
+	const animateRows = (facts?.length ?? 0) <= 50;
+	const rows = visible.map((fact) => (
+		<FactRow
+			key={fact.id}
+			animate={animateRows}
+			fact={fact}
+			open={opened === fact.id}
+			namesSource={!oneSource}
+			story={opened === fact.id ? stories.data?.filter((story) => story.data.factIds.includes(fact.id)) : undefined}
+			resumeName={
+				opened === fact.id && isResume(fact)
+					? documents.data?.find((row) => row.id === fact.source.id)?.name
+					: undefined
+			}
+			onOpenChange={setOpened}
+			onStatus={setStatus}
+			onCorrect={setCorrecting}
+			onShare={share}
+			onForget={forget}
+		/>
+	));
 
 	return (
 		<KnowledgeFrame
 			current="facts"
+			counts={{ factCount: facts?.length, storyCount: stories.data?.filter((story) => !removing.has(story.id)).length }}
 			actions={
 				<>
 					<ResumeFacts />
@@ -233,33 +302,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 								</span>
 							</div>
 						)}
-						<List ref={listRef}>
-							<AnimatePresence initial={false}>
-								{visible.map((fact) => (
-									<FactRow
-										key={fact.id}
-										fact={fact}
-										open={opened === fact.id}
-										namesSource={!oneSource}
-										story={
-											opened === fact.id
-												? stories.data?.filter((story) => story.data.factIds.includes(fact.id))
-												: undefined
-										}
-										resumeName={
-											opened === fact.id && isResume(fact)
-												? documents.data?.find((row) => row.id === fact.source.id)?.name
-												: undefined
-										}
-										onOpenChange={setOpened}
-										onStatus={setStatus}
-										onCorrect={setCorrecting}
-										onShare={share}
-										onForget={forget}
-									/>
-								))}
-							</AnimatePresence>
-						</List>
+						<List ref={listRef}>{animateRows ? <AnimatePresence initial={false}>{rows}</AnimatePresence> : rows}</List>
 						{visible.length === 0 && (
 							<EmptyState
 								variant={shown.length === 0 ? "default" : "compact"}
@@ -450,16 +493,21 @@ type AddFactProps = { onAdded: (fact: Fact) => void };
 
 /** One line above the list. Enter adds, and the field stays open for the next fact. */
 function AddFact({ onAdded }: AddFactProps) {
+	const queryClient = useQueryClient();
 	const id = useId();
 	const [text, setText] = useState("");
 	const [category, setCategory] = useState<FactCategory>("accomplishment");
 	const save = useMutation({
-		...orpc.career.saveFact.mutationOptions(),
+		...orpc.career.saveFact.mutationOptions({ meta: { noInvalidate: true } }),
 		onSuccess: (fact) => {
 			setText("");
-			if (fact) onAdded({ ...fact, company: null, usedBy: { stories: 0, savedItems: 0 } });
+			if (fact) onAdded({ ...factListItem(fact), company: null });
+			else refreshKnowledge(queryClient, "fact");
 		},
-		onError: (error) => toastError(error, t`Couldn't add that fact. Try again.`),
+		onError: (error) => {
+			refreshKnowledge(queryClient, "fact");
+			toastError(error, t`Couldn't add that fact. Try again.`);
+		},
 	});
 
 	const add = () => {
@@ -539,12 +587,13 @@ function sourceLabel(fact: Fact) {
 }
 
 type FactRowProps = {
+	animate: boolean;
 	fact: Fact;
 	open: boolean;
 	/** The list has more than one source, so each row says its own. */
 	namesSource: boolean;
 	/** Stories this fact backs, read only while the row is open. */
-	story: Story[] | undefined;
+	story: { data: { title: string } }[] | undefined;
 	resumeName: string | undefined;
 	onOpenChange: (id: string | null) => void;
 	onStatus: (fact: Fact, status: "active" | "excluded") => void;
@@ -555,6 +604,7 @@ type FactRowProps = {
 
 // Memoized with its motion wrapper: one fact's change re-renders (and re-measures) only its own row.
 const FactRow = memo(function FactRow({
+	animate,
 	fact,
 	open,
 	namesSource,
@@ -566,25 +616,25 @@ const FactRow = memo(function FactRow({
 	onShare,
 	onForget,
 }: FactRowProps) {
-	const { date } = useCareerTime();
+	const Row = animate ? CollapseRow : "div";
+	const [hovered, setHovered] = useState(false);
 	const detailId = useId();
 	const on = fact.status === "active";
 	// Names the tick apart from every other row's.
 	const excerpt = fact.text.length > 60 ? `${fact.text.slice(0, 60)}…` : fact.text;
 	const company = fact.company;
-	const lastRevision = fact.revisions.at(-1);
-	const correctedOn = lastRevision ? date(lastRevision.at) : null;
-	const source = sourceLabel(fact);
 	const subtitle = [
 		categoryLabel(categoryOf(fact)),
 		company !== null ? t`${company} only` : open ? t`all applications` : null,
-		namesSource && !open ? source.toLocaleLowerCase() : null,
+		namesSource && !open ? sourceLabel(fact).toLocaleLowerCase() : null,
 		on ? null : t`not used in coaching`,
 	]
 		.filter(Boolean)
 		.join(" · ");
 
-	const actions = (
+	// Large lists have thousands of hidden shortcut buttons. Mount a row's shortcuts
+	// on first pointer entry and keep them for dialog focus restoration.
+	const actions = (animate || hovered || open) && (
 		<>
 			<Button variant="ghost" size="sm" onClick={() => onCorrect(fact)}>
 				<Icon name="pencil-simple" />
@@ -603,15 +653,29 @@ const FactRow = memo(function FactRow({
 		</>
 	);
 
+	// Long libraries keep every control in the tab order and in Find. The usual two lines
+	// are 22 + 1 + 18 px before padding. Let the browser remember wrapped rows it has measured.
 	return (
-		<CollapseRow className="overflow-visible border-b border-line last:border-b-0">
+		<Row className="overflow-visible border-b border-line last:border-b-0">
 			<ListRow
 				data-fact={fact.id}
+				onPointerEnter={
+					animate || hovered
+						? undefined
+						: (event) => {
+								if (event.pointerType !== "touch") setHovered(true);
+							}
+				}
 				interactive={!open}
-				className={cn("border-b-0", open && "pb-1")}
+				className={cn(
+					"border-b-0",
+					open && "pb-1",
+					!animate &&
+						"[contain-intrinsic-block-size:auto_2.5625rem] [content-visibility:auto] [overflow-clip-margin:0.75rem]",
+				)}
 				trailing={
 					<span className="flex w-[104px] justify-center max-sm:w-11">
-						<Checkbox
+						<SelectionCheckbox
 							checked={on}
 							aria-label={t`Use in coaching: ${excerpt}`}
 							onCheckedChange={(checked) => onStatus(fact, checked ? "active" : "excluded")}
@@ -641,59 +705,73 @@ const FactRow = memo(function FactRow({
 						onClick={() => onOpenChange(null)}
 					/>
 				) : (
-					// A shortcut for the pointer: the same two actions sit with the detail the row opens.
-					<span className="relative z-10 hidden shrink-0 items-center gap-1 group-hover/row:flex pointer-coarse:hidden">
-						{actions}
-					</span>
+					actions && (
+						<span className="relative z-10 hidden shrink-0 items-center gap-1 group-hover/row:flex pointer-coarse:hidden">
+							{actions}
+						</span>
+					)
 				)}
 			</ListRow>
 			{open && (
 				<div id={detailId} className="pb-3">
-					<dl className="grid max-w-[560px] grid-cols-[84px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg bg-sunken px-3.5 py-2.5 t-small">
-						<dt className="text-ink-3">
-							<Trans>Source</Trans>
-						</dt>
-						<dd className="text-ink-2">
-							{resumeName ? `${source}, ${resumeName}` : source} · {date(fact.createdAt)}
-							{fact.source.quote && <span className="block text-ink-3">“{fact.source.quote}”</span>}
-						</dd>
-						{lastRevision && (
-							<>
-								<dt className="text-ink-3">
-									<Trans>Corrected</Trans>
-								</dt>
-								<dd className="text-ink-2">
-									<Trans>{correctedOn} · the original wording is kept above</Trans>
-									{fact.revisions
-										.slice(0, -1)
-										.toReversed()
-										.map((revision) => (
-											<span key={revision.at} className="block text-ink-3">
-												{date(revision.at)} · {revision.text}
-											</span>
-										))}
-								</dd>
-							</>
-						)}
-						<dt className="text-ink-3">
-							<Trans>Used by</Trans>
-						</dt>
-						<dd className="text-ink-2">
-							{fact.usedBy.stories + fact.usedBy.savedItems === 0
-								? t`Not used in a story or saved item yet`
-								: [
-										plural(fact.usedBy.stories, { one: "# story", other: "# stories" }) +
-											(story?.length === 1 && story[0] ? `, “${story[0].data.title}”` : ""),
-										plural(fact.usedBy.savedItems, { one: "# saved item", other: "# saved items" }),
-									].join(" · ")}
-						</dd>
-					</dl>
+					<FactEvidence fact={fact} story={story} resumeName={resumeName} />
 					<div className="-ms-2.5 flex flex-wrap gap-1 pt-3 pb-0.5">{actions}</div>
 				</div>
 			)}
-		</CollapseRow>
+		</Row>
 	);
 });
+
+/** Only the expanded row needs timezone, revision dates, quotes and usage details. */
+function FactEvidence({ fact, story, resumeName }: Pick<FactRowProps, "fact" | "story" | "resumeName">) {
+	const { date } = useCareerTime();
+	const lastRevision = fact.revisions.at(-1);
+	const quote = fact.source.quote ?? fact.text;
+	const usedBy = fact.usedBy ?? { stories: 0, savedItems: 0 };
+	const correctedOn = lastRevision ? date(lastRevision.at) : null;
+	const source = sourceLabel(fact);
+	return (
+		<dl className="grid max-w-[560px] grid-cols-[84px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg bg-sunken px-3.5 py-2.5 t-small">
+			<dt className="text-ink-3">
+				<Trans>Source</Trans>
+			</dt>
+			<dd className="text-ink-2">
+				{resumeName ? `${source}, ${resumeName}` : source} · {date(new Date(fact.createdAt))}
+				{quote && <span className="block text-ink-3">“{quote}”</span>}
+			</dd>
+			{lastRevision && (
+				<>
+					<dt className="text-ink-3">
+						<Trans>Corrected</Trans>
+					</dt>
+					<dd className="text-ink-2">
+						<Trans>{correctedOn} · the original wording is kept above</Trans>
+						{fact.revisions
+							.slice(0, -1)
+							.toReversed()
+							.map((revision) => (
+								<span key={revision.at} className="block text-ink-3">
+									{date(revision.at)} · {revision.text}
+								</span>
+							))}
+					</dd>
+				</>
+			)}
+			<dt className="text-ink-3">
+				<Trans>Used by</Trans>
+			</dt>
+			<dd className="text-ink-2">
+				{usedBy.stories + usedBy.savedItems === 0
+					? t`Not used in a story or saved item yet`
+					: [
+							plural(usedBy.stories, { one: "# story", other: "# stories" }) +
+								(story?.length === 1 && story[0] ? `, “${story[0].data.title}”` : ""),
+							plural(usedBy.savedItems, { one: "# saved item", other: "# saved items" }),
+						].join(" · ")}
+			</dd>
+		</dl>
+	);
+}
 
 type CorrectionProps = { fact: Fact; onSave: (input: CareerFactCorrection) => Promise<unknown>; onCancel: () => void };
 
@@ -705,7 +783,7 @@ function Correction({ fact, onSave, onCancel }: CorrectionProps) {
 	const [category, setCategory] = useState(before.category);
 	const [applicationId, setApplicationId] = useState(before.applicationId ?? "");
 	const [pending, setPending] = useState(false);
-	const applications = useQuery(applicationsListQueryOptions());
+	const applications = useApplicationChoices();
 	const changed =
 		draft.trim() !== before.text || category !== before.category || (applicationId || null) !== before.applicationId;
 	const save = async () => {

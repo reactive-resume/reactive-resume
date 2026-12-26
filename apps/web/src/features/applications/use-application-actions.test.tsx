@@ -20,20 +20,16 @@ const mocks = vi.hoisted(() => ({
 	bulkUpdate: vi.fn(),
 	prepare: vi.fn(),
 	navigate: vi.fn(),
-	trash: vi.fn(),
-	bulkTrash: vi.fn(),
-	listTrash: vi.fn(),
-	restore: vi.fn(),
+	trashSelection: vi.fn(),
+	restoreSelection: vi.fn(),
 }));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ navigate: mocks.navigate }) }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: {
 		applications: {
 			bulkUpdate: mocks.bulkUpdate,
-			trash: mocks.trash,
-			bulkTrash: mocks.bulkTrash,
-			listTrash: mocks.listTrash,
-			restore: mocks.restore,
+			trashSelection: mocks.trashSelection,
+			restoreSelection: mocks.restoreSelection,
 		},
 	},
 	prepareRpc: mocks.prepare,
@@ -47,11 +43,12 @@ vi.mock("@/libs/orpc/client", () => ({
 					mutationFn: mocks.update,
 				}),
 			},
-			trash: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
+			trashSelection: { mutationOptions: () => ({ mutationFn: mocks.trashSelection }) },
 			logFollowUp: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
 			stats: { queryKey: () => ["stats"] },
 			tags: { queryKey: () => ["tags"] },
-			getById: { queryKey: () => ["application"] },
+			agenda: { queryKey: ({ input }: { input: { scope: string } }) => ["agenda", input.scope] },
+			getById: { key: () => ["application"], queryKey: () => ["application"] },
 			lanes: {
 				get: {
 					queryOptions: (options: object) => ({ ...options, queryKey: ["lanes"], queryFn: mocks.lanes }),
@@ -60,7 +57,7 @@ vi.mock("@/libs/orpc/client", () => ({
 			},
 		},
 		documents: { key: () => ["documents"] },
-		career: { key: () => ["career"], workspace: { queryKey: () => ["workspace"] } },
+		career: { key: () => ["career"], workspace: { key: () => ["workspace"], queryKey: () => ["workspace"] } },
 		agent: { key: () => ["agent"] },
 	},
 }));
@@ -243,7 +240,7 @@ describe("moves with Undo (J2-18)", () => {
 		{ id: "c", status: "applied", laneId: null, closedReason: null, activity: [] },
 	] as unknown as ApplicationSummary[];
 
-	function setupMove() {
+	function setupMove(source?: "offers") {
 		mocks.toast.mockClear();
 		mocks.bulkUpdate.mockReset().mockResolvedValue({ updated: 2 });
 		mocks.lanes.mockRejectedValue(new Error("offline"));
@@ -253,8 +250,45 @@ describe("moves with Undo (J2-18)", () => {
 		const wrapper = ({ children }: { children: ReactNode }) => (
 			<QueryClientProvider client={client}>{children}</QueryClientProvider>
 		);
-		return { client, ...renderHook(() => useMoveWithUndo(), { wrapper }) };
+		return { client, ...renderHook(() => useMoveWithUndo(source), { wrapper }) };
 	}
+
+	it.each([true, false])(
+		"preserves the original stage and supports Undo on a direct Offers visit (undo=%s)",
+		async (undo) => {
+			const { client, result } = setupMove("offers");
+			client.removeQueries({ queryKey: ["applications"] });
+			// The picker has newer information than the detail from a previous visit.
+			client.setQueryData(["application", "a"], { ...rows[0], status: "saved", activity: [] });
+			const key = ["agenda", "offers"];
+			client.setQueryData(key, {
+				active: 3,
+				total: 3,
+				items: [{ ...rows[0], activity: [], stageIds: ["a-applied", "a-saved"] }, ...rows.slice(1)],
+			});
+			result.current({ applications: [{ id: "a" }], lane: lane("offer"), description: "Offer saved" });
+			const toast = await undoNotice("Offer saved");
+			const current = () => client.getQueryData<{ items: ApplicationSummary[] }>(key)?.items[0]?.status;
+			expect(current()).toBe("offer");
+			if (undo) toast.actionProps?.onClick();
+			toast.onClose?.();
+			if (undo) {
+				expect(current()).toBe("applied");
+				expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+			} else {
+				await waitFor(() =>
+					expect(mocks.bulkUpdate).toHaveBeenCalledWith({
+						ids: ["a"],
+						status: "offer",
+						expectedStages: [
+							{ id: "a", status: "applied", laneId: null, closedReason: null, stageEntryId: "a-applied" },
+						],
+					}),
+				);
+			}
+			expect(client.getQueryData(["applications"])).toBeUndefined();
+		},
+	);
 
 	it("shows the prepared move and puts every row back on Undo without writing", async () => {
 		const { client, result } = setupMove();
@@ -792,6 +826,7 @@ describe("Offer and accepted-offer follow-ups (J2-06, J2-07)", () => {
 
 		lastToast().actionProps?.onClick();
 		await waitFor(() => expect(lastToast().actionProps?.children).toBe("Undo"));
+		const invalidate = vi.spyOn(client, "invalidateQueries");
 		lastToast().onClose?.();
 		await waitFor(() =>
 			expect(mocks.bulkUpdate).toHaveBeenCalledWith({
@@ -804,22 +839,24 @@ describe("Offer and accepted-offer follow-ups (J2-06, J2-07)", () => {
 				],
 			}),
 		);
+		await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(4));
+		expect(invalidate.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([
+			["applications"],
+			["career"],
+			["agent"],
+			["documents"],
+		]);
 	});
 });
 
 it("moves applications to Trash at once and Undo restores exactly those, by their Trash timestamps", async () => {
 	mocks.toast.mockClear();
-	mocks.bulkTrash.mockResolvedValue({ deleted: 2 });
-	const trashedAt = new Date("2026-11-07T09:00:00Z");
-	mocks.listTrash.mockResolvedValue({
-		total: 3,
-		items: [
-			{ id: "a", trashedAt },
-			{ id: "other", trashedAt },
-			{ id: "b", trashedAt },
-		],
-	});
-	mocks.restore.mockResolvedValue(undefined);
+	const items = [
+		{ id: "a", trashedAt: new Date("2026-11-07T09:00:00Z") },
+		{ id: "b", trashedAt: new Date("2026-11-07T09:00:01Z") },
+	];
+	mocks.trashSelection.mockResolvedValue(items);
+	mocks.restoreSelection.mockResolvedValue(2);
 	const client = new QueryClient();
 	const { result } = renderHook(() => useTrashWithUndo(), {
 		wrapper: ({ children }: { children: ReactNode }) => (
@@ -827,16 +864,15 @@ it("moves applications to Trash at once and Undo restores exactly those, by thei
 		),
 	});
 
-	await result.current([{ id: "a" }, { id: "b" }]);
+	await result.current([{ id: "a" }, { id: "b" }, { id: "already-in-trash" }]);
 
-	expect(mocks.bulkTrash).toHaveBeenCalledExactlyOnceWith({ ids: ["a", "b"] });
+	expect(mocks.trashSelection).toHaveBeenCalledExactlyOnceWith({ ids: ["a", "b", "already-in-trash"] });
 	const notice = mocks.toast.mock.calls.at(-1)?.[0];
 	expect(notice.description).toBe("2 applications moved to Trash");
 	expect(notice.actionProps.children).toBe("Undo");
 	notice.actionProps.onClick();
-	await waitFor(() => expect(mocks.restore).toHaveBeenCalledTimes(2));
-	expect(mocks.restore.mock.calls.map(([input]) => input)).toEqual([
-		{ id: "a", trashedAt },
-		{ id: "b", trashedAt },
-	]);
+	await waitFor(() => expect(mocks.restoreSelection).toHaveBeenCalledExactlyOnceWith({ items }));
+	setAccountScope("other-account");
+	notice.actionProps.onClick();
+	expect(mocks.restoreSelection).toHaveBeenCalledTimes(1);
 });

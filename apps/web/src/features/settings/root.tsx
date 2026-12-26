@@ -11,8 +11,8 @@ import { getInitials } from "@reactive-resume/utils/string";
 import { getProjectLinks } from "./project-links";
 import { List, ListRow } from "@/components/calm/list-row";
 import { RootHeader } from "@/components/calm/page";
+import { useAiProviders } from "@/features/settings/integrations/hooks/use-ai-providers";
 import { useTheme } from "@/features/theme/provider";
-import { trashedApplicationsQueryOptions } from "@/features/trash/queries";
 import { useSignOut } from "@/features/user/sign-out";
 import { orpc } from "@/libs/orpc/client";
 import { themeMap } from "@/libs/theme";
@@ -29,10 +29,9 @@ export function SettingsRoot() {
 	const { session } = useRouteContext({ from: "/dashboard" });
 	const { theme } = useTheme();
 	const signOut = useSignOut();
-	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
-	const { data: applications } = useQuery(trashedApplicationsQueryOptions());
-	const trashCount = (counts?.trash ?? 0) + (applications?.total ?? 0);
-	const { data: providers } = useQuery(orpc.aiProviders.list.queryOptions());
+	const { data: counts } = useQuery(orpc.documents.navigationCounts.queryOptions());
+	const trashCount = (counts?.trash ?? 0) + (counts?.trashedApplications ?? 0);
+	const { data: providers } = useAiProviders();
 	const provider = providers?.find((entry) => entry.enabled && entry.testStatus === "success");
 
 	return (

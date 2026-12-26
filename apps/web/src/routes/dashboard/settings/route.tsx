@@ -45,12 +45,7 @@ function RouteComponent() {
 	const location = useRouterState({ select: (state) => state.location });
 	const pathname = location.pathname;
 	const { forAccount } = Route.useSearch();
-	const { session } = Route.useRouteContext();
-	const { data: browserSession, error } = authClient.useSession();
 	const signOut = useSignOut();
-
-	const matchesAccount =
-		!forAccount || (!error && forAccount === session.user.id && forAccount === browserSession?.user.id);
 	const isRoot = pathname.replace(/\/$/, "") === "/dashboard/settings";
 
 	return (
@@ -92,21 +87,7 @@ function RouteComponent() {
 							</Link>
 						)}
 						<div className="grid max-w-[704px] gap-8 sm:mb-8">
-							{matchesAccount ? (
-								<Outlet />
-							) : (
-								<>
-									<PageHeader title={<Trans>Account</Trans>} />
-									<p role="alert">
-										<Trans>Sign in with the account that opened these settings.</Trans>
-									</p>
-									<Button
-										render={<Link to="/auth/login" search={{ reauthenticate: true, callbackURL: location.href }} />}
-									>
-										<Trans>Sign in again</Trans>
-									</Button>
-								</>
-							)}
+							{forAccount ? <BoundSettings account={forAccount} callbackURL={location.href} /> : <Outlet />}
 						</div>
 						<footer className="mt-auto flex max-w-[704px] flex-wrap justify-between gap-4 border-t border-line pt-3 pb-[22px] text-[13px]/[18px] text-ink-2 max-sm:hidden">
 							<p className="text-ink-3">
@@ -132,5 +113,26 @@ function RouteComponent() {
 				</div>
 			</PageBody>
 		</Page>
+	);
+}
+
+// A deep link bound to a particular account needs a live browser session check in addition
+// to the router's session. Ordinary settings navigation can use the existing route guard.
+type BoundSettingsProps = { account: string; callbackURL: string };
+
+function BoundSettings({ account, callbackURL }: BoundSettingsProps) {
+	const { session } = Route.useRouteContext();
+	const { data: browserSession, error } = authClient.useSession();
+	if (!error && account === session.user.id && account === browserSession?.user.id) return <Outlet />;
+	return (
+		<>
+			<PageHeader title={<Trans>Account</Trans>} />
+			<p role="alert">
+				<Trans>Sign in with the account that opened these settings.</Trans>
+			</p>
+			<Button render={<Link to="/auth/login" search={{ reauthenticate: true, callbackURL }} />}>
+				<Trans>Sign in again</Trans>
+			</Button>
+		</>
 	);
 }

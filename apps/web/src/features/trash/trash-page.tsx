@@ -9,7 +9,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@reactive-resume/ui/components/alert";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -23,6 +23,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { Tabs, TabsCount, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { TRASH_PAGE, trashedApplicationsQueryOptions } from "./queries";
 import { DocumentThumb } from "@/components/calm/document-thumb";
@@ -30,7 +31,6 @@ import { IconTile, List, ListRow, revealOnRowClassName } from "@/components/calm
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SelectionBar } from "@/components/calm/selection-bar";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
-import { companyInitials } from "@/features/applications/components/list-view";
 import { getStageLabel } from "@/features/applications/stages";
 import { useBatchActions } from "@/features/documents/document-actions";
 import { documentKey } from "@/features/documents/filter";
@@ -39,6 +39,7 @@ import { PageNavigation } from "@/features/documents/page-navigation";
 import { useDocumentRemovalMotion } from "@/features/documents/removal-motion";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { useConfirm } from "@/hooks/use-confirm";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -85,6 +86,8 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const batch = useBatchActions();
+	const [generation] = useState(getAccountGeneration);
+	const current = () => generation === getAccountGeneration();
 	const [offset, setOffset] = useState(0);
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
 	const [busy, setBusy] = useState(false);
@@ -94,34 +97,54 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 	// ponytail: under All, both kinds page together by one offset, so the mixed order is exact only while each kind
 	// fits one page (100); the Documents and Applications tabs are always exact. A server-side merged list is the
 	// upgrade.
+	// Filtered tabs need rows only from their own list. The sidebar already
+	// reads both totals, including the hidden half of Empty Trash.
+	const showDocuments = kind !== "applications";
+	const showApplications = kind !== "documents";
+	const counts = useQuery({
+		...orpc.documents.navigationCounts.queryOptions(),
+		enabled: kind !== "all",
+		subscribed: kind !== "all",
+	});
 	const documents = useQuery({
 		...orpc.documents.page.queryOptions({ input: { trashed: true, limit: TRASH_PAGE, offset } }),
+		enabled: showDocuments,
+		subscribed: showDocuments,
 		gcTime: 0,
 		placeholderData: (previous) => previous,
 	});
 	const applications = useQuery({
 		...trashedApplicationsQueryOptions(offset),
+		enabled: showApplications,
+		subscribed: showApplications,
 		placeholderData: (previous) => previous,
 	});
-	const totals = { documents: documents.data?.total ?? 0, applications: applications.data?.total ?? 0 };
+	const documentPage = showDocuments ? documents.data : undefined;
+	const applicationPage = showApplications ? applications.data : undefined;
+	const totals = {
+		documents: (showDocuments ? documentPage?.total : counts.data?.trash) ?? 0,
+		applications: (showApplications ? applicationPage?.total : counts.data?.trashedApplications) ?? 0,
+	};
 	const total = totals.documents + totals.applications;
 	useDocumentHistory(totals.documents > 0);
 
-	const loaded = Boolean(documents.data && applications.data);
-	const failed = documents.isError || applications.isError;
-	const fetching = documents.isFetching || applications.isFetching;
+	const documentSource = showDocuments ? documents : counts;
+	const applicationSource = showApplications ? applications : counts;
+	const loaded = Boolean(documentSource.data && applicationSource.data);
+	const failed = documentSource.isError || applicationSource.isError;
+	const fetching = documentSource.isFetching || applicationSource.isFetching;
 	// Restored and deleted documents fade out before the list refreshes.
 	const listRef = useRef<HTMLDivElement>(null);
 	useDocumentRemovalMotion({
 		container: listRef,
 		scope: `${kind}:${offset}`,
 		view: "trash",
-		data: documents.data,
-		fetching: documents.isFetching,
-		failed: documents.isError,
+		data: documentPage,
+		fetching: showDocuments && documents.isFetching,
+		failed: showDocuments && documents.isError,
 	});
-	const all: Item[] = [
-		...(documents.data?.items ?? []).flatMap((document): Item[] =>
+	const items: Item[] = [
+		...(documentPage?.items ?? []).flatMap((document): Item[] =>
 			document.trashedAt
 				? [
 						{
@@ -135,7 +158,7 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 					]
 				: [],
 		),
-		...(applications.data?.items ?? []).map((application): Item => ({
+		...(applicationPage?.items ?? []).map((application): Item => ({
 			kind: "application",
 			key: `application:${application.id}`,
 			name: application.company,
@@ -144,7 +167,6 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 			application,
 		})),
 	].sort((a, b) => b.trashedAt.getTime() - a.trashedAt.getTime());
-	const items = all.filter((item) => kind === "all" || (kind === "documents") === (item.kind === "document"));
 	const selection = items.filter((item) => selected.has(item.key));
 	const pageTotal = kind === "all" ? Math.max(totals.documents, totals.applications) : totals[kind];
 	if (loaded && offset > 0 && offset >= pageTotal) {
@@ -169,26 +191,32 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 			queryClient.invalidateQueries({ queryKey: orpc.agent.key() }),
 		]);
 
-	/** Each trashed application takes its own request; the server refuses one restored or deleted meanwhile. */
-	const eachApplication = async (
+	/** Send only the rows and generations the user reviewed, after any document work completes. */
+	const changeApplications = async (
 		rows: readonly TrashedApplication[],
-		task: (input: { id: string; trashedAt: Date }) => Promise<unknown>,
+		task: (input: { items: { id: string; trashedAt: Date }[] }) => Promise<number>,
 		done: (count: number) => void,
 		failure: string,
 	) => {
 		if (rows.length === 0) return true;
-		const results = await Promise.allSettled(rows.map(({ id, trashedAt }) => task({ id, trashedAt })));
-		await refreshApplications();
-		const rejected = results.find((result) => result.status === "rejected");
-		const count = results.length - results.filter((result) => result.status === "rejected").length;
-		if (count > 0) done(count);
-		if (rejected) toastError(rejected.reason, failure);
-		return !rejected;
+		if (!current()) return false;
+		try {
+			const count = await task({ items: rows.map(({ id, trashedAt }) => ({ id, trashedAt })) });
+			if (!current()) return false;
+			if (count > 0) done(count);
+			if (count < rows.length) toastError(undefined, failure);
+			return count === rows.length;
+		} catch (error) {
+			if (current()) toastError(error, failure);
+			return false;
+		} finally {
+			if (current()) await refreshApplications();
+		}
 	};
 
 	/** Runs on documents and applications alike; a partial or failed run keeps the selection for a retry. */
 	const run = async (action: () => Promise<boolean>) => {
-		if (busy || fetching) return;
+		if (busy || fetching || !current()) return;
 		setBusy(true);
 		try {
 			if (await action()) clearSelection();
@@ -204,9 +232,9 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 			const [docs, apps] = [documentsOf(rows), applicationsOf(rows)];
 			const documentsDone = docs.length === 0 || (await batch.restore(docs));
 			const only = apps.length === 1 ? apps[0] : undefined;
-			const applicationsDone = await eachApplication(
+			const applicationsDone = await changeApplications(
 				apps,
-				client.applications.restore,
+				client.applications.restoreSelection,
 				(count) =>
 					toast.add({
 						description: plural(count, { one: "# application restored", other: "# applications restored" }),
@@ -254,9 +282,9 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 		if (!confirmed) return;
 		await run(async () => {
 			const documentsDone = docs.length === 0 || (await batch.purge(docs));
-			const applicationsDone = await eachApplication(
+			const applicationsDone = await changeApplications(
 				apps,
-				client.applications.purge,
+				client.applications.purgeSelection,
 				(count) =>
 					toast.add({
 						description: plural(count, {
@@ -286,9 +314,10 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 		await run(async () => {
 			// The document half reports itself; an already empty half says nothing.
 			if (totals.documents) await batch.emptyTrash();
-			if (!totals.applications) return true;
+			if (!totals.applications || !current()) return true;
 			try {
 				const { deleted } = await client.applications.emptyTrash({});
+				if (!current()) return false;
 				await refreshApplications();
 				if (deleted > 0)
 					toast.add({
@@ -306,7 +335,7 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 	};
 
 	const movedToday = new Date(now).toDateString();
-	const disabled = busy || fetching;
+	const disabled = busy || fetching || failed || !loaded;
 	const empty = loaded && !failed && total === 0;
 	const selecting = selection.length > 0;
 
@@ -374,8 +403,8 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 								className="mt-2"
 								loading={fetching}
 								onClick={() => {
-									void documents.refetch();
-									void applications.refetch();
+									void documentSource.refetch();
+									void applicationSource.refetch();
 								}}
 							>
 								<Trans>Try again</Trans>
@@ -414,13 +443,13 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 									// The checkbox takes the picture's place on hover and focus, and on every row while selecting.
 									// Touch screens have no hover: they show both.
 									<span className="relative flex w-8 shrink-0 items-center justify-center pointer-coarse:w-auto pointer-coarse:gap-3.5">
-										<Checkbox
+										<SelectionCheckbox
 											disabled={disabled}
 											checked={selected.has(item.key)}
 											onCheckedChange={(on) => select(item, on)}
 											aria-label={t`Select ${item.name}`}
 											className={cn(
-												"absolute z-10 pointer-coarse:static",
+												"absolute z-10 pointer-coarse:relative",
 												!selecting &&
 													"opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100",
 											)}
@@ -435,7 +464,7 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 												<DocumentThumb kind={item.document.type} />
 											) : (
 												<IconTile aria-hidden="true" className="size-8 rounded-sm text-xs">
-													{companyInitials(item.name)}
+													{getInitials(item.name)}
 												</IconTile>
 											)}
 										</span>

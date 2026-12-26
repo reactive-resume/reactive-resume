@@ -30,7 +30,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 			{children}
 			{/* The footer is the homepage's own, on its desk: it keeps that page's variables. */}
 			<div className="landing relative">
-				<LandingFooter story={false} />
+				<LandingFooter languagePicker={LocaleCombobox} />
 			</div>
 		</div>
 	);

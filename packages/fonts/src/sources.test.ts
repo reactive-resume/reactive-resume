@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { fontList } from "./index";
+import { getFontList } from "./index";
 import { fontMirrorPath, normalizeFontMirrorUrl, resolveFontSource } from "./sources";
 
 describe("catalog mirror sources", () => {
 	it("maps every catalog face and preview into the mirror without changing the original catalog", () => {
 		const base = "https://fonts.example.com/resume";
 		const paths = new Map<string, string>();
-		for (const font of fontList) {
+		for (const font of getFontList()) {
 			if (font.type !== "web") continue;
 			for (const source of [font.preview, ...Object.values(font.files)]) {
 				const path = fontMirrorPath(source);

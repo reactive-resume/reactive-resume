@@ -1,5 +1,6 @@
 import type { ApplicationSummary } from "./types";
 import type { ApplicationStageSource, NextStep } from "@reactive-resume/schema/applications/next-step";
+import { getDateTimeFormatter } from "@/libs/formatters";
 export type { NextStep, OfferHint } from "@reactive-resume/schema/applications/next-step";
 import type { InterviewKind } from "@reactive-resume/schema/applications/data";
 import type { IconName } from "@reactive-resume/ui/components/icon";
@@ -20,6 +21,7 @@ export {
 	needsAttention,
 	needsFollowUp,
 	nextStepSortKey,
+	sortKeyForStep,
 	compareNextStepSortKeys,
 } from "@reactive-resume/schema/applications/next-step";
 
@@ -171,10 +173,10 @@ type LineSource = Pick<ApplicationSummary, "status" | "closedReason" | "createdA
 
 /** "9 Nov", "Mon 9 Nov" or "Monday 9 Nov" in the account's timezone; always the 24-hour clock beside it. */
 export function stepDate(date: Date | string, locale: string, timeZone: string, weekday?: "short" | "long") {
-	return new Intl.DateTimeFormat(locale, { timeZone, weekday, day: "numeric", month: "short" }).format(new Date(date));
+	return getDateTimeFormatter(locale, { timeZone, weekday, day: "numeric", month: "short" }).format(new Date(date));
 }
 export function stepTime(date: Date | string, locale: string, timeZone: string) {
-	return new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
+	return getDateTimeFormatter(locale, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
 		new Date(date),
 	);
 }
@@ -201,7 +203,7 @@ export function describeNextStepLine(
 	const day = (date: Date | string, withWeekday = false) =>
 		stepDate(date, locale, timeZone, withWeekday ? weekday : undefined);
 	const owed = needsYou(step, now);
-	const sentAt = applicationSentAt({ ...application, resumeId: null });
+	const sentAt = applicationSentAt(application);
 	const sent = sentAt ? day(sentAt) : "";
 
 	switch (step.kind) {

@@ -73,7 +73,8 @@ export function ParserView() {
 		enabled: !!file,
 		placeholderData: (previous, query) => (query?.queryKey[1] === resumeId ? previous : undefined),
 		staleTime: Number.POSITIVE_INFINITY,
-		gcTime: 60_000,
+		// Each version owns its PDF and parsed text. Superseded versions are never requested again.
+		gcTime: 0,
 		retry: false,
 	});
 

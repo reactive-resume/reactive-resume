@@ -4,7 +4,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { useRoleReview } from "./opportunity-review";
 
 vi.mock("@/libs/orpc/client", () => ({
-	orpc: { career: { opportunities: { queryOptions: () => ({}) } } },
+	orpc: { career: { pendingOpportunities: { queryOptions: () => ({}) } } },
 }));
 vi.mock("@tanstack/react-query", () => ({
 	useQuery: () => ({

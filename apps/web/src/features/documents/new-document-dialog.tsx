@@ -35,7 +35,7 @@ import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { StageDot } from "@/components/calm/stage-dot";
 import { Combobox } from "@/components/ui/combobox";
 import { useDialogStore } from "@/dialogs/store";
-import { applicationsListQueryKey, applicationsListQueryOptions } from "@/features/applications/queries";
+import { applicationsListQueryKey, useApplicationChoices } from "@/features/applications/queries";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { toastError } from "@/libs/error-message";
@@ -96,7 +96,6 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const navigate = useNavigate();
 	const { i18n } = useLingui();
 	const queryClient = useQueryClient();
-	const { hasUsableProvider } = useHasUsableAiProvider();
 	const closeDialog = useDialogStore((state) => state.closeDialog);
 	const markNew = useNewDocumentsStore((state) => state.markNew);
 	const context = data?.context ?? "documents";
@@ -117,11 +116,16 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const [letterSourceId, setLetterSourceId] = useState("");
 	const [choosingLetter, setChoosingLetter] = useState(false);
 
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	// Only a copy made for a job can open with the assistant.
+	const { hasUsableProvider } = useHasUsableAiProvider(
+		step === "copy" ? data?.destination !== "job-match" : Boolean(data?.applicationId),
+	);
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
+	const needsJobs = step === "choose" && kind === "letter";
+	const { data: applications } = useApplicationChoices(needsJobs);
 	const resumes = (documents ?? []).filter((document) => document.type === "resume");
 	const letters = (documents ?? []).filter((document) => document.type === "letter");
-	const jobs = (applications ?? []).filter(
+	const jobs = (needsJobs ? (applications ?? []) : []).filter(
 		(application) => application.status !== "closed" || application.id === data?.applicationId,
 	);
 	const copySource = defaultCopySource(resumes);
@@ -656,8 +660,8 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 	const { i18n } = useLingui();
 	const nameId = useId();
 	const queryClient = useQueryClient();
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const applications = useQuery(applicationsListQueryOptions());
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
+	const applications = useApplicationChoices();
 	const resumes = (documents ?? []).filter((document) => document.type === "resume");
 	const jobs = (applications.data ?? []).filter(
 		(application) => application.status !== "closed" || application.id === initialJobId,

@@ -78,7 +78,7 @@ export async function extractPdf(file: File, options: ExtractOptions = {}): Prom
 
 	// PDF.js and the engine load only once there's a file. PDF.js comes through the preview's module so every
 	// document shares its one worker instead of starting (and parsing) a new one per check.
-	const [{ getDocument, getPdfWorker }, { HARVEST_DEFAULTS, harvestPdfDocument }] = await Promise.all([
+	const [{ openPdfDocument }, { HARVEST_DEFAULTS, harvestPdfDocument }] = await Promise.all([
 		import("@/features/resume/preview/pdfjs"),
 		import("@reactive-resume/resume/ats-pdf"),
 	]);
@@ -87,7 +87,7 @@ export async function extractPdf(file: File, options: ExtractOptions = {}): Prom
 
 	// fontExtraProperties keeps the real font objects reachable through commonObjs, which is the
 	// only honest source for Type 3 / invalid / non-embedded font facts.
-	const loadingTask = getDocument({ data, fontExtraProperties: true, worker: getPdfWorker() });
+	const loadingTask = openPdfDocument({ data, fontExtraProperties: true });
 
 	try {
 		const document = await loadingTask.promise;

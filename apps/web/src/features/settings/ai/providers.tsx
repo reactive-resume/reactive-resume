@@ -42,6 +42,7 @@ import { ProviderFieldsForm } from "./provider-fields";
 import { providerTestError } from "./test-error";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
+import { useAiProviders } from "@/features/settings/integrations/hooks/use-ai-providers";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getAccountId } from "@/libs/auth/account-scope";
@@ -68,7 +69,7 @@ const testedWhen = (date: Date) => {
 };
 
 export function ProvidersSection() {
-	const { data: providers, isLoading, error } = useQuery(orpc.aiProviders.list.queryOptions());
+	const { data: providers, isLoading, error } = useAiProviders();
 	const schedules = useQuery({
 		...orpc.career.schedules.queryOptions({ input: {} }),
 		enabled: providers?.some((provider) => provider.testStatus === "failure") ?? false,
@@ -640,12 +641,9 @@ function EditProviderDialog({ provider, onClose }: EditProviderDialogProps) {
 
 type EditProviderFormProps = { provider: SavedProvider; onClose: () => void };
 
-function EditProviderForm({ provider: opened, onClose }: EditProviderFormProps) {
+function EditProviderForm({ provider, onClose }: EditProviderFormProps) {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
-	// The saved provider as it is now, not as it was when the dialog opened: the switch shows what each save did.
-	const { data: providers } = useQuery(orpc.aiProviders.list.queryOptions());
-	const provider = providers?.find((item) => item.id === opened.id) ?? opened;
 	const [providerType, setProviderType] = useState(provider.provider);
 	const [fields, setFields] = useState<ProviderFields>({
 		label: provider.label,

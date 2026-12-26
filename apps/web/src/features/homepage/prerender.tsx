@@ -23,6 +23,7 @@ import { ThemeProvider } from "@/features/theme/provider";
 import { getLocaleMessages } from "@/libs/locale";
 import { getAtsCheckerMeta, getHomepageMeta, getTemplatesMeta } from "@/libs/seo";
 
+export { getLocaleMessages };
 export const locales = supportedLocales;
 
 // Matches the root route's icon defaults (routes/__root.tsx), which the marketing header's icons inherit.
@@ -39,7 +40,7 @@ const pages = {
 			</MarketingLayout>
 		),
 	},
-	// What the /_home layout renders around the checker for a signed-out visitor (routes/_home/route.tsx).
+	// Match the signed-out route in routes/_home/ats-checker.tsx.
 	"ats-checker": {
 		path: "/ats-checker",
 		meta: getAtsCheckerMeta,

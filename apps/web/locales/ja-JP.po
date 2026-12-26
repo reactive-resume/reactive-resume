@@ -184,7 +184,7 @@ msgstr "{0, plural, other {#件の回答}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, other {# 件の応募を「他社の内定を承諾」として終了しました}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, other {# 件の応募をゴミ箱に移動しました}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# 件の項目} other {# 件の項目}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# 行には会社または役割がないため、ス�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {# 行}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, other {# 件の保存済みアイテム}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, other {# セクション}} · {1, plural, other {# 項目}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · 事実の場合のみ追加"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · 接続済み · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "今日 {0} 件 · 職種の検索は毎日 {clock} に実行"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} 件を更新、{1} 件が失敗しました。失敗した職種は選択されたままです。"
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title}はオンです"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title}をオンにしました · 次回 {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} を{place}に移動しました"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} を {0} 件中 {position} 番目に移動しました"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title}を一時停止しました"
 
@@ -2632,7 +2630,7 @@ msgstr "求人を追加…"
 msgid "Add a keyword…"
 msgstr "キーワードを追加…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "リンクを追加する"
 
@@ -2759,7 +2757,7 @@ msgstr "面接を追加して準備を計画しましょう"
 msgid "Add an offer"
 msgstr "オファーを追加"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "別の接続を追加"
 
@@ -2806,7 +2804,7 @@ msgstr "事実を追加"
 msgid "Add facts about your work"
 msgstr "業務に関する事実を追加"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "フィールドの追加"
 
@@ -3072,7 +3070,7 @@ msgstr "AI接続"
 msgid "AI connections are unavailable."
 msgstr "AI接続を利用できません。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "ENCRYPTION_SECRET が設定されるまで、このサーバーでは AI 接続を利用できません。"
@@ -3093,11 +3091,11 @@ msgstr "AIは詳細を埋めることができませんでした。求人情報�
 msgid "AI edit"
 msgstr "AI編集"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI 機能はあなた自身のプロバイダーを使用します。キーはサーバー上で暗号化され、再表示されることはありません。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AIの準備ができました"
@@ -4531,7 +4529,7 @@ msgstr "スキャンできない場合は、アプリにこのキーを入力し
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "閉じる"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "メールアドレスを変更できませんでした。もう一度や
 msgid "Couldn't change the schedule. Try again."
 msgstr "スケジュールを変更できませんでした。もう一度お試しください。"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "このスケジュールを変更できませんでした。もう一度お試しください。"
 
@@ -6003,7 +6000,7 @@ msgstr "応募の移動を確認できませんでした。この応募を再読
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "{providerName} アカウントを接続できませんでした。もう一度お試しください。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "接続できませんでした。キーを確認して再試行してください。"
 
@@ -6088,8 +6085,7 @@ msgstr "選択した書類を削除できませんでした。もう一度お試
 msgid "Couldn't delete this conversation. Try again."
 msgstr "この会話を削除できませんでした。もう一度お試しください。"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "このスケジュールを削除できませんでした。もう一度お試しください。"
 
@@ -6231,6 +6227,7 @@ msgstr "このリンクを読み込めませんでした。"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "読み込めませんでした。保存済みのデータは変更されていません。"
@@ -7249,7 +7246,7 @@ msgstr "オファーについて決める"
 msgid "Deep breath."
 msgstr "深呼吸。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "完了"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "代名詞を省き、動詞から書き始めてください。それが
 msgid "Drop to check"
 msgstr "ドロップしてチェック"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "ドロップしてインポート"
@@ -8007,7 +8004,7 @@ msgstr "求人情報の各要件を、ナレッジ内の事実やストーリー
 msgid "Each requirement, with the evidence for it"
 msgstr "各条件とその裏付け"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "各タスクはデータを共有する前に確認します。"
 
@@ -8135,7 +8132,7 @@ msgstr "Reactive Resume で編集"
 msgid "Edit keyword"
 msgstr "編集キーワード"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "リンクを編集"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "サポートチケットの減少には、まだ数値の裏付けがありません。気づいたこととして伝えましょう。"
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "フィールド {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "あなたの文を維持"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "キーの末尾 {0} · 暗号化して保存済み"
 
@@ -10980,8 +10977,8 @@ msgstr "このメッセージではナレッジがオフです。コーチはナ
 msgid "Knowledge that's switched on"
 msgstr "オンになっているナレッジ"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "オンになっているナレッジ：{0, plural, other {事実 # 件}}、{1, plural, other {ストーリー # 件}}、希望条件"
@@ -11193,7 +11190,7 @@ msgstr "新規ユーザー向けの初期体験の再設計に向けて<0>ユー
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "オンボーディング刷新のリサーチを主導し、アクティベーション率が31%から44%に上昇。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "左"
 
@@ -11430,7 +11427,7 @@ msgstr "Reactive Resume をリンク（推奨）"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Reactive Resume のレジュメをリンクすると、要件ごとの適合度チェックとテーラリングを利用できます。"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "リンクアドレス"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "名前付きのステージをインポートする前に、ステージを読み込んでください。CSVデータは保持されます。"
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "読み込み中"
@@ -11696,12 +11695,14 @@ msgstr "ワークスペースを読み込み中…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -12356,7 +12357,7 @@ msgstr "すべてのコンテンツをページの境界内に収めてから、
 msgid "Move down"
 msgstr "下に移動"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "フィールドを上に移動"
 
@@ -12623,7 +12624,7 @@ msgstr "狭くする"
 msgid "near-black text on white"
 msgstr "白地に黒に近いテキスト"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "白地に黒に近いテキストはきれいに印刷でき、応募者追跡システムが想定する形式です。"
 
@@ -13191,6 +13192,7 @@ msgstr "応答なし"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "結果が見つかりません。"
 
@@ -14336,7 +14338,7 @@ msgstr "あるいはあなた自身の言葉で…"
 msgid "Or paste its rows."
 msgstr "または行を貼り付けてください。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "または試してみる"
 
@@ -14765,7 +14767,7 @@ msgstr "PDF、JSON、LinkedIn のファイルは、なくてもこのデバイ�
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF、Word (DOCX)、Markdown、JSON。 JSON エクスポートは、自分でホストするものも含め、任意の Reactive Resume にインポートして戻されるため、データがロックインされることはありません。"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF、Word、JSON。これをもとにレジュメが作成されます。"
@@ -15485,7 +15487,7 @@ msgstr "プロトタイピング"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "サーバーが提供：{connectedProvider}。変更については管理者にお問い合わせください。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "接続を削除…"
 msgid "Remove domain"
 msgstr "ドメインを削除"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "フィールドを削除"
 
@@ -17075,7 +17077,7 @@ msgstr "{0}を取り消す"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "「{name}」を取り消しました。これを使用しているアプリは動作を停止します。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "右"
 
@@ -17317,7 +17319,7 @@ msgstr "パスワードや権限制限のない、保護されていないコピ
 msgid "Save and link this resume"
 msgstr "この履歴書を保存してリンクする"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "保存してテストする"
@@ -17647,7 +17649,7 @@ msgstr "保存中 {0}/{username}/{slug}… 保存後コピー可能です。"
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "保存に予想以上に時間がかかっています。変更は保持されています。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "保存するとテストのプロンプトが 1 回送信されます。キーを使ったリクエストはプロバイダーから課金される場合があります。"
 
@@ -17698,8 +17700,7 @@ msgstr "{0} に面接を予定"
 msgid "Schedule an interview…"
 msgstr "面接の予定を立てて…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "スケジュールを削除しました"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "設定"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "AI を設定"
@@ -18633,7 +18634,7 @@ msgstr "ページに表示、閲覧のみ。"
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "今日と一覧に次のステップとして表示されます。時刻は {zone} です。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "サイド"
 
@@ -18649,11 +18650,11 @@ msgstr "サイドバー"
 msgid "Sidebar is read after the main column"
 msgstr "サイドバーはメインコラムの後に読まれます"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "サイドバー側"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "サイドバーの幅"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "コンテンツにスキップ"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "メインコンテンツへスキップ"
@@ -19835,7 +19835,7 @@ msgstr "再テスト"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} で検索と読み取りをテストしています…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "接続をテストしています…"
@@ -19866,7 +19866,7 @@ msgstr "文章"
 msgid "Text alignment"
 msgstr "テキストの配置"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "テキストと背景"
 
@@ -19945,7 +19945,7 @@ msgstr "そのアカウントのパスワードが変更され、すべてのデ
 msgid "That code doesn't match. Check it and try again."
 msgstr "コードが一致しません。確認して再試行してください。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "その接続は無効です。ベース URL を確認してください。"
@@ -20232,7 +20232,7 @@ msgstr "エクスポートされたPDFは確認できませんでした。もう
 msgid "The file couldn't be read as a resume."
 msgstr "ファイルを履歴書として読み取ることができませんでした。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "最初の接続がデフォルトになります。各タスクはデータを共有する前に確認します。"
 
@@ -20917,7 +20917,7 @@ msgstr "この一覧"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "これは、ソフトウェアがこのファイルのテキストをどれだけ忠実に抽出できるかを測るものです。応募が不採用になるかどうかを予測するものではありませんし、それができるツールもありません。ファイルはこのブラウザ内で読み込まれ、アップロードされていません。"
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "AI が必要です。"
 
@@ -22280,7 +22280,7 @@ msgstr "希望条件と見つかった職種を使用"
 msgid "Uses your stories and applications"
 msgstr "ストーリーと応募を使用"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "使用: {0}"
@@ -23079,7 +23079,7 @@ msgstr "広い余白"
 msgid "Wider"
 msgstr "広くする"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "幅"
 
@@ -23874,7 +23874,7 @@ msgstr "あなたの履歴書、住んでいます"
 msgid "Your resumes and cover letters live here"
 msgstr "レジュメとカバーレターはここに保管されます"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "保存済みの接続に対応が必要です。<0>設定 › AI</0> で修正するか、ここで追加してください。"
 

@@ -17,6 +17,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { useKnowledgeSummary } from "./use-knowledge-summary";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
@@ -68,10 +69,18 @@ function SuggestRoles({ onUse, onClose }: SuggestRolesProps) {
 	const [includeKnowledge, setIncludeKnowledge] = useState(false);
 	const [suggestions, setSuggestions] = useState<RouterOutput["career"]["suggestTargetRoles"] | null>(null);
 	const [draft, setDraft] = useState("");
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
-	const generate = useMutation(orpc.career.suggestTargetRoles.mutationOptions());
+	const documents = useQuery(orpc.documents.choices.queryOptions());
+	const knowledge = useKnowledgeSummary();
+	// Draft suggestions only record model usage. Preferences change after the user accepts and saves.
+	const generate = useMutation(
+		orpc.career.suggestTargetRoles.mutationOptions({
+			meta: { noInvalidate: true },
+			onSettled: (_data, error, _input, _result, { client }) => {
+				void client.invalidateQueries({ queryKey: orpc.ai.usage.key() });
+				if (error) void client.invalidateQueries({ queryKey: orpc.aiProviders.list.key() });
+			},
+		}),
+	);
 	const resumes = (documents.data ?? []).filter((row) => row.type === "resume");
 	const [lastResume, setLastResume] = useState("");
 	const shownResume = resumes.find((row) => row.id === (resumeId || lastResume)) ?? resumes[0];
@@ -92,8 +101,8 @@ function SuggestRoles({ onUse, onClose }: SuggestRolesProps) {
 	// The default connection (listed first) unless another is chosen; it is named before anything is sent.
 	const providerId = chosenProvider || ai.usableProviders[0]?.id || "";
 	const provider = ai.usableProviders.find((row) => row.id === providerId);
-	const factCount = facts.data?.filter((fact) => fact.status === "active" && fact.applicationId === null).length;
-	const storyCount = stories.data?.length;
+	const factCount = knowledge.data?.activeCount;
+	const storyCount = knowledge.data?.storyCount;
 
 	const suggest = () => {
 		if (!provider?.recipientVersion) return;

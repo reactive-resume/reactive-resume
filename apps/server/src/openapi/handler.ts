@@ -7,6 +7,7 @@ import { env } from "@reactive-resume/env/server";
 import { appVersion } from "../app-version";
 import { mergeResponseHeaders } from "../http/headers";
 import { getRequestLocale } from "../rpc/locale";
+import { publicJson } from "../static/public-json";
 import { generateOpenApiSpec, openAPIRouter } from "./generator";
 
 const openAPIHandler = new OpenAPIHandler(openAPIRouter, {
@@ -29,16 +30,15 @@ const openAPIHandler = new OpenAPIHandler(openAPIRouter, {
 });
 
 /** The OpenAPI document at its well-known root address, `/openapi.json`, for API discovery tools. */
-export async function handleOpenApiDocument() {
-	return Response.json(await generateOpenApiSpec({ appUrl: env.APP_URL, version: appVersion }), {
-		headers: { "Cache-Control": "public, max-age=3600" },
-	});
-}
+export const handleOpenApiDocument = publicJson(
+	() => generateOpenApiSpec({ appUrl: env.APP_URL, version: appVersion }),
+	{ "Cache-Control": "public, max-age=3600" },
+);
 
 export async function handleOpenApi(request: Request, trustedClient: string) {
 	const pathname = new URL(request.url).pathname;
 	if (request.method === "GET" && ["/api/openapi/spec.json", "/api/openapi/spec"].includes(pathname)) {
-		return Response.json(await generateOpenApiSpec({ appUrl: env.APP_URL, version: appVersion }));
+		return handleOpenApiDocument(request);
 	}
 
 	const resHeaders = new Headers();

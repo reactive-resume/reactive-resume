@@ -1,4 +1,4 @@
-import type { AuthProvider } from "@reactive-resume/auth/types";
+import type { AuthProvider, AuthSession } from "@reactive-resume/auth/types";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
@@ -28,15 +28,16 @@ const PROVIDER_ICON: Partial<Record<AuthProvider, IconName>> = {
 
 const monthYear = (date: Date) => i18n.date(date, { month: "long", year: "numeric" });
 
-export function SecuritySection() {
+type SecurityUser = Pick<AuthSession["user"], "id" | "twoFactorEnabled" | "emailVerified">;
+
+export function SecuritySection({ user }: { user: SecurityUser }) {
 	const openDialog = useDialogStore((state) => state.openDialog);
 	const { hasAccount, getAccountByProviderId } = useAuthAccounts();
 	const { enabledProviders } = useEnabledProviders();
 	const { link, unlink } = useAuthProviderActions();
-	const { data: session } = authClient.useSession();
 
 	const password = getAccountByProviderId("credential");
-	const twoFactor = session?.user.twoFactorEnabled ?? false;
+	const twoFactor = user.twoFactorEnabled ?? false;
 	const social = SOCIAL.filter((provider) => provider in enabledProviders);
 
 	return (
@@ -96,7 +97,7 @@ export function SecuritySection() {
 			</SettingsRow>
 			{password && twoFactor && <BackupCodesRow />}
 
-			<Passkeys />
+			<Passkeys verified={user.emailVerified} />
 
 			{social.map((provider, index) => {
 				const account = getAccountByProviderId(provider);
@@ -127,19 +128,16 @@ export function SecuritySection() {
 				);
 			})}
 
-			<SessionsRow />
+			<SessionsRow accountId={user.id} />
 		</SettingsSection>
 	);
 }
 
 const PASSKEYS_KEY = ["auth", "passkeys"];
 
-function Passkeys() {
+function Passkeys({ verified }: { verified: boolean }) {
 	const queryClient = useQueryClient();
-	const { data: session } = authClient.useSession();
 	const smtpEnabled = useRouteContext({ strict: false }).flags?.smtpEnabled ?? false;
-	// The server adds passkeys only to verified addresses; say so instead of offering a button that always fails.
-	const verified = session?.user.emailVerified ?? true;
 	const prompt = usePrompt();
 	const confirm = useConfirm();
 	// Links to `#passkeys` (the phone apps use it) land on the opened list.

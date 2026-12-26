@@ -7,13 +7,14 @@ import {
 	registerAccountReset,
 	setAccountScope,
 } from "./auth/account-scope";
-import { loadRootContext, sessionQueryKey } from "./root-context";
+import { loadRootContext, seedRootFlags, sessionQueryKey } from "./root-context";
 
 const getSessionMock = vi.hoisted(() => vi.fn());
 const flagsGetMock = vi.hoisted(() => vi.fn().mockResolvedValue({ disableSignups: false, disableEmailAuth: false }));
 
 const localeMock = vi.hoisted(() => vi.fn().mockReturnValue("en-US"));
 const explicitLocaleMock = vi.hoisted(() => vi.fn().mockReturnValue(true));
+const preloadLocaleMock = vi.hoisted(() => vi.fn());
 const loadLocaleMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 const updateProfileMock = vi.hoisted(() => vi.fn().mockResolvedValue({ status: true }));
@@ -26,9 +27,11 @@ vi.mock("./locale", () => ({
 	getLocale: localeMock,
 	hasLocalePreference: explicitLocaleMock,
 	loadLocale: loadLocaleMock,
+	preloadLocale: preloadLocaleMock,
 }));
 
 vi.mock("./orpc/client", () => ({
+	orpc: { auth: { providers: { list: { queryKey: () => ["providers"] } } } },
 	client: {
 		auth: { updateProfile: updateProfileMock },
 		flags: {
@@ -53,11 +56,109 @@ describe("loadRootContext", () => {
 	beforeEach(() => {
 		invalidateAccountScope();
 		registerAccountReset(() => undefined);
-		loadLocaleMock.mockResolvedValue(undefined);
+		preloadLocaleMock.mockClear();
+		loadLocaleMock.mockClear().mockResolvedValue(undefined);
 		localeMock.mockReturnValue("en-US");
 		explicitLocaleMock.mockReturnValue(true);
 		updateProfileMock.mockClear();
 	});
+
+	it("queues the catalog first and warms protected code while it loads only for signed-in visits", async () => {
+		const queryClient = new QueryClient();
+		const started = deferred<void>();
+		const onAuthenticated = vi.fn(() => started.resolve());
+		getSessionMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
+			user: { id: "first", locale: "en-US" },
+			session: { id: "first-session" },
+		});
+		await loadRootContext(queryClient, { onAuthenticated });
+		queryClient.removeQueries({ queryKey: sessionQueryKey });
+		await loadRootContext(queryClient, { onAuthenticated, commit: false });
+		expect(onAuthenticated).not.toHaveBeenCalled();
+		const catalog = deferred<void>();
+		loadLocaleMock.mockClear().mockReturnValueOnce(catalog.promise);
+		const committed = loadRootContext(queryClient, { onAuthenticated });
+		await started.promise;
+		expect(onAuthenticated).toHaveBeenCalledOnce();
+		expect(loadLocaleMock).toHaveBeenCalledBefore(onAuthenticated);
+		catalog.resolve();
+		await committed;
+	});
+
+	it("uses the shell flags once and honors invalidation", async () => {
+		const queryClient = new QueryClient();
+		const flags = { disableSignups: true, disableEmailAuth: false, allowGuestLogin: false, smtpEnabled: true };
+		const providers = { credential: "Password", passkey: "Passkey", custom: "Name" };
+		seedRootFlags(queryClient, JSON.stringify({ ...flags, providers }));
+		expect(queryClient.getQueryData(["providers"])).toEqual(providers);
+		flagsGetMock.mockClear();
+		getSessionMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+		expect((await loadRootContext(queryClient)).flags).toEqual(flags);
+		expect(flagsGetMock).not.toHaveBeenCalled();
+		await queryClient.invalidateQueries({ queryKey: ["flags"] });
+		await loadRootContext(queryClient);
+		expect(flagsGetMock).toHaveBeenCalledOnce();
+	});
+
+	it.each([undefined, {}, { credential: "Password", passkey: null }])(
+		"uses the public API when the shell has no valid provider list (%j)",
+		(providers) => {
+			const queryClient = new QueryClient();
+			const flags = { disableSignups: true, disableEmailAuth: false, allowGuestLogin: false, smtpEnabled: true };
+			seedRootFlags(queryClient, JSON.stringify({ ...flags, providers }));
+			expect(queryClient.getQueryData(["providers"])).toBeUndefined();
+			expect(queryClient.getQueryData(["flags"])).toEqual(flags);
+		},
+	);
+
+	it.each([undefined, "invalid json", "null", "{}"])(
+		"fetches flags without a valid shell snapshot (%s)",
+		async (snapshot) => {
+			const queryClient = new QueryClient();
+			seedRootFlags(queryClient, snapshot);
+			flagsGetMock.mockClear();
+			getSessionMock.mockResolvedValueOnce(null);
+			await loadRootContext(queryClient);
+			expect(flagsGetMock).toHaveBeenCalledOnce();
+		},
+	);
+
+	it("reuses a signed-out session only on hover and rechecks a committed navigation", async () => {
+		const queryClient = new QueryClient();
+		queryClient.setQueryData(sessionQueryKey, null);
+		const signedIn = { user: { id: "other-tab", locale: "en-US" }, session: { id: "session" } };
+		getSessionMock.mockClear().mockResolvedValueOnce(signedIn);
+		expect((await loadRootContext(queryClient, { commit: false })).session).toBeNull();
+		expect(getSessionMock).not.toHaveBeenCalled();
+		expect((await loadRootContext(queryClient)).session).toEqual(signedIn);
+	});
+
+	it("reuses an anonymous check once on an immediate redirect to login", async () => {
+		const queryClient = new QueryClient();
+		const signedIn = { user: { id: "later", locale: "en-US" }, session: { id: "a" } };
+		getSessionMock.mockClear().mockResolvedValueOnce(null).mockResolvedValueOnce(signedIn);
+		explicitLocaleMock.mockReturnValue(false);
+		await loadRootContext(queryClient, { redirectsSignedOut: true });
+		expect(loadLocaleMock).toHaveBeenLastCalledWith("en-US", expect.any(Function), true);
+		const login = { publicPage: true, loginPage: true };
+		expect((await loadRootContext(queryClient, login)).session).toBeNull();
+		expect(getSessionMock).toHaveBeenCalledOnce();
+		expect((await loadRootContext(queryClient, login)).session).toEqual(signedIn);
+	});
+
+	it.each(["invalidated", "preload", "intervening navigation"])(
+		"checks the session again on login after %s",
+		async (scenario) => {
+			const queryClient = new QueryClient();
+			getSessionMock.mockClear().mockResolvedValue(null);
+			await loadRootContext(queryClient, { redirectsSignedOut: true, commit: scenario !== "preload" });
+			if (scenario === "invalidated") await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+			if (scenario === "intervening navigation") await loadRootContext(queryClient);
+			const signedIn = { user: { id: "other", locale: "en-US" }, session: { id: "a" } };
+			getSessionMock.mockResolvedValueOnce(signedIn);
+			expect((await loadRootContext(queryClient, { publicPage: true, loginPage: true })).session).toEqual(signedIn);
+		},
+	);
 
 	it("loads root context with freshly fetched session", async () => {
 		const queryClient = new QueryClient({
@@ -73,6 +174,19 @@ describe("loadRootContext", () => {
 		expect(context.session).toEqual(mockSession);
 	});
 
+	it("starts an explicit language download during the session lookup and activates only after it settles", async () => {
+		const cache = new QueryClient();
+		const pending = deferred<null>();
+		getSessionMock.mockReturnValueOnce(pending.promise);
+		localeMock.mockReturnValueOnce("de-DE");
+		const result = loadRootContext(cache);
+		expect(preloadLocaleMock).toHaveBeenCalledWith("de-DE", false);
+		expect(loadLocaleMock).not.toHaveBeenCalled();
+		pending.resolve(null);
+		await result;
+		expect(loadLocaleMock).toHaveBeenCalledWith("de-DE", expect.any(Function), false);
+	});
+
 	it("resolves account language before catalog loading without writing an inferred preference", async () => {
 		const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		getSessionMock.mockResolvedValueOnce({ user: { id: "german", locale: "de-DE" }, session: { id: "german" } });
@@ -80,7 +194,8 @@ describe("loadRootContext", () => {
 		localeMock.mockImplementationOnce((saved) => saved);
 		const result = await loadRootContext(cache);
 		expect(result.locale).toBe("de-DE");
-		expect(loadLocaleMock).toHaveBeenLastCalledWith("de-DE", expect.any(Function));
+		expect(preloadLocaleMock).not.toHaveBeenCalled();
+		expect(loadLocaleMock).toHaveBeenLastCalledWith("de-DE", expect.any(Function), false);
 		expect(updateProfileMock).not.toHaveBeenCalled();
 	});
 

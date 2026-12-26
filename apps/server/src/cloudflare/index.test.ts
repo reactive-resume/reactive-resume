@@ -45,6 +45,8 @@ vi.mock("@reactive-resume/env/server", () => ({
 	},
 }));
 vi.mock("@formepdf/core/pkg-web/forme_bg.wasm", () => ({ default: new Uint8Array() }));
+vi.mock("harfbuzzjs/dist/harfbuzz-subset.wasm", () => ({ default: new Uint8Array() }));
+vi.mock("@resvg/resvg-wasm/index_bg.wasm", () => ({ default: new Uint8Array() }));
 vi.mock("@formepdf/core/worker", () => ({ init: mocks.wasm }));
 vi.mock("@reactive-resume/auth/config", () => ({ initializeAuth: mocks.auth }));
 vi.mock("@reactive-resume/api/features/career/jobs", () => ({ runCareerJobs: mocks.run }));
@@ -68,6 +70,7 @@ vi.mock("@reactive-resume/api/features/storage", () => ({
 	isPublicUploadOwner: mocks.publicOwner,
 }));
 vi.mock("@reactive-resume/pdf/server", () => ({
+	configureWorkerPdf: vi.fn(),
 	configureOwnPictureReader: (reader: typeof mocks.pictureReader) => {
 		mocks.pictureReader = reader;
 	},

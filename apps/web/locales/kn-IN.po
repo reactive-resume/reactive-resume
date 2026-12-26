@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# ಉತ್ತರ} other {# ಉತ್ತರಗಳು}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# ಅರ್ಜಿಯನ್ನು “ಬೇರೆ ಆಫರ್ ಸ್ವೀಕರಿಸಿದೆ” ಎಂದು ಮುಚ್ಚಲಾಗಿದೆ} other {# ಅರ್ಜಿಯನ್ನು “ಬೇರೆ ಆಫರ್ ಸ್ವೀಕರಿಸಿದೆ” ಎಂದು ಮುಚ್ಚಲಾಗಿದೆ}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# ಅರ್ಜಿಯನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ} other {# ಅರ್ಜಿಗಳನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# ನಮೂದು} other {# ನಮೂದುಗಳು}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# ಸಾಲು ಯಾವುದೇ ಕಂಪನಿ ಅ�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ಸಾಲು} other {# ಸಾಲುಗಳು}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# ಉಳಿಸಿದ ಐಟಂ} other {# ಉಳಿಸಿದ ಐಟಂಗಳು}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# ವಿಭಾಗ} other {# ವಿಭಾಗಗಳು}} · {1, plural, one {# ನಮೂದು} other {# ನಮೂದುಗಳು}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · ನಿಜವಾಗಿದ್ದರೆ ಮಾತ್ರ ಸೇರಿ
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · ಸಂಪರ್ಕಗೊಂಡಿದೆ · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "ಇಂದು {0} · ಹುದ್ದೆ ಹುಡುಕಾಟ ಪ್ರತಿದಿನ {clock} ಕ್ಕೆ ನಡೆಯುತ್ತದೆ"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} ನವೀಕರಿಸಲಾಗಿದೆ; {1} ವಿಫಲವಾಗಿವೆ. ವಿಫಲವಾದ ಹುದ್ದೆಗಳು ಆಯ್ಕೆಯಾಗಿಯೇ ಇರುತ್ತವೆ."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} ಆನ್ ಆಗಿದೆ"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} ಆನ್ ಆಗಿದೆ · ಮುಂದಿನದು {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} ಅನ್ನು ಇಲ್ಲಿಗೆ ಸರಿಸಲಾಗಿ�
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} ಅನ್ನು {0} ರಲ್ಲಿ {position} ನೇ ಸ್ಥಾನಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} ವಿರಾಮಗೊಂಡಿದೆ"
 
@@ -2632,7 +2630,7 @@ msgstr "ಹುದ್ದೆ ಸೇರಿಸಿ…"
 msgid "Add a keyword…"
 msgstr "ಒಂದು ಕೀವರ್ಡ್ ಸೇರಿಸಿ…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "ಲಿಂಕ್ ಸೇರಿಸಿ"
 
@@ -2759,7 +2757,7 @@ msgstr "ಯೋಜನೆ ಮಾಡಲು ಸಂದರ್ಶನವನ್ನು ಸ
 msgid "Add an offer"
 msgstr "ಆಫರ್ ಸೇರಿಸಿ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "ಇನ್ನೊಂದು ಸಂಪರ್ಕ ಸೇರಿಸಿ"
 
@@ -2806,7 +2804,7 @@ msgstr "ಸಂಗತಿಗಳನ್ನು ಸೇರಿಸಿ"
 msgid "Add facts about your work"
 msgstr "ನಿಮ್ಮ ಕೆಲಸದ ಕುರಿತು ಸಂಗತಿಗಳನ್ನು ಸೇರಿಸಿ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "ಕ್ಷೇತ್ರವನ್ನು ಸೇರಿಸಿ"
 
@@ -3072,7 +3070,7 @@ msgstr "AI ಸಂಪರ್ಕ"
 msgid "AI connections are unavailable."
 msgstr "AI ಸಂಪರ್ಕಗಳು ಲಭ್ಯವಿಲ್ಲ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "ENCRYPTION_SECRET ಹೊಂದಿಸುವವರೆಗೆ ಈ ಸರ್ವರ್‌ನಲ್ಲಿ AI ಸಂಪರ್ಕಗಳು ಲಭ್ಯವಿಲ್ಲ."
@@ -3093,11 +3091,11 @@ msgstr "AI ಗೆ ವಿವರಗಳನ್ನು ತುಂಬಲು ಸಾಧ್
 msgid "AI edit"
 msgstr "AI ಸಂಪಾದನೆ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI ವೈಶಿಷ್ಟ್ಯಗಳು ನಿಮ್ಮದೇ ಪೂರೈಕೆದಾರರನ್ನು ಬಳಸುತ್ತವೆ. ಕೀಯನ್ನು ಸರ್ವರ್‌ನಲ್ಲಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಮತ್ತೆ ಎಂದಿಗೂ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI ಸಿದ್ಧವಾಗಿದೆ"
@@ -4531,7 +4529,7 @@ msgstr "ಸ್ಕ್ಯಾನ್ ಆಗದಿದ್ದರೆ? ಈ ಕೀಯನ�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "ಮುಚ್ಚಿ"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "ಇಮೇಲ್ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲ�
 msgid "Couldn't change the schedule. Try again."
 msgstr "ವೇಳಾಪಟ್ಟಿಯನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "ಈ ವೇಳಾಪಟ್ಟಿಯನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
@@ -6003,7 +6000,7 @@ msgstr "ಅರ್ಜಿ ಸರಿಸುವಿಕೆಯನ್ನು ದೃಢೀ�
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "ನಿಮ್ಮ {providerName} ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಕೀಲಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
@@ -6088,8 +6085,7 @@ msgstr "ಆಯ್ದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಅ�
 msgid "Couldn't delete this conversation. Try again."
 msgstr "ಈ ಸಂಭಾಷಣೆಯನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "ಈ ವೇಳಾಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
@@ -6231,6 +6227,7 @@ msgstr "ಈ ಲಿಂಕ್ ಅನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲ�
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "ಇದನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಉಳಿಸಿದ ಡೇಟಾ ಬದಲಾಗಿಲ್ಲ."
@@ -7249,7 +7246,7 @@ msgstr "ಆಫರ್ ಬಗ್ಗೆ ನಿರ್ಧರಿಸಿ"
 msgid "Deep breath."
 msgstr "ಆಳವಾಗಿ ಉಸಿರಾಡಿ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "ಮುಗಿದಿದೆ"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "ಸರ್ವನಾಮಗಳನ್ನು ಕೈಬಿಟ್ಟು ಕ್�
 msgid "Drop to check"
 msgstr "ಪರಿಶೀಲಿಸಲು ಬಿಡಿ"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "ಆಮದು ಮಾಡಿಕೊಳ್ಳಲು ಬಿಡಿ"
@@ -8007,7 +8004,7 @@ msgstr "ಉದ್ಯೋಗ ಜಾಹೀರಾತಿನ ಪ್ರತಿಯೊಂ�
 msgid "Each requirement, with the evidence for it"
 msgstr "ಪ್ರತಿ ಅವಶ್ಯಕತೆ, ಅದರ ಪುರಾವೆಯೊಂದಿಗೆ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "ಪ್ರತಿ ಕಾರ್ಯ ನಿಮ್ಮ ಡೇಟಾ ಹಂಚಿಕೊಳ್ಳುವ ಮೊದಲು ಕೇಳುತ್ತದೆ."
 
@@ -8135,7 +8132,7 @@ msgstr "Reactive Resume ನಲ್ಲಿ ಸಂಪಾದಿಸಿ"
 msgid "Edit keyword"
 msgstr "ಕೀವರ್ಡ್ ಸಂಪಾದಿಸಿ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "ಲಿಂಕ್ ಸಂಪಾದಿಸಿ"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "ಸಪೋರ್ಟ್ ಟಿಕೆಟ್‌ಗಳು ಕಡಿಮೆಯಾದದ್ದಕ್ಕೆ ಇನ್ನೂ ಸಂಖ್ಯೆಯ ಬೆಂಬಲವಿಲ್ಲ. ಅದನ್ನು ನೀವು ಗಮನಿಸಿದ ವಿಷಯವಾಗಿ ಹೇಳಿ."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "ಕ್ಷೇತ್ರ {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "ನಿಮ್ಮದನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗಿದೆ"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "ಕೀ {0} ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ · ಉಳಿಸಲಾಗಿದೆ, ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗಿದೆ"
 
@@ -10980,8 +10977,8 @@ msgstr "ಈ ಸಂದೇಶಕ್ಕೆ ಜ್ಞಾನ ಆಫ್ ಆಗಿದ�
 msgid "Knowledge that's switched on"
 msgstr "ಆನ್ ಆಗಿರುವ ಜ್ಞಾನ"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "ಆನ್ ಆಗಿರುವ ಜ್ಞಾನ: {0, plural, one {# ಸಂಗತಿ} other {# ಸಂಗತಿಗಳು}}, {1, plural, one {# ಕಥೆ} other {# ಕಥೆಗಳು}} ಮತ್ತು ನಿಮ್ಮ ಆದ್ಯತೆಗಳು"
@@ -11193,7 +11190,7 @@ msgstr "ಹೊಸ ಬಳಕೆದಾರರ ಆರಂಭಿಕ ಅನುಭವದ
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಮರುವಿನ್ಯಾಸಕ್ಕಾಗಿ ಸಂಶೋಧನೆಯನ್ನು ಮುನ್ನಡೆಸಿದೆ; ಆಕ್ಟಿವೇಶನ್ 31% ರಿಂದ 44% ಕ್ಕೆ ಏರಿತು."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "ಎಡಕ್ಕೆ"
 
@@ -11430,7 +11427,7 @@ msgstr "Reactive Resume ಲಿಂಕ್ ಮಾಡಿ (ಶಿಫಾರಸು)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "ಪ್ರತಿ ಅಗತ್ಯತೆಗೂ ಹೊಂದಾಣಿಕೆ ಪರಿಶೀಲನೆ ಮತ್ತು ಹೊಂದಿಸುವಿಕೆಯನ್ನು ಬಳಸಲು ಒಂದು Reactive Resume ಅನ್ನು ಲಿಂಕ್ ಮಾಡಿ."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "ಲಿಂಕ್ ವಿಳಾಸ"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "ಹೆಸರಿರುವ ಹಂತಗಳನ್ನು ಆಮದು ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಹಂತಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ. ನಿಮ್ಮ CSV ಡೇಟಾವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "ಲೋಡ್ ಆಗುತ್ತಿದೆ"
@@ -11696,12 +11695,14 @@ msgstr "ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಲೋಡ್ ಮಾ�
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
 
@@ -12356,7 +12357,7 @@ msgstr "ಎಲ್ಲಾ ವಿಷಯವನ್ನು ಪುಟದ ಗಡಿಗಳ
 msgid "Move down"
 msgstr "ಕೆಳಗೆ ಸರಿಸಿ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "ಕ್ಷೇತ್ರವನ್ನು ಮೇಲಕ್ಕೆ ಸರಿಸಿ"
 
@@ -12623,7 +12624,7 @@ msgstr "ಇನ್ನಷ್ಟು ಕಿರಿದು"
 msgid "near-black text on white"
 msgstr "ಬಿಳಿಯ ಮೇಲೆ ಸುಮಾರು ಕಪ್ಪು ಪಠ್ಯ"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "ಬಿಳಿಯ ಮೇಲೆ ಸುಮಾರು ಕಪ್ಪು ಪಠ್ಯ ಸ್ಪಷ್ಟವಾಗಿ ಮುದ್ರಣಗೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಅರ್ಜಿದಾರರ ಟ್ರ್ಯಾಕಿಂಗ್ ವ್ಯವಸ್ಥೆಗಳು ಇದನ್ನೇ ನಿರೀಕ್ಷಿಸುತ್ತವೆ."
 
@@ -13191,6 +13192,7 @@ msgstr "ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲ"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "ಯಾವುದೇ ಫಲಿತಾಂಶಗಳು ಕಂಡುಬರಲಿಲ್ಲ."
 
@@ -14336,7 +14338,7 @@ msgstr "ಅಥವಾ ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ..."
 msgid "Or paste its rows."
 msgstr "ಅಥವಾ ಅದರ ಸಾಲುಗಳನ್ನು ಅಂಟಿಸಿ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "ಅಥವಾ ಇದರಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ"
 
@@ -14765,7 +14767,7 @@ msgstr "PDF, JSON ಮತ್ತು LinkedIn ಫೈಲ್‌ಗಳು ಅದಿಲ
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown ಮತ್ತು JSON. JSON ರಫ್ತು ಯಾವುದೇ Reactive Resume ಗೆ ಮತ್ತೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳುತ್ತದೆ, ಇದರಲ್ಲಿ ನೀವೇ ಹೋಸ್ಟ್ ಮಾಡುತ್ತೀರಿ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಎಂದಿಗೂ ಲಾಕ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word ಅಥವಾ JSON. ಇದರಿಂದ ರೆಸ್ಯೂಮ್ ರಚಿಸಲಾಗುತ್ತದೆ."
@@ -15485,7 +15487,7 @@ msgstr "ಮೂಲಮಾದರಿ ರಚನೆ"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "ನಿಮ್ಮ ಸರ್ವರ್ ಒದಗಿಸಿದೆ: {connectedProvider}. ಬದಲಾವಣೆಗಳ ಕುರಿತು ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಕೇಳಿ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "ಸಂಪರ್ಕ ತೆಗೆದುಹಾಕಿ…"
 msgid "Remove domain"
 msgstr "ಡೊಮೇನ್ ತೆಗೆದುಹಾಕಿ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "ಕ್ಷೇತ್ರವನ್ನು ತೆಗೆದುಹಾಕಿ"
 
@@ -17075,7 +17077,7 @@ msgstr "{0} ಹಿಂತೆಗೆದುಕೊಳ್ಳಿ"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "\"{name}\" ಅನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ. ಇದನ್ನು ಬಳಸುವ ಆ್ಯಪ್‌ಗಳು ಈಗ ಕೆಲಸ ಮಾಡುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತವೆ."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "ಸರಿ"
 
@@ -17317,7 +17319,7 @@ msgstr "ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದ ಮತ್ತು ಅನು
 msgid "Save and link this resume"
 msgstr "ಈ ರೆಸ್ಯೂಮೆಯನ್ನು ಉಳಿಸಿ ಮತ್ತು ಲಿಂಕ್ ಮಾಡಿ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "ಉಳಿಸಿ ಮತ್ತು ಪರೀಕ್ಷಿಸಿ"
@@ -17647,7 +17649,7 @@ msgstr "{0}/{username}/{slug} ಉಳಿಸಲಾಗುತ್ತಿದೆ... ಉ�
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "ಉಳಿತಾಯ ನಿರೀಕ್ಷೆಗಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ ತೆರೆದಿರುತ್ತವೆ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "ಉಳಿಸುವಾಗ ಒಂದು ಪರೀಕ್ಷಾ ಪ್ರಾಂಪ್ಟ್ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಕೀಯಿಂದ ಮಾಡಿದ ವಿನಂತಿಗಳಿಗೆ ನಿಮ್ಮ ಪೂರೈಕೆದಾರರು ಶುಲ್ಕ ವಿಧಿಸಬಹುದು."
 
@@ -17698,8 +17700,7 @@ msgstr "{0} ರಂದು ಸಂದರ್ಶನ ನಿಗದಿಪಡಿಸಿ"
 msgid "Schedule an interview…"
 msgstr "ಸಂದರ್ಶನವನ್ನು ನಿಗದಿಪಡಿಸಿ..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "ವೇಳಾಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲಾಗಿದೆ"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "ಹೊಂದಿಸಿ"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "AI ಹೊಂದಿಸಿ"
@@ -18633,7 +18634,7 @@ msgstr "ಪುಟದಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ, ಓದಲು
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "ಇಂದು ನಲ್ಲಿ ಮತ್ತು ಪಟ್ಟಿಯಲ್ಲಿ ಮುಂದಿನ ಹಂತವಾಗಿ ತೋರಿಸಲಾಗುತ್ತದೆ. ಸಮಯಗಳು {zone} ನಲ್ಲಿವೆ."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "ಬದಿ"
 
@@ -18649,11 +18650,11 @@ msgstr "ಪಾರ್ಶ್ವಪಟ್ಟಿ"
 msgid "Sidebar is read after the main column"
 msgstr "ಮುಖ್ಯ ಕಾಲಮ್‌ನ ನಂತರ ಸೈಡ್‌ಬಾರ್ ಅನ್ನು ಓದಲಾಗುತ್ತದೆ"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "ಸೈಡ್‌ಬಾರ್ ಬದಿ"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "ಸೈಡ್‌ಬಾರ್ ಅಗಲ"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "ವಿಷಯಕ್ಕೆ ತೆರಳಿ"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ತೆರಳಿರಿ"
@@ -19835,7 +19835,7 @@ msgstr "ಮತ್ತೆ ಪರೀಕ್ಷಿಸಿ"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} ನೊಂದಿಗೆ ಹುಡುಕಾಟ ಮತ್ತು ಓದುವಿಕೆಯನ್ನು ಪರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "ಸಂಪರ್ಕವನ್ನು ಪರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ..."
@@ -19866,7 +19866,7 @@ msgstr "ಪಠ್ಯ"
 msgid "Text alignment"
 msgstr "ಪಠ್ಯ ಜೋಡಣೆ"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "ಪಠ್ಯ ಮತ್ತು ಹಿನ್ನೆಲೆ"
 
@@ -19945,7 +19945,7 @@ msgstr "ಆ ಖಾತೆಯ ಗುಪ್ತಪದ ಬದಲಾಗಿದೆ ಮ�
 msgid "That code doesn't match. Check it and try again."
 msgstr "ಕೋಡ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "ಆ ಸಂಪರ್ಕ ಮಾನ್ಯವಾಗಿಲ್ಲ. ಬೇಸ್ URL ಪರಿಶೀಲಿಸಿ."
@@ -20232,7 +20232,7 @@ msgstr "ರಫ್ತು ಮಾಡಲಾದ PDF ಅನ್ನು ಪರಿಶೀ�
 msgid "The file couldn't be read as a resume."
 msgstr "ಫೈಲ್ ಅನ್ನು ರೆಸ್ಯೂಮ್ ಆಗಿ ಓದಲಾಗಲಿಲ್ಲ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "ಮೊದಲ ಸಂಪರ್ಕ ಡೀಫಾಲ್ಟ್. ಪ್ರತಿ ಕಾರ್ಯ ನಿಮ್ಮ ಡೇಟಾ ಹಂಚಿಕೊಳ್ಳುವ ಮೊದಲು ಕೇಳುತ್ತದೆ."
 
@@ -20917,7 +20917,7 @@ msgstr "ಈ ಪಟ್ಟಿ"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "ಈ ಫೈಲ್‌ನ ಪಠ್ಯವನ್ನು ತಂತ್ರಾಂಶ ಎಷ್ಟು ನಿಷ್ಠೆಯಿಂದ ಹೊರತೆಗೆಯಬಲ್ಲದು ಎಂಬುದನ್ನು ಇದು ಅಳೆಯುತ್ತದೆ. ಒಂದು ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆಯೇ ಎಂಬುದನ್ನು ಇದು ಊಹಿಸಿ ಹೇಳುವುದಿಲ್ಲ, ಯಾವ ಸಾಧನಕ್ಕೂ ಅದು ಸಾಧ್ಯವಿಲ್ಲ. ನಿಮ್ಮ ಫೈಲ್ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿಯೇ ಓದಲ್ಪಟ್ಟಿತು, ಎಂದಿಗೂ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "ಇದಕ್ಕೆ AI ಬೇಕು."
 
@@ -22280,7 +22280,7 @@ msgstr "ನಿಮ್ಮ ಆದ್ಯತೆಗಳು ಮತ್ತು ಸಿಕ್
 msgid "Uses your stories and applications"
 msgstr "ನಿಮ್ಮ ಕಥೆಗಳು ಮತ್ತು ಅರ್ಜಿಗಳನ್ನು ಬಳಸುತ್ತದೆ"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "ಬಳಸುತ್ತದೆ: {0}"
@@ -23079,7 +23079,7 @@ msgstr "ವಿಶಾಲ ಅಂಚುಗಳು"
 msgid "Wider"
 msgstr "ಇನ್ನಷ್ಟು ಅಗಲ"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "ಅಗಲ"
 
@@ -23874,7 +23874,7 @@ msgstr "ನಿಮ್ಮ ರೆಸ್ಯೂಮೆ, ಲೈವ್"
 msgid "Your resumes and cover letters live here"
 msgstr "ನಿಮ್ಮ ರೆಸ್ಯೂಮ್‌ಗಳು ಮತ್ತು ಕವರ್ ಲೆಟರ್‌ಗಳು ಇಲ್ಲಿರುತ್ತವೆ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "ನಿಮ್ಮ ಉಳಿಸಿದ ಸಂಪರ್ಕಗಳಿಗೆ ಗಮನ ಬೇಕು. ಅವುಗಳನ್ನು <0>ಸೆಟ್ಟಿಂಗ್‌ಗಳು › AI</0> ನಲ್ಲಿ ಸರಿಪಡಿಸಿ, ಅಥವಾ ಇಲ್ಲಿ ಒಂದನ್ನು ಸೇರಿಸಿ."
 

@@ -17,6 +17,7 @@ export const resumeRouter = {
 
 	list: crudRouter.list,
 	getById: crudRouter.getById,
+	getLinkTarget: sharingRouter.getLinkTarget,
 	getBySlug: sharingRouter.getBySlug,
 	previewUrl: sharingRouter.previewUrl,
 	checkSlug: sharingRouter.checkSlug,

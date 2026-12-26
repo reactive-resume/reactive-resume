@@ -10,7 +10,7 @@ import type {
 	StyleProgram,
 } from "./types";
 import type { CssLocation, CssNode } from "css-tree";
-import * as csstree from "css-tree";
+import generate from "css-tree/generator";
 import { createDiagnostic, EMPTY_SOURCE_RANGE, isFatalStylesheetDiagnostic } from "./diagnostics";
 import { SEMANTIC_CSS_LIMITS_V1 } from "./limits";
 import {
@@ -497,7 +497,7 @@ function splitOutsideParentheses(value: string, separator: "," | "and"): string[
 }
 
 function parseMedia(node: AstNode, diagnostics: SemanticCssDiagnostic[]): readonly CompiledMediaQuery[] | null {
-	const source = node.prelude ? csstree.generate(node.prelude) : "";
+	const source = node.prelude ? generate(node.prelude) : "";
 	const querySources = splitOutsideParentheses(source, ",");
 	if (querySources.length > maxMediaQueryBranches) {
 		diagnostic(diagnostics, "RESOURCE_LIMIT", "The media query list exceeds the Semantic CSS branch limit.", node);
@@ -581,8 +581,7 @@ export function compileProgram(stylesheet: ParsedStylesheet, languageVersion: nu
 			const decodedProperty = identifier(declaration.property);
 			const property = decodedProperty.startsWith("--") ? decodedProperty : decodedProperty.toLowerCase();
 			const lowerProperty = property.toLowerCase();
-			const value =
-				typeof declaration.value === "string" ? declaration.value : csstree.generate(declaration.value as CssNode);
+			const value = typeof declaration.value === "string" ? declaration.value : generate(declaration.value as CssNode);
 			if (lowerProperty.startsWith("--resume-")) {
 				diagnostic(
 					diagnostics,

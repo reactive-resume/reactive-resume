@@ -11,6 +11,7 @@ import {
 	resolveLegacyFontAlias,
 	sortFontWeights,
 } from "@reactive-resume/fonts";
+import { getLocaleScript } from "@reactive-resume/utils/locale";
 
 type FontWeightRange = {
 	lowest: number;
@@ -187,8 +188,10 @@ const scriptDetectors: { script: Script; regex: RegExp }[] = [
 
 const collectScripts = (value: unknown, scripts: Set<Script>): void => {
 	if (typeof value === "string") {
+		// All the fallback ranges begin outside ASCII, including the combining mark in keycap emoji.
+		if (!/\P{ASCII}/u.test(value)) return;
 		for (const { script, regex } of scriptDetectors) {
-			if (regex.test(value)) scripts.add(script);
+			if (!scripts.has(script) && regex.test(value)) scripts.add(script);
 		}
 		return;
 	}
@@ -200,6 +203,12 @@ const collectScripts = (value: unknown, scripts: Set<Script>): void => {
 	}
 
 	for (const item of Object.values(value as Record<string, unknown>)) collectScripts(item, scripts);
+};
+
+export const textContentScripts = (text: string): Set<Script> => {
+	const scripts = new Set<Script>();
+	collectScripts(text, scripts);
+	return scripts;
 };
 
 export const resumeContentScripts = (data: ResumeData): Set<Script> => {
@@ -238,7 +247,7 @@ export const resolvePdfFonts = (
 	locale: Locale,
 	scripts?: Set<Script>,
 	usesItalic = true,
-): { typography: PdfTypography; fonts: PdfFontRequest[] } => {
+): { typography: PdfTypography; fonts: PdfFontRequest[]; eagerCount: number } => {
 	const fonts = new Map<string, PdfFontRequest>();
 	const pdfTypography = resolvePdfTypography(typography);
 	const bodyFontFamily = pdfTypography.body.fontFamily;
@@ -282,6 +291,15 @@ export const resolvePdfFonts = (
 	// actually contains them. Register the regular and bold ranges so glyph
 	// fallback preserves <strong>/font-weight.
 	const fallbackScripts = new Set<Script>(scripts ?? []);
+	// Only the final punctuation faces can wait for a coverage check. Script-specific faces and
+	// built-in PDF families (no bytes to check) need their complete stack from the start.
+	const checkCoverage =
+		!getLocaleScript(locale) &&
+		fallbackScripts.size === 0 &&
+		!typography.hyphenation &&
+		!isStandardPdfFontFamily(bodyFontFamily) &&
+		!isStandardPdfFontFamily(headingFontFamily);
+	const primaryCount = fonts.size;
 
 	const bodyFallbacks = getPdfFallbackFontFamilies(bodyFontFamily, { locale, scripts: fallbackScripts });
 	const headingFallbacks = getPdfFallbackFontFamilies(headingFontFamily, { locale, scripts: fallbackScripts });
@@ -306,7 +324,7 @@ export const resolvePdfFonts = (
 
 	// Latin-only path: no fallback registered, return as-is.
 	if (bodyFallbacks.length === 0 && headingFallbacks.length === 0) {
-		return { typography: pdfTypography as PdfTypography, fonts: [...fonts.values()] };
+		return { typography: pdfTypography as PdfTypography, fonts: [...fonts.values()], eagerCount: fonts.size };
 	}
 
 	const bodyStack: string | string[] = bodyFallbacks.length > 0 ? [bodyFontFamily, ...bodyFallbacks] : bodyFontFamily;
@@ -320,5 +338,14 @@ export const resolvePdfFonts = (
 			heading: { ...pdfTypography.heading, fontFamily: headingStack },
 		},
 		fonts: [...fonts.values()],
+		eagerCount: checkCoverage ? primaryCount : fonts.size,
 	};
 };
+
+export const resumeFonts = (data: ResumeData) =>
+	resolvePdfFonts(
+		data.metadata.typography,
+		data.metadata.page.locale as Locale,
+		resumeContentScripts(data),
+		resumeUsesItalic(data),
+	);

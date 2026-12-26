@@ -5,7 +5,6 @@ import type {
 	BaseSettingsSnapshot,
 	SemanticCssDiagnostic,
 	SemanticNode,
-	StyleProgram,
 } from "@reactive-resume/resume/stylesheet";
 import type { StylesheetSource } from "@reactive-resume/schema/resume/stylesheet";
 
@@ -16,24 +15,24 @@ export type SemanticCssEditorMetadata = {
 	targets?: readonly StyleTarget[];
 };
 
-export type CompileWorkerInput = {
-	editGeneration: number;
-	source: StylesheetSource;
+export type CompileWorkerContext = {
 	semanticTree: SemanticNode;
 	baseSettings: BaseSettingsSnapshot;
 	pages: readonly AuthoredPageContext[];
 };
 
-export type CompileWorkerRequest = CompileWorkerInput & {
+export type CompileWorkerRequest = {
 	type: "compile";
 	requestId: number;
+	source: StylesheetSource;
+	/** Omitted when the document structure and settings haven't changed since the last request. */
+	context?: CompileWorkerContext;
 };
 
 export type CompileWorkerResponse = {
 	type: "compile_result";
 	requestId: number;
-	editGeneration: number;
-	program: StyleProgram | null;
+	ruleCount: number;
 	diagnostics: readonly SemanticCssDiagnostic[];
-	colorTokens?: readonly SemanticCssColorToken[];
+	colorTokens: readonly SemanticCssColorToken[];
 };

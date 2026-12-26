@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# cavab} other {# cavab}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# müraciət “Başqa bir təklifi qəbul etdi” kimi bağlandı} other {# müraciət “Başqa bir təklifi qəbul etdi” kimi bağlandı}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# müraciət Zibil qutusuna köçürüldü} other {# müraciət Zibil qutusuna köçürüldü}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# qeyd} other {# qeyd}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# cərgəsində şirkət və ya rol yoxdur və atılaca
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# sətir} other {# sətir}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# saxlanılmış element} other {# saxlanılmış element}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# bölmə} other {# bölmə}} · {1, plural, one {# qeyd} other {# qeyd}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · yalnız doğrudursa əlavə edin"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Qoşulub · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "Bu gün: {0} · vəzifə axtarışı hər gün {clock} vaxtında işləyir"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "Yeniləndi: {0}; alınmadı: {1}. Alınmayan vəzifələr seçili qalır."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} aktivdir"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} aktivdir · növbəti {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} buraya keçirildi: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} {0} sıra içində {position} nömrəli mövqeyə keçirildi"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} dayandırılıb"
 
@@ -2632,7 +2630,7 @@ msgstr "İş əlavə et…"
 msgid "Add a keyword…"
 msgstr "Açar söz əlavə edin…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Link əlavə edin"
 
@@ -2759,7 +2757,7 @@ msgstr "Planlaşdırmaq üçün müsahibə əlavə edin"
 msgid "Add an offer"
 msgstr "Təklif əlavə et"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Başqa bağlantı əlavə et"
 
@@ -2806,7 +2804,7 @@ msgstr "Faktlar əlavə et"
 msgid "Add facts about your work"
 msgstr "İşiniz haqqında faktlar əlavə edin"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Sahə əlavə edin"
 
@@ -3072,7 +3070,7 @@ msgstr "AI bağlantısı"
 msgid "AI connections are unavailable."
 msgstr "AI bağlantıları əlçatan deyil."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "ENCRYPTION_SECRET təyin edilənə qədər bu serverdə AI bağlantıları əlçatan deyil."
@@ -3093,11 +3091,11 @@ msgstr "AI təfərrüatları doldura bilmədi. İş elanı saxlanılır; sahəl�
 msgid "AI edit"
 msgstr "AI redaktəsi"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI funksiyaları öz provayderinizdən istifadə edir. Açar serverdə şifrələnir və bir daha göstərilmir."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "Süni intellekt hazırdır"
@@ -4531,7 +4529,7 @@ msgstr "Skan edə bilmirsiniz? Bu açarı tətbiqə daxil edin:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "bağla"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "E-poçtu dəyişmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Cədvəli dəyişmək mümkün olmadı. Yenidən cəhd edin."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Bu cədvəli dəyişmək mümkün olmadı. Yenidən cəhd edin."
 
@@ -6003,7 +6000,7 @@ msgstr "Müraciətin köçürülməsini təsdiqləmək mümkün olmadı. Yenidə
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "{providerName} hesabınızı qoşmaq mümkün olmadı. Yenidən cəhd edin."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Qoşulmaq mümkün olmadı. Açarı yoxlayın və yenidən cəhd edin."
 
@@ -6088,8 +6085,7 @@ msgstr "Seçilmiş sənədləri silmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Bu söhbəti silmək mümkün olmadı. Yenidən cəhd edin."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Bu cədvəli silmək mümkün olmadı. Yenidən cəhd edin."
 
@@ -6231,6 +6227,7 @@ msgstr "Bu keçidi yükləmək mümkün olmadı."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Bunu yükləmək mümkün olmadı. Saxlanılmış məlumatlarınız dəyişməyib."
@@ -7249,7 +7246,7 @@ msgstr "Təklif haqqında qərar ver"
 msgid "Deep breath."
 msgstr "Dərindən nəfəs alın."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7703,7 +7700,7 @@ msgstr "tamamlandı"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7949,7 +7946,7 @@ msgstr "Əvəzlikləri buraxın və feldən başlayın. Əksər bazarlarda qəbu
 msgid "Drop to check"
 msgstr "Yoxlamaq üçün buraxın"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "İdxal etmək üçün buraxın"
@@ -8007,7 +8004,7 @@ msgstr "İş elanındakı hər tələb Biliklərinizdəki fakt və hekayələrl�
 msgid "Each requirement, with the evidence for it"
 msgstr "Hər tələb və onun sübutu"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Hər tapşırıq məlumatlarınızı paylaşmazdan əvvəl soruşur."
 
@@ -8135,7 +8132,7 @@ msgstr "Reactive Resume-da redaktə edin"
 msgid "Edit keyword"
 msgstr "Açar sözü redaktə et"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Linki redaktə edin"
 
@@ -8856,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Dəstək sorğularının azalması hələ rəqəmlə təsdiqlənməyib. Bunu müşahidə etdiyiniz bir şey kimi deyin."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Sahə {0}"
 
@@ -10885,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Sizinki saxlanıldı"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Açarın sonu: {0} · saxlanılıb, şifrələnib"
 
@@ -10980,8 +10977,8 @@ msgstr "Bu mesaj üçün Biliklər söndürülüb: kouç onu oxumur və dediklə
 msgid "Knowledge that's switched on"
 msgstr "Aktiv Biliklər"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Aktiv Biliklər: {0, plural, one {# fakt} other {# fakt}}, {1, plural, one {# hekayə} other {# hekayə}} və tərcihləriniz"
@@ -11193,7 +11190,7 @@ msgstr "İlk istifadə təcrübəsinin yenidən dizaynı üçün <0>istifadəçi
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Onboarding-in yenidən dizaynı üçün araşdırmaya rəhbərlik edib; aktivləşmə 31%-dən 44%-ə yüksəlib."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "Sol"
 
@@ -11430,7 +11427,7 @@ msgstr "Reactive Resume əlaqələndirin (tövsiyə olunur)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Hər bir tələblə uyğunluq yoxlaması və uyğunlaşdırma üçün Reactive Resume CV-si əlaqələndirin."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Əlaqə ünvanı"
@@ -11598,6 +11595,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Adlandırılmış mərhələləri idxal etməzdən əvvəl mərhələlərinizi yükləyin. CSV məlumatlarınız saxlanılır."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Yüklənir"
@@ -11696,12 +11695,14 @@ msgstr "İş sahəsi yüklənir…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Yüklənir..."
 
@@ -12356,7 +12357,7 @@ msgstr "Bütün məzmunu səhifə sərhədləri daxilinə köçürün və yenid�
 msgid "Move down"
 msgstr "Aşağı hərəkət edin"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Sahəsi yuxarı köçürün"
 
@@ -12623,7 +12624,7 @@ msgstr "Daralt"
 msgid "near-black text on white"
 msgstr "ağ fonda qara rəngə yaxın mətn"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Ağ fonda qara rəngə yaxın mətn təmiz çap olunur və namizəd izləmə sistemləri (ATS) məhz bunu gözləyir."
 
@@ -13191,6 +13192,7 @@ msgstr "Cavab yoxdur"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Nəticə tapılmadı."
 
@@ -14336,7 +14338,7 @@ msgstr "Ya da öz sözlərinizlə..."
 msgid "Or paste its rows."
 msgstr "Və ya sətirlərini yapışdırın."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Və ya bunda sınayın"
 
@@ -14765,7 +14767,7 @@ msgstr "PDF, JSON və LinkedIn faylları onsuz bu cihazda idxal olunur."
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown və JSON. JSON ixracı istənilən Reactive Resume-ya, o cümlədən özünüz qəbul etdiyinizə yenidən idxal edir, beləliklə, məlumatlarınız heç vaxt kilidlənmir."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word və ya JSON. Ondan CV qurulur."
@@ -15485,7 +15487,7 @@ msgstr "Prototip hazırlama"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Serveriniz tərəfindən təmin edilir: {connectedProvider}. Dəyişikliklər üçün administratorunuzdan soruşun."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16318,7 +16320,7 @@ msgstr "Bağlantını sil…"
 msgid "Remove domain"
 msgstr "Domeni sil"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Sahəni silin"
 
@@ -17075,7 +17077,7 @@ msgstr "{0} ləğv edin"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "“{name}” ləğv edildi. Ondan istifadə edən proqramlar indi işləməyi dayandırır."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Doğru"
 
@@ -17317,7 +17319,7 @@ msgstr "Parolsuz və icazə məhdudiyyəti olmayan qorunmamış nüsxə saxlayı
 msgid "Save and link this resume"
 msgstr "Bu CV-ni yadda saxla və əlaqələndir"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Saxlayın və sınaqdan keçirin"
@@ -17647,7 +17649,7 @@ msgstr "{0}/{username}/{slug} yadda saxlanılır… Kopya saxladıqdan sonra əl
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Qənaət gözlənildiyindən daha uzun çəkir. Dəyişiklikləriniz hələ də açıqdır."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Saxlamaq bir test sorğusu göndərir. Provayderiniz açarınızla edilən sorğular üçün ödəniş ala bilər."
 
@@ -17698,8 +17700,7 @@ msgstr "Müsahibə planlaşdır: {0}"
 msgid "Schedule an interview…"
 msgstr "Müsahibə təyin edin..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Cədvəl silindi"
 
@@ -18292,7 +18293,7 @@ msgid "Set up"
 msgstr "Qur"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Süni intellekti qur"
@@ -18633,7 +18634,7 @@ msgstr "Səhifədə göstərilir, yalnız oxumaq üçün."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Bu gün bölməsində və siyahıda növbəti addım kimi göstərilir. Vaxtlar {zone} saat qurşağındadır."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Yan"
 
@@ -18649,11 +18650,11 @@ msgstr "Yan panel"
 msgid "Sidebar is read after the main column"
 msgstr "Yan panel əsas sütundan sonra oxunur"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Yan panel tərəfi"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Yan panel eni"
 
@@ -18875,7 +18876,6 @@ msgid "Skip to content"
 msgstr "Məzmuna keçin"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Əsas məzmuna keç"
@@ -19835,7 +19835,7 @@ msgstr "Yenidən test et"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} ilə axtarış və oxu test edilir..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Bağlantı yoxlanılır..."
@@ -19866,7 +19866,7 @@ msgstr "Mətn"
 msgid "Text alignment"
 msgstr "Mətnin düzləndirilməsi"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Mətn və fon"
 
@@ -19945,7 +19945,7 @@ msgstr "Həmin hesabın parolu dəyişdi və hesab hər yerdən çıxarılıb. B
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kod uyğun gəlmir. Yoxlayıb yenidən cəhd edin."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Həmin bağlantı etibarlı deyil. Əsas URL-i yoxlayın."
@@ -20232,7 +20232,7 @@ msgstr "Eksport edilmiş PDF yoxlanıla bilmədi. Yenidən cəhd edin."
 msgid "The file couldn't be read as a resume."
 msgstr "Faylı rezyume kimi oxumaq mümkün olmadı."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "İlk bağlantı defoltdur. Hər tapşırıq məlumatlarınızı paylaşmazdan əvvəl soruşur."
 
@@ -20917,7 +20917,7 @@ msgstr "Bu siyahı"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Bu, proqramın bu faylın mətnini nə qədər dəqiq çıxara bildiyini ölçür. Müraciətin rədd ediləcəyini proqnozlaşdırmır və heç bir alət bunu edə bilməz. Faylınız bu brauzerdə oxundu və heç vaxt yüklənmədi."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Bunun üçün AI lazımdır."
 
@@ -22280,7 +22280,7 @@ msgstr "Tərcihləriniz və tapılan vəzifələrdən istifadə edir"
 msgid "Uses your stories and applications"
 msgstr "Hekayələriniz və müraciətlərinizdən istifadə edir"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "İstifadə edir: {0}"
@@ -23079,7 +23079,7 @@ msgstr "geniş kənarlar"
 msgid "Wider"
 msgstr "Genişlət"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Genişlik"
 
@@ -23874,7 +23874,7 @@ msgstr "CV, canlı ünvanda"
 msgid "Your resumes and cover letters live here"
 msgstr "CV-ləriniz və müşayiət məktublarınız burada saxlanılır"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Saxlanılmış bağlantılarınıza diqqət lazımdır. Onları <0>Parametrlər › AI</0> bölməsində düzəldin və ya burada yenisini əlavə edin."
 

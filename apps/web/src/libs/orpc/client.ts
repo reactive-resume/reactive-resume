@@ -79,7 +79,8 @@ export const streamClient: RouterClient<typeof router, ClientContext> = createOR
 	new RPCLink<ClientContext>({
 		url: getRpcUrl,
 		headers,
-		fetch: rpcFetch,
+		// A live subscription belongs to this page and should end even on a hard navigation.
+		fetch: (request, init, options) => rpcFetch(request, { ...init, keepalive: false }, options),
 		interceptors: [
 			(options) => {
 				const bound = options.context.accountId !== undefined;

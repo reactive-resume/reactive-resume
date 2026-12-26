@@ -8,7 +8,7 @@ import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { m } from "motion/react";
+import { motion as m } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { aiVoiceModels } from "@reactive-resume/ai/types";
@@ -26,10 +26,10 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { cn } from "@reactive-resume/utils/style";
-import { useCoachKnowledge } from "../coach-thread";
 import { latest, useDefaultProvider, useGenerate, useSavedItems, useSessionDraft } from "../hooks";
 import { CollapseRow, useCareerTime, useNow, GenerateNotice, Working, workingSteps } from "../shared";
-import { AiNotice } from "./fit";
+import { useCoachKnowledge } from "../use-coach-knowledge";
+import { AiNotice } from "./ai-notice";
 import {
 	acceptAudioFile,
 	canDictate,
@@ -44,8 +44,7 @@ import {
 } from "./recorder";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
-import { interviewTypeLabel } from "@/features/applications/components/interview-dialog";
-import { dayKey } from "@/features/applications/interviews";
+import { dayKey, interviewTypeLabel } from "@/features/applications/interviews";
 import { useInvalidateApplications } from "@/features/applications/use-application-actions";
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
@@ -82,12 +81,14 @@ function practiceQuestions(
 	return questions.length > 0 ? questions : fallbacks.map((text) => ({ text, origin: "simulated" as const }));
 }
 
-type PractiseProps = Omit<WorkspaceTabProps, "application"> & { application: WorkspaceTabProps["application"] | null };
+type PractiseProps = Omit<WorkspaceTabProps, "application"> & {
+	application: WorkspaceTabProps["application"] | null;
+	attemptId?: string | undefined;
+};
 
 type StoryPracticeProps = { storyId: string };
 
 export function StoryPractice({ storyId }: StoryPracticeProps) {
-	const saved = useSavedItems(null);
 	const [fromStory, setFromStory] = useState(false);
 	const [versionId, setVersionId] = useState<string>();
 	const now = useNow();
@@ -95,9 +96,8 @@ export function StoryPractice({ storyId }: StoryPracticeProps) {
 		<div className="grid gap-3">
 			<PractiseTab
 				application={null}
-				version={saved.data?.find(
-					(item) => item.id === versionId && (!fromStory || item.evidence.storyIds.includes(storyId)),
-				)}
+				version={undefined}
+				attemptId={versionId}
 				interview={undefined}
 				speak={false}
 				story={fromStory ? storyId : undefined}
@@ -120,10 +120,20 @@ export function StoryPractice({ storyId }: StoryPracticeProps) {
 	);
 }
 
-export function PractiseTab({ application, version, interview, speak, story, warmup, now, go }: PractiseProps) {
+export function PractiseTab({
+	application,
+	version,
+	attemptId,
+	interview,
+	speak,
+	story,
+	warmup,
+	now,
+	go,
+}: PractiseProps) {
 	const [speaking, setSpeaking] = useState(speak === true);
 	const saved = useSavedItems(application?.id ?? null);
-	const knowledge = useCoachKnowledge(application?.id ?? null);
+	const knowledge = useCoachKnowledge(application?.id ?? null, Boolean(story));
 	const voice = useVoiceSettings();
 	const time = useCareerTime();
 	const connection = useDefaultProvider();
@@ -134,11 +144,12 @@ export function PractiseTab({ application, version, interview, speak, story, war
 				<Trans>This interview is unavailable.</Trans>
 			</Notice>
 		);
-	const viewing = version && isAttempt(version) ? version : undefined;
 	const attempts =
 		saved.data
 			?.filter(isAttempt)
 			.filter((item) => application !== null || !story || item.evidence.storyIds.includes(story)) ?? [];
+	const viewing =
+		version && isAttempt(version) ? version : attemptId ? attempts.find((item) => item.id === attemptId) : undefined;
 	const selectedStory = story ? knowledge.stories.find((item) => item.id === story) : undefined;
 	const questions: Question[] = selectedStory
 		? [

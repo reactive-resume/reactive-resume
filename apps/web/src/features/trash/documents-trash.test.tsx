@@ -24,6 +24,12 @@ vi.mock("@/libs/orpc/client", () => {
 		orpc: {
 			documents: {
 				...key("documents"),
+				navigationCounts: {
+					queryOptions: () => ({
+						queryKey: ["documents", "counts"],
+						queryFn: async () => ({ trashedApplications: 0 }),
+					}),
+				},
 				page: {
 					queryOptions: ({ input }: { input: { offset: number } }) => ({
 						queryKey: ["documents", "trash", input.offset],
@@ -120,13 +126,13 @@ it("blocks retained-row callbacks while another page loads", async () => {
 	await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
 	expect(screen.getByText("Document 0")).toBeVisible();
 	const retained = screen.getByRole("checkbox", { name: "Select Document 0" });
-	expect(retained).toHaveAttribute("aria-disabled", "true");
+	expect(retained).toBeDisabled();
 	fireEvent.click(retained);
 	expect(screen.queryByText("1 selected")).toBeNull();
 
 	await act(async () => finish(page(100)));
 	const current = await screen.findByRole("checkbox", { name: "Select Document 100" });
-	expect(current).not.toHaveAttribute("aria-disabled", "true");
+	expect(current).toBeEnabled();
 	fireEvent.click(current);
 	expect(screen.getByText("1 selected")).toBeVisible();
 });

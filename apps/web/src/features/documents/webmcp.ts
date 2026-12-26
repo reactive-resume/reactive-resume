@@ -1,6 +1,6 @@
 import type { WebMcpTool } from "@/libs/webmcp";
 import { useRouter } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useCallback } from "react";
 import z from "zod";
 import { client } from "@/libs/orpc/client";
 import { defineWebMcpTool, useWebMcpTools } from "@/libs/webmcp";
@@ -66,6 +66,6 @@ function createDocumentTools(router: ReturnType<typeof useRouter>): readonly Web
 /** Offers the signed-in user's documents to the browser's AI agent on every page. */
 export function useDocumentWebMcpTools(enabled: boolean) {
 	const router = useRouter();
-	const tools = useMemo(() => (enabled ? createDocumentTools(router) : []), [enabled, router]);
-	useWebMcpTools(tools);
+	const createTools = useCallback(() => (enabled ? createDocumentTools(router) : []), [enabled, router]);
+	useWebMcpTools(createTools);
 }

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
 import { AtsCheckerPage } from "@/features/ats-checker/page";
+import { MarketingLayout } from "@/features/homepage/marketing-layout";
 import { getAtsCheckerMeta } from "@/libs/seo";
 
 export const Route = createFileRoute("/_home/ats-checker")({
@@ -17,5 +18,9 @@ function RouteComponent() {
 	const { session } = Route.useRouteContext();
 	const { import: importPending } = Route.useSearch();
 
-	return <AtsCheckerPage signedIn={Boolean(session)} importPending={importPending === true} />;
+	return (
+		<MarketingLayout>
+			<AtsCheckerPage signedIn={Boolean(session)} importPending={importPending === true} />
+		</MarketingLayout>
+	);
 }
