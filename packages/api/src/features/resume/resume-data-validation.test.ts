@@ -23,6 +23,8 @@ const invalidBounds = [
 	["metadata.template", "unknown-template"],
 	["metadata.page.format", "a3"],
 	["metadata.page.marginX", 500],
+	["metadata.page.marginLeft", 101],
+	["metadata.page.marginTop", -1],
 	["metadata.typography.body.fontSize", 999],
 	["metadata.typography.body.fontWeights", ["950"]],
 	["metadata.layout.sidebarWidth", 51],

@@ -569,8 +569,22 @@ const pageSideMarginSchema = z.number().min(0).max(100).optional().catch(undefin
 export const pageSchema = z.object({
 	gapX: z.number().min(0).describe("The horizontal gap between the sections of the page, defined in points (pt)."),
 	gapY: z.number().min(0).describe("The vertical gap between the sections of the page, defined in points (pt)."),
-	marginX: z.number().min(0).max(100).catch(14).describe("The horizontal margin of the page, defined in points (pt)."),
-	marginY: z.number().min(0).max(100).catch(12).describe("The vertical margin of the page, defined in points (pt)."),
+	marginX: z
+		.number()
+		.min(0)
+		.max(100)
+		.catch(14)
+		.describe(
+			"The horizontal margin of the page, defined in points (pt). marginLeft and marginRight override it when set.",
+		),
+	marginY: z
+		.number()
+		.min(0)
+		.max(100)
+		.catch(12)
+		.describe(
+			"The vertical margin of the page, defined in points (pt). marginTop and marginBottom override it when set.",
+		),
 	marginTop: pageSideMarginSchema.describe(
 		"The top margin of the page, defined in points (pt). When missing, the vertical margin (marginY) applies.",
 	),
