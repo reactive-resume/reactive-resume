@@ -212,6 +212,7 @@ function SavedRow({ item, facts, expanded, onToggle, onOpen, onDelete }: SavedRo
 		at,
 		item.data.kind === "answers" ? plural(item.data.answers.length, { one: "# answer", other: "# answers" }) : null,
 		item.data.kind === "practice" ? (item.data.mode === "typed" ? t`typed` : t`spoken`) : null,
+		item.data.kind === "debrief" && item.data.origin === "external" ? t`Not reviewed` : null,
 		used && !sent ? t`used ${used}` : null,
 	]
 		.filter(Boolean)
@@ -294,7 +295,8 @@ function sourcesOf(item: SavedItem) {
 	if (stories) parts.push(plural(stories, { one: "# story", other: "# stories" }));
 	const kind = item.data.kind;
 	if (kind === "fit" || kind === "briefing") parts.push(t`posting`);
-	if (kind === "debrief") parts.push(t`your notes`);
+	// Nothing was read to write a debrief that a connected app saved.
+	if (item.data.kind === "debrief" && item.data.origin !== "external") parts.push(t`your notes`);
 	if (kind === "reply") parts.push(t`the message`);
 	return parts.join(", ");
 }
@@ -310,7 +312,7 @@ function summaryOf(item: SavedItem, locale: string): string {
 		case "practice":
 			return [data.works, data.strengthen].filter(Boolean).join(" ");
 		case "debrief":
-			return [data.nextRound, data.priority].filter(Boolean).join(" ");
+			return [data.nextRound, data.priority].filter(Boolean).join(" ") || data.answer;
 		case "answers":
 			return `${plural(data.answers.length, { one: "# answer", other: "# answers" })}: ${data.answers.map((answer) => answer.question).join(" · ")}`;
 		case "reply":

@@ -8,13 +8,18 @@ const service = vi.hoisted(() => ({
 	dismiss: vi.fn(),
 	trackMany: vi.fn(),
 	dismissMany: vi.fn(),
+	saveDebrief: vi.fn(),
 }));
 vi.mock("./role-suggestions", () => ({ suggestTargetRoles: service.suggest }));
 vi.mock("./jobs", () => ({
 	careerJobs: { dismissOpportunity: service.dismiss, dismissOpportunities: service.dismissMany },
 }));
 vi.mock("./service", () => ({
-	careerService: { trackOpportunity: service.track, trackOpportunities: service.trackMany },
+	careerService: {
+		trackOpportunity: service.track,
+		trackOpportunities: service.trackMany,
+		saveDebrief: service.saveDebrief,
+	},
 }));
 vi.mock("../../middleware/rate-limit", async () => {
 	const { os } = await import("@orpc/server");
@@ -64,4 +69,15 @@ it("requires write for provider disclosure and track, delete for dismiss", async
 	service.suggest.mockResolvedValue({ suggestions: [] });
 	await expect(client(["write"]).suggestTargetRoles(input)).resolves.toEqual({ suggestions: [] });
 	expect(service.suggest).toHaveBeenCalledWith("owner", { ...input, locale: "en-US" }, undefined);
+});
+it("refuses to save a debrief for a read-only credential", async () => {
+	const debrief = {
+		applicationId: "job",
+		interviewId: "round",
+		question: "Why this role?",
+		answer: "The team.",
+		landed: "well" as const,
+	};
+	await expect(client(["read"]).saveDebrief(debrief)).rejects.toMatchObject({ code: "FORBIDDEN" });
+	expect(service.saveDebrief).not.toHaveBeenCalled();
 });

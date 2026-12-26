@@ -17,6 +17,7 @@ import {
 	type CareerProfileData,
 	type CareerProfileUpdate,
 	type CareerWorkspace,
+	type careerDebriefInputSchema,
 	type careerFactInputSchema,
 	type resumeFactsReviewSchema,
 	type careerOfferInputSchema,
@@ -101,6 +102,23 @@ export async function requireCareerApplication(input: Owned & { interviewId?: st
 			message: "This interview is no longer part of this application. Choose another interview.",
 		});
 	return application;
+}
+
+/** The saved item an earlier attempt of this same request created, if any. Another use of the ID is a conflict. */
+async function retriedSavedItem(reader: DbOrTx, userId: string, { id, request }: { id: string; request: unknown }) {
+	if (!(await isRetriedCreate(reader, { table: "careerArtifact", id, userId, request }))) return;
+	const [item] = await reader
+		.select()
+		.from(tables.careerArtifact)
+		.where(
+			and(
+				eq(tables.careerArtifact.id, id),
+				eq(tables.careerArtifact.userId, userId),
+				availableApplicationContext(userId, tables.careerArtifact.applicationId),
+			),
+		);
+	if (!item) throw new ORPCError("NOT_FOUND");
+	return item;
 }
 
 /** List reads need only the ownership and Trash checks, not the posting, contacts and sorted timeline. */
@@ -1575,6 +1593,42 @@ export const careerService = {
 			inputVersion: context.version,
 		});
 	},
+	/** Saves a debrief written outside the app. No AI runs, so it carries no verdicts, plan or evidence. */
+	saveDebrief: async (userId: string, { newId, ...input }: z.infer<typeof careerDebriefInputSchema>) => {
+		const created = newId ? { id: newId, request: { kind: "debrief", ...input } } : undefined;
+		// Before the interview check: a retry still gets its debrief back after the interview was removed.
+		const retried = created && (await retriedSavedItem(db, userId, created));
+		if (retried) return retried;
+		const { applicationId, interviewId, question, answer, landed, nextRound = "", priority = "" } = input;
+		const context = await careerService.context({ userId, applicationId, interviewId });
+		// The question in the user's own words; cutting it must not leave half an emoji, which JSONB refuses.
+		const title = question.slice(0, 200).replace(/[\uD800-\uDBFF]$/, "");
+		const item = await careerService.saveSavedItem({
+			userId,
+			applicationId,
+			interviewId,
+			title,
+			data: {
+				kind: "debrief",
+				origin: "external",
+				round: "",
+				question,
+				answer,
+				landed,
+				title,
+				verdicts: [],
+				nextRound,
+				priority,
+				remember: null,
+				plan: [],
+			},
+			evidence: { factIds: [], storyIds: [] },
+			inputVersion: context.version,
+			...(created ? { created } : {}),
+		});
+		if (!item) throw idInUse();
+		return item;
+	},
 	/**
 	 * Corrects a saved offer's terms. `expected` is the copy the user edited: a change made elsewhere since then is a
 	 * conflict, never overwritten. Where the terms came from is kept.
@@ -1676,11 +1730,22 @@ export const careerService = {
 		expectedMemoryVersion?: string;
 		expectedKnowledgeVersion?: string;
 		expectedPipelineRevision?: number | null;
+		/** The ID the client chose, with the request it stands for. */
+		created?: { id: string; request: unknown };
 	}) =>
 		db.transaction(async (tx) => {
-			const { expectedMemoryVersion, expectedKnowledgeVersion, expectedPipelineRevision, jobLease, ...values } = input;
+			const {
+				expectedMemoryVersion,
+				expectedKnowledgeVersion,
+				expectedPipelineRevision,
+				jobLease,
+				created,
+				...values
+			} = input;
 			// User → application → schedule → job. No key update permits unrelated FK inserts for this user.
 			await lockUser(tx, input.userId);
+			const retried = created && (await retriedSavedItem(tx, input.userId, created));
+			if (retried) return retried;
 			if (input.applicationId === null && (input.data.kind !== "practice" || input.interviewId || input.jobId))
 				throw new ORPCError("BAD_REQUEST", {
 					message: "Only standalone practice can be saved without an application.",
@@ -1729,9 +1794,10 @@ export const careerService = {
 				});
 			const [row] = await tx
 				.insert(tables.careerArtifact)
-				.values({ ...values, jobId: input.jobId ?? null })
+				.values({ ...values, ...(created ? { id: created.id } : {}), jobId: input.jobId ?? null })
 				.onConflictDoNothing()
 				.returning();
+			if (row && created) await recordCreateRequest(tx, { ...created, userId: input.userId });
 			return row ?? null;
 		}),
 	assertMemoryVersion: (

@@ -38,6 +38,9 @@ type Draft = { question: string; answer: string; landed: Debrief["landed"] | nul
 
 const isDebrief = (item: SavedItem | undefined): item is SavedItem & { data: Debrief } => item?.data.kind === "debrief";
 
+/** Written by a connected app: no coach compared it with Knowledge, so it has no verdicts or plan. */
+const isUnreviewed = (review: Review) => review.data.origin === "external";
+
 /** The round to write down: the most recent interview that has ended, else the next one. */
 function debriefRound(application: Application, now: Date) {
 	const interviews = application.activity.filter(isInterview).sort((a, b) => +new Date(a.at) - +new Date(b.at));
@@ -67,7 +70,8 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 		: debriefRound(application, now);
 	const forRound = latest(saved.data, "debrief", round?.id ?? null);
 	const review = viewing ?? fresh ?? forRound;
-	const plan = viewing ?? fresh ?? latest(saved.data, "debrief");
+	// A newer debrief nobody reviewed has no plan, so it doesn't replace the one from the last review.
+	const plan = viewing ?? fresh ?? saved.data?.filter(isDebrief).find((item) => !isUnreviewed(item));
 	// A debrief is written after the round: before it starts, the form waits, and Interview prep is the place to go.
 	const upcoming = !viewing && !forRound && round && +new Date(round.at) > +now ? round : undefined;
 	const nextRound = interview && interview.id !== round?.id && +new Date(interview.at) > +now ? interview : undefined;
@@ -117,7 +121,8 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 									<Trans>Add another question</Trans>
 								</Button>
 							)}
-							{review?.data.priority && (
+							{/* Without AI, a debrief still to review leaves this corner to the form's own buttons. */}
+							{review?.data.priority && (provider || !isUnreviewed(review)) && (
 								<Button onClick={() => go("practise", { round: review.interviewId ?? undefined })}>
 									<Icon name="microphone" />
 									<Trans>Practice this answer</Trans>
@@ -145,7 +150,7 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 							from={newQuestion ? undefined : (viewing ?? forRound)}
 							readOnly={viewing !== undefined}
 							onReviewed={setFresh}
-							hasReview={!!review}
+							hasReview={!!review && !isUnreviewed(review)}
 							onAddQuestion={() => setNewQuestion((current) => current + 1)}
 						/>
 					)}
@@ -154,7 +159,9 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 					)}
 				</div>
 				{plan ? (
-					<WeekPlan key={plan.id} application={application} review={plan} now={now} readOnly={!!viewing} />
+					plan.data.plan.length > 0 && (
+						<WeekPlan key={plan.id} application={application} review={plan} now={now} readOnly={!!viewing} />
+					)
 				) : !connection.isUnavailable && !connection.provider ? (
 					// N8: without AI the aside says what saving does, and where the next round is prepared.
 					<aside className="grid content-start">
@@ -445,12 +452,17 @@ function ReviewCard({ application, review, readOnly }: ReviewCardProps) {
 			.filter(Boolean)
 			.reduce((value, id) => value.split(id).join(t`your Knowledge`), text);
 	const company = application.company;
+	const unreviewed = isUnreviewed(review);
 
 	return (
-		<section aria-label={t`Review`} className={cn("grid gap-0", ENTER_CLASS)}>
+		<section aria-label={unreviewed ? t`Not reviewed` : t`Review`} className={cn("grid gap-0", ENTER_CLASS)}>
 			<SectionHeading className="pt-0.5">{data.title}</SectionHeading>
 			<p className="pb-1 text-[13px]/[18px] text-ink-3">
-				<Trans>Review · compared with your Knowledge and your notes</Trans>
+				{unreviewed ? (
+					<Trans>Not reviewed. A connected app saved this, and nothing was checked against your Knowledge.</Trans>
+				) : (
+					<Trans>Review · compared with your Knowledge and your notes</Trans>
+				)}
 			</p>
 			{data.verdicts.length > 0 && (
 				<ul className="grid">

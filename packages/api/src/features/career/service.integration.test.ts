@@ -14,6 +14,7 @@ import {
 	selectAnswerEvidence,
 } from "@reactive-resume/schema/application-answers";
 import {
+	careerDebriefInputSchema,
 	careerOfferInputSchema,
 	careerProfileDataSchema,
 	careerWorkspaceDataSchema,
@@ -832,6 +833,81 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await applications.getById({ userId: "alice", id: "alice-app" })).toEqual(before);
 		expect(fixture.generate).not.toHaveBeenCalled();
 		expect(fixture.provider).not.toHaveBeenCalled();
+	});
+
+	describe("debriefs saved without AI", () => {
+		const input = {
+			applicationId: "alice-app",
+			interviewId: "alice-round",
+			question: "How did you handle the outage?",
+			answer: "I coordinated the rollback.",
+			landed: "well" as const,
+		};
+
+		it("saves an unreviewed debrief for the interview and leaves the application alone", async () => {
+			const before = await applications.getById({ userId: "alice", id: "alice-app" });
+			await service.saveDebrief("alice", { ...input, priority: "Quantify the impact" });
+			expect(await service.savedItems({ userId: "alice", applicationId: "alice-app", kind: "debrief" })).toMatchObject([
+				{
+					interviewId: "alice-round",
+					title: input.question,
+					evidence: { factIds: [], storyIds: [] },
+					outdated: false,
+					data: {
+						origin: "external",
+						question: input.question,
+						answer: input.answer,
+						landed: "well",
+						verdicts: [],
+						plan: [],
+						priority: "Quantify the impact",
+					},
+				},
+			]);
+			expect(await applications.getById({ userId: "alice", id: "alice-app" })).toEqual(before);
+			expect(fixture.generate).not.toHaveBeenCalled();
+			expect(fixture.provider).not.toHaveBeenCalled();
+		});
+
+		it("refuses another owner's application, an interview from another application and trashed applications", async () => {
+			await expect(service.saveDebrief("bob", input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.saveDebrief("alice", { ...input, interviewId: "nova-round" })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			await getDb()
+				.update(tables.application)
+				.set({ trashedAt: new Date() })
+				.where(eq(tables.application.id, "alice-app"));
+			await expect(service.saveDebrief("alice", input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			expect(await getDb().select().from(tables.careerArtifact)).toEqual([]);
+		});
+
+		it("returns the saved debrief to a retry and refuses any other use of its ID", async () => {
+			const newId = randomUUID();
+			const save = () => service.saveDebrief("alice", { ...input, newId });
+			const [first, replay] = await Promise.all([save(), save()]);
+			expect([first.id, replay.id]).toEqual([newId, newId]);
+			await expect(service.saveDebrief("alice", { ...input, newId, landed: "not" })).rejects.toMatchObject({
+				code: "CONFLICT",
+			});
+			await expect(service.saveDebrief("bob", { ...input, newId })).rejects.toMatchObject({ code: "CONFLICT" });
+			await getDb().update(tables.application).set({ activity: [] }).where(eq(tables.application.id, "alice-app"));
+			expect((await save()).id).toBe(newId);
+			expect(await service.savedItems({ userId: "alice", kind: "debrief" })).toHaveLength(1);
+			await service.deleteSavedItem("alice", newId);
+			await expect(save()).rejects.toMatchObject({ code: "CONFLICT" });
+		});
+
+		it("cuts a long question to a title without leaving half an emoji", async () => {
+			const question = `${"a".repeat(199)}🙂 and more`;
+			expect((await service.saveDebrief("alice", { ...input, question })).title).toBe("a".repeat(199));
+		});
+
+		it("refuses claims of a review", () => {
+			expect(careerDebriefInputSchema.safeParse(input).success).toBe(true);
+			for (const review of [{ verdicts: [{ tag: "supported", text: "I led it" }] }, { plan: [] }, { origin: "coach" }])
+				expect(careerDebriefInputSchema.safeParse({ ...input, ...review }).success).toBe(false);
+		});
 	});
 
 	it("only resolves active citations owned by the reader, including their accessible job facts", async () => {

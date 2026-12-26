@@ -771,6 +771,47 @@ it("keeps one editable Debrief form after returning from a read-only saved revie
 	expect(screen.getAllByRole("button", { name: "Review again" })).toHaveLength(1);
 });
 
+const unreviewedDebrief = () =>
+	item("How did you handle the outage?", {
+		kind: "debrief",
+		origin: "external",
+		round: "",
+		question: "How did you handle the outage?",
+		answer: "I coordinated the rollback.",
+		landed: "well",
+		title: "How did you handle the outage?",
+		verdicts: [],
+		nextRound: "",
+		priority: "Quantify the impact",
+		remember: null,
+		plan: [],
+	});
+
+it("shows a debrief a connected app saved as not reviewed, with no plan, and offers a first review", () => {
+	api.data.savedItems = [unreviewedDebrief()];
+	mount(<DebriefTab {...props} />);
+	expect(screen.getByRole("textbox", { name: "What did they ask?" })).toHaveValue("How did you handle the outage?");
+	expect(screen.getByRole("region", { name: "Not reviewed" })).toHaveTextContent("Quantify the impact");
+	expect(screen.queryByText(/compared with your Knowledge/)).toBeNull();
+	expect(screen.queryByText(/of 0 done/)).toBeNull();
+	expect(screen.getByRole("button", { name: "Review my answer" })).toBeEnabled();
+	expect(screen.queryByRole("button", { name: "Review again" })).toBeNull();
+});
+
+it("keeps the last review's plan beside a newer debrief that wasn't reviewed", () => {
+	api.data.savedItems = [unreviewedDebrief(), debrief()];
+	mount(<DebriefTab {...props} />);
+	expect(screen.getByRole("region", { name: "Not reviewed" })).toBeTruthy();
+	expect(screen.getByRole("checkbox", { name: /Practise explaining the result/ })).toBeTruthy();
+});
+
+it("labels an unreviewed debrief in Library without claiming it used the user's notes", () => {
+	api.data.savedItems = [unreviewedDebrief()];
+	mount(<SavedTab {...props} />);
+	expect(screen.getByText(/Debrief · .* · Not reviewed$/)).toBeTruthy();
+	expect(screen.queryByText(/your notes/)).toBeNull();
+});
+
 it("falls back to All when deleting the final item in a selected Saved category", async () => {
 	api.data.savedItems = [
 		reply(),

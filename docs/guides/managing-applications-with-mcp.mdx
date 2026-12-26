@@ -99,6 +99,16 @@ Cancel the onsite interview with Blue Harbor Studio.
 
 Interviews have a type (`screening`, `technical`, `behavioral`, `onsite` or `other`), a start time, a duration (60 minutes if you don't say), and an optional location and notes. They appear on the application's timeline and on the Applications calendar. The client uses `add_application_interview`, `update_application_interview` and, to cancel, `delete_application_timeline_entry`. See [Scheduling interviews](/guides/scheduling-interviews).
 
+## Save an interview debrief
+
+```text
+In my Northwind Games interview they asked how I handled an outage. I said I coordinated the rollback and wrote the review. It went well. Save that as a debrief.
+```
+
+The client uses `api_career_save_debrief` to save one question, your answer and how it landed (`well`, `mixed` or `not`) for an interview on the application's timeline. It can add what to prepare for the next round and a practice priority. Your AI provider isn't called.
+
+The debrief appears in the application's **Debrief** tab as **Not reviewed**, because nothing compared it with your Knowledge. Select **Review my answer** on the web or **Review it** on your phone to have the coach review it. Each call adds a debrief, and the tab shows only one. On the web, that's the latest for your most recent interview. In the phone apps, it's the latest for the application, whichever interview it was for. All of them stay in **Library**. A client can retry safely by sending the same `newId` with the same request.
+
 ## Attach what you sent
 
 ```text

@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import z from "zod";
 import { aiOperationIdsSchema } from "@reactive-resume/schema/ai-usage";
 import {
+	careerDebriefInputSchema,
 	careerFactInputSchema,
 	careerFactCorrectionSchema,
 	resumeFactProposalSchema,
@@ -503,6 +504,19 @@ export const careerRouter = {
 		.input(careerOfferInputSchema)
 		.output(savedItemSchema.nullable())
 		.handler(({ context, input }) => careerService.createOffer(context.user.id, input)),
+	saveDebrief: protectedProcedure
+		.route({
+			method: "POST",
+			path: "/career/debriefs",
+			tags: ["Career"],
+			operationId: "saveCareerDebrief",
+			summary: "Save an interview debrief",
+			description:
+				"Saves one question from a real interview, the user's answer and how it landed, without calling an AI provider. Nothing is compared with Knowledge, so the debrief is shown as not reviewed. Each call adds a debrief. The Debrief tab shows only one: on the web, the latest for the most recent interview; in the phone apps, the latest for the application, whichever interview it was for. All of them stay in Library. Supply the same newId and payload when retrying after a lost response.",
+		})
+		.input(careerDebriefInputSchema)
+		.output(savedItemSchema)
+		.handler(({ context, input }) => careerService.saveDebrief(context.user.id, input)),
 	updateOffer: protectedProcedure
 		.route({
 			method: "PATCH",

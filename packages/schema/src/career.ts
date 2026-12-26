@@ -203,6 +203,8 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 		question: text(500),
 		answer: text(6000),
 		landed: z.enum(["well", "mixed", "not"]),
+		/** Saved by an outside agent or API client, with nothing checked against Knowledge. Absent on the coach's reviews. */
+		origin: z.literal("external").optional(),
 		title: text(200),
 		verdicts: z.array(z.object({ tag: z.enum(["supported", "observation"]), text: text(400) })).max(6),
 		nextRound: text(600),
@@ -277,6 +279,26 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 ]);
 export type SavedItemData = z.infer<typeof savedItemDataSchema>;
 export type SavedItemKind = SavedItemData["kind"];
+
+/**
+ * A debrief written outside the app. Strict, so a caller sending verdicts or a plan learns they aren't accepted: only
+ * the coach's review compares claims with Knowledge.
+ */
+export const careerDebriefInputSchema = z.strictObject({
+	applicationId: z.string().min(1).describe("The application the interview belongs to."),
+	interviewId: z.string().min(1).describe("ID of the interview entry in the application's timeline."),
+	question: text(500).min(1).describe("One question the interviewer asked."),
+	answer: text(6000).min(1).describe("What the user said, as close as they remember."),
+	landed: z.enum(["well", "mixed", "not"]).describe("How the user felt the answer landed."),
+	nextRound: text(600).optional().describe("What to prepare for the next round."),
+	priority: text(400).optional().describe("The one thing to practice first."),
+	newId: z
+		.uuid()
+		.optional()
+		.describe(
+			"A UUID the client chose for the new debrief. A retry of the same request with the same ID (after a lost response, say) returns the debrief already saved instead of saving another. The ID with any other request, one already in use, or one whose debrief has since been deleted is refused with CONFLICT and nothing changes.",
+		),
+});
 
 /** Immutable manual review, stored separately from mutable workspace data. */
 export const submissionReviewSchema = z.object({

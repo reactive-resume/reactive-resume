@@ -30,6 +30,8 @@ export function DebriefScreen() {
 	const router = useRouter();
 	const ws = useWorkspace(id);
 	const ai = useAIRun(ws.connection);
+	// Reviewing what a connected app saved runs apart from the recorder, whose notice is about what it heard.
+	const savedReview = useAIRun(ws.connection);
 	const { write } = useDataActions();
 	const [typing, setTyping] = useState(false);
 	const [answer, setAnswer] = useState("");
@@ -40,6 +42,7 @@ export function DebriefScreen() {
 	const past = (app?.activity ?? [])
 		.flatMap((entry) => (entry.type === "interview" && new Date(entry.at).getTime() < ws.at.getTime() ? [entry] : []))
 		.at(-1);
+	const unreviewed = debrief?.data.origin === "external" ? debrief.data : undefined;
 	const proposals = (debrief?.data.verdicts ?? []).filter((v) => v.tag === "supported" && !dismissed.has(v.text));
 
 	const send = (take: Take) => {
@@ -129,13 +132,51 @@ export function DebriefScreen() {
 					</View>
 				) : (
 					<Recorder
-						recorded={!!debrief}
+						recorded={!!debrief && !unreviewed}
 						onFinish={send}
 						onTypeInstead={() => setTyping(true)}
 						notice={ai.failed ? t`Nothing was heard. Try again, or type your answer.` : notice}
 					/>
 				)}
 			</View>
+			{unreviewed ? (
+				<>
+					<SectionHeading title={t`Debrief`} />
+					<View style={{ paddingHorizontal: layout.screenMargin, gap: 12 }}>
+						<Text variant="ui" color="ink3">
+							{unreviewedNotice()}
+						</Text>
+						<Text variant="prose">{unreviewedBody(unreviewed)}</Text>
+						{savedReview.failed ? (
+							<Text variant="ui" color="dangerText">
+								{t`Couldn't finish this. Try again.`}
+							</Text>
+						) : null}
+						{ws.connection && !savedReview.running ? (
+							<Button
+								label={t`Review it`}
+								size="lg"
+								block
+								disabled={ai.running}
+								onPress={() =>
+									void savedReview.run("chat", () =>
+										ws.actions.generate({
+											task: "debrief",
+											interviewId: debrief?.interviewId ?? null,
+											question: unreviewed.question,
+											answer: unreviewed.answer,
+											landed: unreviewed.landed,
+										}),
+									)
+								}
+							/>
+						) : null}
+					</View>
+					{savedReview.running ? (
+						<Working steps={[t`Reading your answer`, t`Still working`]} onStop={savedReview.stop} />
+					) : null}
+				</>
+			) : null}
 			{proposals.length ? (
 				<>
 					<SectionHeading title={t`Worth remembering`} />
@@ -159,6 +200,22 @@ export function DebriefScreen() {
 	);
 }
 
+type Debrief = Extract<SavedItem["data"], { kind: "debrief" }>;
+
+// A debrief a connected app saved: no coach compared it with Knowledge.
+const unreviewedNotice = () =>
+	t`Not reviewed. A connected app saved this, and nothing was checked against your Knowledge.`;
+const unreviewedBody = (d: Debrief) =>
+	[
+		d.question,
+		d.answer,
+		{ well: t`Went well`, mixed: t`Mixed`, not: t`Didn't land` }[d.landed],
+		d.nextRound,
+		d.priority,
+	]
+		.filter(Boolean)
+		.join("\n\n");
+
 const itemTitle = (item: SavedItem) =>
 	({
 		fit: t`Fit check`,
@@ -180,6 +237,7 @@ const itemBody = (item: SavedItem): string => {
 		case "practice":
 			return [d.question, d.answer, d.works, d.strengthen].filter(Boolean).join("\n\n");
 		case "debrief":
+			if (d.origin === "external") return [unreviewedNotice(), unreviewedBody(d)].join("\n\n");
 			return [d.title, d.answer, d.priority].filter(Boolean).join("\n\n");
 		case "answers":
 			return d.answers.map((a) => `${a.question}\n${a.answer}`).join("\n\n");

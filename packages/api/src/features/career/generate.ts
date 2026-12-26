@@ -27,7 +27,7 @@ const outputs = {
 		.omit({ kind: true, question: true, origin: true, mode: true, answer: true })
 		.extend({ factIds }),
 	debrief: shape("debrief")
-		.omit({ kind: true, round: true, question: true, answer: true, landed: true })
+		.omit({ kind: true, round: true, question: true, answer: true, landed: true, origin: true })
 		.extend({ round: z.string().trim().max(100), factIds }),
 	reply: shape("reply").omit({ kind: true, message: true, applied: true }),
 	answer: z.object({
