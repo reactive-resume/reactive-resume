@@ -138,6 +138,7 @@ export type Settings = {
 	homeTimeZone: string;
 	lastNotifiedTimeZone: string | null;
 	applicationView: "list" | "board" | "calendar";
+	showApplicationSalary: boolean;
 };
 const defaults = (): Settings => ({
 	theme: "system",
@@ -148,6 +149,7 @@ const defaults = (): Settings => ({
 	homeTimeZone: timeZone(),
 	lastNotifiedTimeZone: null,
 	applicationView: "list",
+	showApplicationSalary: false,
 });
 export function useSettings() {
 	const { scope } = useDataBackend();

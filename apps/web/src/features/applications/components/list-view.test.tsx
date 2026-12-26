@@ -83,7 +83,13 @@ const application = (over: Partial<Application> = {}): Application =>
 		...over,
 	}) as Application;
 
-function renderList(applications: Application[], breakpoint = "desktop", onTagSelect = vi.fn(), showClosed = true) {
+function renderList(
+	applications: Application[],
+	breakpoint = "desktop",
+	onTagSelect = vi.fn(),
+	showClosed = true,
+	showSalary = false,
+) {
 	mocks.breakpoint = breakpoint;
 	i18n.load("en", {});
 	i18n.activate("en");
@@ -92,7 +98,12 @@ function renderList(applications: Application[], breakpoint = "desktop", onTagSe
 	const tree = (rows: Application[]) => (
 		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
-				<ApplicationList applications={rows} showClosed={showClosed} onTagSelect={onTagSelect} />
+				<ApplicationList
+					applications={rows}
+					showClosed={showClosed}
+					onTagSelect={onTagSelect}
+					showSalary={showSalary}
+				/>
 			</I18nProvider>
 		</QueryClientProvider>
 	);
@@ -225,6 +236,27 @@ it("writes what was sent in words and marks only owed steps as Needs you", () =>
 	expect(screen.getByText("Send a follow-up")).toBeTruthy();
 	expect(screen.getAllByText("Needs you")).toHaveLength(1);
 });
+
+it.each(["desktop", "tablet", "mobile"] as const)(
+	"names the salary only in rows that have one, and only when asked to, on %s",
+	(breakpoint) => {
+		const rows = [
+			application({ id: "paid", company: "Paid Co", salary: "€70k–€85k" }),
+			application({ id: "none", company: "None Co", salary: null }),
+			application({ id: "blank", company: "Blank Co", salary: "  " }),
+		];
+		const hidden = renderList(rows, breakpoint);
+		expect(screen.queryByText("€70k–€85k")).toBeNull();
+		expect(screen.queryByText("Salary")).toBeNull();
+		hidden.unmount();
+
+		const { container } = renderList(rows, breakpoint, vi.fn(), true, true);
+		const row = (id: string) => container.querySelector(`[data-application-id="${id}"]`);
+		expect(row("paid")).toHaveTextContent("Salary €70k–€85k");
+		expect(row("none")).not.toHaveTextContent("Salary");
+		expect(row("blank")).not.toHaveTextContent("Salary");
+	},
+);
 
 it("selects a row without opening it", () => {
 	renderList(twoApplications());

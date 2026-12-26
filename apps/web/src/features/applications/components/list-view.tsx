@@ -99,6 +99,8 @@ const COLUMNS = {
 type ListViewProps = {
 	applications: ApplicationSummary[];
 	showClosed: boolean;
+	/** A line with the salary, in rows that have one. */
+	showSalary?: boolean;
 	/** A tag chip filters the page's existing search, rather than starting a second filter state. */
 	onTagSelect?: ((tag: string) => void) | undefined;
 	/** The line under the table (closed applications: Show or Hide). */
@@ -110,7 +112,7 @@ type ListViewProps = {
  * applications join under their own heading when shown. Headers sort, row checkboxes select for bulk moves, tags,
  * closing and Trash, and a row is a link to the application's page. Phones get two-line rows.
  */
-export function ApplicationList({ applications, showClosed, onTagSelect, footer }: ListViewProps) {
+export function ApplicationList({ applications, showClosed, showSalary = false, onTagSelect, footer }: ListViewProps) {
 	const breakpoint = useBreakpoint();
 	const { timeZone, relative } = useCareerTime();
 	const phone = breakpoint === "mobile";
@@ -226,6 +228,7 @@ export function ApplicationList({ applications, showClosed, onTagSelect, footer 
 			relative={relative}
 			phone={phone}
 			wide={breakpoint === "desktop" || breakpoint === "wide"}
+			showSalary={showSalary}
 			checked={checked.has(application.id)}
 			onCheck={toggleRow}
 			onTagSelect={onTagSelect}
@@ -392,6 +395,7 @@ type ApplicationRowProps = {
 	phone: boolean;
 	/** Wide enough for the Sent and Updated columns. */
 	wide: boolean;
+	showSalary: boolean;
 	checked: boolean;
 	rowRef: (id: string, node: HTMLAnchorElement | null) => void;
 	onCheck: (id: string) => void;
@@ -408,6 +412,7 @@ const ApplicationRow = memo(function ApplicationRow({
 	relative,
 	phone,
 	wide,
+	showSalary,
 	checked,
 	rowRef,
 	onCheck,
@@ -444,6 +449,18 @@ const ApplicationRow = memo(function ApplicationRow({
 		</Link>
 	);
 	const place = [application.role, application.location].filter(Boolean).join(" · ");
+	// Free text on a line of its own, so a long role can't push it out of sight. The label stays outside the value,
+	// which takes the direction of its own first letter.
+	const salary = showSalary && application.salary?.trim() && (
+		<span className="flex min-w-0 text-[13px]/[18px] text-ink-3">
+			<span className="sr-only">
+				<Trans>Salary</Trans>
+			</span>{" "}
+			<span dir="auto" className="truncate">
+				{application.salary}
+			</span>
+		</span>
+	);
 
 	if (phone) {
 		// Keep every link available to Find and keyboard navigation. Defer offscreen
@@ -465,6 +482,7 @@ const ApplicationRow = memo(function ApplicationRow({
 					<span dir="auto" className="t-small text-ink-3">
 						{place}
 					</span>
+					{salary}
 					<span className="flex flex-wrap items-center gap-x-2 gap-y-1 t-small">
 						<span className={next.muted ? "text-ink-3" : "font-medium"}>{next.title}</span>
 						{next.sub && <span className="text-ink-3">{next.sub}</span>}
@@ -511,6 +529,7 @@ const ApplicationRow = memo(function ApplicationRow({
 					<span dir="auto" className="truncate text-[13px]/[18px] text-ink-3">
 						{place}
 					</span>
+					{salary}
 				</span>
 				<TagChips
 					fit

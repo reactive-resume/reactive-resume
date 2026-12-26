@@ -38,7 +38,7 @@ import {
 } from "./model";
 import { ApplicationsActions, ChoiceSheet, FadeIn, LoadError, RowPlaceholders, SettingsAvatar } from "./parts";
 import { storyboard } from "./storyboard";
-import { useApplications, useApplicationTags, useCareerOffers } from "@/data";
+import { useApplications, useApplicationTags, useCareerOffers, useSettings } from "@/data";
 import { now, timeZone } from "@/data/clock";
 import {
 	type as typeScale,
@@ -196,6 +196,8 @@ function ListView({
 	const [showClosed, setShowClosed] = useState(false);
 	const [sheet, setSheet] = useState<Sheet>(null);
 	const importCsv = useCsvImport();
+	const settings = useSettings();
+	const showSalary = settings.data?.showApplicationSalary ?? false;
 	const grouped = groupByStage(rows, context);
 	const groups = stage ? grouped.groups.filter((group) => group.status === stage) : grouped.groups;
 	const closed = stage ? [] : grouped.closed;
@@ -372,6 +374,7 @@ function ListView({
 
 	const renderRow = (app: ApplicationRow, last: boolean) => {
 		const next = nextStage(app.status);
+		const salary = showSalary ? app.salary?.trim() : undefined;
 		const row = (
 			<ListRow
 				title={titles.get(app.id) ?? app.company}
@@ -391,7 +394,14 @@ function ListView({
 				onPress={() => (selecting ? toggle(app.id) : void open(app, titles.get(app.id) ?? app.company))}
 				onLongPress={() => (selecting ? toggle(app.id) : setSheet({ kind: "actions", app }))}
 				testID={`application-row-${app.id}`}
-			/>
+				{...(salary ? { accessibilityValue: `${t`Salary`}, ${salary}` } : {})}
+			>
+				{salary ? (
+					<Text variant="ui" color="ink3" numberOfLines={1}>
+						{salary}
+					</Text>
+				) : null}
+			</ListRow>
 		);
 		if (selecting) return <View key={app.id}>{row}</View>;
 		const trash: SwipeAction = {
@@ -509,6 +519,11 @@ function ListView({
 						<ToolLink label={t`Select`} icon="check-square" onPress={() => enterSelect()} />
 						<ToolLink label={t`Stages`} icon="kanban" onPress={onStages} />
 						<ToolLink label={t`Import`} icon="file-csv" onPress={() => void importCsv()} />
+						<ToolLink
+							label={showSalary ? t`Hide salary` : t`Show salary`}
+							icon={showSalary ? "eye-slash" : "eye"}
+							onPress={() => void settings.save({ showApplicationSalary: !showSalary })}
+						/>
 					</>
 				)}
 			</View>
