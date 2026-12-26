@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Keyboard, View } from "react-native";
+import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { type ClosedReason, sentStepHref, useApplicationActions } from "./actions";
 import { type Application, CLOSED_REASONS, dayMonth, outcomeLabel, PIPELINE, stageDate, stageLabel } from "./model";
 import { markApplied, type SentCandidate, sentCandidates, useApplication, useApplicationTimeZone } from "@/data";
@@ -78,7 +79,7 @@ function StagesStep({ app, onStep }: { app: Application; onStep: (step: Step) =>
 			const since = stageDate(app, status);
 			return since ? t`Since ${dayMonth(since, zone)}` : undefined;
 		}
-		const sent = status === "applied" && app.status !== "saved" ? stageDate(app, "applied") : null;
+		const sent = status === "applied" && hasApplicationSubmission(app) ? stageDate(app, "applied") : null;
 		return sent ? dayMonth(sent, zone) : undefined;
 	};
 	const choose = async (status: ApplicationStatus) => {
