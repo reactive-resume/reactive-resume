@@ -194,6 +194,11 @@ describe("formatRelativeTime", () => {
 		expect(formatRelativeTime(new Date(now + 59 * 60_000 + 50_000), "en-US")).toBe("in 1 hour");
 	});
 
+	it("does not call an edit from earlier today yesterday", () => {
+		vi.setSystemTime(new Date(2026, 2, 10, 23, 50));
+		expect(formatRelativeTime(new Date(2026, 2, 10, 0, 5), "en-US")).toBe("24 hours ago");
+	});
+
 	it("keeps the unit while the rounded value is below the next one", () => {
 		expect(ago(30_000)).toBe("now");
 		expect(ago(59 * 60_000 + 20_000)).toBe("59 minutes ago");

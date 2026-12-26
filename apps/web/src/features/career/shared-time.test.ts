@@ -21,6 +21,14 @@ it("names the next unit once the rounded value reaches it", () => {
 	expect(relative(-(59 * 60_000 + 50_000))).toBe("1 hour ago");
 });
 
+it("does not call a time later or earlier today tomorrow or yesterday", () => {
+	const start = new Date("2026-03-10T00:05:00Z");
+	const end = new Date("2026-03-10T23:50:00Z");
+	const { relative } = renderHook(useCareerTime).result.current;
+	expect(relative(end, start)).toBe("In 24 hours");
+	expect(relative(start, end)).toBe("24 hours ago");
+});
+
 it("keeps the unit while the rounded value is below the next one", () => {
 	expect(relative(23 * 3_600_000)).toBe("In 23 hours");
 	expect(relative(59 * 60_000)).toBe("In 59 minutes");

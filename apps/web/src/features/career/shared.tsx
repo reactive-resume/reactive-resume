@@ -85,8 +85,14 @@ export function useCareerTime() {
 			const index = units.findIndex(([, size]) => Math.abs(seconds) >= size);
 			let [unit, size] = units[index] ?? ["minute", 60];
 			const larger = units[index - 1];
-			// 23.6 hours rounds to 24 hours, which is "Tomorrow", not "In 24 hours"
-			if (larger && Math.abs(Math.round(seconds / size)) * size >= larger[1]) [unit, size] = larger;
+			// 23.6 hours rounds to 24 hours, which is "Tomorrow", not "In 24 hours", unless it is still today
+			const dayOf = (date: Date | string) => format(date, { year: "numeric", month: "numeric", day: "numeric" });
+			if (
+				larger &&
+				Math.abs(Math.round(seconds / size)) * size >= larger[1] &&
+				(larger[0] !== "day" || dayOf(value) !== dayOf(now))
+			)
+				[unit, size] = larger;
 			return capitalize(getRelativeTimeFormatter(locale).format(Math.round(seconds / size), unit));
 		},
 	};
