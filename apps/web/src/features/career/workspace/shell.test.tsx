@@ -370,6 +370,46 @@ it("workspace projects the logical follow-up day on the account clock", async ()
 	expect(section?.textContent).toContain("Jan 3");
 });
 
+it("shows the header's applied date on the account clock", async () => {
+	api.timeZone = "Asia/Tokyo";
+	// 17:00 UTC is still Dec 17 on this device's clock but already Dec 18 on the account's.
+	mount(undefined, { application: { status: "applied", appliedAt: new Date("2026-12-17T17:00:00Z") } });
+	expect(await screen.findByText(/Applied · Dec 18/)).toBeTruthy();
+});
+
+it("shows the header's interview date on the account clock", async () => {
+	api.timeZone = "Asia/Tokyo";
+	// 23:30 UTC lands on the next day in Asia/Tokyo; keep the round in the future so the workspace is about it.
+	const now = new Date();
+	const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 23, 30));
+	mount(undefined, {
+		application: {
+			status: "interview",
+			activity: [
+				{
+					id: "round",
+					type: "interview",
+					at,
+					kind: "technical",
+					durationMinutes: 60,
+					participants: [],
+					location: "Video call",
+					notes: "",
+					audience: "panel",
+					timezone: "Asia/Tokyo",
+				},
+			],
+		},
+	});
+	const expected = new Intl.DateTimeFormat("en-US", {
+		timeZone: "Asia/Tokyo",
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+	}).format(at);
+	expect(await screen.findByText(`Interview · ${expected}`)).toBeTruthy();
+});
+
 it("keeps the offer as the overview's next step when an interview is still on the timeline", async () => {
 	mount(undefined, {
 		overview: true,

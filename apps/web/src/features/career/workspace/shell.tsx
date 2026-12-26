@@ -3,7 +3,6 @@ import type { CoachConversation } from "./coach-sheet";
 import type { Application } from "@/features/applications/types";
 import type { InterviewTimelineEntry } from "@reactive-resume/schema/applications/data";
 import type { WorkspaceTab } from "@reactive-resume/schema/career";
-import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -318,9 +317,9 @@ function WorkspaceBody({ applicationId, tab: requested, search }: WorkspaceProps
 										: application.status === "offer" && offer?.data.respondBy
 											? t`Offer · reply by ${time.format(offer.data.respondBy, { weekday: "short", day: "numeric", month: "short" })}`
 											: interview
-												? t`${getStageLabel(application.status)} · ${new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))}`
+												? t`${getStageLabel(application.status)} · ${time.format(interview.at, { weekday: "short", day: "numeric", month: "short" })}`
 												: application.status === "applied"
-													? t`Applied · ${new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))}`
+													? t`Applied · ${time.date(application.appliedAt)}`
 													: getStageLabel(application.status)}
 								</span>
 							</Link>
