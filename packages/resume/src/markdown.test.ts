@@ -141,6 +141,9 @@ describe("buildMarkdown", () => {
 		item.companyDescription = "Independent design studio";
 		const md = buildMarkdown(data);
 		expect(md.indexOf("Independent design studio")).toBeGreaterThan(md.indexOf(`### ${item.company}`));
+		// Plain text: a leading "#" isn't a heading.
+		item.companyDescription = "# Independent design studio";
+		expect(buildMarkdown(data)).toContain("\n\n_# Independent design studio_\n\n");
 		item.roles = [{ id: "role", position: "Lead", period: "", description: "" }];
 		expect(buildMarkdown(data)).toContain("Independent design studio");
 	});

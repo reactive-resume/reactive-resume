@@ -61,7 +61,8 @@ const basicsSchema = z.looseObject({
 const workSchema = z.looseObject({
 	name: z.string().optional(),
 	location: z.string().optional(),
-	description: z.string().optional(),
+	// About the company. Files with another value here (null) imported before it was read, so it never fails one.
+	description: z.string().optional().catch(undefined),
 	position: z.string().optional(),
 	url: optionalUrl,
 	startDate: optionalDate,

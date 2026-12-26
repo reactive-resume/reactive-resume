@@ -92,6 +92,11 @@ describe("parseJSONResume", () => {
 		expect(item.description).toContain("Shipped X");
 	});
 
+	it("imports a work entry whose description is null", () => {
+		const result = parseJSONResume(JSON.stringify({ work: [{ name: "Acme Corp", description: null }] }));
+		expect(result.sections.experience.items[0]).toMatchObject({ company: "Acme Corp", companyDescription: "" });
+	});
+
 	it("maps education entries (filters when institution is missing)", () => {
 		const json = JSON.stringify({
 			education: [

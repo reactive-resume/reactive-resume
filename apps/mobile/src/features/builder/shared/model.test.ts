@@ -1,6 +1,7 @@
+import { createEntry } from "@reactive-resume/resume/entries";
 import { customSectionItemDefinitionByType } from "@reactive-resume/schema/resume/data";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { sectionMeta, sortEntriesByDate } from "./model";
+import { isEmptyEntry, sectionMeta, sortEntriesByDate } from "./model";
 
 test("sorts publications newest first and names entries with unreadable dates by title", () => {
 	const data = structuredClone(sampleResumeData);
@@ -72,4 +73,11 @@ test("asks for an experience entry's company description under More fields", () 
 	const keys = sectionMeta.experience.more.flatMap((field) => (field.kind === "text" ? [field.key] : []));
 	expect(keys).toContain("companyDescription");
 	expect(Object.keys(customSectionItemDefinitionByType.experience.schema.shape)).toEqual(expect.arrayContaining(keys));
+});
+
+test("keeps an entry whose only text is plain text in angle brackets", () => {
+	const entry = createEntry("experience");
+	expect(isEmptyEntry(entry)).toBe(true);
+	expect(isEmptyEntry({ ...entry, companyDescription: "<100 employees>" } as typeof entry)).toBe(false);
+	expect(isEmptyEntry({ ...entry, description: "<p></p>" } as typeof entry)).toBe(true);
 });

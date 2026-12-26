@@ -18,14 +18,42 @@ export const withWebPageCss = (data: ResumeData): ResumeData => ({
 /** The longest download file name the author can save, without its ending. */
 export const EXPORT_FILE_NAME_MAX_LENGTH = 200;
 
+const experienceItems = (data: ResumeData): ExperienceItem[] => [
+	...data.sections.experience.items,
+	...data.customSections.flatMap((section) =>
+		section.type === "experience" ? (section.items as ExperienceItem[]) : [],
+	),
+];
+
+/** Copies the saved company descriptions onto entries sent without the field, matched by entry id. */
+export function keepCompanyDescriptions(data: ResumeData, saved: ResumeData): void {
+	const descriptions = new Map(experienceItems(saved).map((item) => [item.id, item.companyDescription]));
+	for (const item of experienceItems(data)) item.companyDescription ??= descriptions.get(item.id) ?? "";
+}
+
+const withCompanyDescription = <T extends { items: unknown[] }>(section: T): T => ({
+	...section,
+	items: (section.items as ExperienceItem[]).map((item) => ({
+		...item,
+		companyDescription: item.companyDescription ?? "",
+	})),
+});
+
 /**
- * The data with the fields that apps built before them drop always present: `metadata.web.css` and
- * `metadata.fileName`, empty when there is none. Current clients save through this, so the server can tell a save
+ * The data with the fields that apps built before them drop always present: `metadata.web.css`,
+ * `metadata.fileName` and each experience entry's `companyDescription`, empty when there is none. Current clients save through this, so the server can tell a save
  * from an older app (field missing: keep the saved value) from one that clears it (empty string).
  */
 export const withSavedMetadata = (data: ResumeData): ResumeData => {
 	const withCss = withWebPageCss(data);
-	return { ...withCss, metadata: { ...withCss.metadata, fileName: withCss.metadata.fileName ?? "" } };
+	return {
+		...withCss,
+		sections: { ...withCss.sections, experience: withCompanyDescription(withCss.sections.experience) },
+		customSections: withCss.customSections.map((section) =>
+			section.type === "experience" ? withCompanyDescription(section) : section,
+		),
+		metadata: { ...withCss.metadata, fileName: withCss.metadata.fileName ?? "" },
+	};
 };
 
 const iconSchema = z
@@ -221,9 +249,11 @@ export const experienceItemSchema = baseItemSchema.extend({
 		.describe("The name of the company or organization. Empty while the entry is a draft, which isn't printed."),
 	companyDescription: z
 		.string()
-		.default("")
-		.catch("")
-		.describe("A short line about what the company or organization does, printed under its name. Optional."),
+		.optional()
+		.catch(undefined)
+		.describe(
+			"A short line about what the company or organization does, printed under its name. A save without this field keeps the saved line; an empty string clears it.",
+		),
 	position: z
 		.string()
 		.describe(
@@ -881,6 +911,7 @@ export const parseResumeData = (data: unknown): ResumeData => {
 	parsed.summary.showHeading ??= true;
 	for (const section of Object.values(parsed.sections)) section.showHeading ??= true;
 	for (const section of parsed.customSections) section.showHeading ??= true;
+	for (const item of experienceItems(parsed)) item.companyDescription ??= "";
 	upgradeResumeDates(parsed);
 	syncResumeDates(parsed);
 	return parsed;

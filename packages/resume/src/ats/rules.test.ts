@@ -515,6 +515,17 @@ describe("entries that are part of the one above (J2-02)", () => {
 		);
 	});
 
+	it("never merges an entry with a company description, which the merge would lose", () => {
+		const data = imported();
+		const item = data.sections.experience.items[1];
+		if (!item) throw new Error("Missing fragment");
+		item.companyDescription = "Design studio";
+		const before = structuredClone(data);
+
+		expect(mergeIntoPreviousEntry(data, "/sections/experience/items/1")).toBe(false);
+		expect(data).toEqual(before);
+	});
+
 	it("treats an undated degree as a real entry that needs dates", () => {
 		const data = makeResume((resume) => {
 			const school = { hidden: false, website: { url: "", label: "", inlineLink: false }, description: "", grade: "" };

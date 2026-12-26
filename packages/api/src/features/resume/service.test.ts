@@ -370,6 +370,43 @@ describe("update", () => {
 		expect(fileNameOf(cleared.update.set)).toBe("");
 	});
 
+	it("keeps saved company descriptions when an older app's save leaves them out, and clears them on an empty string", async () => {
+		const withDescription = (companyDescription?: string): ResumeData => {
+			const data = structuredClone(defaultResumeData);
+			const item = {
+				id: "studio",
+				hidden: false,
+				company: "Kettle",
+				position: "Designer",
+				location: "",
+				period: "",
+				website: { url: "", label: "", inlineLink: false },
+				description: "",
+				roles: [],
+				...(companyDescription === undefined ? {} : { companyDescription }),
+			};
+			data.sections.experience.items = [item];
+			data.customSections = [
+				{ ...data.sections.experience, id: "more", type: "experience", items: [{ ...item, id: "custom" }] },
+			];
+			return data;
+		};
+		const descriptionsOf = (set: ReturnType<typeof updateHarness>["update"]["set"]) => {
+			const data = (set.mock.calls[0]?.[0] as { data?: ResumeData } | undefined)?.data;
+			return [...(data?.sections.experience.items ?? []), ...(data?.customSections[0]?.items ?? [])].map(
+				(item) => (item as { companyDescription?: string }).companyDescription,
+			);
+		};
+
+		const kept = updateHarness({ slug: "resume", data: withDescription("Design studio") });
+		await resumeService.update({ id: "r1", userId: "u1", data: withDescription() });
+		expect(descriptionsOf(kept.update.set)).toEqual(["Design studio", "Design studio"]);
+
+		const cleared = updateHarness({ slug: "resume", data: withDescription("Design studio") });
+		await resumeService.update({ id: "r1", userId: "u1", data: withDescription("") });
+		expect(descriptionsOf(cleared.update.set)).toEqual(["", ""]);
+	});
+
 	it("restores a version saved before the download file name without the current name", async () => {
 		const currentData = createSemanticResumeData();
 		currentData.metadata.fileName = "Jordan-Acme";

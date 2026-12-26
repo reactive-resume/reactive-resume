@@ -173,7 +173,7 @@ export function renderSummary(summary: ResumeData["summary"], colorHex: string):
 const renderExperience = (section: Sections["experience"], colorHex: string) =>
 	renderEntries(section, colorHex, (item, baseRun) => {
 		const roles = item.roles.filter((role) => role.position.trim());
-		const companyDescription = item.companyDescription.trim()
+		const companyDescription = item.companyDescription?.trim()
 			? [new Paragraph({ children: [new TextRun({ text: item.companyDescription.trim(), ...baseRun })] })]
 			: [];
 		if (roles.length === 0)
