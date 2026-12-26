@@ -8,7 +8,7 @@ const HEADING_FIELDS = ["company", "position", "school", "degree", "area", "grad
 const decodeToken = (token: string) => token.replace(/~1/g, "/").replace(/~0/g, "~");
 
 /**
- * Fields a merge has nowhere to put: dates of any kind, a link, roles. An entry carrying one is never merged, so
+ * Fields a merge has nowhere to put: dates of any kind, a link, a company description, roles. An entry carrying one is never merged, so
  * nothing the user wrote is silently dropped.
  */
 export function carriesUnmergedFields(entry: Readonly<Record<string, unknown>>): boolean {
@@ -19,6 +19,7 @@ export function carriesUnmergedFields(entry: Readonly<Record<string, unknown>>):
 	return (
 		filled(website?.url) ||
 		filled(website?.label) ||
+		filled(entry.companyDescription) ||
 		filled(entry.period) ||
 		Boolean(dates?.start || dates?.end || dates?.present === true || filled(dates?.raw)) ||
 		(Array.isArray(entry.roles) && entry.roles.length > 0)

@@ -47,6 +47,15 @@ describe("buildOdtFiles", () => {
 		expect(text.split(data.basics.name)).toHaveLength(2);
 	});
 
+	it("prints an experience entry's company description under its company", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.experience.items[0];
+		if (!item) throw new Error("Missing experience fixture");
+		item.companyDescription = "Independent design studio";
+		const text = contentText(data);
+		expect(text.indexOf("Independent design studio")).toBeGreaterThan(text.indexOf(item.company));
+	});
+
 	it("drops characters XML forbids, so pasted control characters can't corrupt the file", () => {
 		const data = structuredClone(sampleResumeData);
 		data.basics.email = "david\u0002@email.com";

@@ -329,6 +329,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 						.map((item) => ({
 							...itemBase(item),
 							company: item.company ?? "",
+							companyDescription: "",
 							position: item.position ?? "",
 							location: item.location ?? "",
 							period: item.date ?? "",
@@ -486,6 +487,7 @@ export function parseReactiveResumeV4JSON(json: string): ResumeData {
 						id: item.id || generateId(),
 						hidden: !(item.visible ?? true),
 						company: item.name?.trim() || `#${index + 1}`,
+						companyDescription: "",
 						position: isDescriptionOnly ? "" : (item.description ?? ""),
 						location: item.location ?? "",
 						period: item.date ?? "",

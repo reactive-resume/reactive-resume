@@ -8,6 +8,7 @@ export const STANDARD_FIELD_REGISTRY = {
 	profiles: { network: ["primary-text"], username: ["secondary-text", "structured-link"] },
 	experience: {
 		company: ["primary-text"],
+		companyDescription: ["secondary-text"],
 		position: ["secondary-text"],
 		location: ["secondary-text"],
 		period: ["secondary-text"],

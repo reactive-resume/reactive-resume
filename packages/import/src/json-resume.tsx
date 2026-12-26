@@ -61,6 +61,8 @@ const basicsSchema = z.looseObject({
 const workSchema = z.looseObject({
 	name: z.string().optional(),
 	location: z.string().optional(),
+	// About the company. Files with another value here (null) imported before it was read, so it never fails one.
+	description: z.string().optional().catch(undefined),
 	position: z.string().optional(),
 	url: optionalUrl,
 	startDate: optionalDate,
@@ -183,6 +185,7 @@ function convertJSONResume(jsonResume: JSONResume): ResumeData {
 			id: generateId(),
 			hidden: false,
 			company: work.name || "",
+			companyDescription: work.description?.trim() || "",
 			position: work.position || "",
 			location: work.location || "",
 			period: "",

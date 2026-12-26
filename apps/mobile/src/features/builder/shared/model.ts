@@ -133,7 +133,7 @@ export const sectionMeta: Record<CustomSectionType, SectionMeta> = {
 		untitled: () => t`Untitled experience`,
 		primary: "company",
 		fields: [text("company", () => t`Company`), text("position", () => t`Position`), dates, location, description],
-		more: [website],
+		more: [text("companyDescription", () => t`Company description`), website],
 	},
 	education: {
 		title: () => t`Education`,
@@ -270,11 +270,14 @@ export function sortEntriesByDate(data: Data, section: BuilderSection, locale: s
 	return unresolved;
 }
 
+/** The entry fields that hold HTML; the others are plain text, where "<100 people>" is something typed. */
+const RICH_FIELDS = new Set(["description", "content", "recipient"]);
+
 /** Every field empty (spaces count as empty): nothing worth keeping (B3 and B20 leaving). */
 export function isEmptyEntry(entry: Entry): boolean {
 	for (const [key, value] of Object.entries(entry as Record<string, unknown>)) {
 		if (key === "id" || key === "hidden") continue;
-		if (typeof value === "string" && stripHtml(value).trim()) return false;
+		if (typeof value === "string" && (RICH_FIELDS.has(key) ? stripHtml(value) : value).trim()) return false;
 		if (typeof value === "number" && value > 0) return false;
 		if (Array.isArray(value) && value.some((v) => (typeof v === "string" ? v.trim() : v))) return false;
 		if (key === "website" && str((value as { url?: string }).url)) return false;

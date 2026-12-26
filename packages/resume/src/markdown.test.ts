@@ -136,6 +136,28 @@ describe("buildMarkdown", () => {
 		expect(buildMarkdown(data)).toContain("## Testimonials\n\n- **Alex Example**\n\n  Excellent collaborator.\n");
 	});
 
+	it("prints an experience entry's company description under its heading", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.experience.items[0];
+		if (!item) throw new Error("Missing experience fixture");
+		item.companyDescription = "Independent design studio";
+		const md = buildMarkdown(data);
+		expect(md.indexOf("Independent design studio")).toBeGreaterThan(md.indexOf(`### ${item.company}`));
+		// Plain text: a leading "#" isn't a heading.
+		item.companyDescription = "# Independent design studio";
+		expect(buildMarkdown(data)).toContain("\n\n_# Independent design studio_\n\n");
+		item.roles = [{ id: "role", position: "Lead", period: "", description: "" }];
+		expect(buildMarkdown(data)).toContain("Independent design studio");
+	});
+
+	it("renders experience entries read straight from storage without a company description", () => {
+		const data = structuredClone(sampleResumeData);
+		for (const item of data.sections.experience.items as Partial<(typeof data.sections.experience.items)[number]>[])
+			delete item.companyDescription;
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["experience"], sidebar: [] }];
+		expect(() => buildMarkdown(data)).not.toThrow();
+	});
+
 	it.each(Object.keys(sampleResumeData.sections) as SectionType[])(
 		"leaves out %s and its heading while its only entry is a draft",
 		(type) => {

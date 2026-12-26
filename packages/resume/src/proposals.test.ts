@@ -2,6 +2,7 @@ import type { Proposal } from "./proposals";
 import { describe, expect, it } from "vite-plus/test";
 import { experienceItemSchema } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { createEntry } from "./entries";
 import {
 	additionAfter,
 	additionParts,
@@ -140,6 +141,7 @@ it("compares structural snapshots by content across JSONB/date-normalized key or
 			id: "legacy",
 			hidden: false,
 			company: "Kettle",
+			companyDescription: "",
 			position: "Designer",
 			location: "",
 			period: "",
@@ -191,6 +193,41 @@ it("compares structural snapshots by content across JSONB/date-normalized key or
 	changed.basics.name = "Different author change";
 	expect(applyProposal(changed, proposal)).toBe(false);
 	expect(changed.basics.name).toBe("Different author change");
+});
+
+it("keeps structural reviews from before company descriptions pending on entries without one", () => {
+	const data = structuredClone(defaultResumeData);
+	const item = experienceItemSchema.parse({ ...createEntry("experience"), company: "Kettle" });
+	data.sections.experience.items = [item];
+	const legacyItem: Record<string, unknown> = { ...item };
+	delete legacyItem.companyDescription;
+	const legacySections = { ...data.sections, experience: { ...data.sections.experience, items: [legacyItem] } };
+	const before = JSON.stringify({
+		basics: data.basics,
+		summary: data.summary,
+		sections: legacySections,
+		customSections: data.customSections,
+		layout: data.metadata.layout,
+	});
+	const after = structuredClone(data);
+	after.basics.headline = "Design lead";
+	const proposal: Proposal = {
+		id: "legacy-snapshot",
+		source: "assistant",
+		status: "pending",
+		target: { sectionId: "resume", field: "data" },
+		location: "Resume",
+		before: "Headline: —",
+		after: "Headline: Design lead",
+		why: "Requested.",
+		snapshot: { before, after: resumeStructureSnapshot(after) },
+	};
+	expect(getProposalState(data, proposal)).toBe("pending");
+	const described = structuredClone(data);
+	const [entry] = described.sections.experience.items;
+	if (!entry) throw new Error("Expected an experience entry");
+	entry.companyDescription = "Design studio";
+	expect(getProposalState(described, proposal)).toBe("stale");
 });
 
 it("rejects ambiguous paragraphs instead of replacing the first occurrence", () => {

@@ -109,6 +109,22 @@ describe("renderCustomSection", () => {
 	});
 });
 
+describe("experience", () => {
+	it("prints the company description after the company, with or without roles", () => {
+		const section = structuredClone(sampleResumeData.sections.experience);
+		const [item] = section.items;
+		if (!item) throw new Error("Missing experience fixture");
+		section.items = [item];
+		item.companyDescription = "Independent design studio";
+		const text = () => JSON.stringify(renderBuiltInSection("experience", section, HEX));
+		expect(text()).toContain("Independent design studio");
+		item.roles = [{ id: "role", position: "Lead", period: "2024", description: "" }];
+		expect(text()).toContain("Independent design studio");
+		item.companyDescription = "  ";
+		expect(text()).not.toContain('"  "');
+	});
+});
+
 describe("draft entries", () => {
 	it("prints named entries without the drafts beside them in built-in and custom sections", () => {
 		const item = sampleResumeData.sections.projects.items[0];

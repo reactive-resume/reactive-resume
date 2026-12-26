@@ -11,6 +11,7 @@ const experienceItem = (overrides: Partial<ExperienceItem> = {}): ExperienceItem
 	id: "exp-1",
 	hidden: false,
 	company: "Analytical Engines",
+	companyDescription: "",
 	position: "Engineer",
 	location: "London",
 	period: "Jan 2020 - Present",
@@ -525,6 +526,17 @@ describe("entries that are part of the one above (J2-02)", () => {
 		expect(data.sections.experience.items[0]?.description).toBe(
 			"<p>Shipped &lt;script&gt; &amp; more to customers in twelve markets across the region by</p>",
 		);
+	});
+
+	it("never merges an entry with a company description, which the merge would lose", () => {
+		const data = imported();
+		const item = data.sections.experience.items[1];
+		if (!item) throw new Error("Missing fragment");
+		item.companyDescription = "Design studio";
+		const before = structuredClone(data);
+
+		expect(mergeIntoPreviousEntry(data, "/sections/experience/items/1")).toBe(false);
+		expect(data).toEqual(before);
 	});
 
 	it("treats an undated degree as a real entry that needs dates", () => {

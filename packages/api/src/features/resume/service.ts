@@ -30,7 +30,7 @@ import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { detachEmbeddedLetters } from "@reactive-resume/resume/cover-letter";
 import { applyResumePatches, describeResumePatchError, ResumePatchError } from "@reactive-resume/resume/patch";
-import { withSavedMetadata } from "@reactive-resume/schema/resume/data";
+import { keepCompanyDescriptions, withSavedMetadata } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { isValidSlug } from "@reactive-resume/schema/resume/slug";
 import { generateId } from "@reactive-resume/utils/string";
@@ -622,7 +622,7 @@ export const resumeService = {
 			const updated = await resumeService.update({
 				id: input.resumeId,
 				userId: input.userId,
-				// A version saved without the web page's custom CSS or a file name is restored without them.
+				// A version saved without the web page's custom CSS, a file name or company descriptions is restored without them.
 				data: withSavedMetadata(version.data),
 				aiOperationIds: version.aiOperationIds,
 				expectedUpdatedAt: current.updatedAt,
@@ -969,6 +969,8 @@ export const resumeService = {
 				const savedFileName = (existing.data as ResumeData | null)?.metadata?.fileName;
 				if (normalizedData && savedFileName && normalizedData.metadata.fileName === undefined)
 					normalizedData.metadata.fileName = savedFileName;
+				// And for the company description of each experience entry.
+				if (normalizedData && existing.data) keepCompanyDescriptions(normalizedData, existing.data);
 				if (normalizedData)
 					await adoptEmbeddedLetters(tx, {
 						userId: input.userId,

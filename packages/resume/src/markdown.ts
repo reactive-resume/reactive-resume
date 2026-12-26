@@ -225,12 +225,20 @@ function renderExperience(section: Sections["experience"]): string[] {
 	for (const item of items) {
 		const roles = item.roles.filter((role) => role.position.trim());
 		if (roles.length > 0) {
-			blocks.push(entryHeading(item.company, undefined, item.period), italicLine([item.location]));
+			blocks.push(
+				entryHeading(item.company, undefined, item.period),
+				italicLine([item.location]),
+				italicLine([item.companyDescription?.trim()]),
+			);
 			for (const role of roles) {
 				blocks.push(italicLine([role.position, role.period]), htmlToMarkdown(role.description));
 			}
 		} else {
-			blocks.push(entryHeading(item.company, item.position, item.period), italicLine([item.location]));
+			blocks.push(
+				entryHeading(item.company, item.position, item.period),
+				italicLine([item.location]),
+				italicLine([item.companyDescription?.trim()]),
+			);
 		}
 		blocks.push(htmlToMarkdown(item.description));
 		blocks.push(link(item.website.label, item.website.url));

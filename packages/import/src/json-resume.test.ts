@@ -66,6 +66,7 @@ describe("parseJSONResume", () => {
 			work: [
 				{
 					name: "Acme Corp",
+					description: "Industrial automation",
 					position: "Senior Engineer",
 					location: "Berlin",
 					startDate: "2020-01-15",
@@ -84,10 +85,16 @@ describe("parseJSONResume", () => {
 
 		const item = result.sections.experience.items[0]!;
 		expect(item.company).toBe("Acme Corp");
+		expect(item.companyDescription).toBe("Industrial automation");
 		expect(item.position).toBe("Senior Engineer");
 		expect(item.location).toBe("Berlin");
 		expect(item.dates).toEqual({ start: "2020-01", end: "2024", present: false });
 		expect(item.description).toContain("Shipped X");
+	});
+
+	it("imports a work entry whose description is null", () => {
+		const result = parseJSONResume(JSON.stringify({ work: [{ name: "Acme Corp", description: null }] }));
+		expect(result.sections.experience.items[0]).toMatchObject({ company: "Acme Corp", companyDescription: "" });
 	});
 
 	it("maps education entries (filters when institution is missing)", () => {

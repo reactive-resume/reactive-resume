@@ -26,6 +26,7 @@ function fixture() {
 			...createEntry("experience"),
 			id: "job",
 			company: "Kettle",
+			companyDescription: "Design studio",
 			roles: [
 				{
 					id: "role",
@@ -59,6 +60,7 @@ function fixture() {
 		Research: "Forschung",
 		Advanced: "Fortgeschritten",
 		Interviews: "Interviews",
+		"Design studio": "Designstudio",
 		Designer: "Designerin",
 		"During college": "Während des Studiums",
 		"Led reviews.": "Leitete Reviews.",
@@ -90,6 +92,7 @@ it("covers visible nested text and applies one reviewable translation without ch
 		"teams",
 		" & tools.",
 		"Kettle",
+		"Design studio",
 		"Designer",
 		"During college",
 		"Led reviews.",
@@ -118,6 +121,7 @@ it("covers visible nested text and applies one reviewable translation without ch
 		link: "https://example.test/permit",
 	});
 	expect(next.summary.content).toBe("<p>Aufgebaute <strong>Teams</strong> &amp; Werkzeuge.</p>");
+	expect(next.sections.experience.items[0]?.companyDescription).toBe("Designstudio");
 	expect(next.sections.experience.items[0]?.roles[0]?.position).toBe("Designerin");
 	expect(next.sections.experience.items[0]?.roles[0]?.period).toBe("Während des Studiums");
 	expect(next.sections.experience.items[0]?.roles[0]?.dates).toEqual({

@@ -309,6 +309,12 @@ export function resumeStructureSnapshot(data: ResumeData): string {
 	) as ResumeData;
 	upgradeResumeDates(content);
 	syncResumeDates(content);
+	// Snapshots taken before experience entries had a company description match the same entry with an empty one.
+	for (const section of [content.sections.experience, ...content.customSections]) {
+		for (const item of section.items as Record<string, unknown>[]) {
+			if (item.companyDescription === "") delete item.companyDescription;
+		}
+	}
 	return stableJson({
 		basics: content.basics,
 		summary: content.summary,

@@ -530,6 +530,10 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"type": "string",
 										"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
 									},
+									"companyDescription": {
+										"description": "A short line about what the company or organization does, printed under its name. A save without this field keeps the saved line; an empty string clears it.",
+										"type": "string"
+									},
 									"position": {
 										"type": "string",
 										"description": "The position held at the company or organization. Used when there is only a single role. If multiple roles are provided in the 'roles' field, this serves as a summary title or can be left blank."
@@ -2619,6 +2623,10 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 										"company": {
 											"type": "string",
 											"description": "The name of the company or organization. Empty while the entry is a draft, which isn't printed."
+										},
+										"companyDescription": {
+											"description": "A short line about what the company or organization does, printed under its name. A save without this field keeps the saved line; an empty string clears it.",
+											"type": "string"
 										},
 										"position": {
 											"type": "string",

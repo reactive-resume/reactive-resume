@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { resumeDataSchema } from "./data";
+import { parseResumeData, resumeDataSchema } from "./data";
 import { defaultResumeData } from "./default";
 import { sampleResumeData } from "./sample";
 import { parseResumeDataForWrite, writableResumeDataSchema } from "./write";
@@ -28,6 +28,16 @@ describe("writableResumeDataSchema", () => {
 				metadata: { ...metadata, styleRules: null },
 			}).success,
 		).toBe(false);
+	});
+
+	it("accepts experience entries saved before they had a company description", () => {
+		const data = structuredClone(sampleResumeData) as Record<string, unknown> & typeof sampleResumeData;
+		for (const item of data.sections.experience.items as Record<string, unknown>[]) delete item.companyDescription;
+		const parsed = writableResumeDataSchema.safeParse(data);
+		expect(parsed.success).toBe(true);
+		// Left missing, so the server can tell an older app's save from one that clears the line.
+		expect(parsed.data?.sections.experience.items.every((item) => item.companyDescription === undefined)).toBe(true);
+		expect(parseResumeData(data).sections.experience.items.every((item) => item.companyDescription === "")).toBe(true);
 	});
 
 	it("preserves historical stylesheet normalization", () => {

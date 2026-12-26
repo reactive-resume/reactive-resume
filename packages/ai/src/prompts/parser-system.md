@@ -33,6 +33,7 @@ You are a strict resume extraction engine for {{FORMAT_HEADER}}. Convert the att
   {{EXTRA_RULES}}- IDs: generate unique UUIDs for all `id` fields.
 - `hidden`: default to `false` unless explicitly indicated otherwise.
 - `columns`: default to `1` unless clearly multi-column by content intent.
+- `companyDescription`: only a line that says what the employer itself does; never duties or achievements, which belong in `description`.
 - `website`: when missing, use `{ "url": "", "label": "" }`.
 
 ## Section Mapping

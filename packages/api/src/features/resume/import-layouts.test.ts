@@ -76,3 +76,19 @@ it("keeps a wrapped rail contact as identity and preserves every displayed name 
 	expect(data.customSections).toEqual([]);
 	expect(data.sections.experience.items).toHaveLength(4);
 });
+
+it.each(pdfImportCases.filter((c) => c.kind === "date"))(
+	"keeps a printed company description in the entry's body / $template / $period / $index",
+	async (c) => {
+		const source = pdfImportSource(c);
+		for (const item of source.sections.experience.items) item.companyDescription = "Independent design studio";
+		const data = await save(await createResumePdfFile({ data: source, template: c.template, filename: "resume.pdf" }));
+		expect(pdfExperienceFields(data.sections.experience.items)).toEqual(
+			pdfExperienceFields(source.sections.experience.items).map((item) => ({
+				...item,
+				description: `<p>Independent design studio</p>${item.description}`,
+			})),
+		);
+	},
+	60000,
+);

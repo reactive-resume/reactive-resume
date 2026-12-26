@@ -55,6 +55,7 @@ export function pdfImportSource(c: (typeof pdfImportCases)[number]) {
 	if (!original) throw new Error("Missing sample role");
 	data.sections.experience.items = [0, 1, 2].map((i) => ({
 		...original,
+		companyDescription: "",
 		id: generateId(),
 		company: ["Orbital Labs", "eBay", "3M"][i] ?? "",
 		position: ["Engineer, Platform", "Director, Product", "Staff Engineer"][i] ?? "",
