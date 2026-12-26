@@ -1,6 +1,10 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import type { DateFormatChoice } from "@reactive-resume/schema/resume/dates";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { withSavedMetadata } from "@reactive-resume/schema/resume/data";
+import { setDateFormat, syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 
 // The DB layer and side-effecting helpers are mocked; the branching in service.ts is what's under test.
 
@@ -407,6 +411,54 @@ describe("update", () => {
 		expect(descriptionsOf(cleared.update.set)).toEqual(["", ""]);
 	});
 
+	describe("compact dates (03/22)", () => {
+		const withDates = (choice: DateFormatChoice): ResumeData => {
+			const data = parseStoredResumeData(structuredClone(sampleResumeData));
+			setDateFormat(data.metadata.page, choice);
+			syncResumeDates(data);
+			return data;
+		};
+		const save = async (saved: ResumeData, data: ResumeData) => {
+			const { update } = updateHarness({ slug: "resume", data: saved });
+			await resumeService.update({ id: "r1", userId: "u1", data });
+			const written = (update.set.mock.calls[0]?.[0] as { data?: ResumeData } | undefined)?.data;
+			if (!written) throw new Error("Nothing was saved.");
+			return { page: written.metadata.page, entry: written.sections.experience.items[0] };
+		};
+		const saved = withDates("compact");
+		const entry = saved.sections.experience.items[0];
+
+		it("stay when an older app's save leaves the setting out, with the text printed to match", async () => {
+			// What an older app sends: it drops the field it doesn't know and prints plain numeric dates.
+			const olderApp = withDates("numeric");
+			const written = await save(saved, olderApp);
+			expect(olderApp.sections.experience.items[0]?.period).toMatch(/^\d\d\/\d{4}/);
+			expect(written.page).toMatchObject({ dateFormat: "numeric", shortYear: true });
+			expect(written.entry).toMatchObject({ period: entry?.period, dates: entry?.dates });
+			expect(written.entry?.period).toMatch(/^\d\d\/\d\d /);
+		});
+
+		it.each(["short", "numeric"] as const)("turn off when a current app switches to %s dates", async (choice) => {
+			const written = await save(saved, withSavedMetadata(withDates(choice)));
+			expect(written.page.dateFormat).toBe(choice);
+			expect(written.page).not.toHaveProperty("shortYear");
+			expect(written.entry).toMatchObject({
+				period: withDates(choice).sections.experience.items[0]?.period,
+				dates: entry?.dates,
+			});
+		});
+
+		it("turn off when an older app switches to another format", async () => {
+			expect((await save(saved, withDates("long"))).page).not.toHaveProperty("shortYear");
+		});
+
+		it("turn on from a current app, and leave resumes that don't use them without the field", async () => {
+			expect((await save(withDates("numeric"), withSavedMetadata(saved))).page.shortYear).toBe(true);
+			const numeric = await save(withDates("numeric"), withSavedMetadata(withDates("numeric")));
+			expect(numeric.page).not.toHaveProperty("shortYear");
+		});
+	});
+
 	it("restores a version saved before the download file name without the current name", async () => {
 		const currentData = createSemanticResumeData();
 		currentData.metadata.fileName = "Jordan-Acme";
@@ -552,6 +604,22 @@ describe("patch", () => {
 			expect(data).toEqual(before);
 		},
 	);
+
+	it("drops the two-digit year setting when a patch moves to another date format", async () => {
+		const data = parseStoredResumeData(structuredClone(sampleResumeData));
+		setDateFormat(data.metadata.page, "compact");
+		const { tx, update } = createPatchTx({ data, isLocked: false, updatedAt: new Date() });
+
+		await resumeService.patchInTransaction(tx as never, {
+			id: "r1",
+			userId: "u1",
+			operations: [{ op: "replace", path: "/metadata/page/dateFormat", value: "long" }],
+		});
+
+		const written = update.set.mock.calls[0]?.[0] as { data: ResumeData };
+		expect(written.data.metadata.page.dateFormat).toBe("long");
+		expect(written.data.metadata.page).not.toHaveProperty("shortYear");
+	});
 
 	it("normalizes stored legacy data before validating newly submitted patch values", async () => {
 		const data = structuredClone(defaultResumeData);

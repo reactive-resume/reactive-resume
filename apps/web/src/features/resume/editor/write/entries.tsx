@@ -1,7 +1,7 @@
 import type { EntryWriter } from "./fields";
 import type { Entry } from "./model";
 import type { CustomSectionType, RoleItem, Website } from "@reactive-resume/schema/resume/data";
-import type { DateFormat, ResumeDates } from "@reactive-resume/schema/resume/dates";
+import type { DateFormatChoice, ResumeDates } from "@reactive-resume/schema/resume/dates";
 import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
@@ -22,7 +22,7 @@ import { ChipInput } from "@/components/input/chip-input";
 import { ColorPicker } from "@/components/input/color-picker";
 import { IconPicker } from "@/components/input/icon-picker";
 
-export type PageSettings = { locale: string; dateFormat?: DateFormat | undefined };
+export type PageSettings = { locale: string; dateFormat?: DateFormatChoice | undefined };
 
 type FieldSetProps = { entry: Entry; write: EntryWriter; page: PageSettings; locked: boolean };
 

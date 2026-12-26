@@ -4,6 +4,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { useNavigate, useRouteContext, useSearch } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { dateFormatOf } from "@reactive-resume/schema/resume/dates";
 import { Alert, AlertDescription } from "@reactive-resume/ui/components/alert";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -30,8 +31,8 @@ export function WritePanel() {
 	const locked = useIsResumeLocked();
 	const locale = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.page.locale);
 	// The selector hook reads `undefined` as "no resume yet", so optional values need a fallback.
-	const dateFormat = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.page.dateFormat ?? null);
-	const page = { locale, dateFormat: dateFormat ?? undefined };
+	const dateFormat = useCurrentBuilderResumeSelector((resume) => dateFormatOf(resume.data.metadata.page));
+	const page = { locale, dateFormat };
 	const selection = useEditorStore((state) => state.selection);
 	const view = viewOf(selection);
 

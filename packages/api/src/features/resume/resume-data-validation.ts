@@ -26,6 +26,8 @@ function parseApiResumeData(data: unknown, code: "BAD_REQUEST" | "INTERNAL_SERVE
 export const parseWritableResumeData = (data: unknown) => {
 	const parsed = parseApiResumeData(data, "BAD_REQUEST", "Resume data does not match the canonical schema.");
 	upgradeResumeDates(parsed);
+	// Belongs to numeric dates: left behind by a patch to another format, it would come back with the next numeric one.
+	if (parsed.metadata.page.dateFormat !== "numeric") delete parsed.metadata.page.shortYear;
 	syncResumeDates(parsed);
 	return parsed;
 };

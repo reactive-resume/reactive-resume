@@ -30,7 +30,7 @@ import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { detachEmbeddedLetters } from "@reactive-resume/resume/cover-letter";
 import { applyResumePatches, describeResumePatchError, ResumePatchError } from "@reactive-resume/resume/patch";
-import { keepCompanyDescriptions, withSavedMetadata } from "@reactive-resume/schema/resume/data";
+import { keepCompanyDescriptions, keepShortYear, withSavedMetadata } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { isValidSlug } from "@reactive-resume/schema/resume/slug";
 import { generateId } from "@reactive-resume/utils/string";
@@ -971,6 +971,8 @@ export const resumeService = {
 					normalizedData.metadata.fileName = savedFileName;
 				// And for the company description of each experience entry.
 				if (normalizedData && existing.data) keepCompanyDescriptions(normalizedData, existing.data);
+				// And for compact dates, which those apps read as plain numeric ones.
+				if (normalizedData && existing.data) keepShortYear(normalizedData, existing.data);
 				if (normalizedData)
 					await adoptEmbeddedLetters(tx, {
 						userId: input.userId,

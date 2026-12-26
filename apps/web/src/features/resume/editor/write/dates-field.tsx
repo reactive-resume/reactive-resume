@@ -1,8 +1,9 @@
-import type { DateFormat, ResumeDates, YearMonth } from "@reactive-resume/schema/resume/dates";
+import type { DateFormatChoice, ResumeDates, YearMonth } from "@reactive-resume/schema/resume/dates";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import {
+	dateFormatChoices,
 	formatEditableYearMonth,
 	formatResumeDates,
 	formatYearMonth,
@@ -17,7 +18,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input, inputBaseClassName } from "@reactive-resume/ui/components/input";
 import { cn } from "@reactive-resume/utils/style";
 
-type DateSettings = { locale: string; format?: DateFormat | undefined };
+type DateSettings = { locale: string; format?: DateFormatChoice | undefined };
 
 /** What someone typed as a date: a year-month, null when cleared, or undefined when it can't be read. */
 function readTypedDate(text: string, locale: string): YearMonth | null | undefined {
@@ -131,7 +132,11 @@ export function DatesField({
 	const reversed = !single && !dates.present && dates.start && dates.end && isBefore(dates.end, dates.start);
 	const custom = dates.raw !== undefined;
 	const preset = formatResumeDates(current, { locale, format });
-	const parsed = custom && dates.raw !== preset ? readLegacyDates(dates.raw ?? "", { locale, single }) : current;
+	// Untouched printed text stands for its dates, also after the format changed: "03/22" can't be read back.
+	const untouched = dateFormatChoices.some(
+		(choice) => formatResumeDates(current, { locale, format: choice }) === dates.raw,
+	);
+	const parsed = custom && !untouched ? readLegacyDates(dates.raw ?? "", { locale, single }) : current;
 	const canUseFields = parsed.raw === undefined;
 	const unreadable = hasUnreadableDateText(dates);
 	const invalidText = !custom ? invalid.start || (!dates.present ? invalid.end : null) : null;

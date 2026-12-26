@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { ResumeDates } from "@reactive-resume/schema/resume/dates";
+import type { DateFormatChoice, ResumeDates } from "@reactive-resume/schema/resume/dates";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -39,11 +39,11 @@ describe("DatesField", () => {
 	});
 });
 
-type EditorProps = { initial: ResumeDates; single?: boolean; locale?: string };
+type EditorProps = { initial: ResumeDates; single?: boolean; locale?: string; format?: DateFormatChoice };
 
-function Editor({ initial, single = false, locale = "en-US" }: EditorProps) {
+function Editor({ initial, single = false, locale = "en-US", format = "short" }: EditorProps) {
 	const [dates, setDates] = useState(initial);
-	return <DatesField dates={dates} locale={locale} format="short" single={single} onChange={setDates} />;
+	return <DatesField dates={dates} locale={locale} format={format} single={single} onChange={setDates} />;
 }
 
 describe("editing a printed date", () => {
@@ -76,6 +76,38 @@ describe("editing a printed date", () => {
 		fireEvent.focus(input);
 
 		expect(input.value).toBe("Mar 2022");
+	});
+});
+
+describe("compact dates (03/98)", () => {
+	const field = (format: DateFormatChoice, initial: ResumeDates) => (
+		<I18nProvider i18n={i18n}>
+			<Editor initial={initial} format={format} single />
+		</I18nProvider>
+	);
+
+	it("edits with the whole year and doesn't save a two-digit one", () => {
+		render(field("compact", { start: "1998-03", end: null, present: false }));
+		const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Date" });
+		expect(input.value).toBe("03/98");
+
+		fireEvent.focus(input);
+		expect(input.value).toBe("03/1998");
+		fireEvent.change(input, { target: { value: "04/98" } });
+		expect(screen.getByText(/isn't saved/)).toBeInTheDocument();
+		fireEvent.change(input, { target: { value: "04/1998" } });
+		fireEvent.blur(input);
+		expect(input.value).toBe("04/98");
+	});
+
+	it("returns untouched custom text to its dates, also after the format changed", async () => {
+		const initial: ResumeDates = { start: "1998-03", end: null, present: false };
+		const view = render(field("compact", initial));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Custom text" }));
+		expect(screen.getByRole("textbox", { name: "Date" })).toHaveValue("03/98");
+		view.rerender(field("long", initial));
+		await userEvent.click(screen.getByRole("checkbox", { name: "Custom text" }));
+		expect(screen.getByRole("textbox", { name: "Date" })).toHaveValue("March 1998");
 	});
 });
 

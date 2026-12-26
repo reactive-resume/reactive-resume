@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createEntry } from "@reactive-resume/resume/entries";
-import { formatYearMonth, readLegacyDates, syncResumeDates } from "@reactive-resume/schema/resume/dates";
+import { dateFormatOf, formatYearMonth, readLegacyDates, syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { stripHtml } from "@reactive-resume/utils/string";
 import { BuilderScreen, editResume, useBuilderParams, useLocked, useResumeData, useSaveWord } from "../shared/document";
 import { createEntryWith, deleteEntry } from "../shared/entries";
@@ -171,7 +171,7 @@ export function EntryScreen({ isNew = false }: { isNew?: boolean }) {
 
 	const dates = datesOf(entry, locale, false);
 	const show = (value: YearMonth | null) =>
-		value ? formatYearMonth(value, { locale, format: data.metadata.page.dateFormat }) : "";
+		value ? formatYearMonth(value, { locale, format: dateFormatOf(data.metadata.page) }) : "";
 	const reversed = !!dates.start && !!dates.end && !dates.present && dates.end < dates.start;
 	const setDates = (next: Partial<ResumeDates>) =>
 		change("dates", (e) => {

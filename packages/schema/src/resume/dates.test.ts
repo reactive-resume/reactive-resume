@@ -2,12 +2,15 @@ import type { ResumeData } from "./data";
 import { describe, expect, it } from "vite-plus/test";
 import { parseResumeData } from "./data";
 import {
+	dateFormatChoices,
+	dateFormatOf,
 	formatEditableYearMonth,
 	formatResumeDates,
 	formatYearMonth,
 	getPresentLabel,
 	inferDateFormat,
 	readLegacyDates,
+	setDateFormat,
 	syncResumeDates,
 	resumeDatesToPeriod,
 } from "./dates";
@@ -69,6 +72,11 @@ describe("inferDateFormat", () => {
 		expect(inferDateFormat(["Mar 2020 - Present", "Sept 2019 - Dec 2019"], "en-US")).toBe("short");
 		expect(inferDateFormat(["03/2020 - 06/2021"], "en-US")).toBe("numeric");
 		expect(inferDateFormat(["2020-03 - 2021-06"], "en-US")).toBe("iso");
+	});
+
+	it("doesn't guess a century from a two-digit year", () => {
+		expect(inferDateFormat(["03/20 - 06/21", "09/26"], "en-US")).toBe("short");
+		expect(single("09/26")).toEqual({ start: null, end: null, present: false, raw: "09/26" });
 	});
 
 	it("counts an expected end date", () => {
@@ -139,6 +147,7 @@ describe("formatYearMonth", () => {
 		["short", "en-US", "Mar 2022"],
 		["long", "en-US", "March 2022"],
 		["numeric", "en-US", "03/2022"],
+		["compact", "en-US", "03/22"],
 		["iso", "en-US", "2022-03"],
 	] as const)("prints 2022-03 as %s in %s", (format, locale, expected) => {
 		expect(formatYearMonth("2022-03", { locale, format })).toBe(expected);
@@ -147,6 +156,7 @@ describe("formatYearMonth", () => {
 	it.each([
 		["ar-SA", "short", "٢٠١٩"],
 		["ar-SA", "iso", "2019"],
+		["en-US", "compact", "2019"],
 	] as const)("prints a year-only date in %s (%s) in its month dates' digits", (locale, format, expected) => {
 		expect(formatYearMonth("2019", { locale, format })).toBe(expected);
 	});
@@ -182,6 +192,8 @@ describe("formatEditableYearMonth", () => {
 		["en-US", "short", "2022-03", "Mar 2022"],
 		["en-US", "numeric", "2022-03", "03/2022"],
 		["en-US", "short", "2022", "2022"],
+		["en-US", "compact", "2022-03", "03/2022"],
+		["en-US", "compact", "1998-03", "03/1998"],
 	] as const)("keeps %s %s text that reads back as %s", (locale, format, value, text) => {
 		expect(formatEditableYearMonth(value, { locale, format })).toBe(text);
 	});
@@ -205,6 +217,14 @@ describe("formatResumeDates", () => {
 		expect(formatResumeDates({ start: "2014", end: "2018", present: false }, options)).toBe("2014 – 2018");
 		expect(formatResumeDates({ start: "2021-06", end: null, present: false }, options)).toBe("Jun 2021");
 		expect(formatResumeDates({ start: null, end: null, present: false }, options)).toBe("");
+	});
+
+	it("prints compact ranges, keeping year-only dates whole", () => {
+		const compact = { locale: "en-US", format: "compact" } as const;
+		expect(formatResumeDates({ start: "2022-03", end: "2026-09", present: false }, compact)).toBe("03/22 – 09/26");
+		expect(formatResumeDates({ start: "2022-03", end: null, present: true }, compact)).toBe("03/22 – Present");
+		expect(formatResumeDates({ start: "2014", end: "2018-06", present: false }, compact)).toBe("2014 – 06/18");
+		expect(formatResumeDates({ start: "2014", end: "2018", present: false }, compact)).toBe("2014 – 2018");
 	});
 });
 
@@ -291,6 +311,42 @@ describe("syncResumeDates", () => {
 		expect(job(next)?.period).toBe(
 			`2022年3月 – ${formatResumeDates({ start: null, end: null, present: true }, { locale: "ja-JP" })}`,
 		);
+	});
+
+	it("keeps centuries while switching to and from compact dates, with a save and reopen at every step", () => {
+		let data = parseResumeData(resume("March 1998 - September 2026"));
+		const texts: Record<string, string | undefined> = {};
+		for (const choice of [...dateFormatChoices, ...dateFormatChoices.toReversed()]) {
+			setDateFormat(data.metadata.page, "compact");
+			syncResumeDates(data);
+			expect(job(data)?.period).toBe("03/98 – 09/26");
+			data = parseResumeData(JSON.parse(JSON.stringify(data)));
+			expect(dateFormatOf(data.metadata.page)).toBe("compact");
+
+			setDateFormat(data.metadata.page, choice);
+			syncResumeDates(data);
+			data = parseResumeData(JSON.parse(JSON.stringify(data)));
+			expect(dateFormatOf(data.metadata.page)).toBe(choice);
+			expect(job(data)?.dates).toEqual({ start: "1998-03", end: "2026-09", present: false });
+			texts[choice] = job(data)?.period;
+		}
+		expect(texts).toEqual({
+			short: "Mar 1998 – Sep 2026",
+			long: "March 1998 – September 2026",
+			numeric: "03/1998 – 09/2026",
+			compact: "03/98 – 09/26",
+			iso: "1998-03 – 2026-09",
+		});
+	});
+
+	it("stores compact dates in a form apps built before them can print, and nothing for other formats", () => {
+		const { page } = resume("2020").metadata;
+		const before = structuredClone(page);
+		setDateFormat(page, "compact");
+		expect(page).toEqual({ ...before, dateFormat: "numeric", shortYear: true });
+		setDateFormat(page, "short");
+		expect(page).toStrictEqual(before);
+		expect(parseResumeData(resume("2020")).metadata.page).not.toHaveProperty("shortYear");
 	});
 
 	it.each(["During university / bis heute", "March 2022 - Present", "  Frühjahr — heute  "])(

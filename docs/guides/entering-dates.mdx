@@ -67,7 +67,7 @@ Month names and the word "Present" follow the resume's language, which you set i
 <Steps>
   <Step title="Open Page in Design mode">Select **Design** in the editor bar, then open **Page**.</Step>
   <Step title="Pick a date format">
-    Choose one of the four formats in **Date format**. Every date using the date fields changes at once. Custom date
+    Choose one of the five formats in **Date format**. Every date using the date fields changes at once. Custom date
     text stays as written.
   </Step>
 </Steps>
@@ -84,7 +84,10 @@ Month names and the word "Present" follow the resume's language, which you set i
 | **Mar 2022**   | Short month name and year (the default) |
 | **March 2022** | Full month name and year                |
 | **03/2022**    | Month number and year                   |
+| **03/22**      | Month number and two-digit year         |
 | **2022-03**    | Year and month number (ISO)             |
+
+With **03/22**, year-only dates still print all four digits, and a date shows its whole year (`03/2022`) while you edit it. Type the whole year too: `03/22` on its own isn't saved, because it doesn't say which century you mean. Software that reads your PDF, including the ATS checker here, may not recognize two-digit years, so choose another format if you apply through an ATS.
 
 Resumes brought over from an earlier version of Reactive Resume start with whichever of these formats is closest to how their dates were typed. **Reset design defaults** in the same panel doesn't change your date format.
 
@@ -125,5 +128,6 @@ Keep the custom text, edit it, or enter a readable date and turn off **Custom da
 
 <Note>
   Older mobile apps and update bundles can show custom text as an import warning. Editing dates in those versions
-  replaces custom wording with the preset format. Update the app before editing custom dates.
+  replaces custom wording with the preset format. Update the app before editing custom dates. They also show **03/22**
+  dates as 03/2022; your choice is kept when they save.
 </Note>

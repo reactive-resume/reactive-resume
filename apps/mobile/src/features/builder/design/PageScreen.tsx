@@ -1,10 +1,18 @@
-// Page (from B6): paper A4 · Letter · Free-form, margins (a preset, or each side in 1 pt steps), and the resume's
-// language, which sets section titles, date words and text direction (the content isn't translated).
+// Page (from B6): paper A4 · Letter · Free-form, margins (a preset, or each side in 1 pt steps), the resume's
+// language, which sets section titles, date words and text direction (the content isn't translated), and how dates
+// print.
 import type { PageMargins } from "@reactive-resume/schema/resume/data";
 import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { View } from "react-native";
 import { pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
+import {
+	type DateFormatChoice,
+	dateFormatChoices,
+	dateFormatOf,
+	formatYearMonth,
+	setDateFormat,
+} from "@reactive-resume/schema/resume/dates";
 import { getLanguageName, supportedLocales } from "@reactive-resume/utils/locale";
 import { BuilderScreen, editResume, useResumeData, useSaveWord } from "../shared/document";
 import { applyMargins, MARGINS, type MarginId, matchMargins, PAPER, points } from "./presets";
@@ -38,7 +46,7 @@ const languageName = (locale: string) => {
 export function PageScreen() {
 	const data = useResumeData();
 	const word = useSaveWord();
-	const [picking, setPicking] = useState(false);
+	const [picking, setPicking] = useState<"language" | "dates" | null>(null);
 	const [eachSide, setEachSide] = useState(false);
 	const sides = data ? pageMarginsOf(data.metadata.page) : null;
 	const uneven = sides !== null && (sides.top !== sides.bottom || sides.left !== sides.right);
@@ -59,6 +67,8 @@ export function PageScreen() {
 	});
 	if (!data || !sides) return <BuilderScreen title={t`Page`}>{null}</BuilderScreen>;
 	const page = data.metadata.page;
+	const dateFormat = dateFormatOf(page);
+	const dateSample = (format: DateFormatChoice) => formatYearMonth("2022-03", { locale: page.locale, format });
 	const margins = matchMargins(data.metadata);
 	const sideRows: { side: keyof PageMargins; label: string; smaller: string; larger: string }[] = [
 		{
@@ -102,8 +112,8 @@ export function PageScreen() {
 			status={word}
 			subtitle={null}
 			overlay={
-				picking ? (
-					<BottomSheet title={t`Language`} height={600} onClose={() => setPicking(false)}>
+				picking === "language" ? (
+					<BottomSheet title={t`Language`} height={600} onClose={() => setPicking(null)}>
 						<SheetScrollView>
 							{supportedLocales.map((locale, i) => (
 								<ListRow
@@ -115,7 +125,7 @@ export function PageScreen() {
 									accessibilityState={{ selected: page.locale === locale }}
 									trailing={page.locale === locale ? <Icon name="check" size={24} color="accentText" /> : undefined}
 									onPress={() => {
-										setPicking(false);
+										setPicking(null);
 										if (locale === page.locale) return;
 										haptic("selection");
 										editResume((d) => {
@@ -126,6 +136,27 @@ export function PageScreen() {
 								/>
 							))}
 						</SheetScrollView>
+					</BottomSheet>
+				) : picking === "dates" ? (
+					<BottomSheet title={t`Date format`} height={440} onClose={() => setPicking(null)}>
+						{dateFormatChoices.map((format, i) => (
+							<ListRow
+								key={format}
+								title={dateSample(format)}
+								top={i === 0}
+								last={i === dateFormatChoices.length - 1}
+								accessibilityRole="radio"
+								accessibilityState={{ selected: dateFormat === format }}
+								trailing={dateFormat === format ? <Icon name="check" size={24} color="accentText" /> : undefined}
+								onPress={() => {
+									setPicking(null);
+									if (format === dateFormat) return;
+									haptic("selection");
+									editResume((d) => setDateFormat(d.metadata.page, format));
+									designUndo(t`Date format changed`);
+								}}
+							/>
+						))}
 					</BottomSheet>
 				) : null
 			}
@@ -191,10 +222,12 @@ export function PageScreen() {
 					))
 				: null}
 			<FieldLabel>{t`Language`}</FieldLabel>
-			<ListRow title={languageName(page.locale)} trailing="caret" top last onPress={() => setPicking(true)} />
+			<ListRow title={languageName(page.locale)} trailing="caret" top last onPress={() => setPicking("language")} />
 			<Text variant="ui" color="ink3" style={{ paddingTop: 8, paddingHorizontal: 24 }}>
 				{t`Sets section titles, date words and text direction. Your content isn't translated.`}
 			</Text>
+			<FieldLabel>{t`Date format`}</FieldLabel>
+			<ListRow title={dateSample(dateFormat)} trailing="caret" top last onPress={() => setPicking("dates")} />
 		</BuilderScreen>
 	);
 }
