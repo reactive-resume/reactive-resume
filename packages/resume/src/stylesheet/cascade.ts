@@ -726,6 +726,9 @@ export function resolveStylesheet(
 		const style: Record<string, string | number> = { ...base.style };
 		const specifiedStyleProperties = new Set<string>();
 		for (const property of inheritableProperties) {
+			// Templates color their icons apart from the text around them, so an icon keeps that color until a rule
+			// targets it. A section heading's icon follows its heading.
+			if (property === "color" && node.node.kind === "icon" && node.parent?.node.kind !== "section-heading") continue;
 			const inheritedFromAuthoredRule = parent?.specifiedStyleProperties?.includes(property) && !winners.has(property);
 			if (inheritedFromAuthoredRule) {
 				specifiedStyleProperties.add(property);
