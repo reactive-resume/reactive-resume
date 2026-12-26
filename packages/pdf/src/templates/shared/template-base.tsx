@@ -16,8 +16,16 @@ import {
 } from "./contact-item";
 import { getTemplateMetrics } from "./metrics";
 import { hasTemplatePicture } from "./picture";
-import { Heading, SemanticContactListView, SemanticHeaderPicture, SemanticHeaderView, Text } from "./primitives";
+import {
+	Heading,
+	SemanticContactListView,
+	SemanticHeaderPicture,
+	SemanticHeaderView,
+	Text,
+	useHeaderTextAlignStyle,
+} from "./primitives";
 import { createRtlStyleHelpers } from "./rtl";
+import { composeStyles } from "./styles";
 
 export const useTemplateBase = () => {
 	const { picture, metadata, rtl, columnsReversed } = useRender();
@@ -68,6 +76,8 @@ export const TemplateHeader = ({
 }) => {
 	const { basics, picture } = useRender();
 	const hasPicture = hasTemplatePicture(picture);
+	const nameStyle = useHeaderTextAlignStyle("name");
+	const headlineStyle = useHeaderTextAlignStyle("headline");
 	const contactList = hasContactDetails(basics) && (
 		<SemanticContactListView style={styles.contactList}>
 			<EmailContactItem email={basics.email} style={styles.contactItem} textStyle={styles.contactText} />
@@ -91,8 +101,8 @@ export const TemplateHeader = ({
 
 			<View style={styles.title}>
 				<View style={styles.identity}>
-					<Heading style={styles.name}>{basics.name}</Heading>
-					<Text>{basics.headline}</Text>
+					<Heading style={composeStyles(styles.name, nameStyle)}>{basics.name}</Heading>
+					<Text style={composeStyles(headlineStyle)}>{basics.headline}</Text>
 				</View>
 				{!contactListOutsideTitle && contactList}
 			</View>

@@ -103,6 +103,26 @@ describe("Semantic CSS cascade and structural resolution", () => {
 		expect(result.diagnostics).toEqual([]);
 	});
 
+	it("gives an icon its container's color only in section headings or when a rule asks for it", () => {
+		const icons = node("resume", "resume", {
+			children: [
+				node("header", "header", {
+					children: [node("contact-email", "contact-item", { children: [node("contact-icon", "icon")] })],
+				}),
+				node("heading", "section-heading", { children: [node("heading-icon", "icon")] }),
+			],
+		});
+		const source = "header, section-heading { color: red; }";
+		const inherited = resolveTree(source, icons, context).nodes;
+		const requested = resolveTree(`${source} icon { color: inherit; }`, icons, context).nodes;
+
+		expect(inherited["contact-email"]?.style.color).toBe("red");
+		expect(inherited["contact-icon"]?.style.color).toBeUndefined();
+		expect(inherited["contact-icon"]?.specifiedStyleProperties).not.toContain("color");
+		expect(inherited["heading-icon"]?.style.color).toBe("red");
+		expect(requested["contact-icon"]?.style.color).toBe("red");
+	});
+
 	it("keeps page dimensions local while expanding the same declaration on multiple pages", () => {
 		const pages = [1, 2].map((index) =>
 			node(`page-${index}`, "page", {

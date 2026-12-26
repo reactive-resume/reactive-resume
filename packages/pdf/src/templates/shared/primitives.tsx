@@ -263,6 +263,7 @@ export const Icon = ({
 		<PhosphorIcon
 			{...iconProps}
 			{...props}
+			{...(resolved.style?.color === undefined ? {} : { color: resolved.style.color })}
 			{...(resolvedSize === undefined ? {} : { size: resolvedSize })}
 			{...(opacity === undefined ? {} : { opacity })}
 			style={resolvedStyle}
@@ -292,6 +293,17 @@ export const SemanticHeaderView = ({ style, ...props }: ComponentProps<typeof Vi
 			/>
 		</SemanticNodeKeyProvider>
 	);
+};
+
+/**
+ * Headers that place the name and headline with `alignItems` (centered, or at the right in RTL) give them boxes as wide
+ * as their text, where `text-align` has no room to move them. Once a stylesheet sets it, the box fills the line.
+ * `justify` keeps the box: it is meant for paragraphs, and one set on the page would otherwise send the name to the left.
+ */
+export const useHeaderTextAlignStyle = (part: "name" | "headline"): Style | undefined => {
+	const headerNodeKey = semanticNodeKeys.header(semanticNodeKeys.region(useTemplatePageNodeKey(), "header"));
+	const textAlign = useResolvedNode(semanticNodeKeys.headerPart(headerNodeKey, part)).style?.textAlign;
+	return textAlign === undefined || textAlign === "justify" ? undefined : { width: "100%" };
 };
 
 export const SemanticRegionView = ({ region, style, ...props }: ComponentProps<typeof View> & { region: string }) => {
