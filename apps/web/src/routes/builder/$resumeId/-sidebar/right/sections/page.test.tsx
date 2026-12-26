@@ -52,3 +52,16 @@ describe("page margins", () => {
 		expect(metadata.page).not.toHaveProperty("marginLeft");
 	});
 });
+
+it("switches to compact dates and back", () => {
+	const before = structuredClone(metadata.page);
+	const view = renderPage();
+	fireEvent.click(screen.getByRole("radio", { name: "03/22" }));
+	expect(metadata.page).toEqual({ ...before, dateFormat: "numeric", shortYear: true });
+
+	view.unmount();
+	renderPage();
+	expect(screen.getByRole("radio", { name: "03/22" })).toBeChecked();
+	fireEvent.click(screen.getByRole("radio", { name: "03/2022" }));
+	expect(metadata.page).toStrictEqual({ ...before, dateFormat: "numeric" });
+});

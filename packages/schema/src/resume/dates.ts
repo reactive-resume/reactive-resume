@@ -53,6 +53,26 @@ export type DateFormat = z.infer<typeof dateFormatSchema>;
 
 export const DEFAULT_DATE_FORMAT: DateFormat = "short";
 
+/** The date formats to choose from, in the order they're offered. */
+export const dateFormatChoices = ["short", "long", "numeric", "compact", "iso"] as const;
+
+/**
+ * A stored format, or "compact" (03/22). Compact is stored as `numeric` with `shortYear`: apps built before it can't
+ * print an unknown `dateFormat` and fail on every edit, but read this as 03/2022.
+ */
+export type DateFormatChoice = (typeof dateFormatChoices)[number];
+
+type DateFormatSettings = Pick<ResumeData["metadata"]["page"], "dateFormat" | "shortYear">;
+
+export const dateFormatOf = ({ dateFormat, shortYear }: DateFormatSettings): DateFormatChoice =>
+	dateFormat === "numeric" && shortYear ? "compact" : (dateFormat ?? DEFAULT_DATE_FORMAT);
+
+export function setDateFormat(page: DateFormatSettings, choice: DateFormatChoice) {
+	page.dateFormat = choice === "compact" ? "numeric" : choice;
+	if (choice === "compact") page.shortYear = true;
+	else delete page.shortYear;
+}
+
 export const EMPTY_RESUME_DATES: ResumeDates = { start: null, end: null, present: false };
 
 const labels: Record<string, string> = presentLabels;
@@ -224,7 +244,7 @@ export function upgradeResumeDates(data: ResumeData) {
 
 export type DateFormatOptions = {
 	locale: string;
-	format?: DateFormat | undefined;
+	format?: DateFormatChoice | undefined;
 	/** Defaults to "Present" in the locale. */
 	presentLabel?: string | undefined;
 	/** Defaults to "Expected" in the locale. */
@@ -268,20 +288,22 @@ const shortMonths = byLocale((locale) => monthLabels(locale, "short"));
 const longMonths = byLocale((locale) => monthLabels(locale, "long"));
 
 /**
- * One date in the chosen format: Mar 2022, March 2022, 03/2022 or 2022-03. Year-only dates print the year, in the
- * same digits as the month formats' years.
+ * One date in the chosen format: Mar 2022, March 2022, 03/2022, 03/22 or 2022-03. Year-only dates print the whole
+ * year, in the same digits as the month formats' years.
  */
 export function formatYearMonth(value: YearMonth, { locale, format = DEFAULT_DATE_FORMAT }: DateFormatOptions) {
 	const [yearText = "", monthText] = value.split("-");
 	if (!monthText) {
 		const year = Number(yearText);
-		if (!yearText || !Number.isInteger(year) || format === "iso" || format === "numeric") return yearText ?? value;
+		if (!yearText || !Number.isInteger(year) || format === "iso" || format === "numeric" || format === "compact")
+			return yearText ?? value;
 		return formatYear(yearText, locale);
 	}
 
 	const month = Number(monthText);
 	if (format === "iso") return value;
 	if (format === "numeric") return `${monthText}/${yearText}`;
+	if (format === "compact") return `${monthText}/${yearText.slice(-2)}`;
 	const { year, labels } = format === "short" ? shortMonths(locale) : longMonths(locale);
 	return labels[month - 1]?.replace(year, formatYear(yearText, locale)) ?? value;
 }
@@ -289,9 +311,10 @@ export function formatYearMonth(value: YearMonth, { locale, format = DEFAULT_DAT
 /**
  * The text to edit one date in: its printed form when that reads back as the same date, otherwise the stored form.
  * Many locales print text the date reader can't parse ("2024年3月", "mar. de 2024"), but every locale reads "2024-03".
+ * Compact dates are edited with their whole year (03/2024), so the century is never guessed.
  */
 export function formatEditableYearMonth(value: YearMonth, options: DateFormatOptions) {
-	const text = formatYearMonth(value, options);
+	const text = formatYearMonth(value, options.format === "compact" ? { ...options, format: "numeric" } : options);
 	const reading = readSingleDate(text, options.locale);
 	return reading && toYearMonth(reading.endpoint) === value ? text : value;
 }
@@ -321,10 +344,11 @@ export function formatResumeDates(dates: ResumeDates, options: DateFormatOptions
  * Mutates `data` in place and writes only what changed, so it's safe inside an immer draft.
  */
 export function syncResumeDates(data: ResumeData) {
-	const { locale, dateFormat } = data.metadata.page;
+	const { page } = data.metadata;
+	const { locale } = page;
 	const options: DateFormatOptions = {
 		locale,
-		format: dateFormat,
+		format: dateFormatOf(page),
 		presentLabel: getPresentLabel(locale),
 		expectedLabel: getExpectedLabel(locale),
 	};

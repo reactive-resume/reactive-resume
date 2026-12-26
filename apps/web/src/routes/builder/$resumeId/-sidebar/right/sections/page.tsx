@@ -1,10 +1,11 @@
 import type { DensityId, MarginId } from "@/features/resume/editor/design/presets";
 import type { PageMargins } from "@reactive-resume/schema/resume/data";
-import type { DateFormat } from "@reactive-resume/schema/resume/dates";
+import type { DateFormatChoice } from "@reactive-resume/schema/resume/dates";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
+import { dateFormatOf, setDateFormat } from "@reactive-resume/schema/resume/dates";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
@@ -16,10 +17,11 @@ import { DesignHeading, Field, Help, PointField, SwitchListRow } from "@/feature
 import { applyDensity, applyMargins, matchDensity, matchMargins } from "@/features/resume/editor/design/presets";
 import { useDesign } from "@/features/resume/editor/design/source";
 
-const DATE_FORMATS = (): { value: DateFormat; label: string }[] => [
+const DATE_FORMATS = (): { value: DateFormatChoice; label: string }[] => [
 	{ value: "short", label: t`Mar 2022` },
 	{ value: "long", label: t`March 2022` },
 	{ value: "numeric", label: "03/2022" },
+	{ value: "compact", label: "03/22" },
 	{ value: "iso", label: "2022-03" },
 ];
 
@@ -235,13 +237,13 @@ export function PageSectionBuilder() {
 			<Field label={<Trans>Date format</Trans>} className="mt-3">
 				<SegmentedControl
 					aria-label={t`Date format`}
-					value={page.dateFormat ?? "short"}
+					value={dateFormatOf(page)}
 					className="w-full *:flex-1 [&_[data-slot=segmented-control-item]]:px-1.5"
 					onValueChange={(value) =>
 						write(
 							"dateFormat",
 							(draft) => {
-								draft.page.dateFormat = value as DateFormat;
+								setDateFormat(draft.page, value as DateFormatChoice);
 							},
 							true,
 						)

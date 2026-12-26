@@ -1,6 +1,6 @@
 import z from "zod";
 import { templateSchema } from "../templates";
-import { dateFormatSchema, resumeDatesSchema, syncResumeDates, upgradeResumeDates } from "./dates";
+import { dateFormatOf, dateFormatSchema, resumeDatesSchema, syncResumeDates, upgradeResumeDates } from "./dates";
 import { semanticStylesheetSchema } from "./stylesheet";
 
 /** The longest stylesheet the web page takes from its author. */
@@ -31,6 +31,23 @@ export function keepCompanyDescriptions(data: ResumeData, saved: ResumeData): vo
 	for (const item of experienceItems(data)) item.companyDescription ??= descriptions.get(item.id) ?? "";
 }
 
+/**
+ * Keeps compact dates (03/22) when numeric dates are sent without `shortYear`, and prints the date text to match.
+ * Only `true` with numeric dates is stored, so resumes that don't use it are saved as before.
+ */
+export function keepShortYear(data: ResumeData, saved: ResumeData): void {
+	const { page } = data.metadata;
+	if (
+		page.shortYear === undefined &&
+		page.dateFormat === "numeric" &&
+		dateFormatOf(saved.metadata.page) === "compact"
+	) {
+		page.shortYear = true;
+		syncResumeDates(data);
+	}
+	if (dateFormatOf(page) !== "compact") delete page.shortYear;
+}
+
 const withCompanyDescription = <T extends { items: unknown[] }>(section: T): T => ({
 	...section,
 	items: (section.items as ExperienceItem[]).map((item) => ({
@@ -41,8 +58,9 @@ const withCompanyDescription = <T extends { items: unknown[] }>(section: T): T =
 
 /**
  * The data with the fields that apps built before them drop always present: `metadata.web.css`,
- * `metadata.fileName` and each experience entry's `companyDescription`, empty when there is none. Current clients save through this, so the server can tell a save
- * from an older app (field missing: keep the saved value) from one that clears it (empty string).
+ * `metadata.fileName` and each experience entry's `companyDescription`, empty when there is none, and
+ * `metadata.page.shortYear`, false when off. Current clients save through this, so the server can tell a save
+ * from an older app (field missing: keep the saved value) from one that clears it (empty string or false).
  */
 export const withSavedMetadata = (data: ResumeData): ResumeData => {
 	const withCss = withWebPageCss(data);
@@ -52,7 +70,11 @@ export const withSavedMetadata = (data: ResumeData): ResumeData => {
 		customSections: withCss.customSections.map((section) =>
 			section.type === "experience" ? withCompanyDescription(section) : section,
 		),
-		metadata: { ...withCss.metadata, fileName: withCss.metadata.fileName ?? "" },
+		metadata: {
+			...withCss.metadata,
+			page: { ...withCss.metadata.page, shortYear: withCss.metadata.page.shortYear ?? false },
+			fileName: withCss.metadata.fileName ?? "",
+		},
 	};
 };
 
@@ -652,6 +674,14 @@ export const pageSchema = z.object({
 		.boolean()
 		.describe("Whether to hide the section heading icons displayed before section titles.")
 		.catch(true),
+	// Last, where withSavedMetadata adds it when missing: mobile compares drafts as text, so key order matters.
+	shortYear: z
+		.boolean()
+		.optional()
+		.catch(undefined)
+		.describe(
+			"Whether 'numeric' dates print a two-digit year: 03/22 instead of 03/2022. Year-only dates keep four digits, and other date formats ignore it. A save with 'numeric' dates and without this field keeps the saved choice; false turns it off.",
+		),
 });
 
 export type PageMargins = { top: number; right: number; bottom: number; left: number };

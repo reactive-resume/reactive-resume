@@ -198,7 +198,7 @@ Base paths, authentication, and API keys are unchanged. These changes can affect
 **Resume data**
 
 - Dated items carry `dates` (`start`, `end`, `present`, and `raw` for custom date text or text that couldn't be read). Write `dates`. The text in `period` or `date` is rewritten from `dates` on every save, so a change to the text alone is overwritten. Items sent without `dates` get them from their text.
-- `metadata.page.dateFormat` (`short`, `long`, `numeric`, or `iso`) sets how dates print.
+- `metadata.page.dateFormat` (`short`, `long`, `numeric`, or `iso`) sets how dates print. With `numeric`, `metadata.page.shortYear: true` prints two-digit years (03/22).
 - Resumes no longer hold `cover-letter` custom sections. Any you send are saved as letters and removed from the resume.
 
 **Resumes and documents**

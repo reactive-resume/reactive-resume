@@ -7,6 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Fragment, Suspense, useDeferredValue, useEffect, useState } from "react";
 import { filterSections } from "@reactive-resume/pdf/filtering";
 import { entryHeaderOf, pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
+import { dateFormatOf } from "@reactive-resume/schema/resume/dates";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -160,9 +161,13 @@ function DesignOverview({ locked, setCategory }: { locked: boolean; setCategory:
 		"progress-bar": t`progress bar levels`,
 		icon: t`icon levels`,
 	}[metadata.design.level.type];
-	const dateLabel = { short: t`Mar 2022`, long: t`March 2022`, numeric: "03/2022", iso: "2022-03" }[
-		metadata.page.dateFormat ?? "short"
-	];
+	const dateLabel = {
+		short: t`Mar 2022`,
+		long: t`March 2022`,
+		numeric: "03/2022",
+		compact: "03/22",
+		iso: "2022-03",
+	}[dateFormatOf(metadata.page)];
 	const summaries: Record<DesignCategory, string> = {
 		template: `${template.name} · ${columns.columns === 1 ? t`One column` : t`Two columns`}${columns.atsSafe ? ` · ${t`ATS-safe`}` : ""}`,
 		layout: `${plural(metadata.layout.pages.length, { one: "One page", other: "# pages" })} · ${hidden ? t`${visible} sections shown, ${hidden} hidden` : t`${visible} sections shown`}`,

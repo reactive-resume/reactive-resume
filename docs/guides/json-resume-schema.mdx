@@ -4608,6 +4608,10 @@ This snapshot comes from `resumeDataSchema`. For the current schema, use [schema
 							"default": true,
 							"type": "boolean",
 							"description": "Whether to hide the section heading icons displayed before section titles."
+						},
+						"shortYear": {
+							"description": "Whether 'numeric' dates print a two-digit year: 03/22 instead of 03/2022. Year-only dates keep four digits, and other date formats ignore it. A save with 'numeric' dates and without this field keeps the saved choice; false turns it off.",
+							"type": "boolean"
 						}
 					},
 					"required": [

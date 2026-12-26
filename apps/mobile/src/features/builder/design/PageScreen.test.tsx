@@ -10,7 +10,7 @@ const mockToast = jest.fn();
 const mockSegmented = jest.fn();
 
 jest.mock("../shared/document", () => ({
-	BuilderScreen: ({ children }: { children: ReactNode }) => children,
+	BuilderScreen: ({ children, overlay }: { children: ReactNode; overlay?: ReactNode }) => [children, overlay],
 	editResume: (recipe: (draft: ResumeData) => void) => recipe(mockData),
 	useResumeData: () => mockData,
 	useSaveWord: () => "Saved",
@@ -23,6 +23,8 @@ jest.mock("@/ui", () => {
 	const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
 	return {
 		haptic: () => {},
+		BottomSheet: ({ children }: { children: ReactNode }) => children,
+		Icon: () => null,
 		Text: () => null,
 		Switch: () => null,
 		IconButton: ({ label, onPress }: { label: string; onPress: () => void }) => <Text onPress={onPress}>{label}</Text>,
@@ -74,4 +76,19 @@ test("a side steps by one point on its own", async () => {
 	const screen = await render(<PageScreen />);
 	await fireEvent.press(screen.getByText("Larger left margin"));
 	expect(mockData.metadata.page).toMatchObject({ marginTop: 12, marginRight: 14, marginBottom: 12, marginLeft: 31 });
+});
+
+test("the date format sheet switches to compact dates and back", async () => {
+	mockData.metadata.page.dateFormat = "short";
+	const before = structuredClone(mockData.metadata.page);
+	const screen = await render(<PageScreen />);
+	await fireEvent.press(screen.getByText("Mar 2022"));
+	await fireEvent.press(screen.getByText("03/22"));
+	expect(mockData.metadata.page).toEqual({ ...before, dateFormat: "numeric", shortYear: true });
+	expect(mockToast).toHaveBeenCalledWith("Date format changed");
+
+	await screen.rerender(<PageScreen />);
+	await fireEvent.press(screen.getByText("03/22"));
+	await fireEvent.press(screen.getByText("Mar 2022"));
+	expect(mockData.metadata.page).toStrictEqual(before);
 });
