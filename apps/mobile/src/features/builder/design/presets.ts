@@ -4,6 +4,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { WritableDraft } from "immer";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import { pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
 import { contrastOnWhite } from "@reactive-resume/utils/color";
 
 type Data = ResumeData | WritableDraft<ResumeData>;
@@ -52,13 +53,17 @@ export const MARGINS = {
 	wide: { marginX: 19, marginY: 16, label: () => t`Wide`, value: () => t`wide margins` },
 } as const;
 export type MarginId = keyof typeof MARGINS;
-export const matchMargins = (m: Metadata): MarginId | null =>
-	(Object.entries(MARGINS).find(([, v]) => v.marginX === m.page.marginX && v.marginY === m.page.marginY)?.[0] as
-		| MarginId
-		| undefined) ?? null;
+export const matchMargins = (m: Metadata): MarginId | null => {
+	const { top, right, bottom, left } = pageMarginsOf(m.page);
+	return (
+		(Object.entries(MARGINS).find(
+			([, v]) => left === v.marginX && right === v.marginX && top === v.marginY && bottom === v.marginY,
+		)?.[0] as MarginId | undefined) ?? null
+	);
+};
 export function applyMargins(m: WritableDraft<Metadata>, id: MarginId) {
-	m.page.marginX = MARGINS[id].marginX;
-	m.page.marginY = MARGINS[id].marginY;
+	const { marginX, marginY } = MARGINS[id];
+	setPageMargins(m.page, { top: marginY, right: marginX, bottom: marginY, left: marginX });
 }
 
 export const TEXT_SIZE = { min: 9, max: 12.5, step: 0.5 } as const;
