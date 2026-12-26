@@ -813,6 +813,12 @@ export const coverLetterService = {
 		const letter = await getById(input);
 		return coverLetterDocumentSchema.parse({ ...letter, format: "reactive-resume-cover-letter", version: 1 });
 	},
+	/** Every cover letter owned by the account, including trashed and archived ones, for the data export. */
+	exportData: async (userId: string): Promise<CoverLetter[]> => {
+		const rows = await db.select().from(schema.coverLetter).where(eq(schema.coverLetter.userId, userId));
+		const batch = {};
+		return Promise.all(rows.map((row) => resolveLinks(toLetter(row), userId, db, batch)));
+	},
 	/** "Name this version": a named version of the letter as it is now. */
 	createVersion: async (input: OwnedId & { name: string }) => {
 		const letter = await getById(input);

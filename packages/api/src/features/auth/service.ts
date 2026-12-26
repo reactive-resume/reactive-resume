@@ -85,7 +85,6 @@ export const authService = {
 			.from(schema.resume)
 			.where(eq(schema.resume.userId, input.userId));
 
-		const coverLetters = await db.select().from(schema.coverLetter).where(eq(schema.coverLetter.userId, input.userId));
 		const applications = await db.select().from(schema.application).where(eq(schema.application.userId, input.userId));
 		const resumeVersions = await db
 			.select()
@@ -99,9 +98,7 @@ export const authService = {
 			exportedAt: new Date().toISOString(),
 			user: userRecord,
 			resumes,
-			coverLetters: await Promise.all(
-				coverLetters.map(({ id }) => coverLetterService.getById({ id, userId: input.userId })),
-			),
+			coverLetters: await coverLetterService.exportData(input.userId),
 			applicationPipeline: await applicationLaneService.get(input.userId),
 			applications: applications.map(({ userId: _userId, ...application }) => application),
 			documentVersions: {
