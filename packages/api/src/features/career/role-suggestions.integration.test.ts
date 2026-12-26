@@ -214,7 +214,7 @@ describe.skipIf(!databaseUrl)("reviewed target role suggestions", () => {
 		await expect(suggest("alice", input)).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect(fixture.generate).toHaveBeenCalledTimes(1);
 	});
-	it("shares only an explicitly chosen resume, blocks corrected-source replay and never guesses quotes", async () => {
+	it("shares only an explicitly chosen resume and never guesses quotes", async () => {
 		await getDb()
 			.insert(tables.resume)
 			.values({ id: "alice-resume", userId: "alice", name: "Synthetic", slug: "synthetic", data: sampleResumeData });
@@ -227,18 +227,34 @@ describe.skipIf(!databaseUrl)("reviewed target role suggestions", () => {
 		const prompt = JSON.parse(fixture.generate.mock.calls[0]?.[1].prompt as string);
 		expect(prompt.facts).toEqual([]);
 		expect(prompt.resume).toContain(sampleResumeData.basics.name);
+	});
+	// #4040: forgetting a fact must not make the resume it came from unusable.
+	it("still shares a resume after one of its facts was forgotten, but not after one was corrected or switched off", async () => {
+		await getDb()
+			.insert(tables.resume)
+			.values({ id: "alice-resume", userId: "alice", name: "Synthetic", slug: "synthetic", data: sampleResumeData });
+		const fromResume = { ...input, resumeId: "alice-resume", includeKnowledge: false };
+		const fact = {
+			userId: "alice",
+			category: "experience" as const,
+			source: { kind: "resume" as const, id: "alice-resume", quote: "" },
+		};
 		await getDb()
 			.insert(tables.careerFact)
-			.values({
-				userId: "alice",
-				text: "Old claim",
-				category: "experience",
-				status: "forgotten",
-				source: { kind: "resume", id: "alice-resume", quote: "Old claim" },
-				sourceKey: "resume-source",
-			});
-		await expect(
-			suggest("alice", { ...input, resumeId: "alice-resume", includeKnowledge: false }),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+			.values({ ...fact, id: "forgotten-source", text: "", status: "forgotten", sourceKey: "forgotten-source" });
+		await suggest("alice", fromResume);
+		const prompt = JSON.parse(fixture.generate.mock.calls[0]?.[1].prompt as string);
+		expect(prompt.resume).toContain(sampleResumeData.basics.name);
+
+		await getDb()
+			.insert(tables.careerFact)
+			.values({ ...fact, id: "withheld-source", text: "Claim", status: "excluded", sourceKey: "withheld-source" });
+		await expect(suggest("alice", fromResume)).rejects.toMatchObject({ code: "CONFLICT" });
+		await getDb()
+			.update(tables.careerFact)
+			.set({ status: "active", revisions: [{ text: "Old claim", at: "2026-12-01T00:00:00.000Z" }] })
+			.where(eq(tables.careerFact.id, "withheld-source"));
+		await expect(suggest("alice", fromResume)).rejects.toMatchObject({ code: "CONFLICT" });
+		expect(fixture.generate).toHaveBeenCalledTimes(1);
 	});
 });

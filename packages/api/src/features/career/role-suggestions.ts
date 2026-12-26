@@ -1,7 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { roleSuggestionsInputSchema } from "@reactive-resume/schema/career";
 import { ORPCError } from "@orpc/client";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -32,6 +32,7 @@ async function context(userId: string, input: Input) {
 			.from(tables.resume)
 			.where(and(eq(tables.resume.id, input.resumeId), eq(tables.resume.userId, userId), isLive(tables.resume)));
 		if (!row) throw new ORPCError("NOT_FOUND");
+		// A forgotten fact leaves the resume usable: sharing it is the user's explicit choice, and it holds its own text.
 		const [blocked] = await db
 			.select({ id: tables.careerFact.id })
 			.from(tables.careerFact)
@@ -40,6 +41,7 @@ async function context(userId: string, input: Input) {
 					eq(tables.careerFact.userId, userId),
 					sql`${tables.careerFact.source}->>'kind' = 'resume'`,
 					sql`${tables.careerFact.source}->>'id' = ${input.resumeId}`,
+					ne(tables.careerFact.status, "forgotten"),
 					sql`(${tables.careerFact.status} <> 'active' or jsonb_array_length(${tables.careerFact.revisions}) > 0)`,
 				),
 			)
