@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { getDefaultFileName, getExportFileName, sanitizeFileName } from "./file";
+import { formatFileSize, getDefaultFileName, getExportFileName, sanitizeFileName } from "./file";
 
 it.each([
 	["李明", "李明-Resume"],
@@ -49,4 +49,15 @@ it("names downloads after the saved file name, falling back to the generated one
 	expect(getExportFileName(source())).toBe("Jordan-Lee-Resume");
 	expect(getExportFileName(source("..."))).toBe("Jordan-Lee-Resume");
 	expect(getExportFileName(source("Jordan-Acme"), "cover-letter")).toBe("Jordan-Lee-Cover-Letter");
+});
+
+it.each([
+	[0, "1 kB"],
+	[999_499, "999 kB"],
+	[999_500, "1 MB"],
+	[999_999, "1 MB"],
+	[1_000_000, "1 MB"],
+	[1_540_000, "1.5 MB"],
+])("formats %i bytes as %s without a four-digit kB figure", (bytes, expected) => {
+	expect(formatFileSize(bytes, "en")).toBe(expected);
 });

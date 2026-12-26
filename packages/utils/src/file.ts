@@ -77,10 +77,12 @@ export function downloadWithAnchor(blob: Blob, filename: string) {
 
 /** "12 kB" or "3.4 MB" (decimal units), never less than 1 kB. */
 export function formatFileSize(bytes: number, locale: string): string {
-	const inMegabytes = bytes >= 1_000_000;
+	const kilobytes = Math.max(1, Math.round(bytes / 1000));
+	// 999,500 bytes already rounds to 1,000 kB, so it moves up to MB.
+	const inMegabytes = kilobytes >= 1000;
 	return new Intl.NumberFormat(locale, {
 		style: "unit",
 		unit: inMegabytes ? "megabyte" : "kilobyte",
 		maximumFractionDigits: inMegabytes ? 1 : 0,
-	}).format(inMegabytes ? bytes / 1_000_000 : Math.max(1, Math.round(bytes / 1000)));
+	}).format(inMegabytes ? bytes / 1_000_000 : kilobytes);
 }
