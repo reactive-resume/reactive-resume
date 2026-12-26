@@ -59,6 +59,7 @@ viewports, copy) and HTTP-only contracts belong in web unit tests and API integr
   until accepted, a clarifying question, and Stop. It needs `FLAG_ALLOW_UNSAFE_AI_BASE_URL=true` so the server may
   call the stub on 127.0.0.1, and skips without it. The same spec checks that application create and resume linking
   refuse another account's resources.
+- A long career coach conversation scrolls under the pointer with the composer in view, against the same stub and flag.
 - The employer-form fill script in Chromium and WebKit leaves hidden or clipped private controls untouched.
 - The capture helper extension (`posting-capture-extension.spec.ts`) runs only with `RUN_CAPTURE_EXTENSION=1` and
   a headed Chromium.
