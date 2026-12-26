@@ -541,7 +541,9 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 
 	return (
 		// The conversation fills what's left of the window height and scrolls inside; the aside sits beside it from 1280.
-		<Page className="min-h-0">
+		// The shell only has a minimum height, so `basis-0` keeps a long conversation from growing the page. On a short
+		// phone the page scrolls a little instead of squeezing the conversation out.
+		<Page className="min-h-0 basis-0 max-sm:min-h-[480px]">
 			<PageBody className="flex min-h-[560px] flex-1 flex-col pb-0 max-sm:min-h-0">
 				<PageHeader crumb={<CareerCrumb />} title={titleFor(summary)} actions={pageActions} />
 				<div className="mt-2 grid min-h-0 flex-1 gap-12 xl:grid-cols-[minmax(0,1fr)_320px]">
