@@ -23,14 +23,22 @@ export type SectionTitleResolver = (sectionId: string) => string | undefined;
 /** The sections a page prints, in reading order. A full-width page prints no sidebar, as in the PDF, DOCX and ODT. */
 const printedSectionIds = (page: LayoutPage) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)];
 
+/** The same option the PDF, DOCX and ODT renderers take: a standalone letter export asks for the sender block. */
+export type MarkdownRenderOptions = { includeCoverLetterHeader?: boolean };
+
 /**
  * Serializes resume data to Markdown — a compact, readable format well suited for feeding
  * into AI agents. Scope the input first with `getResumeExportData(data, target)` to emit only
  * the resume or the cover letter.
  */
-export function buildMarkdown(data: ResumeData, resolveTitle?: SectionTitleResolver): string {
+export function buildMarkdown(
+	data: ResumeData,
+	resolveTitle?: SectionTitleResolver,
+	options?: MarkdownRenderOptions,
+): string {
 	assertResumeRenderBudget(data);
-	const blocks: string[] = isCoverLetterOnlyDocument(data) ? [] : [...renderHeader(data.basics)];
+	const blocks: string[] =
+		options?.includeCoverLetterHeader || !isCoverLetterOnlyDocument(data) ? [...renderHeader(data.basics)] : [];
 
 	for (const page of data.metadata.layout.pages) {
 		for (const sectionId of printedSectionIds(page)) {
