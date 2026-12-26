@@ -66,6 +66,8 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 	"career.deleteStory": "Delete an owned STARR story. Its supporting facts remain available.",
 	"career.savedItems":
 		"Read what the coach saved for an application (fit checks, briefings, practice feedback, debriefs, answers, employer replies and offers), or one kind across applications. Outdated items were written before Knowledge or the application changed.",
+	"career.saveDebrief":
+		"Save a debrief of a real interview to an application's Debrief tab, without calling the user's AI provider. Take interviewId from the interview entry in the application's timeline (`read_application`). One call records one question, the user's answer in their own words and how they felt it landed (well, mixed or not); optionally add what to prepare for the next round and a practice priority. Nothing is compared with the user's Knowledge, so the app shows it as not reviewed and claims can't be marked as supported. Every call adds a debrief. The Debrief tab shows only one: on the web, the latest for the most recent interview; in the phone apps, the latest for the application, whichever interview it was for. All of them stay in Library. To retry safely, send a UUID as newId and repeat the identical request with it, which returns the debrief already saved; without newId a retry saves a duplicate.",
 	"career.deleteSavedItem": "Delete an owned saved item.",
 	"career.applyReply":
 		"Apply the chosen changes (by index) of a read employer message to its application: stage, follow-up, next-step note, or saving offer terms. This changes the application; it does not send an email.",

@@ -32,16 +32,20 @@ async function connect(
 		permissions = authentication.permissions,
 		listVersions = async () => [version],
 		deleteVersion = async () => undefined,
+		saveDebrief = async () => undefined,
 		useDiscovery = false,
 	}: {
 		permissions?: RequestAuthentication["permissions"];
 		listVersions?: (input: unknown) => Promise<unknown>;
 		deleteVersion?: (input: unknown) => Promise<undefined>;
+		saveDebrief?: (input: unknown) => Promise<unknown>;
 		useDiscovery?: boolean;
 	} = {},
 ) {
 	const server = new McpServer({ name: "gateway-test", version: "1.0.0" });
-	const apiClient = { resume: { listVersions, deleteVersion } } as unknown as RouterClient<typeof MCP_ROUTER>;
+	const apiClient = { resume: { listVersions, deleteVersion }, career: { saveDebrief } } as unknown as RouterClient<
+		typeof MCP_ROUTER
+	>;
 	const scopedAuthentication = { ...authentication, permissions };
 	const register = (target: McpServer) =>
 		registerParityTools(target, apiClient, new Headers(), {
@@ -166,4 +170,65 @@ it("rejects successful handler output that violates the operation contract in ei
 
 	expect((await direct.callTool(listOperation)).isError).toBe(true);
 	expect((await execute(gateway, listOperation)).isError).toBe(true);
+});
+
+it("saves an interview debrief directly or through api_execute, and only as unreviewed", async () => {
+	const input = {
+		applicationId: "application-1",
+		interviewId: "interview-1",
+		question: "How did you handle the outage?",
+		answer: "I coordinated the rollback.",
+		landed: "well",
+		newId: "8c0f7f6e-6f0c-4b55-9d1c-0a4f0f6f2b11",
+	};
+	const saved = {
+		id: input.newId,
+		userId: "owner",
+		applicationId: input.applicationId,
+		interviewId: input.interviewId,
+		title: input.question,
+		data: {
+			kind: "debrief",
+			origin: "external",
+			round: "",
+			question: input.question,
+			answer: input.answer,
+			landed: "well",
+			title: input.question,
+			verdicts: [],
+			nextRound: "",
+			priority: "",
+			remember: null,
+			plan: [],
+		},
+		evidence: { factIds: [], storyIds: [] },
+		jobId: null,
+		inputVersion: "version",
+		aiOperationId: null,
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	};
+	const saveDebrief = vi.fn(async () => saved);
+	const operation = { name: "api_career_save_debrief", arguments: input };
+	const direct = await connect("all", { saveDebrief });
+	const gateway = await connect("search", { saveDebrief });
+	expect((await search(gateway, "save interview debrief")).map((tool) => tool.name)).toContain(operation.name);
+	for (const result of [await direct.callTool(operation), await execute(gateway, operation)]) {
+		expect(result.isError).toBeFalsy();
+		expect(result.structuredContent).toMatchObject({
+			id: input.newId,
+			createdAt: "1970-01-01T00:00:00.000Z",
+			data: { origin: "external", verdicts: [] },
+		});
+	}
+	expect(saveDebrief.mock.calls).toEqual([[input], [input]]);
+
+	saveDebrief.mockClear();
+	const claimed = { ...operation, arguments: { ...input, verdicts: [{ tag: "supported", text: "I led it" }] } };
+	expect((await direct.callTool(claimed)).isError).toBe(true);
+	expect((await execute(gateway, claimed)).isError).toBe(true);
+	const readOnly = { permissions: ["read" as const], saveDebrief };
+	expect((await (await connect("all", readOnly)).callTool(operation)).isError).toBe(true);
+	expect((await execute(await connect("search", readOnly), operation)).isError).toBe(true);
+	expect(saveDebrief).not.toHaveBeenCalled();
 });
