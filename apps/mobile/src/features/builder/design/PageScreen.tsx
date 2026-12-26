@@ -41,11 +41,13 @@ export function PageScreen() {
 	const [picking, setPicking] = useState(false);
 	const [eachSide, setEachSide] = useState(false);
 	const sides = data ? pageMarginsOf(data.metadata.page) : null;
+	const uneven = sides !== null && (sides.top !== sides.bottom || sides.left !== sides.right);
 	// Uneven margins always show every side; even ones show them once asked to.
-	const showSides = eachSide || (sides !== null && (sides.top !== sides.bottom || sides.left !== sides.right));
+	const showSides = eachSide || uneven;
 	const eachSideRow = useSwitchRow(showSides, (on) => {
 		setEachSide(on);
-		if (on) return;
+		// Even margins stay as they are: an Undo here would take back an earlier edit.
+		if (on || !uneven) return;
 		// Back to one value per axis: each takes the average of its two sides.
 		editResume((d) => {
 			const { top, right, bottom, left } = pageMarginsOf(d.metadata.page);
@@ -59,10 +61,30 @@ export function PageScreen() {
 	const page = data.metadata.page;
 	const margins = matchMargins(data.metadata);
 	const sideRows: { side: keyof PageMargins; label: string; smaller: string; larger: string }[] = [
-		{ side: "left", label: t`Left`, smaller: t`Smaller left margin`, larger: t`Larger left margin` },
-		{ side: "right", label: t`Right`, smaller: t`Smaller right margin`, larger: t`Larger right margin` },
-		{ side: "top", label: t`Top`, smaller: t`Smaller top margin`, larger: t`Larger top margin` },
-		{ side: "bottom", label: t`Bottom`, smaller: t`Smaller bottom margin`, larger: t`Larger bottom margin` },
+		{
+			side: "left",
+			label: t({ message: "Left", context: "Page margin side" }),
+			smaller: t`Smaller left margin`,
+			larger: t`Larger left margin`,
+		},
+		{
+			side: "right",
+			label: t({ message: "Right", context: "Page margin side" }),
+			smaller: t`Smaller right margin`,
+			larger: t`Larger right margin`,
+		},
+		{
+			side: "top",
+			label: t({ message: "Top", context: "Page margin side" }),
+			smaller: t`Smaller top margin`,
+			larger: t`Larger top margin`,
+		},
+		{
+			side: "bottom",
+			label: t({ message: "Bottom", context: "Page margin side" }),
+			smaller: t`Smaller bottom margin`,
+			larger: t`Larger bottom margin`,
+		},
 	];
 	const stepSide = (side: keyof PageMargins, by: number) => {
 		const next = Math.min(MARGIN_RANGE.max, Math.max(MARGIN_RANGE.min, sides[side] + by));
@@ -126,7 +148,7 @@ export function PageScreen() {
 			<View style={{ paddingHorizontal: 24 }}>
 				<Segmented<MarginId>
 					options={(Object.keys(MARGINS) as MarginId[]).map((key) => ({ key, label: MARGINS[key].label() }))}
-					value={margins ?? "normal"}
+					value={margins}
 					onChange={(id) => {
 						editResume((d) => applyMargins(d.metadata, id));
 						designUndo(t`Margins changed`);

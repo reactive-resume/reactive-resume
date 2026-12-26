@@ -31,15 +31,36 @@ export function PageSectionBuilder() {
 	const margin = matchMargins(metadata);
 	const density = matchDensity(metadata);
 	const sides = pageMarginsOf(page);
+	const uneven = sides.top !== sides.bottom || sides.left !== sides.right;
 	// Uneven margins always show every side; even ones show them once asked to.
-	const showSides = eachSide || sides.top !== sides.bottom || sides.left !== sides.right;
+	const showSides = eachSide || uneven;
 	// Each field sets the sides it names, so even margins stay stored as marginX and marginY.
 	const marginFields: { key: string; label: string; value: number; sides: (keyof PageMargins)[] }[] = showSides
 		? [
-				{ key: "margin-left", label: t`Left`, value: sides.left, sides: ["left"] },
-				{ key: "margin-right", label: t`Right`, value: sides.right, sides: ["right"] },
-				{ key: "margin-top", label: t`Top`, value: sides.top, sides: ["top"] },
-				{ key: "margin-bottom", label: t`Bottom`, value: sides.bottom, sides: ["bottom"] },
+				{
+					key: "margin-left",
+					label: t({ message: "Left", context: "Page margin side" }),
+					value: sides.left,
+					sides: ["left"],
+				},
+				{
+					key: "margin-right",
+					label: t({ message: "Right", context: "Page margin side" }),
+					value: sides.right,
+					sides: ["right"],
+				},
+				{
+					key: "margin-top",
+					label: t({ message: "Top", context: "Page margin side" }),
+					value: sides.top,
+					sides: ["top"],
+				},
+				{
+					key: "margin-bottom",
+					label: t({ message: "Bottom", context: "Page margin side" }),
+					value: sides.bottom,
+					sides: ["bottom"],
+				},
 			]
 		: [
 				{ key: "marginX", label: t`Left and right`, value: sides.left, sides: ["left", "right"] },
@@ -130,7 +151,8 @@ export function PageSectionBuilder() {
 					size="sm"
 					className="-ms-2.5 self-start"
 					onClick={() => {
-						if (showSides) {
+						// Even margins stay as they are, without an undo step that changes nothing.
+						if (uneven) {
 							// Back to one value per axis: each takes the average of its two sides.
 							write(
 								"margins",
