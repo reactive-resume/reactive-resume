@@ -75,12 +75,7 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				verticalPadding(metrics.page),
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors}>
 				{showHeader && <Header styles={styles} />}

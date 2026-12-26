@@ -19,5 +19,6 @@ it("sets each page margin from the resume's sides", async () => {
 	const data = structuredClone(sampleResumeData);
 	Object.assign(data.metadata.page, { marginX: 16, marginY: 18, marginTop: 36, marginLeft: 72 });
 	const margins = /<w:pgMar [^>]+>/.exec(await documentXml(await buildDocx(data)))?.[0];
-	for (const side of ['top="720"', 'right="320"', 'bottom="360"', 'left="1440"']) expect(margins).toContain(`w:${side}`);
+	for (const side of ['top="720"', 'right="320"', 'bottom="360"', 'left="1440"'])
+		expect(margins).toContain(`w:${side}`);
 });

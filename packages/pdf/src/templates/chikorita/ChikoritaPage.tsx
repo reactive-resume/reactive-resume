@@ -72,12 +72,7 @@ export const ChikoritaPage = ({ page, pageSize, pageMinHeightStyle, showHeader, 
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				verticalPadding(metrics.page),
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors}>
 				{!page.fullWidth && (

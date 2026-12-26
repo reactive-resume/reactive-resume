@@ -61,12 +61,7 @@ export const GlaliePage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				verticalPadding(metrics.page),
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors} features={glalieFeatures}>
 				{showSidebar && (
