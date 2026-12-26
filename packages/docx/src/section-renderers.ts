@@ -7,6 +7,7 @@ import type {
 	SectionType,
 } from "@reactive-resume/schema/resume/data";
 import { BorderStyle, ExternalHyperlink, HeadingLevel, Paragraph, TabStopPosition, TabStopType, TextRun } from "docx";
+import { printedEntries } from "@reactive-resume/resume/entries";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { htmlToParagraphs } from "./html-to-docx";
 
@@ -76,17 +77,16 @@ const headingOf = (section: { title: string; showHeading?: boolean | undefined }
 
 type RenderableSection<T> = { hidden: boolean; title: string; showHeading?: boolean | undefined; items: T[] };
 
-/** Renders a section's visible items under its heading, or nothing when it is hidden or has no visible items. */
-function renderEntries<T extends { hidden: boolean }>(
+/** Renders a section's items under its heading, or nothing when it is hidden or has no items. */
+function renderEntries<T>(
 	section: RenderableSection<T>,
 	colorHex: string,
 	renderItem: (item: T, baseRun: BaseRun) => Paragraph[],
 ): Paragraph[] {
-	const items = section.items.filter((item) => !item.hidden);
-	if (section.hidden || items.length === 0) return [];
+	if (section.hidden || section.items.length === 0) return [];
 
 	const baseRun = getBaseRun();
-	return [...headingOf(section, colorHex), ...items.flatMap((item) => renderItem(item, baseRun))];
+	return [...headingOf(section, colorHex), ...section.items.flatMap((item) => renderItem(item, baseRun))];
 }
 
 function titleAndSubtitle(primary: string, secondary: string, rightText?: string, bold = true): Paragraph {
@@ -309,12 +309,13 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType], col
 };
 
 /**
- * Renders a built-in section by type.
+ * Renders the printed entries of a built-in section by type.
  */
 export function renderBuiltInSection(type: SectionType, section: Sections[SectionType], colorHex: string): Paragraph[] {
 	const renderer = sectionRenderers[type];
 	if (!renderer) return [];
-	return renderer(section, colorHex);
+	const items = printedEntries<Sections[SectionType]["items"][number]>(type, section.items);
+	return renderer({ ...section, items } as Sections[SectionType], colorHex);
 }
 
 /**
