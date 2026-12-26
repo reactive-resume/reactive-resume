@@ -75,7 +75,7 @@ it("defaults fields that resumes saved before they existed leave out", () => {
 		picture: { fit: "cover" },
 		basics: { customFields: [{ link: "" }] },
 		summary: { icon: "" },
-		sections: { experience: { icon: "", items: [{ companyDescription: "" }] }, skills: { layout: "default" } },
+		sections: { experience: { icon: "", items: [{ company: "Analytical Engines" }] }, skills: { layout: "default" } },
 		metadata: { page: { hideLinkUnderline: false } },
 	});
 	expect(resumeDataSchema.parse({ ...legacy, picture: { ...legacy.picture, fit: "stretch" } }).picture.fit).toBe(
