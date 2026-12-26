@@ -21,6 +21,11 @@ it("keeps monetary precision and safe bounds while accepting finite percentage d
 		["fr-FR", "96 000,50", 96000.5],
 		["fr-FR", "96\u00a0000,50", 96000.5],
 		["hi-IN", "1,20,000.50", 120000.5],
+		["es-ES", "1.500", 1500],
+		["pt-PT", "1 500,50", 1500.5],
+		["it-IT", "1.500,50", 1500.5],
+		["pl-PL", "1 500", 1500],
+		["pl-PL", "1500", 1500],
 	] as const) {
 		expect(parseAmount(text, locale)).toBe(value);
 	}
@@ -43,4 +48,5 @@ it("rejects pasted rows, tabs, and invalid grouping in localized money", () => {
 		expect(parseAmount(text, "fr-FR"), text).toBeUndefined();
 	}
 	expect(parseAmount("12 345.67", "en-US")).toBeUndefined();
+	expect(parseAmount("15.00", "es-ES")).toBeUndefined();
 });
