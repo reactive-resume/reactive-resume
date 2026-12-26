@@ -9,6 +9,7 @@ import z from "zod";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -193,6 +194,7 @@ function RouteComponent() {
 	const [exporting, setExporting] = useState(false);
 	const [exportLoading, setExportLoading] = useState(false);
 	const [managingLanes, setManagingLanes] = useState(false);
+	const [showSalary, setShowSalary] = useState(readShowSalary);
 	const lanes = useApplicationLanes();
 	// Views animate in only after a switch, never on the page's first render.
 	const [viewSwitched, setViewSwitched] = useState(false);
@@ -397,6 +399,22 @@ function RouteComponent() {
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-[212px]">
 									<HotkeysProvider scope={`${overlayScope}-more`} exclusive>
+										{/* Only List rows show it. */}
+										{shown === "list" && (
+											<>
+												<DropdownMenuCheckboxItem
+													checked={showSalary}
+													onCheckedChange={(on) => {
+														setShowSalary(on);
+														storeShowSalary(on);
+													}}
+												>
+													<Icon name="eye" />
+													<Trans>Show salary</Trans>
+												</DropdownMenuCheckboxItem>
+												<DropdownMenuSeparator />
+											</>
+										)}
 										<DropdownMenuItem onClick={() => setImporting(true)}>
 											<Icon name="upload-simple" />
 											<Trans>Import CSV…</Trans>
@@ -610,6 +628,7 @@ function RouteComponent() {
 								<ApplicationList
 									applications={filtered}
 									showClosed={closed}
+									showSalary={showSalary}
 									onTagSelect={filterByTag}
 									footer={closedLine}
 								/>
@@ -665,6 +684,25 @@ function RouteComponent() {
 			</HotkeysProvider>
 		</Page>
 	);
+}
+
+const SHOW_SALARY_KEY = "applications-show-salary";
+
+// The choice made on this device; storage can be unavailable, and then salaries stay hidden.
+function readShowSalary() {
+	try {
+		return window.localStorage.getItem(SHOW_SALARY_KEY) === "true";
+	} catch {
+		return false;
+	}
+}
+
+function storeShowSalary(show: boolean) {
+	try {
+		window.localStorage.setItem(SHOW_SALARY_KEY, String(show));
+	} catch {
+		// A convenience only.
+	}
 }
 
 /** Each view's shape while applications load, so the first rows land where the placeholders were. */
