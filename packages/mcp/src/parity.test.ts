@@ -1,10 +1,13 @@
 import type { RouterClient } from "@orpc/server";
 import type { RequestAuthentication } from "@reactive-resume/api/context";
+import type z from "zod";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ORPCError } from "@orpc/server";
+import router from "@reactive-resume/api/routers";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const storage = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@reactive-resume/api/features/storage", () => ({
@@ -20,6 +23,8 @@ import { registerTools } from "./tools";
 let client: Client;
 let server: McpServer;
 const calls = {
+	ai: { parsePdf: vi.fn(), parseDocx: vi.fn() },
+	agent: { attachments: { create: vi.fn() } },
 	career: { suggestTargetRoles: vi.fn(), trackOpportunity: vi.fn(), dismissOpportunity: vi.fn() },
 	auth: { deleteAccount: vi.fn(), exportData: vi.fn() },
 	resume: { listVersions: vi.fn(), getById: vi.fn() },
@@ -168,6 +173,75 @@ it("rejects foreign and traversing file references before reading storage or inv
 	}
 	expect(storage.read).not.toHaveBeenCalled();
 	expect(calls.rest.fileUpload).not.toHaveBeenCalled();
+});
+
+it("passes { name, data } to ai.parsePdf and ai.parseDocx while keeping bare base64 data for agent.attachments.create", async () => {
+	const pdfBase64 = Buffer.from("%PDF-1.7\n").toString("base64");
+	const docxBytes = new Uint8Array(Buffer.from("PK\x03\x04docx"));
+	const docxBase64 = Buffer.from(docxBytes).toString("base64");
+	const docxMediaType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+	calls.ai.parsePdf.mockImplementationOnce(async (input: unknown) => {
+		(router.ai.parsePdf["~orpc"].inputSchema as z.ZodType).parse(input);
+		return defaultResumeData;
+	});
+	const pdfResult = await client.callTool({
+		name: "api_ai_parse_pdf",
+		arguments: { file: { name: "resume.pdf", contentType: "application/pdf", dataBase64: pdfBase64 } },
+	});
+	expect(pdfResult.isError).not.toBe(true);
+	expect(calls.ai.parsePdf).toHaveBeenCalledWith({ file: { name: "resume.pdf", data: pdfBase64 } });
+
+	storage.read.mockResolvedValueOnce({ data: docxBytes });
+	calls.ai.parseDocx.mockImplementationOnce(async (input: unknown) => {
+		(router.ai.parseDocx["~orpc"].inputSchema as z.ZodType).parse(input);
+		return defaultResumeData;
+	});
+	const docxResult = await client.callTool({
+		name: "api_ai_parse_docx",
+		arguments: {
+			file: {
+				name: "resume.docx",
+				contentType: docxMediaType,
+				storagePath: "uploads/owner-1/pictures/resume.docx",
+			},
+			mediaType: docxMediaType,
+		},
+	});
+	expect(docxResult.isError).not.toBe(true);
+	expect(calls.ai.parseDocx).toHaveBeenCalledWith({
+		file: { name: "resume.docx", data: docxBase64 },
+		mediaType: docxMediaType,
+	});
+
+	calls.agent.attachments.create.mockImplementationOnce(async (input: unknown) => {
+		(router.agent.attachments.create["~orpc"].inputSchema as z.ZodType).parse(input);
+		return {
+			id: "attachment-1",
+			threadId: "thread-1",
+			messageId: null,
+			filename: "notes.pdf",
+			mediaType: "application/pdf",
+			size: 9,
+			createdAt: new Date("2026-09-15T10:00:00Z"),
+		};
+	});
+	const attachmentResult = await client.callTool({
+		name: "api_agent_attachments_create",
+		arguments: {
+			threadId: "thread-1",
+			filename: "notes.pdf",
+			mediaType: "application/pdf",
+			data: { name: "notes.pdf", contentType: "application/pdf", dataBase64: pdfBase64 },
+		},
+	});
+	expect(attachmentResult.isError).not.toBe(true);
+	expect(calls.agent.attachments.create).toHaveBeenCalledWith({
+		threadId: "thread-1",
+		filename: "notes.pdf",
+		mediaType: "application/pdf",
+		data: pdfBase64,
+	});
 });
 
 it("exchanges custom application lane contracts and dates through the SDK", async () => {
