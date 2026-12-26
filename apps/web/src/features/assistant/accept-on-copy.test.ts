@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({ useParams: () => ({}), useBlocker: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ setQueryData: vi.fn() }) }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toast, close: vi.fn() } }));
-vi.mock("@/features/applications/queries", () => ({ applicationsListQueryKey: () => ["applications"] }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: {
 		documents: { copyForJob: mocks.copyForJob, trash: mocks.trash },
@@ -25,8 +24,11 @@ vi.mock("@/libs/orpc/client", () => ({
 	},
 	orpc: {
 		documents: { key: () => ["documents"] },
+		applications: { key: () => ["applications"] },
+		career: { fitEvidence: { key: () => ["fitEvidence"] } },
 		agent: { threads: { list: { key: () => ["threads"] } } },
 		resume: {
+			list: { key: () => ["resumes"] },
 			getById: { queryOptions: ({ input }: { input: { id: string } }) => ({ queryKey: ["resume", input.id] }) },
 			update: { call: mocks.saveResume },
 		},
@@ -85,6 +87,9 @@ it("makes the copy and moves the conversation before applying the first accepted
 	});
 
 	expect(mocks.copyForJob).toHaveBeenCalledWith(expect.objectContaining({ resumeId: "base", applicationId: "job" }));
+	for (const key of ["documents", "applications", "fitEvidence", "resumes", "threads"]) {
+		expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: [key] });
+	}
 	expect(mocks.updateThread).toHaveBeenCalledWith({ id: "thread", workingResumeId: "copy" });
 	expect(open).toHaveBeenCalledWith("copy");
 	expect(useResumeStore.getState().resume?.id).toBe("copy");

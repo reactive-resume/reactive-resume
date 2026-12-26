@@ -39,6 +39,8 @@ type LinkClient = {
 	};
 	documents: {
 		linkApplication: (input: Record<string, unknown>) => Promise<unknown>;
+		trashMany: (input: Record<string, unknown>) => Promise<unknown>;
+		navigationCounts: (input: Record<string, unknown>) => Promise<unknown>;
 		setLocked: (input: Record<string, unknown>) => Promise<unknown>;
 	};
 	career: {
@@ -52,6 +54,8 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 	let admin: Pool;
 	let pool: Pool;
 	let api: LinkClient;
+	let readOnly: LinkClient;
+	let writeOnly: LinkClient;
 	let bob: LinkClient;
 	const schemaName = `link_reconciliation_${randomUUID().replaceAll("-", "")}`;
 
@@ -82,7 +86,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 			documents: documentsRouter,
 			coverLetters: coverLettersRouter,
 		});
-		const client = (id: string) =>
+		const client = (id: string, permissions: ("read" | "write" | "delete")[] = ["read", "write", "delete"]) =>
 			createORPCClient(
 				new RPCLink({
 					url: "http://localhost:3000/api/rpc",
@@ -101,7 +105,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 							context: {
 								locale: "en-US",
 								reqHeaders: req.headers,
-								authentication: { user, method: "session", permissions: ["read", "write", "delete"] },
+								authentication: { user, method: "session", permissions },
 							},
 						});
 						if (!result.matched) throw new Error(`HTTP route did not match: ${req.url}`);
@@ -110,6 +114,8 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 				}),
 			) as unknown as LinkClient;
 		api = client("alice");
+		readOnly = client("alice", ["read"]);
+		writeOnly = client("alice", ["write"]);
 		bob = client("bob");
 	}, 30_000);
 
@@ -188,6 +194,16 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 		if (!item) throw new Error("Expected a saved reply.");
 		await api.career.applyReply({ id: item.id, changes: [0] });
 	};
+
+	it("requires read access for the sidebar and delete access to trash a selection", async () => {
+		const item = await letter();
+		const input = { documents: [{ type: "letter", id: item.id }] };
+		await expect(readOnly.documents.navigationCounts({})).resolves.toMatchObject({ letter: 1 });
+		await expect(writeOnly.documents.navigationCounts({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(readOnly.documents.trashMany(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(writeOnly.documents.trashMany(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(api.documents.trashMany(input)).resolves.toEqual(input);
+	});
 
 	it("RPC create/edit/relink/clear/import agree with SQL in both directions", async () => {
 		const first = await letter();

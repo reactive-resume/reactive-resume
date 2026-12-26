@@ -65,3 +65,11 @@ viewports, copy) and HTTP-only contracts belong in web unit tests and API integr
 
 Visual regression, PDF/DOCX rasterization parity, thumbnail resolution, and import-fixture reproduction are
 intentionally outside the PR gate to keep it fast.
+
+### Desktop extension packages
+
+Run `node tooling/capture/build.mjs --packages /tmp/rr-packages` from the repository root with workspace dependencies installed. The Chromium ZIP covers Chrome, Edge and Brave. The Firefox ZIP has a Gecko ID and consent declarations. Attach the source ZIP separately for Mozilla reviewers. Extract it in a clean directory and follow its README to compare rebuilt ZIPs.
+
+Run `RUN_CAPTURE_EXTENSION=1 pnpm test:e2e:local --build posting-capture-extension.spec.ts form-fill-engine.spec.ts form-fill-paint.spec.ts`. Set `CAPTURE_BROWSER_PATH` to a Chrome, Edge or Brave executable for a headless vendor run with a disposable profile.
+
+For Firefox, unpack the Firefox ZIP and run `npx web-ext lint --source-dir <unpacked-directory>`. Load the ZIP temporarily in a clean Firefox profile. With a fictional posting and a local test account, verify preview, selection, link removal, handoff, review and save. Decline the optional personal data prompt and confirm saving still works. Then grant it, import a synthetic packet on a matching test form, approve and check that empty fields fill, existing values survive and nothing submits.

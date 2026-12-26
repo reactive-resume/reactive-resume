@@ -1,7 +1,25 @@
-import { beforeAll, expect, it } from "vite-plus/test";
-import { loadAllIcons, PhosphorIcon } from "./icons";
+import { expect, it } from "vite-plus/test";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { defaultSectionIconNames } from "@reactive-resume/schema/resume/section-icons";
+import { loadRequestedIcons, PhosphorIcon } from "./icons";
 
-beforeAll(loadAllIcons);
+it("draws the built-in resume immediately and loads custom drawings on demand", async () => {
+	const { basics, sections } = sampleResumeData;
+	for (const name of [
+		...Object.values(defaultSectionIconNames),
+		...[...basics.customFields, ...sections.profiles.items, ...sections.skills.items, ...sections.interests.items]
+			.map((item) => item.icon)
+			.filter(Boolean),
+	]) {
+		expect(PhosphorIcon({ name })).not.toBeNull();
+	}
+	expect(await loadRequestedIcons()).toBe(false);
+	expect(PhosphorIcon({ name: "acorn" })).toBeNull();
+	expect(await loadRequestedIcons()).toBe(true);
+	expect(PhosphorIcon({ name: "acorn" })).not.toBeNull();
+	expect(PhosphorIcon({ name: "constructor" })).toBeNull();
+	expect(await loadRequestedIcons()).toBe(false);
+});
 
 it("serializes only numeric paint, even when a colour contains markup", () => {
 	const icon = PhosphorIcon({ name: "phone", color: 'rgb(0,0,0)"><script>test()</script>)' });

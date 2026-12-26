@@ -57,7 +57,7 @@ services:
       - caddy_data:/data
 
   postgres:
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_DB: postgres
@@ -143,7 +143,7 @@ services:
       - traefik_letsencrypt:/letsencrypt
 
   postgres:
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_DB: postgres
@@ -341,7 +341,7 @@ streaming after a page reload. Add a Redis service to your compose file:
 
 ```yaml compose.yml
 redis:
-  image: redis:8
+  image: redis:latest
   restart: unless-stopped
   command: redis-server --appendonly yes
   volumes:
@@ -418,7 +418,7 @@ accepts public `https://` provider addresses, so you turn on a flag that allows 
 
     - **API key**: leave empty for a local Ollama server that doesn't require authentication.
     - **Model**: the model you pulled, for example `llama3.1`.
-    - **Base URL**: `http://ollama:11434/api`
+    - **Base URL**: expand **Name and base URL**, then enter `http://ollama:11434/api`
 
     Select **Save and test**. The app saves the provider once Ollama answers.
 

@@ -2,6 +2,12 @@ import type { MessageDescriptor } from "@lingui/core";
 import type { Template } from "@reactive-resume/schema/templates";
 import { msg } from "@lingui/core/macro";
 
+/** Use a card-sized sample until the personal thumbnail is ready. The full image is for enlarged previews. */
+export const templateSample = (id: Template) => ({
+	src: `/templates/thumb/${id}.webp`,
+	srcSet: `/templates/thumb/${id}-small.webp 300w, /templates/thumb/${id}.webp 596w`,
+});
+
 export type TemplateMetadata = {
 	name: string;
 	description: MessageDescriptor;

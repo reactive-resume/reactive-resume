@@ -1,18 +1,23 @@
 import type { CompiledStyleRule, CompileStylesheetResult, StyleProgram } from "./types";
 import type { StylesheetSource } from "@reactive-resume/schema/resume/stylesheet";
-import { getCachedStylesheet, setCachedStylesheet, stylesheetCacheKey } from "./cache";
+import { createStylesheetCache } from "./cache";
 import { createDiagnostic, isFatalStylesheetDiagnostic } from "./diagnostics";
 import { SEMANTIC_CSS_LIMITS_V1 } from "./limits";
 import { parseStylesheet } from "./parse";
-import { PROPERTY_REGISTRY_V1 } from "./registry/properties";
-import { SEMANTIC_NODE_KINDS } from "./registry/semantic";
-import { SYSTEM_VARIABLE_REGISTRY_V1 } from "./registry/system-variables";
 import { compileProgram, cssFunctionDepth } from "./values";
 
 const compileVersionOne = (rules: readonly CompiledStyleRule[]): StyleProgram =>
 	Object.freeze({ languageVersion: 1, rules: Object.freeze([...rules]) });
 
+// The in-memory cache is scoped to the compiler and its fixed registries. Only sources that
+// passed validation and compilation can be reused, and only within their language version.
+const versionOne = { compile: compileVersionOne, cache: createStylesheetCache() };
+
 export function compileStylesheet(source: StylesheetSource): CompileStylesheetResult {
+	const compiler = source.languageVersion === 1 ? versionOne : undefined;
+	const cached = compiler?.cache.get(source.text);
+	if (cached) return cached;
+
 	if (new TextEncoder().encode(source.text).byteLength > SEMANTIC_CSS_LIMITS_V1.maxSourceBytes) {
 		return {
 			program: null,
@@ -31,14 +36,8 @@ export function compileStylesheet(source: StylesheetSource): CompileStylesheetRe
 		};
 	}
 
-	const registry = JSON.stringify([PROPERTY_REGISTRY_V1, SEMANTIC_NODE_KINDS, SYSTEM_VARIABLE_REGISTRY_V1]);
-	const cacheKey = stylesheetCacheKey(source.languageVersion, source.text, registry);
-	const cached = getCachedStylesheet(cacheKey);
-	if (cached) return cached;
-
 	const stylesheet = parseStylesheet(source.text);
 	const diagnostics = [...stylesheet.diagnostics];
-	const compiler = source.languageVersion === 1 ? compileVersionOne : undefined;
 	if (!compiler) {
 		diagnostics.push(
 			createDiagnostic(
@@ -59,7 +58,7 @@ export function compileStylesheet(source: StylesheetSource): CompileStylesheetRe
 		return { program: null, diagnostics };
 	}
 
-	const result = { program: compiler(compiled.program.rules), diagnostics };
-	setCachedStylesheet(cacheKey, result);
+	const result = { program: compiler.compile(compiled.program.rules), diagnostics };
+	compiler.cache.set(source.text, result);
 	return result;
 }

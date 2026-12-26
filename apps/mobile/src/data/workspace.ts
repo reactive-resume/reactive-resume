@@ -5,6 +5,7 @@ import { useState } from "react";
 import { usePlatformActions } from "./actions";
 import { markApplied } from "./applied";
 import { zonedParts, now } from "./clock";
+import { useApplicationTimeZone } from "./collections";
 import { ensureApproved, type Connection } from "./consent";
 import { isFake, screenTexts } from "./fixtures";
 import { closeApplication, reopenApplication } from "./lifecycle";
@@ -83,17 +84,19 @@ export function useWorkspaceActions(applicationId: string) {
 	};
 }
 export function useApplicationActions() {
+	const zone = useApplicationTimeZone();
 	const actions = usePlatformActions();
 	const [progress, setProgress] = useState<"idle" | "reading" | "review" | "saving" | "complete" | "failed">("idle");
 	return {
 		progress,
-		markApplied,
-		close: closeApplication,
-		reopen: reopenApplication,
+		markApplied: (id: string, choice: Parameters<typeof markApplied>[1]) => markApplied(id, choice, zone),
+		close: (id: string, reason: Parameters<typeof closeApplication>[1], note?: string) =>
+			closeApplication(id, reason, note, zone),
+		reopen: (id: string, status?: Parameters<typeof reopenApplication>[1]) => reopenApplication(id, status, zone),
 		move: (input: RouterInput["applications"]["update"]) =>
 			actions.write("applications", "applications.update", {
 				...input,
-				stageEnteredAt: input.stageEnteredAt ?? zonedParts(now()).date,
+				stageEnteredAt: input.stageEnteredAt ?? zonedParts(now(), zone).date,
 			}),
 		importMany: (input: RouterInput["applications"]["import"]) => actions.run("applications.import", input),
 		bulkMove: (input: RouterInput["applications"]["bulkUpdate"]) =>
@@ -116,7 +119,10 @@ export function useApplicationActions() {
 		async saveJob(input: RouterInput["applications"]["create"]) {
 			setProgress("saving");
 			try {
-				const id = await actions.run("applications.create", input);
+				const id = await actions.run("applications.create", {
+					...input,
+					stageEnteredAt: input.stageEnteredAt ?? zonedParts(now(), zone).date,
+				});
 				setProgress("complete");
 				return id;
 			} catch (error) {
@@ -124,7 +130,7 @@ export function useApplicationActions() {
 				throw error;
 			}
 		},
-		/** Selection returns a reviewable Saved application input; saving remains explicit. */
+		/** The Track action saves the opportunity or returns the application that already owns its posting. */
 		selectOpportunity: (id: string) => actions.run("career.trackOpportunity", { id }),
 	};
 }

@@ -7,6 +7,7 @@
 		"./globals.css": "./src/styles/globals.css",
 		"./components/*": "./src/components/*.tsx",
 		"./hooks/*": "./src/hooks/*.tsx",
+		"./icon-weights": "./src/icon-weights.ts",
 		"./postcss.config": "./postcss.config.mjs"
 	},
 	"scripts": {
@@ -17,7 +18,7 @@
 		"test:ci": "vp test run --reporter=default --reporter=github-actions --reporter=json --reporter=junit --outputFile.json=reports/vitest-results.json --outputFile.junit=reports/vitest-junit.xml --passWithNoTests"
 	},
 	"dependencies": {
-		"@base-ui/react": "^1.9.0",
+		"@base-ui/react": "^1.10.0",
 		"@fontsource-variable/figtree": "catalog:",
 		"@fontsource-variable/geist-mono": "catalog:",
 		"@fontsource/instrument-serif": "catalog:",
@@ -29,15 +30,15 @@
 		"cmdk": "^1.1.1",
 		"react": "catalog:",
 		"react-dom": "19.3.1",
-		"shadcn": "^4.23.1",
-		"tw-animate-css": "^1.4.0"
+		"shadcn": "^4.24.1",
+		"tw-animate-css": "^1.5.0"
 	},
 	"devDependencies": {
 		"@reactive-resume/config": "workspace:*",
 		"@tailwindcss/postcss": "^4.3.5",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"tailwindcss": "^4.3.5",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",

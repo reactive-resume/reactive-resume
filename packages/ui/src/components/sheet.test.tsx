@@ -13,7 +13,9 @@ afterEach(() => {
 
 it("keeps a side sheet beside tablets and moves it below phone content", async () => {
 	window.matchMedia = vi.fn((query: string) => ({
-		matches: width >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0),
+		get matches() {
+			return width >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0);
+		},
 		media: query,
 		addEventListener: (_: string, listener: () => void) => listeners.add(listener),
 		removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),

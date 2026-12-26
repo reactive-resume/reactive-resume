@@ -1,5 +1,5 @@
 import type { SavedData, SavedItem } from "./hooks";
-import type { ApplicationSummary } from "@/features/applications/types";
+import type { AgendaApplication } from "@/features/applications/types";
 import type { CareerProfileData } from "@reactive-resume/schema/career";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactNode } from "react";
@@ -28,6 +28,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { formatList } from "@reactive-resume/utils/locale";
+import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { formatDateOnly } from "@reactive-resume/utils/timezone";
 import { CareerCrumb } from "./career-crumb";
@@ -41,8 +42,7 @@ import { Columns, Page, PageBody, PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { Combobox } from "@/components/ui/combobox";
-import { companyInitials } from "@/features/applications/components/list-view";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationAgenda } from "@/features/applications/queries";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
@@ -136,7 +136,8 @@ function ReplyBadge({ offer, className }: { offer: Offer; className?: string }) 
 	);
 }
 
-type OfferStageApplicationsProps = { offers: Offer[]; applications: ApplicationSummary[] };
+type OfferApplication = Pick<AgendaApplication, "id" | "status" | "company" | "role">;
+type OfferStageApplicationsProps = { offers: Offer[]; applications: OfferApplication[] };
 
 /**
  * Applications in the Offer stage that have no saved terms yet. They're listed so none is missed, each with its own
@@ -174,7 +175,7 @@ function OfferStageApplications({ offers, applications }: OfferStageApplications
 
 type OffersPageProps = { a: string | undefined; b: string | undefined; highlight?: string | undefined };
 
-type OfferMessagesProps = { applications: ApplicationSummary[] };
+type OfferMessagesProps = { applications: OfferApplication[] };
 
 function OfferMessages({ applications }: OfferMessagesProps) {
 	const navigate = useNavigate();
@@ -225,7 +226,8 @@ export function OffersPage({ a, b, highlight }: OffersPageProps) {
 	const queryClient = useQueryClient();
 	const query = useQuery(orpc.career.savedItems.queryOptions({ input: { kind: "offer" } }));
 	const profileQuery = useQuery(orpc.career.profile.queryOptions());
-	const applications = useQuery(applicationsListQueryOptions());
+	const applications = useApplicationAgenda("offers");
+	const jobs = applications.data?.items;
 	const { format, timeZone } = useCareerTime();
 	const now = useNow();
 	const flashed = useRef<string | null>(null);
@@ -303,7 +305,7 @@ export function OffersPage({ a, b, highlight }: OffersPageProps) {
 					actions={
 						<>
 							{comparing && <CoachLink offerIds={comparing.map((offer) => offer.id)} />}
-							{applications.data && (
+							{jobs && (
 								<OfferEntry
 									primary={ready && offers.length === 0}
 									initialOpen={adding}
@@ -362,13 +364,18 @@ export function OffersPage({ a, b, highlight }: OffersPageProps) {
 						{applications.isPending ? (
 							<Skeleton className="mt-4 h-14 rounded-md" />
 						) : (
-							applications.data && <OfferStageApplications offers={offers ?? []} applications={applications.data} />
+							jobs && <OfferStageApplications offers={offers ?? []} applications={jobs} />
 						)}
 
 						{comparing ? (
 							<Comparison pair={comparing} menu={menu} onPair={setPair} />
 						) : shown ? (
-							<OneOffer offer={shown} menu={menu} onPair={setPair} />
+							<OneOffer
+								offer={shown}
+								menu={menu}
+								onPair={setPair}
+								place={jobs?.find((row) => row.id === shown.applicationId)?.location}
+							/>
 						) : (
 							!applications.isError && (
 								<EmptyState
@@ -380,7 +387,7 @@ export function OffersPage({ a, b, highlight }: OffersPageProps) {
 											Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms.
 										</Trans>
 									}
-									secondary={<OfferMessages applications={applications.data ?? []} />}
+									secondary={<OfferMessages applications={jobs ?? []} />}
 								/>
 							)
 						)}
@@ -499,19 +506,17 @@ const TERM_ROWS = () =>
 		{ key: "startDate", label: t`Starts` },
 	] as const;
 
-type OneOfferProps = { offer: Offer; menu: MenuProps; onPair: (pair: Pair) => void };
+type OneOfferProps = { place: string | null | undefined; offer: Offer; menu: MenuProps; onPair: (pair: Pair) => void };
 
 /** C3: one offer as a page. The deadline leads, terms are label and value rows, gaps are named where they are. */
-function OneOffer({ offer, menu, onPair }: OneOfferProps) {
+function OneOffer({ place, offer, menu, onPair }: OneOfferProps) {
 	const cells = useCells();
 	const { locale } = useCareerTime();
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
-	const applications = useQuery(applicationsListQueryOptions());
 	const company = companyOf(offer);
 	const column = cells(offer, undefined);
 	const requirements = profile ? requirementsFor(offer, profile, locale) : [];
 	const met = requirements.filter((item) => item.met === true).length;
-	const place = applications.data?.find((row) => row.id === offer.applicationId)?.location;
 	const origin = originLabel(offer);
 
 	// Newest first. With an earlier version chosen, the page shows it and says what the latest changed since.
@@ -533,7 +538,7 @@ function OneOffer({ offer, menu, onPair }: OneOfferProps) {
 				data-offer={offer.id}
 				className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-line bg-surface px-6 py-5 shadow-e1"
 			>
-				<IconTile className="max-sm:hidden">{companyInitials(company)}</IconTile>
+				<IconTile className="max-sm:hidden">{getInitials(company)}</IconTile>
 				<div className="flex min-w-0 flex-1 flex-col max-sm:basis-full">
 					<h2 className="truncate t-heading">{company}</h2>
 					<p className="truncate text-sm/5 text-ink-2">
@@ -816,7 +821,7 @@ function Comparison({ pair, menu, onPair }: ComparisonProps) {
 									data-offer={offer.id}
 									className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 p-0 text-start font-normal max-sm:gap-x-1"
 								>
-									<IconTile className="max-sm:hidden">{companyInitials(companyOf(offer))}</IconTile>
+									<IconTile className="max-sm:hidden">{getInitials(companyOf(offer))}</IconTile>
 									<span className="col-start-2 flex min-w-0 flex-col gap-px">
 										<span className="truncate text-[15px]/[22px] font-semibold">{companyOf(offer)}</span>
 										{offer.application?.role && (

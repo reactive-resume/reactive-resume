@@ -1096,6 +1096,10 @@ msgstr "Kushdo që ka lidhjen do të mund të shikojë CV-në tuaj."
 msgid "API key"
 msgstr "Çelësi API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Çelësi i API-së (opsional)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "aplikuar"
 msgid "Applied"
 msgstr "Aplikuar"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Paga bazë"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL-ja bazë"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL bazë (e detyrueshme)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Lidhja publike nuk u kopjua. Provoni sërish."
 msgid "Couldn't copy the resume. Try again."
 msgstr "CV nuk mund të kopjohej. Provoni përsëri."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Nuk mund të kopjohej në clipboard. Provoni përsëri."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Dokumenti nuk mund të krijohej. Provoni përsëri."
@@ -2334,6 +2346,10 @@ msgstr "Zona kohore nuk mund të ruhej. Provoni përsëri."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Ofruesi nuk u ruajt. Testoni lidhjen dhe provoni sërish."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Ky rol nuk mund të ruhej te Aplikimet. Provoni përsëri."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Futni adresën në të cilën hapni Reactive Resume në një shfletues. Aplikacioni kontrollon se është një server Reactive Resume që lejon identifikimin në aplikacion përpara se të vazhdoni."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Fut URL-në bazë API të shërbimit tënd dhe testo përsëri."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Vendos URL-në bazë të API-së pa të dhëna hyrjeje, parametra kërkese ose fragmente."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Nëse përdoret aksesi në ueb, termat e kërkimit shkojnë në shërbimin e kërkimit të serverit tuaj dhe motorët e kërkimit që ai përdor, dhe lidhjet shkojnë në sajtet që lexohen."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Nëse qasja në ueb refuzon çelësin ose kuota shterohet, kjo lidhje IA mund ta përsërisë kërkimin me shërbimin e vet. Kjo mund të sjellë kërkesa IA dhe tarifa shtesë."
 
@@ -4325,6 +4347,10 @@ msgstr "Krahaso CV-në time"
 msgid "Match the resume, write the letter, track it"
 msgstr "Përshtatni CV-në, shkruani letrën, ndiqni aplikimin"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Vende pune të përshtatshme"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Po përputhen faktet tuaja"
@@ -4841,6 +4867,10 @@ msgstr "Nuk ka përputhje për “{debounced}”. Provoni fjalë të tjera."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Asnjë dokument i përshtatshëm"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Nuk ka më vende pune të përshtatshme për të shqyrtuar."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + letër · 2 skedarë"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV-ja dhe letra u dërguan {0}"
@@ -6223,7 +6253,7 @@ msgstr "CV-ja ndryshoi. Shqyrtoni propozimet sërish."
 msgid "Resume language"
 msgstr "Gjuha e CV-së"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV-ja u dërgua {0}"
@@ -6469,6 +6499,10 @@ msgstr "Ruajtur {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Përmbledhje, rezultate përshtatshmërie dhe drafte të ruajtura"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "U ruajt te Aplikimet"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Kërko fakte"
 msgid "Search postings"
 msgstr "Kërko shpallje"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Kërko në ueb"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Kërko zona kohore"
@@ -6572,6 +6610,10 @@ msgstr "Seksionet"
 msgid "Sections are found"
 msgstr "Seksionet gjenden"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Shih të gjitha"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Shihni si lexon një CV programi i rekrutimit. Asgjë nuk ruhet."
@@ -6579,6 +6621,10 @@ msgstr "Shihni si lexon një CV programi i rekrutimit. Asgjë nuk ruhet."
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Shih në faqe"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Shih vendet e përshtatshme të punës"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Dërgo lidhjen e rivendosjes"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Dërgoni vetë CV-në, jo një mbështjellje portofoli."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Ta dërgoj këtë kërkesë të saktë te ofruesi juaj i kërkimit në ueb?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Të dërgohet te {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Dërgon shpalljen dhe CV-në te {0}, që mund të faturojë"
 msgid "Sent before"
 msgstr "Dërguar më parë"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Dërguar më {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situata"
 msgid "Skills"
 msgstr "Aftësi"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Kapërce"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Animacione të ngadalta ×5"
@@ -7102,7 +7156,7 @@ msgstr "Sugjero pozicione nga CV-ja ime"
 msgid "Suggest the {0} edit again"
 msgstr "Sugjero sërish ndryshimin te {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Sugjeruar për {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Testi dështoi"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Testi dërgon një kërkesë të shkurtër te {host} me këtë çelës."
+msgid "Test sends one short request to {host}."
+msgstr "Testi dërgon një kërkesë të shkurtër te {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Faqja e internetit"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Cilësimet e faqes së internetit"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Kërkimi në ueb"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Kërkim në web · Riprovo"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Kërkim në web · Konfiguro"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

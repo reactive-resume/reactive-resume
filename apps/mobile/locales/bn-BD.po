@@ -1096,6 +1096,10 @@ msgstr "লিঙ্ক সহ যে কেউ আপনার জীবনব�
 msgid "API key"
 msgstr "API কী"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API কী (ঐচ্ছিক)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "আবেদন করা হয়েছে"
 msgid "Applied"
 msgstr "আবেদন করা হয়েছে"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "মূল বেতন"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "বেস ইউআরএল"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "বেস URL (আবশ্যক)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "প্রকাশ্য লিংক কপি করা যায়�
 msgid "Couldn't copy the resume. Try again."
 msgstr "জীবনবৃত্তান্তটি কপি করা যায়নি। আবার চেষ্টা করুন।"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "ক্লিপবোর্ডে কপি করা যায়নি। আবার চেষ্টা করুন।"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "নথিটি তৈরি করা যায়নি। আবার চেষ্টা করুন।"
@@ -2334,6 +2346,10 @@ msgstr "টাইমজোন সংরক্ষণ করা যায়নি
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "প্রদানকারী সংরক্ষণ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "এই পদটি আবেদনে সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ব্রাউজারে আপনি Reactive Resume যে ঠিকানাটি খুলছেন সেটি লিখুন৷ অ্যাপটি চেক করে যে এটি একটি Reactive Resume সার্ভার যা আপনি চালিয়ে যাওয়ার আগে অ্যাপ সাইন-ইন করার অনুমতি দেয়।"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "আপনার সার্ভিসের API বেস URL লিখে আবার পরীক্ষা করুন।"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "লগইন তথ্য, কোয়েরি প্যারামিটার বা ফ্র্যাগমেন্ট ছাড়া API বেস URL লিখুন।"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "যদি ওয়েব অ্যাক্সেস ব্যবহার করা হয়, অনুসন্ধান শব্দগুলি আপনার সার্ভারের অনুসন্ধান পরিষেবা এবং এটি ব্যবহার করা অনুসন্ধান ইঞ্জিনগুলিতে যায় এবং লিঙ্কগুলি পঠিত সাইটগুলিতে যায়৷"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "ওয়েব অ্যাক্সেস কী প্রত্যাখ্যান করলে বা কোটা শেষ হলে, এই AI সংযোগ নিজস্ব সার্চ সেবা দিয়ে আবার অনুসন্ধান করতে পারে। এতে অতিরিক্ত AI অনুরোধ ও খরচ হতে পারে।"
 
@@ -4325,6 +4347,10 @@ msgstr "আমার জীবনবৃত্তান্ত মেলান"
 msgid "Match the resume, write the letter, track it"
 msgstr "জীবনবৃত্তান্ত মেলান, চিঠি লিখুন, আবেদন অনুসরণ করুন"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "মিলে যাওয়া পদ"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "আপনার তথ্যের সাথে মেলানো হচ্ছে"
@@ -4841,6 +4867,10 @@ msgstr "“{debounced}”-এর মিল নেই। অন্য শব্�
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "মিলে যাওয়া নথি নেই"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "আপনার খোঁজের সঙ্গে মেলে এমন আর কোনো পদ দেখা বাকি নেই।"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "জীবনবৃত্তান্ত"
 msgid "Resume + letter · 2 files"
 msgstr "জীবনবৃত্তান্ত + চিঠি · ২টি ফাইল"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "জীবনবৃত্তান্ত ও চিঠি পাঠানো {0}"
@@ -6223,7 +6253,7 @@ msgstr "জীবনবৃত্তান্ত বদলেছে। প্র�
 msgid "Resume language"
 msgstr "জীবনবৃত্তান্তের ভাষা"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "জীবনবৃত্তান্ত পাঠানো {0}"
@@ -6469,6 +6499,10 @@ msgstr "সংরক্ষিত {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "সংরক্ষিত প্রস্তুতি-সারাংশ, উপযুক্ততার ফল ও খসড়া"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "আবেদনে সংরক্ষিত হয়েছে"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "তথ্য খুঁজুন"
 msgid "Search postings"
 msgstr "বিজ্ঞপ্তি খুঁজুন"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "ওয়েবে খুঁজুন"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "টাইমজোন খুঁজুন"
@@ -6572,6 +6610,10 @@ msgstr "সেকশনসমূহ"
 msgid "Sections are found"
 msgstr "বিভাগ শনাক্ত হয়"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "সব দেখুন"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "নিয়োগ সফটওয়্যার যেকোনো জীবনবৃত্তান্ত যেভাবে পড়ে দেখুন। কিছু সংরক্ষণ হয় না।"
@@ -6579,6 +6621,10 @@ msgstr "নিয়োগ সফটওয়্যার যেকোনো জ
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "পৃষ্ঠায় দেখুন"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "মিলে যাওয়া পদগুলো দেখুন"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "রিসেট লিঙ্ক পাঠান"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "পোর্টফোলিও র‍্যাপারের বদলে জীবনবৃত্তান্তটি নিজেই পাঠান।"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "ঠিক এই অনুসন্ধানটি আপনার ওয়েব অনুসন্ধান প্রদানকারীর কাছে পাঠাবেন?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "{label}-এ পাঠাবেন?"
@@ -6639,7 +6689,7 @@ msgstr "বিজ্ঞপ্তি ও জীবনবৃত্তান্ত 
 msgid "Sent before"
 msgstr "আগে পাঠানো"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0}-এ পাঠানো"
@@ -6898,6 +6948,10 @@ msgstr "পরিস্থিতি"
 msgid "Skills"
 msgstr "দক্ষতা"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "এড়িয়ে যান"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "অ্যানিমেশন ধীর করুন ×5"
@@ -7102,7 +7156,7 @@ msgstr "আমার জীবনবৃত্তান্ত থেকে পদ
 msgid "Suggest the {0} edit again"
 msgstr "{0} সম্পাদনাটি আবার প্রস্তাব করুন"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0}-এর জন্য প্রস্তাবিত"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "পরীক্ষা ব্যর্থ"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "পরীক্ষায় এই কী দিয়ে {host}-এ একটি ছোট অনুরোধ যায়।"
+msgid "Test sends one short request to {host}."
+msgstr "পরীক্ষার জন্য {host} ঠিকানায় একটি ছোট অনুরোধ পাঠানো হয়।"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "ওয়েব পেজ"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "ওয়েব পৃষ্ঠার সেটিংস"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "ওয়েব গবেষণা"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "ওয়েব গবেষণা · আবার চেষ্টা করুন"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "ওয়েব গবেষণা · সেট আপ করুন"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

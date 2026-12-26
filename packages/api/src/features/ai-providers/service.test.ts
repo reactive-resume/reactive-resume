@@ -168,7 +168,11 @@ describe("aiProvidersService", () => {
 		vi.mocked(resolveAiBaseUrl).mockReturnValue("https://other.example/v1");
 		const owner = { id: "provider-1", userId: "user-1" };
 
-		for (const change of [{ baseURL: "https://other.example/v1" }, { provider: "anthropic" as const }])
+		for (const change of [
+			{ baseURL: "https://other.example/v1" },
+			{ provider: "anthropic" as const },
+			{ provider: "openai-responses-compatible" as const, baseURL: "https://other.example/v1" },
+		])
 			await expect(aiProvidersService.update({ ...owner, ...change })).rejects.toMatchObject({
 				code: "BAD_REQUEST",
 				message: "Enter the API key again to change the provider or base URL.",
@@ -190,8 +194,10 @@ describe("aiProvidersService", () => {
 			message: "Enter an API key for this provider.",
 		});
 
-		queryState.rows = [providerRow({ provider: "openai-compatible" })];
-		await expect(aiProvidersService.update(update)).resolves.toMatchObject({ id: "provider-1" });
+		for (const provider of ["openai-compatible", "openai-responses-compatible"] as const) {
+			queryState.rows = [providerRow({ provider })];
+			await expect(aiProvidersService.update(update)).resolves.toMatchObject({ id: "provider-1" });
+		}
 	});
 
 	it("rejects an update if the destination or credential changed after the ownership read", async () => {

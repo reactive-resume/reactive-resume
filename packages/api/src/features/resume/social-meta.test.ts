@@ -24,9 +24,12 @@ describe("getPublicResumeCardData", () => {
 	it("cards only public, password-free resumes outside Trash, showing what an anonymous visitor sees", async () => {
 		const data = structuredClone(sampleResumeData);
 		data.basics.name = "";
+		data.basics.email = "private@example.test";
+		data.picture = { ...data.picture, hidden: true, url: "/uploads/private/pictures/photo.png" };
+		data.metadata.notes = "Private notes";
 		data.summary.hidden = true;
-		// Columns in select order: data, hideContactDetails, isPrimary, customDomain, username.
-		pg.rows = [[data, false, false, null, "jane"]];
+		// Even if the driver returned the full document, only the preview's public fields may pass.
+		pg.rows = [[data, false, null, "jane"]];
 
 		const card = await getPublicResumeCardData({ username: "jane", slug: "resume" });
 
@@ -35,15 +38,24 @@ describe("getPublicResumeCardData", () => {
 		expect(query?.params[4]).toBe(true);
 		expect(query?.text).toContain('"resume"."password" is null');
 		expect(query?.text).toContain('"resume"."trashed_at" is null');
-		expect(card?.data.summary.content).toBe("");
-		expect(card?.data.basics.headline).toBe(data.basics.headline);
+		expect(query?.text).toContain('jsonb_to_record("resume"."data")');
+		expect(card?.data).toEqual({
+			basics: { name: "", headline: data.basics.headline },
+			picture: { hidden: true, url: "" },
+			metadata: {
+				design: { colors: { primary: data.metadata.design.colors.primary } },
+				page: { locale: data.metadata.page.locale },
+				typography: data.metadata.typography,
+			},
+		});
+		expect(data.picture.url).toBe("/uploads/private/pictures/photo.png");
 		expect(card?.isReleasedUsername).toBe(false);
 	});
 
 	it("matches renamed slugs via resumeSlugRedirect when redirect is active", async () => {
 		const data = structuredClone(sampleResumeData);
 		data.basics.name = "Jane Doe";
-		pg.rows = [[data, false, false, null, "jane"]];
+		pg.rows = [[data, false, null, "jane"]];
 
 		const card = await getPublicResumeCardData({ username: "jane", slug: "old-slug" });
 
@@ -65,7 +77,7 @@ describe("getPublicResumeCardData", () => {
 	});
 
 	it("identifies a card resolved through a released username", async () => {
-		pg.rows = [[structuredClone(sampleResumeData), false, false, null, "new-jane"]];
+		pg.rows = [[structuredClone(sampleResumeData), false, null, "new-jane"]];
 		const card = await getPublicResumeCardData({ username: "jane", slug: "resume" });
 		expect(card?.isReleasedUsername).toBe(true);
 	});

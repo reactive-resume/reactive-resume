@@ -5,7 +5,7 @@ import type { IconName } from "@reactive-resume/ui/components/icon";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import { CareerLoadError } from "../load-state";
 import { formatMoney } from "../offer-compare";
 import { useRemoving } from "../removing";
 import { CollapseRow, tabLabel, useCareerTime, useNow, withQueryUndo } from "../shared";
+import { useFactReferences } from "./fact-references";
 import { Chip } from "@/components/calm/filter-bar";
 import { HeroCard } from "@/components/calm/hero-card";
 import { ListRow, IconTile, revealOnRowClassName } from "@/components/calm/list-row";
@@ -54,6 +55,10 @@ export function SavedTab({ application, interview, go }: WorkspaceTabProps) {
 	const time = useCareerTime();
 	const queryClient = useQueryClient();
 	const saved = useSavedItems(application.id);
+	const facts = useFactReferences(
+		application.id,
+		saved.data?.flatMap((item) => (item.data.kind === "answers" && item.submission ? [] : item.evidence.factIds)) ?? [],
+	);
 	const [filter, setFilter] = useState<SavedItemKind | null>(null);
 	const { add: hide, drop: unhide } = useRemoving.getState();
 	const [expanded, setExpanded] = useState<string | null>(null);
@@ -163,7 +168,7 @@ export function SavedTab({ application, interview, go }: WorkspaceTabProps) {
 						<CollapseRow key={item.id} role="listitem" className="border-t border-line first:border-t-0">
 							<SavedRow
 								item={item}
-								applicationId={application.id}
+								facts={facts}
 								expanded={expanded === item.id}
 								onToggle={() => setExpanded((current) => (current === item.id ? null : item.id))}
 								onOpen={(tab) => go(tab, { version: item.id })}
@@ -179,14 +184,14 @@ export function SavedTab({ application, interview, go }: WorkspaceTabProps) {
 
 type SavedRowProps = {
 	item: SavedItem;
-	applicationId: string;
+	facts: ReturnType<typeof useFactReferences>;
 	expanded: boolean;
 	onToggle: () => void;
 	onOpen: (tab: WorkspaceTab) => void;
 	onDelete: () => void;
 };
 
-function SavedRow({ item, applicationId, expanded, onToggle, onOpen, onDelete }: SavedRowProps) {
+function SavedRow({ item, facts, expanded, onToggle, onOpen, onDelete }: SavedRowProps) {
 	const { when, day, time } = useCareerTime();
 	const now = useNow();
 	const { i18n } = useLingui();
@@ -197,10 +202,9 @@ function SavedRow({ item, applicationId, expanded, onToggle, onOpen, onDelete }:
 		: day(item.createdAt) === day(now)
 			? t`today, ${time(item.createdAt)}`
 			: when(item.createdAt);
-	const { data: facts } = useQuery(orpc.career.facts.queryOptions({ input: { applicationId } }));
 	const meta = KINDS.find(({ kind }) => kind === item.data.kind) ?? KINDS[0];
 	const used = sourcesOf(item);
-	const usedFacts = item.evidence.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []);
+	const usedFacts = item.evidence.factIds.flatMap((id) => facts?.get(id)?.text ?? []);
 	const summaryId = `${item.id}-summary`;
 	// One line, so it reads (and wraps) as one: "Practice · today, 09:12 · typed · used 2 facts, 1 story".
 	const line = [

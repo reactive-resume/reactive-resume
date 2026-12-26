@@ -602,16 +602,23 @@ export function fixtureWrite(operation: string, input: Row, state: FixtureState)
 	}
 	if (operation === "career.trackOpportunity") {
 		const opportunity = find(state, "opportunities", input.id);
-		return {
-			value: {
-				company: opportunity.company,
-				role: opportunity.role,
-				location: opportunity.location,
-				sourceUrl: opportunity.url,
-				jobDescription: opportunity.snippet,
-				status: "saved",
-			},
-		};
+		if (!opportunity.trackedApplicationId) {
+			if (opportunity.dismissedAt) throw new Error("This role was dismissed.");
+			const created = fixtureWrite(
+				"applications.create",
+				{
+					company: opportunity.company,
+					role: opportunity.role,
+					location: opportunity.location,
+					sourceUrl: opportunity.url,
+					jobDescription: opportunity.snippet,
+					status: "saved",
+				},
+				state,
+			);
+			opportunity.trackedApplicationId = created?.value;
+		}
+		return { value: { applicationId: opportunity.trackedApplicationId } };
 	}
 	if (operation === "career.forgetFact") {
 		const fact = find(state, "facts", input.id);

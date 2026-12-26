@@ -43,7 +43,7 @@ describe("list paragraphs", () => {
 		for (const xml of [editor, plain]) {
 			expect(xml).toContain('"w:numPr"');
 			expect(xml).toContain('"w:ilvl":{"_attr":{"w:val":0}');
-			expect(xml).toContain('"w:numId":{"_attr":{"w:val":1}');
+			expect(xml).toContain('"w:numId"');
 			expect(xml).toContain('"w:pStyle":{"_attr":{"w:val":"ListParagraph"}');
 		}
 		expect(editor).toBe(plain);

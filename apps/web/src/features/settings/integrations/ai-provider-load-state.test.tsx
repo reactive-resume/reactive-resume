@@ -24,7 +24,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { useHasUsableAiProvider } from "./hooks/use-has-usable-ai-provider";
-import { AiNotice } from "@/features/career/workspace/fit";
+import { WorkspaceConnection } from "@/features/career/workspace-connection";
+import { AiNotice } from "@/features/career/workspace/ai-notice";
 
 let client: QueryClient;
 const provider = { id: "saved", label: "Saved DeepSeek", enabled: true, testStatus: "success" };
@@ -47,7 +48,12 @@ afterEach(() => {
 
 it("shows a recoverable lookup error instead of setup, then restores the saved provider after Retry", async () => {
 	api.list.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce([provider]);
-	render(<AiNotice />, { wrapper: Wrapper });
+	render(
+		<WorkspaceConnection>
+			<AiNotice />
+		</WorkspaceConnection>,
+		{ wrapper: Wrapper },
+	);
 	expect(screen.getByRole("status").textContent).toContain("Loading AI connections");
 	expect(screen.queryByRole("button", { name: "Set up AI" })).toBeNull();
 	expect((await screen.findByRole("alert")).textContent).toContain("saved connections haven't changed");
@@ -59,7 +65,12 @@ it("shows a recoverable lookup error instead of setup, then restores the saved p
 
 it("offers setup only after a successful empty provider lookup", async () => {
 	api.list.mockResolvedValue([]);
-	render(<AiNotice />, { wrapper: Wrapper });
+	render(
+		<WorkspaceConnection>
+			<AiNotice />
+		</WorkspaceConnection>,
+		{ wrapper: Wrapper },
+	);
 	await screen.findByRole("button", { name: "Set up AI" });
 	expect(screen.queryByRole("alert")).toBeNull();
 });

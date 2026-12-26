@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildExtractedDocument, columnSegments } from "./extract";
 import { healthyResume, healthyResumeLines, makeRawExtraction } from "./test-fixtures";
 

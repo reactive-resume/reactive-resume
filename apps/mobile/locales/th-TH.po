@@ -1096,6 +1096,10 @@ msgstr "ทุกคนที่มีลิงก์จะสามารถด
 msgid "API key"
 msgstr "กุญแจ API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "คีย์ API (ไม่บังคับ)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "สมัครแล้ว"
 msgid "Applied"
 msgstr "สมัครแล้ว"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "เงินเดือนพื้นฐาน"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL พื้นฐาน"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL หลัก (จำเป็น)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "คัดลอกลิงก์สาธารณะไม่ได้
 msgid "Couldn't copy the resume. Try again."
 msgstr "คัดลอกประวัติย่อไม่ได้ ลองอีกครั้ง"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "คัดลอกไปยังคลิปบอร์ดไม่ได้ ลองอีกครั้ง"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "สร้างเอกสารไม่ได้ ลองอีกครั้ง"
@@ -2334,6 +2346,10 @@ msgstr "บันทึกเขตเวลาไม่ได้ ลองอ�
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "บันทึกผู้ให้บริการไม่ได้ ทดสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "บันทึกตำแหน่งงานนี้ลงในใบสมัครไม่ได้ ลองอีกครั้ง"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ป้อนที่อยู่ที่คุณเปิด Reactive Resume ในเบราว์เซอร์ แอปตรวจสอบว่าเป็นเซิร์ฟเวอร์ Reactive Resume ที่อนุญาตให้ลงชื่อเข้าใช้แอปก่อนดำเนินการต่อ"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "ป้อน URL พื้นฐานของ API บริการของคุณแล้วทดสอบอีกครั้ง"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ป้อน URL หลักของ API โดยไม่ใส่ข้อมูลเข้าสู่ระบบ พารามิเตอร์การค้นหา หรือส่วนระบุจุดในหน้า"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "หากใช้การเข้าถึงเว็บ ข้อความค้นหาจะไปที่บริการค้นหาของเซิร์ฟเวอร์ของคุณและเครื่องมือค้นหาที่ใช้ และลิงก์ไปยังเว็บไซต์ที่กำลังอ่าน"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "หากการเข้าถึงเว็บปฏิเสธคีย์หรือโควตาหมด การเชื่อมต่อ AI นี้อาจค้นหาอีกครั้งด้วยบริการค้นหาของตนเอง ซึ่งอาจเพิ่มคำขอ AI และค่าใช้จ่าย"
 
@@ -4325,6 +4347,10 @@ msgstr "เทียบเรซูเม่ของฉัน"
 msgid "Match the resume, write the letter, track it"
 msgstr "ปรับเรซูเม่ เขียนจดหมาย ติดตามใบสมัคร"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "งานที่ตรงกัน"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "กำลังจับคู่ข้อเท็จจริงของคุณ"
@@ -4841,6 +4867,10 @@ msgstr "ไม่พบ “{debounced}” ลองใช้คำอื่น"
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "ไม่มีเอกสารตรงกัน"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "ไม่มีงานที่ตรงกันเหลือให้ตรวจสอบแล้ว"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "ประวัติย่อ"
 msgid "Resume + letter · 2 files"
 msgstr "เรซูเม่ + จดหมาย · 2 ไฟล์"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "ส่งเรซูเม่และจดหมาย {0}"
@@ -6223,7 +6253,7 @@ msgstr "เรซูเม่เปลี่ยนแล้ว ตรวจข�
 msgid "Resume language"
 msgstr "ภาษาของเรซูเม่"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "ส่งเรซูเม่ {0}"
@@ -6469,6 +6499,10 @@ msgstr "บันทึกเมื่อ {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "ข้อมูลเตรียมตัว ผลความเหมาะสม และฉบับร่างที่บันทึกไว้"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "บันทึกลงในใบสมัครแล้ว"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "ค้นหาข้อเท็จจริง"
 msgid "Search postings"
 msgstr "ค้นประกาศ"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "ค้นหาบนเว็บ"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "ค้นหาเขตเวลา"
@@ -6572,6 +6610,10 @@ msgstr "ส่วนต่าง ๆ"
 msgid "Sections are found"
 msgstr "พบส่วนต่าง ๆ"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "ดูทั้งหมด"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "ดูว่าซอฟต์แวร์สรรหาอ่านเรซูเม่อย่างไร จะไม่บันทึกอะไร"
@@ -6579,6 +6621,10 @@ msgstr "ดูว่าซอฟต์แวร์สรรหาอ่านเ
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "ดูบนหน้า"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "ดูงานที่ตรงกัน"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "ส่งลิงก์รีเซ็ต"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "ส่งเรซูเม่โดยตรงแทนที่จะห่อด้วยพอร์ตโฟลิโอ"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "ส่งคำค้นนี้ตามที่แสดงไปยังผู้ให้บริการค้นหาเว็บของคุณหรือไม่?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "ส่งให้ {label} หรือไม่"
@@ -6639,7 +6689,7 @@ msgstr "ส่งประกาศและเรซูเม่ให้ {0} �
 msgid "Sent before"
 msgstr "เคยส่งแล้ว"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "ส่งเมื่อ {0}"
@@ -6898,6 +6948,10 @@ msgstr "สถานการณ์"
 msgid "Skills"
 msgstr "ทักษะ"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "ข้าม"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "แอนิเมชันช้าลง ×5"
@@ -7102,7 +7156,7 @@ msgstr "แนะนำตำแหน่งงานจากประวัต
 msgid "Suggest the {0} edit again"
 msgstr "แนะนำการแก้ไข {0} อีกครั้ง"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "แนะนำสำหรับ {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "ทดสอบไม่สำเร็จ"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "การทดสอบส่งคำขอสั้นไปที่ {host} ด้วยคีย์นี้"
+msgid "Test sends one short request to {host}."
+msgstr "การทดสอบจะส่งคำขอสั้น ๆ หนึ่งครั้งไปยัง {host}"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "หน้าเว็บ"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "การตั้งค่าหน้าเว็บ"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "การค้นคว้าบนเว็บ"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "ค้นข้อมูลบนเว็บ · ลองอีกครั้ง"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "ค้นข้อมูลบนเว็บ · ตั้งค่า"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

@@ -1,7 +1,8 @@
 jest.mock("@tanstack/react-query", () => ({
 	useQuery: ({ queryFn }: { queryFn: () => unknown }) => ({ data: queryFn(), refetch: async () => queryFn() }),
 }));
-jest.mock("./provider", () => ({ useDataBackend: () => ({ scope: "storyboard" }) }));
+const mockAccount = jest.fn();
+jest.mock("./provider", () => ({ useDataBackend: () => ({ scope: "storyboard" }), useAccount: () => mockAccount() }));
 jest.mock("./platform", () => ({}));
 jest.mock("./application-tools", () => ({}));
 jest.mock("./local-state", () => ({}));
@@ -12,7 +13,7 @@ jest.mock("./trash", () => ({}));
 jest.mock("./scope", () => ({ assertDataScope: jest.fn() }));
 jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: {} }));
 import { setTimeZone } from "./clock";
-import { useSettings } from "./collections";
+import { useApplicationTimeZone, useSettings } from "./collections";
 import Storage, { resetFixtureStorage } from "./storage";
 
 beforeEach(() => {
@@ -43,4 +44,12 @@ test("old timezone preference migrates to home and independent saves preserve ne
 	await useSettings().save({ applicationView: "board" });
 	await pane.save({ haptics: false });
 	expect(useSettings().data).toMatchObject({ applicationView: "board", haptics: false });
+});
+
+test("stage dates follow the account zone, then the saved home when the account is offline", async () => {
+	await useSettings().save({ homeTimeZone: "Europe/Berlin" });
+	setTimeZone("America/New_York");
+	mockAccount.mockReturnValueOnce({ data: { timezone: "America/Halifax" } }).mockReturnValueOnce({ data: undefined });
+	expect(useApplicationTimeZone()).toBe("America/Halifax");
+	expect(useApplicationTimeZone()).toBe("Europe/Berlin");
 });

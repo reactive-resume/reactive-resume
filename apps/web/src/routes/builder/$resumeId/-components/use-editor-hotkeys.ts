@@ -6,10 +6,11 @@ import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
-import { isEditableElementFocused, useCurrentResume, useResumeStore } from "@/features/resume/builder/draft";
+import { useCurrentResumeReader, useResumeStore } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { stepUp } from "@/features/resume/editor/write/view";
 import { useResumeExport } from "@/features/resume/export/use-resume-export";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { switchModeInstantly } from "@/libs/motion";
 
 /**
@@ -24,8 +25,7 @@ export function useEditorHotkeys(setMode: (mode: EditorMode) => void) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const undo = useResumeStore((state) => state.undo);
 	const redo = useResumeStore((state) => state.redo);
-	const resume = useCurrentResume();
-	const { onDownloadPDF } = useResumeExport(resume);
+	const { onDownloadPDF } = useResumeExport(useCurrentResumeReader());
 	const isOnline = () => useResumeStore.getState().saveStatus !== "offline";
 	useShortcutsPage(null, t`The resume editor.`);
 

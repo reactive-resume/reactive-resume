@@ -45,7 +45,7 @@ describe("handleMcpServerCard", () => {
 	it("advertises the connect URL and OAuth authorization server", async () => {
 		const { handleMcpServerCard } = await import("./metadata");
 
-		const response = handleMcpServerCard();
+		const response = await handleMcpServerCard(new Request("https://rxresu.me/.well-known/mcp/server-card.json"));
 
 		await expect(response.json()).resolves.toMatchObject({
 			url: "https://rxresu.me/mcp",

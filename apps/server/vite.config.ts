@@ -13,6 +13,7 @@ const rootPackageJson = JSON.parse(readFileSync(new URL("../../package.json", im
 // also loads external CommonJS packages through pnpm links it leaves out of the Function, so CommonJS dependencies
 // (ioredis, react-reconciler) are bundled together with their own dependencies.
 const bundledInteropPackages = new Set([
+	"resumable-stream",
 	"ioredis",
 	"@ioredis/commands",
 	"cluster-key-slot",
@@ -135,6 +136,7 @@ export default defineConfig({
 	pack: {
 		entry: {
 			index: "src/index.ts",
+			"pdf-worker": "src/pdf-worker.ts",
 			vercel: "src/vercel.ts",
 			"prepare-deployment": "src/prepare-deployment.ts",
 			"migrate-legacy-styles": "src/migrate-legacy-styles.ts",
@@ -148,6 +150,9 @@ export default defineConfig({
 		clean: true,
 		shims: true,
 		dts: false,
+		// pnpm resolves different optional debug peers for the database and resumable-stream.
+		// Resolve both to the server's client so the function only ships one copy of ioredis.
+		alias: { ioredis: requireFromServer.resolve("ioredis") },
 		define: { __APP_VERSION__: JSON.stringify(rootPackageJson.version ?? "0.0.0") },
 		// The flagged dynamic imports are deliberate: they defer evaluation of env-dependent
 		// modules so tests can run without env vars, not to split chunks.

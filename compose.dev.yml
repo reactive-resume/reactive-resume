@@ -1,8 +1,10 @@
 name: reactive_resume
 
+# Keep PostgreSQL on major 19 for new volumes. Other services track latest.
 services:
   postgres:
-    image: postgres:latest
+    # Keep the major version that initialized an existing volume. For an existing PostgreSQL 18 volume, use postgres:18.
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_DB: postgres

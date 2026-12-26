@@ -8,11 +8,10 @@ import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import z from "zod";
 import { AGENT_ATTACHMENT_TYPES } from "@reactive-resume/ai/tools/agent-tool-contracts";
-import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
-import { canUseCareerStory } from "@reactive-resume/schema/career-practice";
+import { canRetryWebSearch } from "@reactive-resume/ai/types";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
@@ -21,17 +20,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/com
 import { formatFileSize } from "@reactive-resume/utils/file";
 import { cn } from "@reactive-resume/utils/style";
 import { useSessionDraft } from "./hooks";
+import { ChatView } from "./lazy-coach";
 import { ContextChip, useCareerTime, useNow, withQueryUndo } from "./shared";
+import { useConversationSources } from "./use-knowledge-summary";
 import { attachmentErrorMessages, fileToBase64 } from "@/features/assistant/chat";
 import { ChatComposer } from "@/features/assistant/chat-chrome";
 import { useAttachmentRemoval } from "@/features/assistant/use-attachment-removal";
 import { toastError } from "@/libs/error-message";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
-
-// The open conversation (AI SDK, Markdown) loads once the coach is on screen, so pages that only use the helpers
-// here (the workspace) don't carry it.
-const loadChatView = () => import("./coach-chat");
-const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.ChatView })));
 
 // ---- What a message shared: recorded on the user message when it's sent, shown as "Sent" chips under the answer. ----
 
@@ -50,42 +46,8 @@ export type Used = z.infer<typeof usedSchema>;
 /** "Demo AI connection": the provider label, naming it a connection once. */
 export const connectionName = (label: string) => (/connection$/i.test(label) ? label : t`${label} connection`);
 
-/** Shared and switched-on facts and stories the coach sees in this scope (global coach: shared only). */
-export function useCoachKnowledge(applicationId: string | null) {
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId } }));
-	// The query results are new objects each render; their refetch functions are not, so `retry` (and this whole
-	// object) stays the same while a reply streams.
-	const { refetch: refetchFacts } = facts;
-	const { refetch: refetchStories } = stories;
-	const all = facts.data ?? [];
-	// Same order and filters as the server's career context, so the recorded ids are what was sent.
-	const active = all.filter(
-		(fact) => fact.status === "active" && (fact.applicationId === null || fact.applicationId === applicationId),
-	);
-	const usable = (stories.data ?? []).filter((story) => canUseCareerStory(story, active, applicationId));
-	// The count people read everywhere (Career, Coach, Knowledge): every fact kept, switched off or not.
-	const kept = all.filter((fact) => fact.status !== "forgotten").length;
-	return {
-		loaded: facts.isSuccess && stories.isSuccess,
-		/** Changes whenever Knowledge is read again, so what depends on it can be read again too. */
-		updatedAt: facts.dataUpdatedAt,
-		isPending: facts.isPending || stories.isPending,
-		isError: facts.isError || stories.isError,
-		retry: () => {
-			void refetchFacts();
-			void refetchStories();
-		},
-		all,
-		active,
-		kept,
-		stories: usable,
-		allStories: stories.data ?? [],
-	};
-}
-export type Knowledge = ReturnType<typeof useCoachKnowledge>;
-
-export const usedFor = (knowledge: Knowledge, context: MessageContext): Used => ({
+type Sources = { active: readonly { id: string }[]; stories: readonly { id: string }[] };
+export const usedFor = (knowledge: Sources, context: MessageContext): Used => ({
 	context: {
 		facts: context.memory ? knowledge.active.slice(0, 30).map((fact) => fact.id) : [],
 		stories: context.memory ? knowledge.stories.slice(0, 8).map((story) => story.id) : [],
@@ -177,14 +139,27 @@ type CoachThreadProps = {
 	variant: "page" | "sheet";
 	/** A first message written elsewhere (Career's composer) for a thread that already exists: sent as it opens. */
 	initialPrompt?: Prompt | undefined;
+	onInitialPromptSent?: () => void;
 	/** Questions that stay above the composer once a conversation has started (W12); one click sends it. */
 	suggestions?: readonly string[];
 };
 
+/** The workspace needs job-specific sources, and only after its connection is available. */
+export function ApplicationCoachThread(props: CoachThreadProps) {
+	const knowledge = useConversationSources(props.applicationId);
+	return <CoachThread {...props} knowledge={knowledge} />;
+}
+
 /** The coach's chat, shared by Career → Coach and the workspace sheet: messages, writing state, composer. */
-export function CoachThread(props: CoachThreadProps) {
-	const knowledge = useCoachKnowledge(props.applicationId);
-	useEffect(() => void loadChatView(), []);
+export function CoachThread({
+	knowledge,
+	...props
+}: CoachThreadProps & {
+	knowledge: ReturnType<typeof useConversationSources>;
+}) {
+	useEffect(() => {
+		if (props.threadId) void ChatView.preload?.();
+	}, [props.threadId]);
 	const [prompt, setPrompt] = useState<Prompt | null>(props.initialPrompt ?? null);
 	const [starting, setStarting] = useState(false);
 	const draft = useRef<string | null>(null);
@@ -210,6 +185,7 @@ export function CoachThread(props: CoachThreadProps) {
 	const start = async (text: string, attachments: ChatAttachment[] = []) => {
 		if (starting || props.disabled) return false;
 		setStarting(true);
+		void ChatView.preload?.();
 		try {
 			const id = await ensureThread();
 			setPrompt({ text, attachments, used: usedFor(knowledge, props.context) });
@@ -252,7 +228,10 @@ export function CoachThread(props: CoachThreadProps) {
 			threadId={props.threadId}
 			knowledge={knowledge}
 			prompt={prompt}
-			onPromptSent={() => setPrompt(null)}
+			onPromptSent={() => {
+				setPrompt(null);
+				if (props.initialPrompt) props.onInitialPromptSent?.();
+			}}
 		/>
 	);
 }
@@ -270,7 +249,7 @@ export const contentClass = {
 
 export type SessionProps = Omit<CoachThreadProps, "threadId"> & {
 	threadId: string;
-	knowledge: Knowledge;
+	knowledge: ReturnType<typeof useConversationSources>;
 	prompt: Prompt | null;
 	onPromptSent: () => void;
 };
@@ -280,9 +259,13 @@ function ThreadSession(props: SessionProps) {
 	const [fresh] = useState(() => props.prompt !== null);
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: props.threadId } }),
-		enabled: !fresh,
+		// History includes the effect of withdrawn facts. Read the opening snapshot
+		// after initial Knowledge so its arrival cannot trigger a second full read.
+		enabled: !fresh && !props.knowledge.isPending,
+		staleTime: 0,
 		refetchOnMount: "always",
 		refetchOnWindowFocus: false,
+		gcTime: 0,
 	});
 
 	const loading = (
@@ -476,9 +459,9 @@ export function Composer(props: ComposerProps) {
 export function useWebSearch(provider: RouterOutput["aiProviders"]["list"][number] | undefined) {
 	const status = useQuery(orpc.webAccess.status.queryOptions());
 	const failure = status.data?.testResult?.search.error;
-	const eligible = !!provider && supportsNativeWebSearch(provider) && (failure === "auth" || failure === "quota");
+	const eligible = canRetryWebSearch(provider, failure);
 	const capabilities = useQuery({ ...orpc.ai.capabilities.queryOptions(), enabled: eligible });
-	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider.label : undefined;
+	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider?.label : undefined;
 	return { status, canSearch: status.data?.search === true || !!fallbackLabel, fallbackLabel };
 }
 

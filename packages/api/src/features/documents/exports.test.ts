@@ -59,6 +59,9 @@ it("keeps editor list markers in the Word export used by API and native clients"
 	expect(plainParagraph).not.toContain("<w:numPr>");
 	expect(plainParagraph).not.toContain("ListParagraph");
 	expect(xml.match(/<w:numPr>/g)).toHaveLength(2);
+	// docx resolves bullet references to numeric IDs when it packs the document.
+	expect(xml.match(/<w:numId w:val="1"\/>/g)).toHaveLength(2);
+	expect(strFromU8(numberingXml)).toContain('<w:num w:numId="1">');
 	expect(xml).toContain("Editor bullet");
 	expect(xml).toContain("Plain bullet");
 	expect(strFromU8(numberingXml)).toContain('<w:numFmt w:val="bullet"/>');

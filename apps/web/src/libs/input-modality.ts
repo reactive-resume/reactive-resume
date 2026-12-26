@@ -33,3 +33,15 @@ export function trackInputModality() {
 		{ capture: true },
 	);
 }
+
+export function isEditableElementFocused(): boolean {
+	const element = document.activeElement as HTMLElement | null;
+	if (!element) return false;
+	return (
+		element.tagName === "INPUT" ||
+		element.tagName === "TEXTAREA" ||
+		element.tagName === "SELECT" ||
+		element.isContentEditable ||
+		element.closest(".cm-editor") !== null
+	);
+}

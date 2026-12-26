@@ -13,7 +13,7 @@ Connect an AI provider with your own API key. See [Connecting an AI provider](/g
 
 ## Open the assistant
 
-In the editor, select **Assistant** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> (<kbd>Ctrl</kbd> <kbd>J</kbd> on Windows and Linux). Press it again, or select **Close the assistant** (×) in the panel, to close it.
+In the editor, select **Assistant** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> on a Mac. Press it again, or select **Close the assistant** (×) in the panel, to close it. On Windows and Linux, <kbd>Ctrl</kbd> <kbd>J</kbd> stays the browser's Downloads shortcut while the assistant is closed, so open it with the button; <kbd>Ctrl</kbd> <kbd>J</kbd> then closes it.
 
 <Frame caption="Review a pending edit on a fictional guest sample">
   <img
@@ -35,9 +35,8 @@ and leaves the question unsent in the named document.
 For job search and interview coaching, open **Career → Coach**, or open an application and select **Ask the coach**. That coach works with your Knowledge and application context. This guide covers editing resumes and letters; [Career and Application Workspaces](/guides/career-overview) covers the career coach.
 
 Both chats start with **What should we work on?** and a list of suggestions. The connection menu names the connection
-and model in use. Context controls sit inside the message box, with a disclosure underneath explaining what goes with
-your next message. The assistant's document controls and the coach's Knowledge, application and memory controls keep
-their own purposes; check that disclosure before sending.
+and model in use. Before sending, check the context chips in the message box to see which documents, application
+details or Knowledge you have chosen to share.
 The keyboard button in the message box opens [shortcut help](/guides/keyboard-shortcuts).
 
 Scroll up to read earlier messages. **Latest** returns to the newest message and resumes following new text. It hides when you reach the bottom, including a small gap as scrolling settles, and stays out of the keyboard tab order while hidden.
@@ -171,7 +170,7 @@ When you tailor, the card can also show:
 - **The assistant's reading of n posting requirements:** the requirements it found in the posting (and any the application lists), marked **An edit addresses it**, **Cited as already shown · check it**, **No evidence found · left as a gap** or **Not assessed**. Tick a gap to mark what you want to discuss; untick it to clear your choice. Ticking does not supply evidence, change its assessment, or change your resume. Gaps stay open, even when no edit could be placed; the assistant doesn't fill them with experience you don't have. It can miss requirements in a posting's text, so read the posting too.
 - **Posting asks for:** the requirement an edit addresses.
 - **The assistant cites n sources · check they say this:** the passages, or Knowledge facts, the assistant pointed to. A citation is the assistant's pointer, not proof; read it before you accept. **Nothing cited for this edit** means it pointed to nothing.
-- **Nothing checked backs these. Confirm each before accepting:** what the model flagged, plus numbers and years unless one statement in the entry (or role) being edited says all of them with the same subject words (longer words, and short names such as AWS), and words that aren't anywhere in your resume. A reworded claim can be flagged too. These checks find likely problems; they can't confirm an edit is true.
+- **Nothing checked backs these. Confirm each before accepting:** what the model flagged, plus numbers and years unless one statement in the entry (or role) being edited says all of them with the same subject words (longer words, and short names such as AWS), and words that aren't anywhere in your resume (common grammar words such as "who", "that" and "with" don't count). A reworded claim can be flagged too. These checks find likely problems; they can't confirm an edit is true.
 
 Accepting changes the document only. It never saves anything to Knowledge as a confirmed fact. This reading helps you edit; it's separate from the term list in Check, and it isn't a prediction of how an employer or screening system will respond.
 
@@ -184,7 +183,7 @@ Accepting changes the document only. It never saves anything to Knowledge as a c
 
 ### Use Knowledge
 
-Turn on **Knowledge** in the message box to let the assistant look up your switched-on [Knowledge](/guides/building-career-knowledge) facts and cite them. It's off for each new conversation. When it's on, facts the assistant looks up are sent to your AI provider with that message. Once a reply looks up Knowledge, that reply and every later one in the conversation are treated as using it, because they can repeat it. They aren't sent again with a message that leaves Knowledge off. If you later correct, switch off or forget a fact, those replies are hidden from the conversation and never sent again, and a reply waiting on your answer has to start over.
+Turn on **Knowledge** in the message box to let the assistant look up your switched-on [Knowledge](/guides/building-career-knowledge) facts and saved stories, and cite the facts. It's off for each new conversation. When it's on, the facts and stories the assistant looks up are sent to your AI provider with that message. Once a reply looks up Knowledge, that reply and every later one in the conversation are treated as using it, because they can repeat it. They aren't sent again with a message that leaves Knowledge off. If you later correct, switch off or forget a fact, those replies are hidden from the conversation and never sent again, and a reply waiting on your answer has to start over.
 
 ## Undo an accepted edit
 
@@ -218,11 +217,11 @@ If a question did not finish or could not be asked, send a new message to contin
 
 ## Choose what's shared with each message
 
-Above the message box, chips show what goes with your next message: the document, and the job posting when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, the assistant can't read or edit it for that message. The line under the box always says what will be sent and to which provider, names any attached files, and mentions earlier messages only once there are some. Nothing is sent until you press send. A long pasted message folds to its first lines in the conversation, with **Show all**. Before sending a long paste, **Attach a file instead** offers to upload those words as `message.txt`, using the existing destination approval. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file and disclosure, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it on web or mobile restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
+In the message box, chips show what goes with your next message: the document, and the job posting when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, the assistant can't read or edit it for that message. Attached files appear as named chips in the box. The assistant sends the message to your provider when you press **Send**. A long pasted message folds to its first lines in the conversation, with **Show all**. For a long paste, **Attach a file instead** uploads the text to your server as `message.txt`. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it on web or mobile restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
 
 Removing either context chip also leaves earlier conversation history out of the next reply. Pending questions or approvals from a different context cannot resume; send a new message with your current choices.
 
-The **Knowledge** chip is off by default. Turn it on for a message to let the assistant search your shared facts and stories, plus Knowledge private to the selected application when its posting is shared, read-only, for example "Add my conference talk from Knowledge". The line under the box then says what it finds is sent too. It can't change Knowledge; facts private to another application never appear. If you later correct, switch off or forget a fact, messages written after the assistant first searched Knowledge, up to that change, aren't sent again.
+The **Knowledge** chip is off by default. Turn it on for a message to let the assistant search your shared facts and stories, plus Knowledge private to the selected application when its posting is shared, read-only, for example "Add my conference talk from Knowledge". What it finds is sent to your provider too. It can't change Knowledge; facts private to another application never appear. If you later correct, switch off or forget a fact, messages written after the assistant first searched Knowledge, up to that change, aren't sent again.
 
 From **Career → Coach** or a job's coach, **Add to resume** under an answer opens a resume's assistant with that answer in the message box; in a job's coach, that job's copies are listed first. The answer is handed over inside the app, not in the page address. Nothing is sent until you review it and press send, and the assistant proposes edits for you to accept as usual.
 
@@ -285,6 +284,8 @@ Before each search, a card shows the exact query. Select **Search the web** to s
 The sharing dialog can also ask permission for a direct OpenAI, Anthropic or Google Gemini connection to retry a rejected-key or exhausted-quota search with its own search service. This may add AI requests and charges. The exact-query card still needs your approval; the retry adds no document or Knowledge context to that query. Declining sharing or selecting **Skip** prevents that search. Custom endpoints and compatible gateways are excluded, and unsupported models can still fail. Coach requires **Web research** on for the message. Scheduled discovery does not gain this fallback.
 
 The conversation shows search/read progress, failures and retrieved **Sources**. Sources remain visible after reopening the conversation. A failed search keeps your conversation and does not silently switch paid providers.
+
+In [Career](/guides/career-overview), you can turn on **Web research** before sending your first message. On mobile, open **Career → Coach** to find the same control. Turning it on lets the coach suggest searches. You still approve or skip each query.
 
 ## Switch models
 

@@ -7,7 +7,7 @@ import { db } from "@reactive-resume/db/client";
 import { application, applicationLane, careerArtifact } from "@reactive-resume/db/schema";
 import { careerStoryInputSchema, factCategorySchema } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
-import { careerService, modelFact } from "./service";
+import { careerService } from "./service";
 
 type CareerToolsInput = {
 	userId: string;
@@ -135,10 +135,7 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 			description: "Find switched-on facts and STARR stories. Facts private to another application never appear.",
 			inputSchema: z.object({ query: z.string().max(500) }),
 			execute: async ({ query }) => {
-				const facts = boundedItems(
-					(await careerService.facts({ ...scope, query })).filter((fact) => fact.status === "active").map(modelFact),
-					12_000,
-				);
+				const facts = boundedItems(await careerService.modelFacts({ ...scope, query }), 12_000);
 				const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
 				const matches = input.context.stories.filter(
 					(story) =>

@@ -1096,6 +1096,10 @@ msgstr "Oricine are linkul va putea vizualiza CV-ul dvs."
 msgid "API key"
 msgstr "Cheie API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Cheie API (opțională)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "trimisă"
 msgid "Applied"
 msgstr "Candidatură trimisă"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Salariu de bază"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL de bază"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL de bază (obligatoriu)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Linkul public nu a putut fi copiat. Încearcă din nou."
 msgid "Couldn't copy the resume. Try again."
 msgstr "CV-ul nu a putut fi copiat. Încearcă din nou."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Nu s-a putut copia în clipboard. Încearcă din nou."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Documentul nu a putut fi creat. Încearcă din nou."
@@ -2334,6 +2346,10 @@ msgstr "Nu s-a putut salva fusul orar. Încearcă din nou."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Furnizorul nu a putut fi salvat. Testează conexiunea și încearcă din nou."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Nu s-a putut salva acest post în Candidaturi. Încearcă din nou."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Introduceți adresa la care deschideți Reactive Resume într-un browser. Aplicația verifică dacă este un server Reactive Resume care permite conectarea la aplicație înainte de a continua."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Introduceți URL-ul de bază al API-ului serviciului dvs. și testați din nou."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Introdu URL-ul de bază al API-ului fără date de autentificare, parametri de interogare sau fragmente."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Dacă se folosește accesul la web, termenii de căutare merg la serviciul de căutare al serverului dvs. și la motoarele de căutare pe care le utilizează, iar linkurile ajung la site-urile citite."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Dacă accesul web respinge cheia sau cota este epuizată, această conexiune IA poate repeta căutarea cu propriul serviciu. Aceasta poate genera cereri IA și costuri suplimentare."
 
@@ -4325,6 +4347,10 @@ msgstr "Compară CV-ul meu"
 msgid "Match the resume, write the letter, track it"
 msgstr "Adaptează CV-ul, scrie scrisoarea, urmărește candidatura"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Posturi potrivite"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Se potrivesc faptele dvs."
@@ -4841,6 +4867,10 @@ msgstr "Niciun rezultat pentru „{debounced}”. Încearcă alte cuvinte."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Niciun document potrivit"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Nu mai sunt posturi potrivite de analizat."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + scrisoare · 2 fișiere"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV și scrisoare trimise {0}"
@@ -6223,7 +6253,7 @@ msgstr "CV-ul s-a modificat. Verifică din nou propunerile."
 msgid "Resume language"
 msgstr "Limba CV-ului"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV trimis {0}"
@@ -6469,6 +6499,10 @@ msgstr "Salvat {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Prezentări, rezultate ale potrivirii și ciorne salvate"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Salvat în Candidaturi"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Căutați fapte"
 msgid "Search postings"
 msgstr "Caută anunțuri"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Căutați pe web"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Căutați fusuri orare"
@@ -6572,6 +6610,10 @@ msgstr "Secțiuni"
 msgid "Sections are found"
 msgstr "Secțiunile sunt găsite"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Vedeți tot"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Vezi cum citește un CV software-ul de recrutare. Nimic nu se salvează."
@@ -6579,6 +6621,10 @@ msgstr "Vezi cum citește un CV software-ul de recrutare. Nimic nu se salvează.
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Vezi pe pagină"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Vezi posturile potrivite"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Trimite linkul de resetare"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Trimiteți CV-ul propriu-zis, nu un ambalaj de tip portofoliu."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Trimiteți această interogare exactă furnizorului de căutare web?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Trimiți către {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Trimite anunțul și CV-ul către {0}, care poate percepe costuri"
 msgid "Sent before"
 msgstr "Trimis anterior"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Trimis pe {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situație"
 msgid "Skills"
 msgstr "Abilități"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Omiteți"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Animații lente ×5"
@@ -7102,7 +7156,7 @@ msgstr "Sugerează posturi pe baza CV-ului meu"
 msgid "Suggest the {0} edit again"
 msgstr "Sugerează din nou modificarea pentru {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Sugerat pentru {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Test nereușit"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Testul trimite o cerere scurtă către {host}, cu această cheie."
+msgid "Test sends one short request to {host}."
+msgstr "Testul trimite o singură solicitare scurtă către {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Pagină web"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Setările paginii web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Cercetare web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Cercetare web · Reîncercați"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Cercetare web · Configurați"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

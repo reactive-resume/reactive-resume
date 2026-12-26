@@ -27,8 +27,7 @@ async function usernameOf(hostname: string): Promise<string | null> {
  * A verified custom domain shows the account's primary resume at `/` and nothing else of the app: the page's PDF
  * downloads pass through, and any other address goes to the app's own domain. Unknown hosts are left alone.
  */
-export async function handleCustomDomain(request: Request, trustedClient: string): Promise<Response | null> {
-	if (!isCustomDomainsEnabled()) return null;
+export async function handleCustomDomain(request: Request, trustedClient: () => string): Promise<Response | null> {
 	const url = new URL(request.url);
 	if (ownHosts().has(url.hostname)) return null;
 	const username = await usernameOf(url.hostname);
@@ -40,7 +39,7 @@ export async function handleCustomDomain(request: Request, trustedClient: string
 	if (url.pathname !== "/") return Response.redirect(onAppDomain(url), 301);
 
 	// Without a primary resume, the page says it isn't shared, as for any address that isn't.
-	return serveResumePage(request, { username, primary: true }, trustedClient, { customDomain: url.hostname });
+	return serveResumePage(request, { username, primary: true }, trustedClient(), { customDomain: url.hostname });
 }
 
 const NAME = /^[\w@.-]{1,100}$/;

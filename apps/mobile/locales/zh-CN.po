@@ -1096,6 +1096,10 @@ msgstr "知道该链接的任何人都可以查看您的简历。"
 msgid "API key"
 msgstr "API钥匙"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API 密钥（可选）"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "已投递"
 msgid "Applied"
 msgstr "已申请"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "基本薪资"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "基本 URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "基础 URL（必填）"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "无法复制公开链接。请重试。"
 msgid "Couldn't copy the resume. Try again."
 msgstr "无法复制简历。请重试。"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "无法复制到剪贴板。请重试。"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "无法创建文档。请重试。"
@@ -2334,6 +2346,10 @@ msgstr "无法保存时区。请重试。"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "无法保存此提供商。请测试连接后重试。"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "无法将此职位保存到“申请”。请重试。"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "输入您在浏览器中打开 Reactive Resume 的地址。在您继续之前，应用会检查其是否是允许应用登录的 Reactive Resume 服务器。"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "请输入您服务的 API 基础 URL，然后再次测试。"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "请输入 API 基础 URL，不能包含凭据、查询参数或片段。"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "如果使用网络访问，搜索词将转到您服务器的搜索服务及其使用的搜索引擎，链接将转到正在阅读的网站。"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "如果网页访问服务拒绝密钥或配额已用尽，此 AI 连接可能会使用自己的搜索服务重试。这可能产生额外的 AI 请求和费用。"
 
@@ -4325,6 +4347,10 @@ msgstr "匹配我的简历"
 msgid "Match the resume, write the letter, track it"
 msgstr "匹配简历、撰写求职信、跟踪申请"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "匹配的职位"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "正在匹配您的事实"
@@ -4841,6 +4867,10 @@ msgstr "没有与“{debounced}”匹配的结果。请尝试其他词语。"
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "没有匹配的文档"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "没有更多需要查看的匹配职位。"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "简历"
 msgid "Resume + letter · 2 files"
 msgstr "简历 + 求职信 · 2 个文件"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "简历和求职信已发送于{0}"
@@ -6223,7 +6253,7 @@ msgstr "简历已更改。请重新检查建议。"
 msgid "Resume language"
 msgstr "简历语言"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "简历已发送于{0}"
@@ -6469,6 +6499,10 @@ msgstr "保存于{0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "已保存的准备资料、匹配结果和草稿"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "已保存到“申请”"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "搜索事实"
 msgid "Search postings"
 msgstr "搜索招聘信息"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "搜索网页"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "搜索时区"
@@ -6572,6 +6610,10 @@ msgstr "各部分"
 msgid "Sections are found"
 msgstr "可识别章节"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "查看全部"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "了解招聘软件如何读取简历。不会保存任何内容。"
@@ -6579,6 +6621,10 @@ msgstr "了解招聘软件如何读取简历。不会保存任何内容。"
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "在页面上查看"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "查看匹配的职位"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "发送重置链接"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "直接发送简历本身，而不是包在作品集外层的文件。"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "将此查询原样发送给您的网页搜索服务商？"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "发送至 {label}？"
@@ -6639,7 +6689,7 @@ msgstr "将招聘信息和简历发送给 {0}，可能收费"
 msgid "Sent before"
 msgstr "以前发送过"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "发送于{0}"
@@ -6898,6 +6948,10 @@ msgstr "情境"
 msgid "Skills"
 msgstr "技能"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "跳过"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "慢速动画 ×5"
@@ -7102,7 +7156,7 @@ msgstr "根据我的简历推荐职位"
 msgid "Suggest the {0} edit again"
 msgstr "再次建议对 {0} 的修改"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "为{0}推荐"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "测试失败"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "测试会使用此密钥向 {host} 发送一个简短请求。"
+msgid "Test sends one short request to {host}."
+msgstr "测试会向 {host} 发送一次简短请求。"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "网页"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "网页设置"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "网络调研"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "网页研究 · 重试"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "网页研究 · 设置"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

@@ -1096,6 +1096,10 @@ msgstr "سيتمكن أي شخص لديه الرابط من عرض سيرتك ا
 msgid "API key"
 msgstr "مفتاح API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "مفتاح API (اختياري)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "تم التقديم"
 msgid "Applied"
 msgstr "تم التقديم"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "الراتب الأساسي"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "عنوان URL الأساسي"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "عنوان URL الأساسي (مطلوب)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "تعذّر نسخ الرابط العام. أعد المحاولة."
 msgid "Couldn't copy the resume. Try again."
 msgstr "تعذّر نسخ السيرة الذاتية. حاول مرة أخرى."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "تعذّر النسخ إلى الحافظة. حاول مرة أخرى."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "تعذر إنشاء المستند. حاول مرة أخرى."
@@ -2334,6 +2346,10 @@ msgstr "تعذّر حفظ المنطقة الزمنية. حاول مرة أخر�
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "تعذّر حفظ هذا المزود. اختبر الاتصال وأعد المحاولة."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "تعذّر حفظ هذه الوظيفة في الطلبات. حاول مرة أخرى."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "أدخل العنوان الذي تستخدمه لفتح Reactive Resume في المتصفح. قبل المتابعة، يتحقق تطبيق الهاتف المحمول من أن هذا هو خادم Reactive Resume مع تمكين تسجيل الدخول عبر الهاتف المحمول."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "أدخل عنوان URL الأساسي لواجهة API الخاصة بخدمتك واختبر مجددًا."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "أدخل عنوان URL الأساسي لواجهة API دون بيانات اعتماد أو معلمات استعلام أو أجزاء مرجعية."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "في حالة استخدام الوصول إلى الويب، تنتقل مصطلحات البحث إلى خدمة البحث الخاصة بخادمك ومحركات البحث التي تستخدمها، وتنتقل الروابط إلى المواقع التي تتم قراءتها."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "إذا رفض الوصول إلى الويب المفتاح أو نفدت الحصة، فقد يعيد اتصال الذكاء الاصطناعي هذا البحث باستخدام خدمة البحث الخاصة به. قد يؤدي ذلك إلى طلبات ذكاء اصطناعي ورسوم إضافية."
 
@@ -4325,6 +4347,10 @@ msgstr "مطابقة سيرتي الذاتية"
 msgid "Match the resume, write the letter, track it"
 msgstr "طابق السيرة، واكتب الرسالة، وتابع الطلب"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "الوظائف المطابقة"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "جارٍ مطابقة حقائقك"
@@ -4841,6 +4867,10 @@ msgstr "لا نتائج لـ «{debounced}». جرّب كلمات مختلفة."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "لا مستندات مطابقة"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "لم تتبقَّ وظائف مطابقة لمراجعتها."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "سيرة ذاتية"
 msgid "Resume + letter · 2 files"
 msgstr "سيرة ذاتية + رسالة · ملفان"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "أُرسلت السيرة والرسالة {0}"
@@ -6223,7 +6253,7 @@ msgstr "تغيّرت السيرة الذاتية. راجع المقترحات م
 msgid "Resume language"
 msgstr "لغة السيرة الذاتية"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "أُرسلت السيرة الذاتية {0}"
@@ -6469,6 +6499,10 @@ msgstr "حُفظ {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "الملخصات ونتائج الملاءمة والمسودات المحفوظة"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "تم الحفظ في الطلبات"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "ابحث في الحقائق"
 msgid "Search postings"
 msgstr "البحث في إعلانات الوظائف"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "البحث في الويب"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "ابحث في المناطق الزمنية"
@@ -6572,6 +6610,10 @@ msgstr "الأقسام"
 msgid "Sections are found"
 msgstr "يُعثر على الأقسام"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "عرض الكل"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "شاهد كيف تقرأ برامج التوظيف أي سيرة ذاتية. لا يُحفظ شيء."
@@ -6579,6 +6621,10 @@ msgstr "شاهد كيف تقرأ برامج التوظيف أي سيرة ذات�
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "رؤيته على الصفحة"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "عرض الوظائف المطابقة"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "إرسال رابط إعادة التعيين"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "أرسل السيرة الذاتية نفسها بدلاً من غلاف ملف أعمال."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "إرسال استعلام البحث هذا بالضبط إلى مزوّد البحث في الويب؟"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "إرسال إلى {label}؟"
@@ -6639,7 +6689,7 @@ msgstr "يرسل الإعلان والسيرة إلى {0}، وقد تُفرض ر
 msgid "Sent before"
 msgstr "أُرسل سابقًا"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "أُرسل في {0}"
@@ -6898,6 +6948,10 @@ msgstr "الموقف"
 msgid "Skills"
 msgstr "المهارات"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "تخطَّ"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "إبطاء الحركات ×5"
@@ -7102,7 +7156,7 @@ msgstr "اقتراح وظائف بناءً على سيرتي الذاتية"
 msgid "Suggest the {0} edit again"
 msgstr "اقتراح التعديل {0} مجددًا"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "مقترح لـ {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "فشل الاختبار"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "يرسل الاختبار طلبًا قصيرًا واحدًا إلى {host} بهذا المفتاح."
+msgid "Test sends one short request to {host}."
+msgstr "يرسل الاختبار طلبًا قصيرًا واحدًا إلى {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "صفحة الويب"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "إعدادات صفحة الويب"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "البحث على الويب"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "البحث على الويب · إعادة المحاولة"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "البحث على الويب · إعداد"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

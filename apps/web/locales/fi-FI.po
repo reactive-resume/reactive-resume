@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# vastaus} other {# vastausta}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# hakemus suljettiin: Hyväksyttiin toinen tarjous} other {# hakemusta suljettiin: Hyväksyttiin toinen tarjous}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# hakemus siirretty roskakoriin} other {# hakemusta siirretty roskakoriin}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# merkintä} other {# merkintää}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {#-rivillä ei ole yritystä tai roolia, ja se ohitetaan
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# rivi} other {# riviä}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# tallennettu kohde} other {# tallennettua kohdetta}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# osio} other {# osiota}} · {1, plural, one {# merkintä} other {# merkintää}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · lisää vain, jos totta"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Yhdistetty · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "Tänään: {0} · tehtävien haku ajetaan päivittäin klo {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "Päivitetty: {0}; epäonnistui: {1}. Epäonnistuneet tehtävät pysyvät valittuina."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} on päällä"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} on päällä · seuraava {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} siirretty: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} siirretty kohtaan {position} / {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} keskeytetty"
 
@@ -2632,7 +2630,7 @@ msgstr "Lisää työpaikka…"
 msgid "Add a keyword…"
 msgstr "Lisää avainsana…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Lisää linkki"
 
@@ -2759,7 +2757,7 @@ msgstr "Lisää haastattelu, niin voit suunnitella sitä varten"
 msgid "Add an offer"
 msgstr "Lisää tarjous"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Lisää toinen yhteys"
 
@@ -2806,7 +2804,7 @@ msgstr "Lisää faktoja"
 msgid "Add facts about your work"
 msgstr "Lisää faktoja työstäsi"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Lisää kenttä"
 
@@ -3072,7 +3070,7 @@ msgstr "Tekoälyyhteys"
 msgid "AI connections are unavailable."
 msgstr "Tekoälyyhteydet eivät ole käytettävissä."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "Tekoälyyhteydet eivät ole käytettävissä tällä palvelimella, ennen kuin ENCRYPTION_SECRET on asetettu."
@@ -3093,11 +3091,11 @@ msgstr "AI ei voinut täyttää yksityiskohtia. Työpaikkailmoitus säilytetää
 msgid "AI edit"
 msgstr "AI-muokkaus"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "Tekoälyominaisuudet käyttävät omaa palveluntarjoajaasi. Avain salataan palvelimella, eikä sitä näytetä enää koskaan."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "Tekoäly on valmis"
@@ -4535,7 +4533,7 @@ msgstr "Etkö pysty skannaamaan? Syötä tämä avain sovellukseen:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "sulje"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Sähköpostia ei voitu vaihtaa. Yritä uudelleen."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Ajastusta ei voitu muuttaa. Yritä uudelleen."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Tätä ajastusta ei voitu muuttaa. Yritä uudelleen."
 
@@ -6003,7 +6000,7 @@ msgstr "Hakemuksen siirtoa ei voitu vahvistaa. Lataa hakemus uudelleen ennen uut
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "{providerName}-tiliäsi ei voitu yhdistää. Yritä uudelleen."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Yhteyttä ei voitu muodostaa. Tarkista avain ja yritä uudelleen."
 
@@ -6031,6 +6028,7 @@ msgstr "Transkriptiota ei voitu kopioida. Yritä uudelleen."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "Valittujen asiakirjojen poisto epäonnistui. Yritä uudelleen."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Tätä keskustelua ei voitu poistaa. Yritä uudelleen."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Tätä ajastusta ei voitu poistaa. Yritä uudelleen."
 
@@ -6230,6 +6227,7 @@ msgstr "Tätä linkkiä ei voitu ladata."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Tätä ei voitu ladata. Tallennetut tietosi eivät ole muuttuneet."
@@ -7248,7 +7246,7 @@ msgstr "Päätä tarjouksesta"
 msgid "Deep breath."
 msgstr "Hengitä syvään."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "valmis"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "Jätä pronominit pois ja aloita verbistä. Se on käytäntö useimmilla
 msgid "Drop to check"
 msgstr "Pudota tarkistettavaksi"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Pudota tuodaksesi"
@@ -8006,7 +8004,7 @@ msgstr "Ilmoituksen jokaista vaatimusta verrataan tietopankkisi faktoihin ja tar
 msgid "Each requirement, with the evidence for it"
 msgstr "Jokainen vaatimus ja sen näyttö"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Jokainen tehtävä kysyy ennen kuin jakaa tietojasi."
 
@@ -8134,7 +8132,7 @@ msgstr "Muokkaa sitä Reactive Resumessa"
 msgid "Edit keyword"
 msgstr "Muokkaa avainsanaa"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Muokkaa linkkiä"
 
@@ -8451,6 +8449,10 @@ msgstr "Syötä summa numerona."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Syötä palvelusi API-perusosoite ja testaa uudelleen."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Syötä API:n perus-URL ilman kirjautumistietoja, kyselyparametreja tai fragmentteja."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Väitteelle “vähemmän tukipyyntöjä” ei ole vielä lukua. Kerro se havaintona."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Kenttä {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Omasi säilytetty"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Avaimen loppu: {0} · tallennettu, salattu"
 
@@ -10975,8 +10977,8 @@ msgstr "Tietopankki on pois käytöstä tälle viestille: valmentaja ei lue sit�
 msgid "Knowledge that's switched on"
 msgstr "Käytössä oleva Tietopankki"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Käytössä oleva Tietopankki: {0, plural, one {# fakta} other {# faktaa}}, {1, plural, one {# tarina} other {# tarinaa}} ja toiveesi"
@@ -11188,7 +11190,7 @@ msgstr "Johti <0>käyttäjätutkimusta</0> aloitusprosessin uudistamiseksi; akti
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Johdin aloitusprosessin uudistuksen tutkimusta; aktivointiaste nousi 31 prosentista 44 prosenttiin."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "Vasen"
@@ -11426,7 +11428,7 @@ msgstr "Linkitä Reactive Resume (suositus)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Linkitä Reactive Resume -ansioluettelo sopivuustarkistusta ja työnkuvan mukaista muokkausta varten."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Linkin osoite"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Lataa vaiheesi ennen nimettyjen vaiheiden tuontia. CSV-tietosi säilytetään."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Ladataan"
@@ -11692,12 +11696,14 @@ msgstr "Ladataan työtilaa…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Ladataan…"
 
@@ -12071,6 +12077,10 @@ msgstr "Vastaavuudet ovat sanoja, jotka toiveesi jakavat ilmoituksen kanssa, eiv
 msgid "Matches the resume ({summary})."
 msgstr "Vastaa ansioluetteloa ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Hakua vastaavat tehtävät"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Verrataan faktoihisi"
@@ -12348,7 +12358,7 @@ msgstr "Siirrä kaikki sisältö sivun rajojen sisäpuolelle ja vie tiedosto uud
 msgid "Move down"
 msgstr "Siirry alas"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Siirrä kenttää ylöspäin"
 
@@ -12615,7 +12625,7 @@ msgstr "Kapeampi"
 msgid "near-black text on white"
 msgstr "lähes musta teksti valkoisella"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Lähes musta teksti valkoisella tulostuu siististi, ja sitä rekrytointijärjestelmät odottavat."
 
@@ -13100,6 +13110,10 @@ msgstr "Ei enää tukena: {0}"
 msgid "No matching applications"
 msgstr "Ei vastaavia työhakemuksia"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Tarkistettavia hakua vastaavia tehtäviä ei ole enää jäljellä."
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Tallennettuja vastauksia ei täsmännyt. Tyhjennä haku nähdäksesi kaikki vastaukset."
@@ -13179,6 +13193,7 @@ msgstr "Ei vastausta"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Tuloksia ei löytynyt."
 
@@ -14324,7 +14339,7 @@ msgstr "Tai omin sanoin..."
 msgid "Or paste its rows."
 msgstr "Tai liitä sen rivit."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Tai kokeile sitä"
 
@@ -14753,7 +14768,7 @@ msgstr "PDF-, JSON- ja LinkedIn-tiedostot tuodaan tällä laitteella ilman sitä
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown ja JSON. JSON viedään takaisin mihin tahansa Reactive Resume-laitteeseen, mukaan lukien itse isännöimäsi, joten tietojasi ei koskaan lukita."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word tai JSON. Siitä rakennetaan ansioluettelo."
@@ -15473,7 +15488,7 @@ msgstr "Prototyyppien tekeminen"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Palvelimesi tarjoama: {connectedProvider}. Kysy muutoksista ylläpitäjältäsi."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "Poista yhteys…"
 msgid "Remove domain"
 msgstr "Poista verkkotunnus"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Poista kenttä"
 
@@ -16956,7 +16971,6 @@ msgstr "Palaa sovellukseen ja yritä uudelleen."
 msgid "Reuse scope"
 msgstr "Uudelleenkäytön laajuus"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "Peruuta {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Peruttu \"{name}\". Sitä käyttävät sovellukset lakkaavat toimimasta nyt."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "Oikein"
@@ -17311,7 +17325,7 @@ msgstr "Tallenna suojaamaton kopio ilman salasanaa ja käyttöoikeusrajoituksia.
 msgid "Save and link this resume"
 msgstr "Tallenna ja linkitä tämä ansioluettelo"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Tallenna ja testaa"
@@ -17641,7 +17655,7 @@ msgstr "Tallennetaan {0}/{username}/{slug}… Kopio on käytettävissä tallennu
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Tallentaminen kestää odotettua kauemmin. Muutoksesi ovat edelleen tallessa."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Tallentaminen lähettää yhden testikehotteen. Palveluntarjoajasi voi veloittaa avaimellasi tehdyistä pyynnöistä."
 
@@ -17692,8 +17706,7 @@ msgstr "Ajasta haastattelu: {0}"
 msgid "Schedule an interview…"
 msgstr "Varaa haastatteluaika…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Ajastus poistettu"
 
@@ -17985,6 +17998,10 @@ msgstr "Osiot käyttävät otsikoita, jotka järjestelmät tunnistavat, ja työk
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Näytä kaikki"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Näytä hakua vastaavat tehtävät"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "Määritä"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Määritä tekoäly"
@@ -18627,7 +18644,7 @@ msgstr "Näytetään sivulla, vain luku."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Näytetään Tänään-näkymässä ja luettelossa seuraavana askeleena. Ajat aikavyöhykkeellä {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Sivu"
 
@@ -18643,11 +18660,11 @@ msgstr "Sivupalkki"
 msgid "Sidebar is read after the main column"
 msgstr "Sivupalkki luetaan pääsarakkeen jälkeen"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Sivupalkin puoli"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Sivupalkin leveys"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "Siirry sisältöön"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Siirry suoraan pääsisältöön"
@@ -19829,7 +19845,7 @@ msgstr "Testaa uudelleen"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Testataan hakua ja lukemista {connectedProvider}:lla…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Testataan yhteyttä…"
@@ -19860,7 +19876,7 @@ msgstr "Teksti"
 msgid "Text alignment"
 msgstr "Tekstin tasaus"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Teksti ja tausta"
 
@@ -19939,7 +19955,7 @@ msgstr "Tuon tilin salasana vaihdettiin, ja se on kirjattu ulos kaikkialta. Täm
 msgid "That code doesn't match. Check it and try again."
 msgstr "Koodi ei täsmää. Tarkista se ja yritä uudelleen."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Yhteys ei ole kelvollinen. Tarkista perus-URL."
@@ -20226,7 +20242,7 @@ msgstr "Vietyä PDF:ta ei voitu tarkistaa. Yritä uudelleen."
 msgid "The file couldn't be read as a resume."
 msgstr "Tiedostoa ei voitu lukea ansioluettelona."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Ensimmäinen yhteys on oletus. Jokainen tehtävä kysyy ennen kuin jakaa tietojasi."
 
@@ -20911,7 +20927,7 @@ msgstr "Tämä luettelo"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Tämä mittaa, kuinka tarkasti ohjelmisto pystyy poimimaan tämän tiedoston tekstin. Se ei ennusta, hylätäänkö hakemus, eikä mikään työkalu pysty siihen. Tiedostosi luettiin tässä selaimessa eikä sitä lähetetty koskaan palvelimelle."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Tämä vaatii tekoälyn."
 
@@ -22278,7 +22294,7 @@ msgstr "Käyttää toiveitasi ja löydettyjä tehtäviä"
 msgid "Uses your stories and applications"
 msgstr "Käyttää tarinoitasi ja hakemuksiasi"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Käyttää: {0}"
@@ -23077,7 +23093,7 @@ msgstr "leveät marginaalit"
 msgid "Wider"
 msgstr "Leveämpi"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Leveys"
 
@@ -23872,7 +23888,7 @@ msgstr "Ansioluettelosi, live klo"
 msgid "Your resumes and cover letters live here"
 msgstr "Ansioluettelosi ja saatekirjeesi ovat täällä"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Tallennetut yhteytesi vaativat huomiota. Korjaa ne kohdassa <0>Asetukset › Tekoäly</0> tai lisää yhteys tässä."
 

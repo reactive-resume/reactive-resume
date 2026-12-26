@@ -184,7 +184,7 @@ msgstr "{0, plural, other {# คำตอบ}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, other {ปิดใบสมัคร # รายการในฐานะยอมรับข้อเสนออื่น}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, other {ย้าย # ใบสมัครไปที่ถังขยะแล้ว}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, other {# รายการ}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {แถว # ไม่มีบริษัทหรื�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {# แถว}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, other {# รายการที่บันทึกไว้}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, other {# ส่วน}} · {1, plural, other {# รายการ}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · เพิ่มเฉพาะเมื่อเป็นคว�
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · เชื่อมต่อแล้ว · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "วันนี้ {0} · ค้นหาตำแหน่งงานทุกวันเวลา {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "อัปเดต {0} รายการ ล้มเหลว {1} รายการ ตำแหน่งงานที่ล้มเหลวยังคงถูกเลือกไว้"
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} เปิดอยู่"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} เปิดอยู่ · ครั้งถัดไป {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "ย้าย {title} ไปที่{place}แล้ว"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} ย้ายไปตำแหน่งที่ {position} จาก {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} หยุดชั่วคราว"
 
@@ -2632,7 +2630,7 @@ msgstr "เพิ่มงาน…"
 msgid "Add a keyword…"
 msgstr "เพิ่มคำค้นหา…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "เพิ่มลิงค์"
 
@@ -2759,7 +2757,7 @@ msgstr "เพิ่มการสัมภาษณ์เพื่อวาง
 msgid "Add an offer"
 msgstr "เพิ่มข้อเสนองาน"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "เพิ่มการเชื่อมต่ออื่น"
 
@@ -2806,7 +2804,7 @@ msgstr "เพิ่มข้อเท็จจริง"
 msgid "Add facts about your work"
 msgstr "เพิ่มข้อเท็จจริงเกี่ยวกับงานของคุณ"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "เพิ่มฟิลด์"
 
@@ -3072,7 +3070,7 @@ msgstr "การเชื่อมต่อ AI"
 msgid "AI connections are unavailable."
 msgstr "การเชื่อมต่อ AI ไม่พร้อมใช้งาน"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "การเชื่อมต่อ AI ใช้งานบนเซิร์ฟเวอร์นี้ไม่ได้จนกว่าจะตั้งค่า ENCRYPTION_SECRET"
@@ -3093,11 +3091,11 @@ msgstr "AI ไม่สามารถกรอกรายละเอียด
 msgid "AI edit"
 msgstr "เอไอแก้ไข"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "ฟีเจอร์ AI ใช้ผู้ให้บริการของคุณเอง คีย์จะถูกเข้ารหัสบนเซิร์ฟเวอร์และจะไม่แสดงอีก"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI พร้อมใช้งานแล้ว"
@@ -4535,7 +4533,7 @@ msgstr "สแกนไม่ได้ใช่หรือไม่ ป้อ�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "ปิด"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "ไม่สามารถเปลี่ยนอีเมลได้
 msgid "Couldn't change the schedule. Try again."
 msgstr "เปลี่ยนกำหนดการไม่ได้ ลองอีกครั้ง"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "เปลี่ยนกำหนดการนี้ไม่ได้ ลองอีกครั้ง"
 
@@ -6003,7 +6000,7 @@ msgstr "ยืนยันการย้ายใบสมัครไม่ไ
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "เชื่อมต่อบัญชี {providerName} ของคุณไม่ได้ ลองอีกครั้ง"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "ไม่สามารถเชื่อมต่อได้ ตรวจสอบกุญแจแล้วลองอีกครั้ง"
 
@@ -6031,6 +6028,7 @@ msgstr "คัดลอกข้อความถอดเสียงไม่
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "ลบเอกสารที่เลือกไม่ได้ ล�
 msgid "Couldn't delete this conversation. Try again."
 msgstr "ลบการสนทนานี้ไม่ได้ ลองอีกครั้ง"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "ลบกำหนดการนี้ไม่ได้ ลองอีกครั้ง"
 
@@ -6230,6 +6227,7 @@ msgstr "โหลดลิงก์นี้ไม่ได้"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "โหลดส่วนนี้ไม่ได้ ข้อมูลที่คุณบันทึกไว้ไม่มีการเปลี่ยนแปลง"
@@ -7248,7 +7246,7 @@ msgstr "ตัดสินใจเรื่องข้อเสนอ"
 msgid "Deep breath."
 msgstr "หายใจลึกๆ"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "เสร็จแล้ว"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "ตัดคำสรรพนามออกแล้วเริ่ม
 msgid "Drop to check"
 msgstr "วางเพื่อตรวจ"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "วางเพื่อนำเข้า"
@@ -8006,7 +8004,7 @@ msgstr "ข้อกำหนดแต่ละข้อในประกาศ
 msgid "Each requirement, with the evidence for it"
 msgstr "ข้อกำหนดแต่ละข้อพร้อมหลักฐาน"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "ทุกงานจะถามก่อนแชร์ข้อมูลของคุณ"
 
@@ -8134,7 +8132,7 @@ msgstr "แก้ไขใน Reactive Resume"
 msgid "Edit keyword"
 msgstr "แก้ไขคำค้นหา"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "แก้ไขลิงค์"
 
@@ -8451,6 +8449,10 @@ msgstr "ป้อนจำนวนเป็นตัวเลข"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "ป้อน URL พื้นฐานของ API บริการของคุณแล้วทดสอบอีกครั้ง"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ป้อน URL หลักของ API โดยไม่ใส่ข้อมูลเข้าสู่ระบบ พารามิเตอร์การค้นหา หรือส่วนระบุจุดในหน้า"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "“ตั๋วซัพพอร์ตลดลง” ยังไม่มีตัวเลขยืนยัน ให้พูดเป็นสิ่งที่คุณสังเกตเห็น"
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "สนาม {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "เก็บของคุณไว้"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "คีย์ลงท้ายด้วย {0} · บันทึกและเข้ารหัสแล้ว"
 
@@ -10975,8 +10977,8 @@ msgstr "คลังความรู้ปิดอยู่สำหรับ
 msgid "Knowledge that's switched on"
 msgstr "คลังความรู้ที่เปิดใช้อยู่"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "คลังความรู้ที่เปิดใช้อยู่: {0, plural, other {ข้อเท็จจริง # ข้อ}}, {1, plural, other {เรื่องราว # เรื่อง}} และความต้องการของคุณ"
@@ -11188,7 +11190,7 @@ msgstr "นำ<0>การวิจัยผู้ใช้</0>เพื่อ�
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "นำการวิจัยสำหรับการออกแบบออนบอร์ดดิ้งใหม่ อัตราการเปิดใช้งานเพิ่มจาก 31% เป็น 44%"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "ซ้าย"
@@ -11426,7 +11428,7 @@ msgstr "ลิงก์ Reactive Resume (แนะนำ)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "ลิงก์ Reactive Resume เพื่อตรวจความเหมาะสมกับแต่ละข้อกำหนดและปรับเรซูเม่ให้เข้ากับงาน"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "ที่อยู่ลิงค์"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "โหลดขั้นตอนของคุณก่อนนำเข้าขั้นตอนที่มีชื่อ ข้อมูล CSV ของคุณจะยังคงอยู่"
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "กำลังโหลด"
@@ -11692,12 +11696,14 @@ msgstr "กำลังโหลดพื้นที่ทำงาน…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "กำลังโหลด…"
 
@@ -12071,6 +12077,10 @@ msgstr "ส่วนที่ตรงกันคือคำที่ควา
 msgid "Matches the resume ({summary})."
 msgstr "ตรงกับเรซูเม่ ({summary})"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "งานที่ตรงกัน"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "กำลังจับคู่ข้อเท็จจริงของคุณ"
@@ -12348,7 +12358,7 @@ msgstr "ย้ายเนื้อหาทั้งหมดให้อยู
 msgid "Move down"
 msgstr "เลื่อนลง"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "ย้ายฟิลด์ขึ้น"
 
@@ -12615,7 +12625,7 @@ msgstr "แคบลง"
 msgid "near-black text on white"
 msgstr "ข้อความเกือบดำบนพื้นขาว"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "ข้อความเกือบดำบนพื้นขาวพิมพ์ได้คมชัดและเป็นสิ่งที่ระบบติดตามผู้สมัคร (ATS) คาดหวัง"
 
@@ -13100,6 +13110,10 @@ msgstr "ไม่มีข้อเท็จจริงรองรับแล
 msgid "No matching applications"
 msgstr "ไม่มีใบสมัครที่ตรงกัน"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "ไม่มีงานที่ตรงกันเหลือให้ตรวจสอบแล้ว"
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "ไม่มีคำตอบที่บันทึกไว้ตรงกับการค้นหา ล้างการค้นหาเพื่อดูคำตอบทั้งหมด"
@@ -13179,6 +13193,7 @@ msgstr "ไม่มีการตอบสนอง"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "ไม่พบผลลัพธ์"
 
@@ -14324,7 +14339,7 @@ msgstr "หรือคำพูดของคุณเอง…"
 msgid "Or paste its rows."
 msgstr "หรือวางแถวข้อมูล"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "หรือลองใช้กับ"
 
@@ -14753,7 +14768,7 @@ msgstr "ไฟล์ PDF, JSON และ LinkedIn นำเข้าบนอุ
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown และ JSON การส่งออก JSON จะนำเข้ากลับไปยัง Reactive Resume ใดๆ รวมถึงที่โฮสต์ด้วยตัวคุณเอง ดังนั้นข้อมูลของคุณจะไม่ถูกล็อค"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word หรือ JSON ระบบจะสร้างเรซูเม่จากไฟล์นั้น"
@@ -15473,7 +15488,7 @@ msgstr "การสร้างต้นแบบ"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "จัดเตรียมโดยเซิร์ฟเวอร์ของคุณ: {connectedProvider} สอบถามผู้ดูแลระบบหากต้องการเปลี่ยนแปลง"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "ลบการเชื่อมต่อ…"
 msgid "Remove domain"
 msgstr "ลบโดเมน"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "ลบฟิลด์"
 
@@ -16956,7 +16971,6 @@ msgstr "กลับไปที่แอปพลิเคชันแล้ว
 msgid "Reuse scope"
 msgstr "ขอบเขตการใช้ซ้ำ"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "เพิกถอน {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "เพิกถอน “{name}” แล้ว แอพที่ใช้มันหยุดทำงานแล้ว"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "ขวา"
@@ -17311,7 +17325,7 @@ msgstr "บันทึกสำเนาที่ไม่มีการป้
 msgid "Save and link this resume"
 msgstr "บันทึกและลิงก์เรซูเม่นี้"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "บันทึกและทดสอบ"
@@ -17641,7 +17655,7 @@ msgstr "กำลังบันทึก {0}/{username}/{slug}… การค�
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "การออมใช้เวลานานกว่าที่คาดไว้ การเปลี่ยนแปลงของคุณยังคงเปิดอยู่"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "การบันทึกจะส่งพรอมต์ทดสอบหนึ่งครั้ง ผู้ให้บริการของคุณอาจคิดค่าบริการสำหรับคำขอที่ใช้คีย์ของคุณ"
 
@@ -17692,8 +17706,7 @@ msgstr "นัดสัมภาษณ์ใน {0}"
 msgid "Schedule an interview…"
 msgstr "นัดสัมภาษณ์..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "ลบกำหนดการแล้ว"
 
@@ -17985,6 +17998,10 @@ msgstr "ส่วนต่างๆ ใช้ระบบการจดจำ�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "ดูทั้งหมด"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "ดูงานที่ตรงกัน"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "ตั้งค่า"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "ตั้งค่า AI"
@@ -18627,7 +18644,7 @@ msgstr "แสดงบนหน้า อ่านอย่างเดีย�
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "แสดงในวันนี้และในรายการเป็นขั้นตอนต่อไป เวลาเป็นเขตเวลา {zone}"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "ด้านข้าง"
 
@@ -18643,11 +18660,11 @@ msgstr "แถบด้านข้าง"
 msgid "Sidebar is read after the main column"
 msgstr "แถบด้านข้างถูกอ่านหลังคอลัมน์หลัก"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "แถบด้านข้าง"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "ความกว้างของแถบด้านข้าง"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "ข้ามไปที่เนื้อหา"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "ข้ามไปยังเนื้อหาหลัก"
@@ -19829,7 +19845,7 @@ msgstr "ทดสอบอีกครั้ง"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "ทดสอบการค้นหาและการอ่านด้วย {connectedProvider}..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "กำลังทดสอบการเชื่อมต่อ..."
@@ -19860,7 +19876,7 @@ msgstr "ข้อความ"
 msgid "Text alignment"
 msgstr "การจัดแนวข้อความ"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "ข้อความและพื้นหลัง"
 
@@ -19939,7 +19955,7 @@ msgstr "รหัสผ่านของบัญชีนั้นเปลี
 msgid "That code doesn't match. Check it and try again."
 msgstr "รหัสไม่ตรงกัน โปรดตรวจสอบแล้วลองอีกครั้ง"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "การเชื่อมต่อนั้นไม่ถูกต้อง ตรวจ base URL"
@@ -20226,7 +20242,7 @@ msgstr "ไม่สามารถตรวจสอบ PDF ที่ส่ง�
 msgid "The file couldn't be read as a resume."
 msgstr "ไม่สามารถอ่านไฟล์เป็นเรซูเม่ได้"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "การเชื่อมต่อแรกเป็นค่าเริ่มต้น ทุกงานจะถามก่อนแชร์ข้อมูลของคุณ"
 
@@ -20911,7 +20927,7 @@ msgstr "รายการนี้"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "ค่านี้วัดว่าซอฟต์แวร์ดึงข้อความจากไฟล์นี้ได้ตรงเพียงใด ไม่ได้ทำนายว่าใบสมัครจะถูกปฏิเสธหรือไม่ และไม่มีเครื่องมือใดทำได้ ไฟล์ของคุณถูกอ่านในเบราว์เซอร์นี้และไม่เคยถูกอัปโหลด"
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "สิ่งนี้ต้องใช้ AI"
 
@@ -22278,7 +22294,7 @@ msgstr "ใช้ความต้องการของคุณและต
 msgid "Uses your stories and applications"
 msgstr "ใช้เรื่องราวและใบสมัครของคุณ"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "ใช้: {0}"
@@ -23077,7 +23093,7 @@ msgstr "ขอบกว้าง"
 msgid "Wider"
 msgstr "กว้างขึ้น"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "ความกว้าง"
 
@@ -23872,7 +23888,7 @@ msgstr "ประวัติย่อของคุณอาศัยอยู
 msgid "Your resumes and cover letters live here"
 msgstr "เรซูเม่และจดหมายสมัครงานของคุณอยู่ที่นี่"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "การเชื่อมต่อที่บันทึกไว้ต้องได้รับการแก้ไข แก้ได้ใน<0>การตั้งค่า › AI</0> หรือเพิ่มการเชื่อมต่อที่นี่"
 

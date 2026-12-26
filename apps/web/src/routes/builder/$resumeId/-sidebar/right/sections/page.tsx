@@ -14,7 +14,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { DesignHeading, Field, Help, PointField, SwitchListRow } from "@/features/resume/editor/design/fields";
 import { applyDensity, applyMargins, matchDensity, matchMargins } from "@/features/resume/editor/design/presets";
-import { useDesign } from "@/features/resume/editor/design/style-groups";
+import { useDesign } from "@/features/resume/editor/design/source";
 
 const DATE_FORMATS = (): { value: DateFormat; label: string }[] => [
 	{ value: "short", label: t`Mar 2022` },

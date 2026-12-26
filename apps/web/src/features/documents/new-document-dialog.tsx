@@ -35,7 +35,7 @@ import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { StageDot } from "@/components/calm/stage-dot";
 import { Combobox } from "@/components/ui/combobox";
 import { useDialogStore } from "@/dialogs/store";
-import { applicationsListQueryKey, applicationsListQueryOptions } from "@/features/applications/queries";
+import { applicationsListQueryKey, useApplicationChoices } from "@/features/applications/queries";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { toastError } from "@/libs/error-message";
@@ -59,7 +59,7 @@ export type NewDocumentDialogData = {
 	file?: File;
 };
 
-type OpenResumeOptions = { withAssistant?: boolean; checkTab?: "match" };
+type OpenResumeOptions = { withAssistant?: boolean; checkTab?: "match"; applicationId: string | undefined };
 
 type NewDocumentDialogProps = { data?: NewDocumentDialogData | undefined; mobileSheet?: boolean };
 
@@ -96,7 +96,6 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const navigate = useNavigate();
 	const { i18n } = useLingui();
 	const queryClient = useQueryClient();
-	const { hasUsableProvider } = useHasUsableAiProvider();
 	const closeDialog = useDialogStore((state) => state.closeDialog);
 	const markNew = useNewDocumentsStore((state) => state.markNew);
 	const context = data?.context ?? "documents";
@@ -117,11 +116,16 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const [letterSourceId, setLetterSourceId] = useState("");
 	const [choosingLetter, setChoosingLetter] = useState(false);
 
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	// Only a copy made for a job can open with the assistant.
+	const { hasUsableProvider } = useHasUsableAiProvider(
+		step === "copy" ? data?.destination !== "job-match" : Boolean(data?.applicationId),
+	);
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
+	const needsJobs = step === "choose" && kind === "letter";
+	const { data: applications } = useApplicationChoices(needsJobs);
 	const resumes = (documents ?? []).filter((document) => document.type === "resume");
 	const letters = (documents ?? []).filter((document) => document.type === "letter");
-	const jobs = (applications ?? []).filter(
+	const jobs = (needsJobs ? (applications ?? []) : []).filter(
 		(application) => application.status !== "closed" || application.id === data?.applicationId,
 	);
 	const copySource = defaultCopySource(resumes);
@@ -145,12 +149,17 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const importing = kind === "resume" && from === "import";
 
 	// A copy made for a job opens with the assistant ready to tailor it.
-	const openResume = (resumeId: string, { withAssistant = false, checkTab }: OpenResumeOptions = {}) => {
+	const openResume = (resumeId: string, { withAssistant = false, checkTab, applicationId }: OpenResumeOptions) => {
 		closeDialog();
 		void navigate({
 			to: "/builder/$resumeId",
 			params: { resumeId },
-			search: { ...(withAssistant ? { assistant: "new" } : {}), mode: checkTab ? "check" : undefined, checkTab },
+			search: {
+				...(withAssistant ? { assistant: "new" } : {}),
+				mode: checkTab ? "check" : undefined,
+				checkTab,
+				applicationId: applicationId === data?.applicationId ? applicationId : undefined,
+			},
 		});
 	};
 	// Save job reuses Applications' own Add dialog through its one-shot ?create link.
@@ -172,7 +181,7 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 			toast.add({ description: t`Created “${finalName}”` });
 			markNew(resumeId);
 			void refreshDocuments();
-			openResume(resumeId, { withAssistant: Boolean(forJob) && hasUsableProvider });
+			openResume(resumeId, { applicationId: forJob, withAssistant: Boolean(forJob) && hasUsableProvider });
 		} catch (error) {
 			toastError(error, t`Couldn't copy the resume. Try again.`);
 		}
@@ -223,14 +232,14 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 						onBack={() => setStep("choose")}
 						// Opened straight on this step (a card's Copy for a job…): there's no choice to go back to.
 						onCancel={data?.step === "copy" ? closeDialog : undefined}
-						onCreated={(resumeId, forJob) => {
+						onCreated={(resumeId, forJob, applicationId) => {
 							markNew(resumeId);
 							void refreshDocuments();
 							openResume(
 								resumeId,
 								data?.destination === "job-match"
-									? { checkTab: "match" }
-									: { withAssistant: forJob && hasUsableProvider },
+									? { checkTab: "match", applicationId }
+									: { withAssistant: forJob && hasUsableProvider, applicationId },
 							);
 						}}
 					/>
@@ -635,8 +644,8 @@ type CopyForJobProps = {
 	onBack: () => void;
 	/** Replaces Back when the dialog opened on this step. */
 	onCancel?: (() => void) | undefined;
-	/** The new resume, and whether it was made for a job. */
-	onCreated: (resumeId: string, forJob: boolean) => void;
+	/** A newly entered job is linked, but has no known ID in this dialog. */
+	onCreated: (resumeId: string, forJob: boolean, applicationId: string | undefined) => void;
 };
 
 /** The posting cap Applications uses for a saved job's description. */
@@ -651,8 +660,8 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 	const { i18n } = useLingui();
 	const nameId = useId();
 	const queryClient = useQueryClient();
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const applications = useQuery(applicationsListQueryOptions());
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
+	const applications = useApplicationChoices();
 	const resumes = (documents ?? []).filter((document) => document.type === "resume");
 	const jobs = (applications.data ?? []).filter(
 		(application) => application.status !== "closed" || application.id === initialJobId,
@@ -716,7 +725,7 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 			settleRequestId(key);
 			if (adding) void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
 			toast.add({ description: message });
-			onCreated(resumeId, linked);
+			onCreated(resumeId, linked, adding ? undefined : (jobId ?? undefined));
 		} catch (error) {
 			toastError(
 				error,

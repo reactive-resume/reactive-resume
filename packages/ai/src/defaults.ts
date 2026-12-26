@@ -19,6 +19,7 @@ export const AI_PROVIDER_DEFAULT_MODELS: Record<AIProvider, string> = {
 	perplexity: "sonar",
 	ollama: "gpt-oss:20b-cloud",
 	"openai-compatible": "",
+	"openai-responses-compatible": "",
 };
 
 export const AI_PROVIDER_DEFAULT_BASE_URLS: Record<AIProvider, string> = {
@@ -38,6 +39,7 @@ export const AI_PROVIDER_DEFAULT_BASE_URLS: Record<AIProvider, string> = {
 	perplexity: "https://api.perplexity.ai",
 	ollama: "https://ollama.com/api",
 	"openai-compatible": "",
+	"openai-responses-compatible": "",
 };
 
 export type AIProviderSetupFields = { apiKey: string; model: string; baseURL: string };
@@ -59,11 +61,24 @@ export const AI_PROVIDER_KEY_URLS: Record<AIProvider, string> = {
 	perplexity: "https://console.perplexity.ai/",
 	ollama: "https://ollama.com/settings/keys",
 	"openai-compatible": "",
+	"openai-responses-compatible": "",
 };
+
+/** Self-hosted or third-party endpoints that speak an OpenAI API and have no default base URL. */
+export const isOpenAICompatibleProvider = (provider: AIProvider | undefined) =>
+	provider === "openai-compatible" || provider === "openai-responses-compatible";
 
 /** Ollama and OpenAI-compatible servers (LM Studio, for one) often run locally without authentication. */
 export const isAPIKeyOptional = (provider: AIProvider | undefined) =>
-	provider === "ollama" || provider === "openai-compatible";
+	provider === "ollama" || isOpenAICompatibleProvider(provider);
+
+/** Base URLs are shared with clients. Send credentials only through the separate key field.
+ * The Responses SDK appends /responses to the URL, so a query or fragment would change the destination. */
+export function isAIProviderBaseURL(provider: AIProvider, url: URL) {
+	if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+	if (url.username || url.password) return false;
+	return provider !== "openai-responses-compatible" || !/[?#]/.test(url.href);
+}
 
 /** Form syntax only; the server still enforces endpoint policy and saved-key protection. */
 export function getAIProviderSetupProblem(
@@ -72,11 +87,10 @@ export function getAIProviderSetupProblem(
 	hasSavedKey = false,
 ): "baseURL" | "apiKey" | "model" | null {
 	const baseURL = fields.baseURL.trim();
-	if (!baseURL && provider === "openai-compatible") return "baseURL";
+	if (!baseURL && isOpenAICompatibleProvider(provider)) return "baseURL";
 	if (baseURL) {
 		try {
-			const url = new URL(baseURL);
-			if (url.protocol !== "https:" && url.protocol !== "http:") return "baseURL";
+			if (!isAIProviderBaseURL(provider, new URL(baseURL))) return "baseURL";
 		} catch {
 			return "baseURL";
 		}

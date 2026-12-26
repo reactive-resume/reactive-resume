@@ -52,30 +52,31 @@ function row(id: string) {
 	return Object.keys(getTableColumns(application)).map((key) => values[key] ?? null);
 }
 
-function summaryRow(id: string) {
+// Driver rows follow applicationSummarySelect's projection order.
+function summaryRow(id: string, status = "closed", updatedAt = "2026-07-02T12:00:00.000Z") {
 	return [
 		id,
-		"owner",
+		status,
+		"2026-07-01T12:00:00.000Z", // appliedAt
+		null, // followUpAt
+		false, // followUpDateOnly
+		null, // resumeId
+		null, // coverLetterId
+		null, // sentResumeVersionId
+		null, // sentCoverLetterVersionId
 		"Example",
 		"Engineer",
-		null,
-		null,
-		"closed",
-		"not-selected",
-		null,
-		null, // resume file URL
-		null, // cover letter file URL
-		null,
-		null,
-		null,
+		null, // location
+		null, // salary
+		status === "closed" ? "not-selected" : null,
+		null, // resumeFileUrl
+		null, // coverLetterUrl
 		"referral",
 		["engineering"],
 		"https://example.com/job",
 		88,
-		null,
-		null,
-		false, // exact-time/date-only discriminator
-		[],
+		null, // followUpNote
+		[], // contacts
 		[
 			{ id: "stage", type: "stage", stage: "applied", at: "2026-07-01T12:00:00.000Z" },
 			{
@@ -91,19 +92,10 @@ function summaryRow(id: string) {
 				at: "2026-07-02T12:00:00.000Z",
 			},
 		],
-		"2026-07-01T12:00:00.000Z",
-		"2026-07-01T12:00:00.000Z",
-		"2026-07-02T12:00:00.000Z",
-		null, // optional lane metadata follows the legacy summary projection
+		"2026-07-01T12:00:00.000Z", // createdAt
+		updatedAt,
+		null, // laneId
 	];
-}
-
-function candidateSummary(id: string, status: string, updatedAt: string) {
-	const value = summaryRow(id);
-	value[6] = status;
-	value[7] = null;
-	value[23] = updatedAt;
-	return value;
 }
 
 function client() {
@@ -145,6 +137,8 @@ describe("application list summary", () => {
 		const items = await api.listSummary({ status: "closed", tags: ["engineering"], limit: 1, offset: 2 });
 
 		expect(items.map((item) => item.id)).toEqual(["summary-item"]);
+		expect(items[0]).not.toHaveProperty("userId");
+		expect(items[0]).toMatchObject({ company: "Example", role: "Engineer", status: "closed", tags: ["engineering"] });
 		expect(items[0]).not.toHaveProperty("jobDescription");
 		expect(items[0]).not.toHaveProperty("notes");
 		expect(items[0]).not.toHaveProperty("requirements");
@@ -154,6 +148,7 @@ describe("application list summary", () => {
 		expect(resHeaders.get("X-Offset")).toBe("2");
 
 		const page = queries().find((query) => !query.sql.includes("count("));
+		expect(page?.sql.split(' from "application"')[0]).not.toContain('"user_id"');
 		expect(page?.sql).not.toContain('"job_description"');
 		expect(page?.sql).not.toContain('"notes"');
 		expect(page?.params).toEqual(["owner", "closed", ["engineering"], 1, 2]);
@@ -185,10 +180,7 @@ describe("application list summary completeness", () => {
 	});
 
 	it("attaches a bounded set of full rows in default list order", async () => {
-		const candidate = summaryRow("initial-item");
-		candidate[6] = "interview";
-		candidate[7] = null;
-		fixture.rows = [candidate];
+		fixture.rows = [summaryRow("initial-item", "interview")];
 		fixture.fullRows = [row("initial-item")];
 		fixture.fullRowsActive = true;
 		const { api } = client();
@@ -204,12 +196,12 @@ describe("application list summary completeness", () => {
 	it("attaches the web/mobile candidate union with one batch query", async () => {
 		const updatedAt = "2026-07-03T12:00:00.000Z";
 		const summaryRows = [
-			candidateSummary("interview-d", "interview", updatedAt),
-			candidateSummary("interview-c", "interview", updatedAt),
-			candidateSummary("interview-b", "interview", updatedAt),
-			candidateSummary("interview-a", "interview", updatedAt),
-			candidateSummary("offer-a", "offer", updatedAt),
-			candidateSummary("closed-a", "closed", updatedAt),
+			summaryRow("interview-d", "interview", updatedAt),
+			summaryRow("interview-c", "interview", updatedAt),
+			summaryRow("interview-b", "interview", updatedAt),
+			summaryRow("interview-a", "interview", updatedAt),
+			summaryRow("offer-a", "offer", updatedAt),
+			summaryRow("closed-a", "closed", updatedAt),
 		];
 		fixture.rows = summaryRows;
 		fixture.fullRows = summaryRows.map(([id]) => row(String(id)));
@@ -254,7 +246,7 @@ describe("application list summary completeness", () => {
 			expected: ["interview-a", "offer-a", "offer-b", "offer-c"],
 		},
 	] as const)("preloads both clients' first rows across $name", async ({ rows, expected }) => {
-		fixture.rows = rows.map(([id, status, at]) => candidateSummary(id, status, at));
+		fixture.rows = rows.map(([id, status, at]) => summaryRow(id, status, at));
 		fixture.fullRows = rows.map(([id]) => row(id));
 		fixture.fullRowsActive = true;
 		const { api } = client();
@@ -330,7 +322,7 @@ describe("application list pagination", () => {
 		const { api, resHeaders } = client();
 		await api.list(input);
 		const page = queries().find((query) => !query.sql.includes("count("));
-		expect(page?.params).toEqual(offset === 0 ? ["owner", limit] : ["owner", limit, offset]);
+		expect(page?.params).toEqual(["owner", limit, offset]);
 		expect(resHeaders.get("X-Limit")).toBe(String(limit));
 		expect(resHeaders.get("X-Offset")).toBe(String(offset));
 	});

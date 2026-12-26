@@ -8,9 +8,9 @@ import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { cn } from "@reactive-resume/utils/style";
 import { DesignHeading, Field, Help, Lede } from "./fields";
-import { useDesign } from "./style-groups";
+import { useDesign } from "./source";
 import { IconPicker } from "@/components/input/icon-picker";
-import { useResumeData } from "@/features/resume/builder/draft";
+import { useBuilderResumeSelector } from "@/features/resume/builder/draft";
 
 type BarProps = { tone?: "lead" | "accent"; className: string };
 
@@ -110,7 +110,9 @@ const LAYOUTS: { id: EntryHeader["layout"]; label: () => string; wireframe: Reac
  */
 export function EntriesGroup() {
 	const { metadata, write } = useDesign();
-	const data = useResumeData();
+	const first = useBuilderResumeSelector((resume) =>
+		resume.data.sections.experience.items.find((item) => !item.hidden),
+	);
 	if (!metadata) return null;
 
 	const entry = entryHeaderOf(metadata.design);
@@ -141,7 +143,6 @@ export function EntriesGroup() {
 		{ value: "progress-bar", label: t`Progress bar` },
 		{ value: "icon", label: t`Icon` },
 	] as const;
-	const first = data?.sections.experience.items.find((item) => !item.hidden);
 	const samples: Record<(typeof levelOptions)[number]["value"], ReactNode> = {
 		hidden: null,
 		circle: <Dots className="size-2 rounded-full" />,

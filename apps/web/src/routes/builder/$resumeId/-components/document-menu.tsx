@@ -33,7 +33,13 @@ import { InlineNameInput } from "@/features/documents/inline-name-input";
 import { useExistingTags } from "@/features/documents/tag-suggestions";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
 import { savePendingChanges, saveResumeMetadata } from "@/features/resume/builder/draft";
-import { useCurrentResume, usePatchResume, useResumeStore } from "@/features/resume/builder/draft";
+import {
+	useCurrentBuilderResumeSelector,
+	useCurrentResume,
+	useCurrentResumeReader,
+	usePatchResume,
+	useResumeStore,
+} from "@/features/resume/builder/draft";
 import { setResumeLocked } from "@/features/resume/builder/lock";
 import { DocumentMenuTrigger } from "@/features/resume/editor/chrome";
 import { SaveStatus } from "@/features/resume/editor/save-status";
@@ -52,8 +58,10 @@ export function DocumentMenu() {
 	const helpRequested = useRef(false);
 	const renameRequested = useRef(false);
 	const menuTrigger = useRef<HTMLButtonElement>(null);
-	const resume = useCurrentResume();
-	const { id, name, isLocked } = resume;
+	const id = useCurrentBuilderResumeSelector((resume) => resume.id);
+	const name = useCurrentBuilderResumeSelector((resume) => resume.name);
+	const isLocked = useCurrentBuilderResumeSelector((resume) => resume.isLocked);
+	const tags = useCurrentBuilderResumeSelector((resume) => resume.tags);
 	const [dialog, setDialog] = useState<DocumentDialog>(null);
 	const saveMetadata = (values: { name?: string; tags?: string[] }) =>
 		saveResumeMetadata(id, (expectedUpdatedAt, options) =>
@@ -91,15 +99,17 @@ export function DocumentMenu() {
 					}}
 				>
 					<DropdownMenuTrigger ref={menuTrigger} render={<DocumentMenuTrigger name={name} isLocked={isLocked} />} />
-					<DocumentMenuItems
-						onOpenDialog={(next) => {
-							if (next === "rename") renameRequested.current = true;
-							else setDialog(next);
-						}}
-						onHelp={() => {
-							helpRequested.current = true;
-						}}
-					/>
+					<DropdownMenuContent align="start" className="w-[248px]">
+						<DocumentMenuItems
+							onOpenDialog={(next) => {
+								if (next === "rename") renameRequested.current = true;
+								else setDialog(next);
+							}}
+							onHelp={() => {
+								helpRequested.current = true;
+							}}
+						/>
+					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
 			<SaveStatus />
@@ -107,7 +117,7 @@ export function DocumentMenu() {
 			{dialog === "tags" && (
 				<BuilderTagsDialog
 					key={id}
-					tags={resume.tags}
+					tags={tags}
 					locked={isLocked}
 					onSave={(tags) => saveMetadata({ tags })}
 					onClose={() => setDialog(null)}
@@ -229,7 +239,8 @@ function DocumentMenuItems({ onOpenDialog, onHelp }: DocumentMenuItemsProps) {
 	const { openDialog } = useDialogStore();
 	const resume = useCurrentResume();
 	const patchResume = usePatchResume();
-	const { onPrint } = useResumeExport(resume);
+	const readResume = useCurrentResumeReader();
+	const { onPrint } = useResumeExport(readResume);
 	const { id, name, slug, tags, isLocked } = resume;
 	const setSheetTab = useEditorStore((state) => state.setSheetTab);
 	// Downloads need a connection, as in the bar.
@@ -283,7 +294,7 @@ function DocumentMenuItems({ onOpenDialog, onHelp }: DocumentMenuItemsProps) {
 	};
 
 	return (
-		<DropdownMenuContent align="start" className="w-[248px]">
+		<>
 			{/* X5: three groups. History, the formats and shortcuts appear only where the bar lacks them. */}
 			<DropdownMenuGroup>
 				<DropdownMenuLabel>
@@ -381,6 +392,6 @@ function DocumentMenuItems({ onOpenDialog, onHelp }: DocumentMenuItemsProps) {
 				<Icon name="trash" />
 				<Trans>Move to Trash</Trans>
 			</DropdownMenuItem>
-		</DropdownMenuContent>
+		</>
 	);
 }

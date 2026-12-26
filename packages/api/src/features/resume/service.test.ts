@@ -81,7 +81,8 @@ vi.mock("drizzle-orm", () => ({
 	}),
 }));
 // Live means neither in Trash nor in Archive; the marker keeps the flattened where clauses readable.
-vi.mock("../documents/live", () => ({
+vi.mock("../documents/live", async (original) => ({
+	...(await original<typeof import("../documents/live")>()),
 	isLive: (table: { trashedAt: string; archivedAt: string }) => [table.trashedAt, table.archivedAt],
 }));
 vi.mock("bcryptjs", () => ({ hash: vi.fn(async () => "hashed-password"), compare: compareMock }));
@@ -877,5 +878,7 @@ describe("getById", () => {
 		});
 		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(where.mock.calls[0]?.[0]).toContainEqual(["archived_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["id", "r1"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["user_id", "u1"]);
 	});
 });

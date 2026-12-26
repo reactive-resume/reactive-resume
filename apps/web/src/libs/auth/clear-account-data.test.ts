@@ -3,8 +3,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { QueryClient } from "@tanstack/react-query";
 import { getAccountGeneration, getAccountId, setAccountScope } from "./account-scope";
 import { clearAccountData, syncAccountDataAcrossTabs } from "./clear-account-data";
-
-vi.mock("@/features/resume/builder/draft", () => ({ clearResumeDrafts: vi.fn() }));
+import { registerEditorReset } from "./editor-state";
 vi.mock("@/features/documents/thumbnail-store", () => ({ clearStoredThumbnails: vi.fn(async () => undefined) }));
 
 it("removes contact snapshots, unsaved resumes, and career drafts from both browser stores", () => {
@@ -28,6 +27,16 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		expect(storage.getItem("theme")).toBe("dark");
 	}
 	expect(queryClient.getQueryData(["resume"])).toBeUndefined();
+});
+
+it("clears every loaded editor synchronously on sign-out", () => {
+	const resume = vi.fn();
+	const letter = vi.fn();
+	registerEditorReset("resume", resume);
+	registerEditorReset("letter", letter);
+	clearAccountData(new QueryClient());
+	expect(resume).toHaveBeenCalledOnce();
+	expect(letter).toHaveBeenCalledOnce();
 });
 
 it("signing out fences saves queued for the old account and tells other tabs", () => {

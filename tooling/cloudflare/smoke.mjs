@@ -195,6 +195,25 @@ try {
 	const pdf = Buffer.from(await response.arrayBuffer());
 	assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
 	assert(pdf.includes(Buffer.from("/Subtype /Image")), "Uploaded picture must be embedded in PDF");
+	assert.ok(
+		!harness.getLogs().some((entry) => entry.message.includes("[pdf] Font subsetting is unavailable")),
+		"The Worker must load the precompiled font subsetter",
+	);
+	const cardURL = `/cards/workersmoke/${resume.slug}.png`;
+	const cards = await Promise.all([request(cardURL), request(cardURL)]);
+	const images = await Promise.all(
+		cards.map(async (card) => {
+			assert.equal(card.status, 200);
+			assert.equal(card.headers.get("content-type"), "image/png");
+			assert.ok(card.headers.get("etag"), "Card with a readable picture should be cacheable");
+			const bytes = Buffer.from(await card.arrayBuffer());
+			assert.equal(bytes.subarray(1, 4).toString(), "PNG");
+			return bytes;
+		}),
+	);
+	assert.deepEqual(images[0], images[1]);
+	const unchanged = await request(cardURL, { headers: { "If-None-Match": cards[0].headers.get("etag") } });
+	assert.equal(unchanged.status, 304);
 	assert.equal((await client.resume.getById({ id })).data.basics.name, "Cloudflare Native");
 	const thread = await client.agent.threads.start({ resumeId: id });
 	const send = (text, signal) =>
@@ -276,7 +295,7 @@ try {
 		null,
 	);
 	console.log(
-		"Cloudflare smoke passed: auth, native cron, transactions, R2 privacy, live updates, PDF pictures, assistant streaming/stop, atomic limits, expiry.",
+		"Cloudflare smoke passed: auth, native cron, transactions, R2 privacy, live updates, PDF pictures, concurrent PNG cards, assistant streaming/stop, atomic limits, expiry.",
 	);
 } catch (error) {
 	for (const log of harness?.getLogs() ?? []) {

@@ -1,3 +1,22 @@
+// LinkedIn's five fixed proficiency options, mapped onto the 0-5 level scale.
+const LANGUAGE_LEVELS: Record<string, number> = {
+	"native or bilingual": 5,
+	"full professional": 4,
+	"professional working": 3,
+	"limited working": 2,
+	elementary: 1,
+};
+
+// Own keys only: a proficiency like "constructor" must not resolve to an Object member.
+const knownLanguageLevel = (name: string) => (Object.hasOwn(LANGUAGE_LEVELS, name) ? LANGUAGE_LEVELS[name] : undefined);
+
+/** LinkedIn's proficiency labels apply only to languages. A skill named "Elementary" has a separate scale. */
+export function parseLanguageLevel(proficiency = ""): number {
+	// Start at the first whitespace character so the match stays linear for long runs.
+	const label = proficiency.toLowerCase().replace(/(?<!\s)\s*proficiency$/, "");
+	return knownLanguageLevel(label) ?? parseLevel(proficiency);
+}
+
 /**
  * Parses a skill/language level string to a numeric value (0-5).
  * Supports numeric values, text levels (beginner/intermediate/advanced/expert),

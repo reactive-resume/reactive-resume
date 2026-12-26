@@ -1096,6 +1096,10 @@ msgstr "អ្នកដែលមានតំណនឹងអាចមើលប្
 msgid "API key"
 msgstr "គ្រាប់ចុច API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "សោ API (ជាជម្រើស)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "បានដាក់ពាក្យ"
 msgid "Applied"
 msgstr "បានដាក់ពាក្យ"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "ប្រាក់ខែគោល"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL មូលដ្ឋាន"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL មូលដ្ឋាន (តម្រូវឱ្យបំពេញ)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "មិនអាចចម្លងតំណសាធារណៈបាន
 msgid "Couldn't copy the resume. Try again."
 msgstr "មិនអាចចម្លងប្រវត្តិរូបសង្ខេបបានទេ។ ព្យាយាមម្តងទៀត។"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "មិនអាចចម្លងទៅក្ដារតម្បៀតខ្ទាស់បានទេ។ ព្យាយាមម្តងទៀត។"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "មិនអាចបង្កើតឯកសារបានទេ។ ព្យាយាមម្តងទៀត។"
@@ -2334,6 +2346,10 @@ msgstr "មិនអាចរក្សាទុកតំបន់ពេលវេ
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "មិនអាចរក្សាទុកអ្នកផ្តល់នេះបាន។ សាកល្បងការតភ្ជាប់ហើយព្យាយាមម្តងទៀត។"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "មិនអាចរក្សាទុកតួនាទីនេះទៅពាក្យសុំបានទេ។ ព្យាយាមម្តងទៀត។"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "បញ្ចូលអាសយដ្ឋានដែលអ្នកបើក Reactive Resume នៅក្នុងកម្មវិធីរុករក។ កម្មវិធីនេះពិនិត្យមើលថាវាជាម៉ាស៊ីនមេ Reactive Resume ដែលអនុញ្ញាតឱ្យចូលកម្មវិធីមុនពេលអ្នកបន្ត។"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "បញ្ចូល URL មូលដ្ឋាន API នៃសេវារបស់អ្នក ហើយសាកល្បងម្ដងទៀត។"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "បញ្ចូល URL មូលដ្ឋានរបស់ API ដោយមិនរួមបញ្ចូលព័ត៌មានចូលប្រើ ប៉ារ៉ាម៉ែត្រសំណួរ ឬផ្នែកបន្ទាប់ពីសញ្ញា #។"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "ប្រសិនបើការចូលប្រើគេហទំព័រត្រូវបានប្រើ ពាក្យស្វែងរកទៅកាន់សេវាកម្មស្វែងរករបស់ម៉ាស៊ីនមេរបស់អ្នក និងម៉ាស៊ីនស្វែងរកដែលវាប្រើ ហើយតំណភ្ជាប់ទៅកាន់គេហទំព័រដែលកំពុងអាន។"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "ប្រសិនបើការចូលប្រើវេបបដិសេធសោ ឬកូតាអស់ ការតភ្ជាប់ AI នេះអាចស្វែងរកឡើងវិញដោយប្រើសេវាស្វែងរកផ្ទាល់ខ្លួន។ វាអាចបន្ថែមសំណើ AI និងថ្លៃសេវា។"
 
@@ -4325,6 +4347,10 @@ msgstr "កែប្រវត្តិរូបខ្ញុំឱ្យត្រ
 msgid "Match the resume, write the letter, track it"
 msgstr "កែប្រវត្តិរូប សរសេរលិខិត តាមដានពាក្យសុំ"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "មុខតំណែងដែលត្រូវនឹងលក្ខខណ្ឌ"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "កំពុងផ្គូផ្គងការពិតរបស់អ្នក"
@@ -4841,6 +4867,10 @@ msgstr "គ្មានលទ្ធផលសម្រាប់ “{debounced}”
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "គ្មានឯកសារត្រូវគ្នា"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "មិនមានមុខតំណែងដែលត្រូវនឹងលក្ខខណ្ឌសម្រាប់ពិនិត្យទៀតទេ។"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "ប្រវត្តិរូបសង្ខេប"
 msgid "Resume + letter · 2 files"
 msgstr "ប្រវត្តិរូប + លិខិត · 2 ឯកសារ"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "បានផ្ញើប្រវត្តិរូបនិងលិខិត {0}"
@@ -6223,7 +6253,7 @@ msgstr "ប្រវត្តិរូបបានប្តូរ។ ពិន�
 msgid "Resume language"
 msgstr "ភាសានៃប្រវត្តិរូប"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "បានផ្ញើប្រវត្តិរូប {0}"
@@ -6469,6 +6499,10 @@ msgstr "បានរក្សាទុក {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "ព័ត៌មានត្រៀម លទ្ធផលភាពសមរម្យ និងសេចក្តីព្រាងដែលរក្សាទុក"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "បានរក្សាទុកទៅពាក្យសុំ"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "ស្វែងរកការពិត"
 msgid "Search postings"
 msgstr "ស្វែងរកប្រកាស"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "ស្វែងរកលើបណ្ដាញ"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "ស្វែងរកតំបន់ពេលវេលា"
@@ -6572,6 +6610,10 @@ msgstr "ផ្នែក"
 msgid "Sections are found"
 msgstr "រកឃើញផ្នែក"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "មើលទាំងអស់"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "មើលរបៀបកម្មវិធីជ្រើសរើសបុគ្គលិកអានប្រវត្តិរូប។ មិនរក្សាទុកអ្វីទេ។"
@@ -6579,6 +6621,10 @@ msgstr "មើលរបៀបកម្មវិធីជ្រើសរើសប
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "មើលលើទំព័រ"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "មើលមុខតំណែងដែលត្រូវនឹងលក្ខខណ្ឌ"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "ផ្ញើតំណកំណត់ឡើងវិញ"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "ផ្ញើប្រវត្តិរូបសង្ខេបខ្លួនឯង ជំនួសឱ្យការរុំដោយផលប័ត្រ។"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "ផ្ញើសំណួរស្វែងរកនេះដូចដើមទៅអ្នកផ្តល់សេវាស្វែងរកលើបណ្ដាញរបស់អ្នក?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "ផ្ញើទៅ {label}?"
@@ -6639,7 +6689,7 @@ msgstr "ផ្ញើប្រកាសនិងប្រវត្តិរូប
 msgid "Sent before"
 msgstr "បានផ្ញើពីមុន"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "បានផ្ញើនៅ {0}"
@@ -6898,6 +6948,10 @@ msgstr "ស្ថានការណ៍"
 msgid "Skills"
 msgstr "ជំនាញ"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "រំលង"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "បន្ថយល្បឿនចលនា ×5"
@@ -7102,7 +7156,7 @@ msgstr "ណែនាំមុខតំណែងពីប្រវត្តិរ
 msgid "Suggest the {0} edit again"
 msgstr "ណែនាំការកែសម្រួល {0} ម្ដងទៀត"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "ណែនាំសម្រាប់ {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "ការសាកល្បងបរាជ័យ"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "ការសាកល្បងផ្ញើសំណើខ្លីមួយទៅ {host} ជាមួយសោនេះ។"
+msgid "Test sends one short request to {host}."
+msgstr "ការសាកល្បងនឹងផ្ញើសំណើខ្លីមួយទៅកាន់ {host}។"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "ទំព័រវេប"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "ការកំណត់ទំព័រវេប"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "ការស្រាវជ្រាវតាមអ៊ីនធឺណិត"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "ការស្រាវជ្រាវលើវេប · ព្យាយាមម្ដងទៀត"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "ការស្រាវជ្រាវលើវេប · រៀបចំ"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

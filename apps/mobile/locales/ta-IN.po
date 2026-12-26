@@ -1096,6 +1096,10 @@ msgstr "இணைப்பைக் கொண்டுள்ள எவரும�
 msgid "API key"
 msgstr "API விசை"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API விசை (விருப்பத்தேர்வு)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "விண்ணப்பிக்கப்பட்டது"
 msgid "Applied"
 msgstr "விண்ணப்பிக்கப்பட்டது"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "அடிப்படை ஊதியம்"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "அடிப்படை URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "அடிப்படை URL (கட்டாயம்)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "பொது இணைப்பை நகலெடுக்க முட
 msgid "Couldn't copy the resume. Try again."
 msgstr "ரெஸ்யூமை நகலெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "கிளிப்போர்டுக்கு நகலெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "ஆவணத்தை உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2334,6 +2346,10 @@ msgstr "நேர மண்டலத்தைச் சேமிக்க மு
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "வழங்குநரைச் சேமிக்க முடியவில்லை. இணைப்பைச் சோதித்து மீண்டும் முயலவும்."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "இந்தப் பதவியை விண்ணப்பங்களில் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "உலாவியில் Reactive Resume ஐ திறக்க நீங்கள் பயன்படுத்தும் முகவரியை உள்ளிடவும். நீங்கள் தொடர்வதற்கு முன், இது மொபைல் உள்நுழைவு இயக்கப்பட்ட Reactive Resume சேவையகம் என்பதை மொபைல் பயன்பாடு சரிபார்க்கிறது."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "உங்கள் சேவையின் API அடிப்படை URL-ஐ உள்ளிட்டு மீண்டும் சோதிக்கவும்."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "உள்நுழைவுத் தகவல்கள், வினவல் அளவுருக்கள் அல்லது துண்டுகள் இல்லாமல் API அடிப்படை URL-ஐ உள்ளிடவும்."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "இணைய அணுகல் பயன்படுத்தப்பட்டால், தேடல் சொற்கள் உங்கள் சேவையகத்தின் தேடல் சேவை மற்றும் அது பயன்படுத்தும் தேடுபொறிகளுக்குச் செல்லும், மேலும் இணைப்புகள் படிக்கப்படும் தளங்களுக்குச் செல்லும்."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "இணைய அணுகல் விசையை நிராகரித்தாலோ ஒதுக்கீடு தீர்ந்தாலோ, இந்த AI இணைப்பு தனது சொந்தத் தேடல் சேவை மூலம் மீண்டும் தேடலாம். இதனால் கூடுதல் AI கோரிக்கைகளும் கட்டணங்களும் ஏற்படலாம்."
 
@@ -4325,6 +4347,10 @@ msgstr "என் சுயவிவரத்தை ஒப்பிடவும�
 msgid "Match the resume, write the letter, track it"
 msgstr "சுயவிவரத்தைப் பொருத்தி, கடிதம் எழுதி, விண்ணப்பத்தைக் கண்காணிக்கவும்"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "பொருத்தமான வேலைகள்"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "உங்கள் உண்மைகளைப் பொருத்துகிறது"
@@ -4841,6 +4867,10 @@ msgstr "“{debounced}” க்குப் பொருத்தங்கள�
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "பொருந்தும் ஆவணங்கள் இல்லை"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "மதிப்பாய்வு செய்யப் பொருத்தமான வேலைகள் எதுவும் மீதமில்லை."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "ரெஸ்யூம்"
 msgid "Resume + letter · 2 files"
 msgstr "சுயவிவரம் + கடிதம் · 2 கோப்புகள்"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "சுயவிவரமும் கடிதமும் அனுப்பப்பட்டன {0}"
@@ -6223,7 +6253,7 @@ msgstr "சுயவிவரம் மாறிவிட்டது. பரி
 msgid "Resume language"
 msgstr "சுயவிவரத்தின் மொழி"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "சுயவிவரம் அனுப்பப்பட்டது {0}"
@@ -6469,6 +6499,10 @@ msgstr "சேமிக்கப்பட்டது {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "சேமித்த தயாரிப்புகள், பொருத்த முடிவுகள், வரைவுகள்"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "விண்ணப்பங்களில் சேமிக்கப்பட்டது"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "உண்மைகளைத் தேடு"
 msgid "Search postings"
 msgstr "அறிவிப்புகளைத் தேடவும்"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "இணையத்தில் தேடு"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "நேர மண்டலங்களைத் தேடு"
@@ -6572,6 +6610,10 @@ msgstr "பிரிவுகள்"
 msgid "Sections are found"
 msgstr "பிரிவுகள் கண்டறியப்படுகின்றன"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "அனைத்தையும் பார்"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "பணியமர்த்தல் மென்பொருள் சுயவிவரத்தைப் படிப்பதைக் காணவும். எதுவும் சேமிக்கப்படாது."
@@ -6579,6 +6621,10 @@ msgstr "பணியமர்த்தல் மென்பொருள் ச�
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "பக்கத்தில் காணவும்"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "பொருத்தமான வேலைகளைக் காண்க"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "மீட்டமைப்பு இணைப்பை அனுப்�
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "போர்ட்ஃபோலியோ உறையாக அல்லாமல் ரெஸ்யூமையே அனுப்பவும்."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "இந்தத் தேடல் வினவலை அப்படியே உங்கள் இணையத் தேடல் வழங்குநருக்கு அனுப்பவா?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "{label} க்கு அனுப்பவா?"
@@ -6639,7 +6689,7 @@ msgstr "அறிவிப்பையும் சுயவிவரத்த�
 msgid "Sent before"
 msgstr "முன்பு அனுப்பப்பட்டது"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0} அன்று அனுப்பப்பட்டது"
@@ -6898,6 +6948,10 @@ msgstr "சூழ்நிலை"
 msgid "Skills"
 msgstr "திறன்கள்"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "தவிர்"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "மெதுவான அசைவூட்டங்கள் ×5"
@@ -7102,7 +7156,7 @@ msgstr "எனது ரெஸ்யூமிலிருந்து பணி�
 msgid "Suggest the {0} edit again"
 msgstr "{0} திருத்தத்தை மீண்டும் பரிந்துரை"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0} க்குப் பரிந்துரைக்கப்பட்டது"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "சோதனை தோல்வி"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "இந்த விசையுடன் {host} க்கு ஒரு சிறு கோரிக்கையைச் சோதனை அனுப்பும்."
+msgid "Test sends one short request to {host}."
+msgstr "சோதனைக்காக {host} முகவரிக்கு ஒரு சிறிய கோரிக்கை அனுப்பப்படும்."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "வலைப்பக்கம்"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "இணையப் பக்க அமைப்புகள்"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "இணைய ஆய்வு"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "இணைய ஆய்வு · மீண்டும் முயற்சி"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "இணைய ஆய்வு · அமை"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

@@ -1096,6 +1096,10 @@ msgstr "አገናኙ ያለው ማንኛውም ሰው የእርስዎን የት�
 msgid "API key"
 msgstr "API ቁልፍ"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "የAPI ቁልፍ (አማራጭ)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "ተልኳል"
 msgid "Applied"
 msgstr "ማመልከቻ ቀርቧል"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "መሠረታዊ ደመወዝ"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "የመሠረት ዩአርኤል"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "መሠረታዊ URL (ያስፈልጋል)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "ይፋዊ አገናኙ ሊቀዳ አልቻለም። እንደገና ይ�
 msgid "Couldn't copy the resume. Try again."
 msgstr "የስራ ልምድ ማስረጃውን መቅዳት አልተቻለም። እንደገና ይሞክሩ።"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "ወደ ቅንጥብ ሰሌዳ መቅዳት አልተቻለም። እንደገና ይሞክሩ።"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "ሰነዱን መፍጠር አልተቻለም። እንደገና ይሞክሩ።"
@@ -2334,6 +2346,10 @@ msgstr "የሰዓት ሰቁን ማስቀመጥ አልተቻለም። እንደ�
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "አቅራቢው ሊቀመጥ አልቻለም። ግንኙነቱን ይፈትሹና እንደገና ይሞክሩ።"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "ይህን የሥራ መደብ ወደ ማመልከቻዎች ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "በአሳሽ ውስጥ Reactive Resume የከፈቱትን አድራሻ ያስገቡ። መተግበሪያው ከመቀጠልዎ በፊት ወደ መተግበሪያ መግባትን የሚፈቅድ የReactive Resume አገልጋይ መሆኑን ያረጋግጣል።"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "የአገልግሎትዎን API መሠረት URL ያስገቡ እና እንደገና ይሞክሩ።"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "የመግቢያ መረጃ፣ የጥያቄ መለኪያዎች ወይም ቁርጥራጮች ሳይጨምሩ የAPI መሠረት URL ያስገቡ።"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "የድር መዳረሻ ጥቅም ላይ ከዋለ የፍለጋ ቃላት ወደ አገልጋይዎ የፍለጋ አገልግሎት እና ወደ ሚጠቀማቸው የፍለጋ ፕሮግራሞች ይሂዱ እና አገናኞች ወደሚነበቡ ጣቢያዎች ይሄዳሉ።"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "የድር መዳረሻ ቁልፉን ካልተቀበለ ወይም ኮታው ካለቀ፣ ይህ የAI ግንኙነት በራሱ የፍለጋ አገልግሎት ፍለጋውን ሊደግም ይችላል። ይህ ተጨማሪ የAI ጥያቄዎችንና ወጪዎችን ሊያስከትል ይችላል።"
 
@@ -4325,6 +4347,10 @@ msgstr "የሙያ ማስታወሻዬን አዛምድ"
 msgid "Match the resume, write the letter, track it"
 msgstr "የሙያ ማስታወሻውን ያዛምዱ፣ ደብዳቤውን ይጻፉ፣ ይከታተሉት"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "ተዛማጅ የሥራ መደቦች"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "እውነታዎችዎን በማዛመድ ላይ"
@@ -4841,6 +4867,10 @@ msgstr "ለ“{debounced}” ውጤት የለም። ሌሎች ቃላት ይሞ�
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "የሚዛመዱ ሰነዶች የሉም"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "ለመገምገም የቀሩ ተዛማጅ የሥራ መደቦች የሉም።"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "የስራ ልምድ ማስረጃ"
 msgid "Resume + letter · 2 files"
 msgstr "የሙያ ማስታወሻ + ደብዳቤ · 2 ፋይሎች"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "የሙያ ማስታወሻና ደብዳቤ ተልከዋል {0}"
@@ -6223,7 +6253,7 @@ msgstr "የሙያ ማስታወሻው ተቀይሯል። ሀሳቦቹን እን�
 msgid "Resume language"
 msgstr "የሲቪ ቋንቋ"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "የሙያ ማስታወሻ ተልኳል {0}"
@@ -6469,6 +6499,10 @@ msgstr "ተቀምጧል {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "የተቀመጡ መረጃዎች፣ የተስማሚነት ውጤቶችና ረቂቆች"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "ወደ ማመልከቻዎች ተቀምጧል"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "እውነታዎችን ፈልግ"
 msgid "Search postings"
 msgstr "የሥራ ማስታወቂያዎችን ፈልግ"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "ድሩን ይፈልጉ"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "የሰዓት ሰቆችን ፈልግ"
@@ -6572,6 +6610,10 @@ msgstr "ክፍሎች"
 msgid "Sections are found"
 msgstr "ክፍሎች ይገኛሉ"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "ሁሉንም ይመልከቱ"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "የቅጥር ሶፍትዌር ማንኛውንም የሙያ ማስታወሻ እንዴት እንደሚያነብ ይመልከቱ። ምንም አይቀመጥም።"
@@ -6579,6 +6621,10 @@ msgstr "የቅጥር ሶፍትዌር ማንኛውንም የሙያ ማስታወ�
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "በገጹ ላይ ይመልከቱት"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "ተዛማጅ የሥራ መደቦችን ይመልከቱ"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "የዳግም ማስጀመሪያ አገናኝ ላክ"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "ከፖርትፎሊዮ መጠቅለያ ይልቅ የስራ ልምድ ማስረጃውን ራሱን ይላኩ።"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "ይህንኑ የፍለጋ ጥያቄ ለድር ፍለጋ አቅራቢዎ ይላክ?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "ወደ {label} ይላክ?"
@@ -6639,7 +6689,7 @@ msgstr "ማስታወቂያውንና የሙያ ማስታወሻውን ወደ {0} �
 msgid "Sent before"
 msgstr "ከዚህ በፊት ተልኳል"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "በ{0} ተልኳል"
@@ -6898,6 +6948,10 @@ msgstr "ሁኔታ"
 msgid "Skills"
 msgstr "ችሎታዎች"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "ዝለል"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "ዝግተኛ እንቅስቃሴዎች ×5"
@@ -7102,7 +7156,7 @@ msgstr "ከስራ ልምድ ማስረጃዬ የሥራ መደቦችን ጠቁም"
 msgid "Suggest the {0} edit again"
 msgstr "{0} ማስተካከያውን እንደገና ጠቁም"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "ለ{0} የተጠቆመ"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "ፍተሻው አልተሳካም"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "ፍተሻው በዚህ ቁልፍ አንድ አጭር ጥያቄ ወደ {host} ይልካል።"
+msgid "Test sends one short request to {host}."
+msgstr "ሙከራው አንድ አጭር ጥያቄ ወደ {host} ይልካል።"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "ድረ-ገጽ"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "የድረ ገጽ ቅንብሮች"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "የድር ምርምር"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "የድር ምርምር · እንደገና ሞክር"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "የድር ምርምር · አዘጋጅ"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

@@ -30,16 +30,18 @@ export async function closeApplication(
 	id: string,
 	closedReason: NonNullable<RouterInput["applications"]["update"]["closedReason"]>,
 	note?: string,
+	zone?: string,
 ) {
+	const date = zonedParts(now(), zone).date;
 	const application = await client.applications.update({
 		id,
 		status: "closed",
 		closedReason,
-		stageEnteredAt: zonedParts(now()).date,
+		stageEnteredAt: date,
 	});
 	if (!note?.trim()) return application;
 	try {
-		return await client.applications.addNote({ id, text: note.trim(), date: zonedParts(now()).date });
+		return await client.applications.addNote({ id, text: note.trim(), date });
 	} catch (cause) {
 		throw Object.assign(new Error(t`Application closed, but the note wasn't saved. Try saving the note again.`), {
 			cause,
@@ -50,6 +52,7 @@ export async function closeApplication(
 export async function reopenApplication(
 	id: string,
 	status?: Exclude<NonNullable<RouterInput["applications"]["update"]["status"]>, "closed">,
+	zone?: string,
 ) {
 	const scope = activeDataScope();
 	const application = await client.applications.getById({ id }, { context: { scope } });
@@ -62,7 +65,7 @@ export async function reopenApplication(
 	const target = status ?? (submitted ? "applied" : "saved");
 	if (target === "applied" && !submitted) throw new Error(t`Confirm what you sent before marking as applied.`);
 	return client.applications.update(
-		{ id, status: target, closedReason: null, stageEnteredAt: zonedParts(now()).date },
+		{ id, status: target, closedReason: null, stageEnteredAt: zonedParts(now(), zone).date },
 		{ context: { scope } },
 	);
 }

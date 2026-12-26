@@ -3,7 +3,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { WritableDraft } from "immer";
 import { t } from "@lingui/core/macro";
 import { isEqual } from "es-toolkit";
-import { useMemo } from "react";
+import { useCallback } from "react";
 import z from "zod";
 import { resumePatchOperationsSchema } from "@reactive-resume/ai/tools/resume-tool-contracts";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -58,22 +58,22 @@ function getOpenResume(resumeId: string) {
 	return resume;
 }
 
-const noInput = z.object({});
-
-const readResumeSchemaTool = defineWebMcpTool({
-	name: "read_resume_schema",
-	title: "Read resume schema",
-	description:
-		"Get the JSON Schema of resume data: every section, field, type and allowed value. Read it before adding entries or sections, or when apply_resume_patch rejects a value.",
-	input: noInput,
-	annotations: { readOnlyHint: true },
-	execute: () => createResumeDataJsonSchema(),
-});
-
 function createResumeTools(
 	resumeId: string,
 	updateResumeData: ReturnType<typeof useUpdateResumeData>,
 ): readonly WebMcpTool[] {
+	const noInput = z.object({});
+
+	const readResumeSchemaTool = defineWebMcpTool({
+		name: "read_resume_schema",
+		title: "Read resume schema",
+		description:
+			"Get the JSON Schema of resume data: every section, field, type and allowed value. Read it before adding entries or sections, or when apply_resume_patch rejects a value.",
+		input: noInput,
+		annotations: { readOnlyHint: true },
+		execute: () => createResumeDataJsonSchema(),
+	});
+
 	const readResume = defineWebMcpTool({
 		name: "read_resume",
 		title: "Read resume",
@@ -167,6 +167,6 @@ function createResumeTools(
 /** Offers the open resume to the browser's AI agent while the editor is mounted. */
 export function useResumeWebMcpTools(resumeId: string) {
 	const updateResumeData = useUpdateResumeData();
-	const tools = useMemo(() => createResumeTools(resumeId, updateResumeData), [resumeId, updateResumeData]);
-	useWebMcpTools(tools);
+	const createTools = useCallback(() => createResumeTools(resumeId, updateResumeData), [resumeId, updateResumeData]);
+	useWebMcpTools(createTools);
 }

@@ -19,10 +19,12 @@ const navigate = vi.hoisted(() => vi.fn());
 const loadJobs = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/applications/queries", async (importOriginal) => {
+	const { useQuery } = await import("@tanstack/react-query");
 	const queries = await importOriginal<typeof import("@/features/applications/queries")>();
 	return {
 		...queries,
-		applicationsListQueryOptions: () => ({ ...queries.applicationsListQueryOptions(), queryFn: loadJobs }),
+		useApplicationChoices: (enabled = true) =>
+			useQuery({ ...queries.applicationsListQueryOptions(), queryFn: loadJobs, enabled }),
 	};
 });
 
@@ -40,12 +42,20 @@ function mountDialog(context: "documents" | "letters" | "applications" | "career
 	);
 }
 
+it("waits for the letter picker before loading jobs for a blank document", () => {
+	loadJobs.mockClear();
+	mountDialog("documents");
+	expect(loadJobs).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("radio", { name: /^Cover letter/ }));
+	expect(loadJobs).toHaveBeenCalledTimes(1);
+});
+
 it("explains a missing source resume and offers import or creation when copying directly from an application", () => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } },
 	});
-	queryClient.setQueryData(orpc.documents.list.queryKey({ input: { trashed: false } }), []);
+	queryClient.setQueryData(orpc.documents.choices.queryKey(), []);
 	queryClient.setQueryData(orpc.aiProviders.list.queryKey(), []);
 	queryClient.setQueryData(applicationsListQueryKey(), [
 		{ id: "application-1", company: "ABOUT YOU", role: "", status: "saved" } as Application,
@@ -74,22 +84,15 @@ it("explains a missing source resume and offers import or creation when copying 
 it("waits for a newly selected job to load before offering an unlinked copy", async () => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-	queryClient.setQueryData(orpc.documents.list.queryKey({ input: { trashed: false } }), [
+	queryClient.setQueryData(orpc.documents.choices.queryKey(), [
 		{
 			id: "source",
 			type: "resume",
 			name: "Resume",
-			tags: [],
 			isLocked: false,
-			isPublic: false,
-			hasPassword: false,
-			slug: "resume",
 			trashedAt: null,
-			archivedAt: null,
-			createdAt: new Date(),
 			updatedAt: new Date(),
 			editedAt: new Date(),
-			recipient: null,
 			application: null,
 		},
 	]);

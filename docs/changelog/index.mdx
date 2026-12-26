@@ -4,6 +4,40 @@ description: "Release notes for Reactive Resume covering new features, resume bu
 rss: true
 ---
 
+<Update label="v6.1.3" description="17th December 2026">
+
+## Highlights
+
+- **Review jobs from a specific search.** Open a discovery update to see matching roles you haven’t tracked yet. Save a role to Applications or skip it without losing your place. Thanks to @Adventurousdonut. [493624170](https://github.com/reactive-resume/reactive-resume/commit/493624170)
+- **Start Career chats with web research.** Turn on research before sending your first message and review the search query before it goes to your provider. Thanks to @lumpenop. [2e2dccdff](https://github.com/reactive-resume/reactive-resume/commit/2e2dccdff)
+- **More reliable PDF exports.** Fixed how downloaded PDFs embed TrueType fonts so readers can display the characters you used. Thanks to @iamknownstranger. [c85aa0b46](https://github.com/reactive-resume/reactive-resume/commit/c85aa0b46)
+
+## Resume Builder, Import & Export
+
+- Gave skill descriptions more room in PDFs by sizing the name column to the longest skill name. [a7a59fe56](https://github.com/reactive-resume/reactive-resume/commit/a7a59fe56)
+- Preserved skill and language levels when importing v4 resumes. Thanks to @NotAFlightRisk. [59f3b9f01](https://github.com/reactive-resume/reactive-resume/commit/59f3b9f01)
+- Kept paragraph breaks in JSON Resume summaries and recognized LinkedIn proficiency labels for languages. Thanks to @manch1915 and @adityajai119. [e7a791b5b](https://github.com/reactive-resume/reactive-resume/commit/e7a791b5b) [f26c5d772](https://github.com/reactive-resume/reactive-resume/commit/f26c5d772)
+- Preserved reference testimonials, volunteer locations and literal angle brackets in Markdown exports. Thanks to @nurlanmnn and @imeerkhurram. [6bf0af7f9](https://github.com/reactive-resume/reactive-resume/commit/6bf0af7f9) [6dec3c10e](https://github.com/reactive-resume/reactive-resume/commit/6dec3c10e)
+- Fixed the editor’s back button so it returns to Documents unless you opened the editor from an application. Thanks to @tophmatta. [aa7d42697](https://github.com/reactive-resume/reactive-resume/commit/aa7d42697)
+- Fixed a problem that could block the first suggested edit when working on a copy of an older or imported resume. Thanks to @vchatela. [5307f1fc6](https://github.com/reactive-resume/reactive-resume/commit/5307f1fc6)
+
+## Applications & Career
+
+- Used your account time zone for application dates, stage changes and timeline notes. Thanks to @pcbeingused33. [5a2d8a45b](https://github.com/reactive-resume/reactive-resume/commit/5a2d8a45b) [22449107d](https://github.com/reactive-resume/reactive-resume/commit/22449107d) [7cdbf398d](https://github.com/reactive-resume/reactive-resume/commit/7cdbf398d)
+- Linked company names to their overview and accepted spaces as thousands separators in amounts. Thanks to @imssurya and @adityajai119. [514ace542](https://github.com/reactive-resume/reactive-resume/commit/514ace542) [fb66aaccc](https://github.com/reactive-resume/reactive-resume/commit/fb66aaccc)
+- Restored voice practice with supported OpenAI models and added a warning when copying a saved answer fails. Thanks to @santhiprakash. [38103bada](https://github.com/reactive-resume/reactive-resume/commit/38103bada) [31194bc8d](https://github.com/reactive-resume/reactive-resume/commit/31194bc8d)
+- Corrected the Links label in Spanish, Greek and Korean and the Review label in German. Thanks to @AyushPaul26, @santhiprakash and @Adventurousdonut. [3b8ff2d03](https://github.com/reactive-resume/reactive-resume/commit/3b8ff2d03) [98e71aa2a](https://github.com/reactive-resume/reactive-resume/commit/98e71aa2a) [075f512e1](https://github.com/reactive-resume/reactive-resume/commit/075f512e1)
+
+## Providers & Self-Hosting
+
+- Added support for gateways that offer the OpenAI Responses API without Chat Completions. Thanks to @Ali-Mostaghimi. [537520ccb](https://github.com/reactive-resume/reactive-resume/commit/537520ccb)
+- Applied the configured request timeout to fit checks, application preparation and role suggestions. Thanks to @pcbeingused33. [b7c9b35d4](https://github.com/reactive-resume/reactive-resume/commit/b7c9b35d4)
+- Set Docker Compose to PostgreSQL 19 for new volumes. **For existing volumes, keep the major version that created them.** For example, keep `postgres:18` for a PostgreSQL 18 volume. Thanks to @pcbeingused33 and @vchatela. [b2a476f26](https://github.com/reactive-resume/reactive-resume/commit/b2a476f26) [659ab6d79](https://github.com/reactive-resume/reactive-resume/commit/659ab6d79) [c46bfad4f](https://github.com/reactive-resume/reactive-resume/commit/c46bfad4f)
+
+**Full Changelog**: [v6.1.2...v6.1.3](https://github.com/reactive-resume/reactive-resume/compare/v6.1.2...v6.1.3)
+
+</Update>
+
 <Update label="v6.1.2" description="30th November 2026">
 
 ## Highlights

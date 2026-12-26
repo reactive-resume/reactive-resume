@@ -1096,6 +1096,10 @@ msgstr "A link birtokában bárki megtekintheti az önéletrajzát."
 msgid "API key"
 msgstr "API kulcs"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API-kulcs (nem kötelező)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "beküldve"
 msgid "Applied"
 msgstr "Jelentkezve"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Alapbér"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Alap URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Alap-URL (kötelező)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Nem sikerült másolni a nyilvános hivatkozást. Próbáld újra."
 msgid "Couldn't copy the resume. Try again."
 msgstr "Nem sikerült másolatot készíteni az önéletrajzról. Próbáld újra."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Nem sikerült a vágólapra másolni. Próbáld újra."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Nem sikerült létrehozni a dokumentumot. Próbáld újra."
@@ -2334,6 +2346,10 @@ msgstr "Nem sikerült menteni az időzónát. Próbáld újra."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Nem sikerült menteni ezt a szolgáltatót. Teszteld a kapcsolatot, és próbáld újra."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Nem sikerült menteni ezt a pozíciót a Jelentkezésekbe. Próbáld újra."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Adja meg a címet, ahol a Reactive Resume-ot böngészőben megnyitja. Folytatás előtt az alkalmazás ellenőrzi, hogy ez egy Reactive Resume-szerver, amely engedi az alkalmazásból történő bejelentkezést."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Add meg a szolgáltatásod API-alap URL-jét, és teszteld újra."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Add meg az API alap-URL-jét hitelesítési adatok, lekérdezési paraméterek és töredékazonosító nélkül."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Webes hozzáférés használata esetén a keresőkifejezések a szerver keresőszolgáltatásához és az általa használt keresőmotorokhoz, a hivatkozások pedig az éppen olvasott webhelyekre mennek."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Ha a webes hozzáférés elutasítja a kulcsot, vagy elfogy a keret, ez az AI-kapcsolat megismételheti a keresést a saját keresőszolgáltatásával. Ez további AI-kérésekkel és díjakkal járhat."
 
@@ -4325,6 +4347,10 @@ msgstr "Önéletrajzom hozzáigazítása"
 msgid "Match the resume, write the letter, track it"
 msgstr "Önéletrajz igazítása, levélírás és nyomon követés"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Megfelelő pozíciók"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Tényeid összevetése"
@@ -4841,6 +4867,10 @@ msgstr "Nincs találat erre: „{debounced}”. Próbálj más szavakat."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Nincs egyező dokumentum"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Nincs több megfelelő pozíció, amit át kellene nézned."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "Önéletrajz"
 msgid "Resume + letter · 2 files"
 msgstr "Önéletrajz + levél · 2 fájl"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Önéletrajz és levél elküldve: {0}"
@@ -6223,7 +6253,7 @@ msgstr "Az önéletrajz megváltozott. Nézd át újra a javaslatokat."
 msgid "Resume language"
 msgstr "Az önéletrajz nyelve"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Önéletrajz elküldve: {0}"
@@ -6469,6 +6499,10 @@ msgstr "Mentve: {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Mentett felkészítők, alkalmassági eredmények és piszkozatok"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Mentve a Jelentkezésekbe"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Tények keresése"
 msgid "Search postings"
 msgstr "Hirdetések keresése"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Keresés a weben"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Időzónák keresése"
@@ -6572,6 +6610,10 @@ msgstr "Szakaszok"
 msgid "Sections are found"
 msgstr "A szakaszok felismerhetők"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Összes"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Nézd meg, hogyan olvassa a toborzószoftver az önéletrajzokat. Semmi sem lesz mentve."
@@ -6579,6 +6621,10 @@ msgstr "Nézd meg, hogyan olvassa a toborzószoftver az önéletrajzokat. Semmi 
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Megtekintés az oldalon"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Megfelelő pozíciók megtekintése"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Visszaállító link küldése"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Küldd el magát az önéletrajzot, ne egy portfólió-csomagolást."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Elküldöd pontosan ezt a keresőkifejezést a webes keresési szolgáltatódnak?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Elküldöd ide: {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Elküldi a hirdetést és az önéletrajzot ide: {0}, ami díjköteles l
 msgid "Sent before"
 msgstr "Korábban elküldve"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Elküldve: {0}"
@@ -6898,6 +6948,10 @@ msgstr "Helyzet"
 msgid "Skills"
 msgstr "Készségek"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Kihagyás"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Animációk lassítása ×5"
@@ -7102,7 +7156,7 @@ msgstr "Munkakörök javaslata az önéletrajzomból"
 msgid "Suggest the {0} edit again"
 msgstr "A(z) {0} módosításának újbóli javaslata"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Ehhez javasolt: {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Sikertelen teszt"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "A teszt egy rövid kérést küld ide: {host}, ezzel a kulccsal."
+msgid "Test sends one short request to {host}."
+msgstr "A teszt egy rövid kérést küld erre a címre: {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Weboldal"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Weboldal beállításai"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Webes kutatás"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Webkutatás · Újrapróbálás"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Webkutatás · Beállítás"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

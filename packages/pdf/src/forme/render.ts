@@ -1,16 +1,19 @@
 import type { ResumeRenderOptions } from "../context";
+import type { ResumeDocumentProps } from "../document";
 import type { PageMap } from "../page-map";
+import type { ImageLoader } from "./images";
 import type { ConvertedDocument } from "./to-forme";
 import type { ElementInfo, RenderWithLayoutResult } from "@formepdf/core";
 import type { FormeDocument, FormeNode, FormeStyle } from "@formepdf/react";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
-import type { Locale } from "@reactive-resume/utils/locale";
 import type { ReactElement } from "react";
 import { createElement } from "react";
 import { ResumeDocument } from "../document";
-import { resolvePdfFonts, resumeContentScripts, resumeUsesItalic } from "../hooks/use-register-fonts";
+import { resumeFonts } from "../hooks/use-register-fonts";
 import { extractPageMap, NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, parseResumeNodeKey } from "../page-map";
+import { repairEmbeddedFonts } from "./embedded-fonts";
+import { coversDocument, documentText, usedFaces } from "./font-usage";
 import { loadFonts } from "./fonts";
 import { loadRequestedIcons } from "./icons";
 import { imageSources, loadImages } from "./images";
@@ -26,11 +29,13 @@ export type FormeEngine = {
 };
 
 export type RenderResumeInput = {
+	/** Layout, thumbnails and the editor canvas need no export-only font repair. */
+	previewOnly?: boolean | undefined;
 	/** Parsed with `parseResumeData`: the entry points check data at their boundary. */
 	data: ResumeData;
 	template?: Template | undefined;
 	renderOptions?: ResumeRenderOptions | undefined;
-	readImage?: ((source: string) => Promise<Uint8Array>) | undefined;
+	loadImage?: ImageLoader | undefined;
 	/** Computer Modern mirror supplied by the server entry; browser callers leave it unset. */
 	webFontBaseUrl?: string | undefined;
 	/** Full catalog mirror, including browser/native rendering and Google fallback fonts. */
@@ -139,23 +144,6 @@ async function substituteMissingGlyphs(
 	return changed;
 }
 
-/** Every character in the document's strings, sorted: its text, plus style values and links, which cost little. */
-function documentText(document: FormeDocument): string {
-	const characters = new Set<string>();
-	const visit = (value: unknown, key?: string) => {
-		if (typeof value === "string") {
-			// Pictures are data URIs: base64 adds no character a font needs.
-			// Forme applies `textTransform` itself, so the capitals of an uppercase heading needn't be in any string.
-			if (key !== "src")
-				for (const text of [value, value.toUpperCase(), value.toLowerCase()])
-					for (const character of text) characters.add(character);
-		} else if (Array.isArray(value)) for (const item of value) visit(item);
-		else if (value && typeof value === "object") for (const [name, item] of Object.entries(value)) visit(item, name);
-	};
-	visit(document);
-	return [...characters].sort().join("");
-}
-
 // A4 height: a free-form page is never shorter than a sheet of paper, as before.
 const FREE_FORM_MIN_HEIGHT = 841.89;
 
@@ -198,6 +186,8 @@ function unplacedBlocks(layout: RenderWithLayoutResult["layout"]): string[] {
 
 /** Measure stable keep-with-next space; oversized descriptions still split after their first line. */
 function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitItems: ReadonlySet<number>) {
+	// A header and its first line can only land on different pages in a multi-page layout.
+	if (layout.pages.length < 2) return { orphans: [], presenceAhead: new Map<string, number>() };
 	const headers = new Map<
 		string,
 		{ page: number; lastPage: number; top: number; bottom: number; height: number; available: number }
@@ -389,15 +379,6 @@ function measuredHeight(result: RenderWithLayoutResult, pageIndex: number, margi
 	return Math.max(FREE_FORM_MIN_HEIGHT, Math.ceil(bottom + marginBottom));
 }
 
-/** The font faces a resume's PDF embeds: its typography, italics if it uses any, and a fallback per writing system. */
-export const resumeFontRequests = (data: ResumeData) =>
-	resolvePdfFonts(
-		data.metadata.typography,
-		data.metadata.page.locale as Locale,
-		resumeContentScripts(data),
-		resumeUsesItalic(data),
-	).fonts;
-
 /**
  * Renders a resume or letter to PDF bytes with its page map. Every PDF in the app goes through here: the live
  * preview, downloads, thumbnails, the public page and the server export.
@@ -408,12 +389,14 @@ export function renderResume(engine: FormeEngine, input: RenderResumeInput): Pro
 		engine,
 		createElement(ResumeDocument, {
 			data,
+			resolvedFonts: resumeFonts(data),
 			template: input.template ?? data.metadata.template,
 			...(input.renderOptions ? { renderOptions: input.renderOptions } : {}),
 		}),
-		input.readImage,
+		input.loadImage,
 		input.webFontBaseUrl,
 		input.fontMirrorUrl,
+		input.previewOnly,
 	);
 }
 
@@ -424,20 +407,30 @@ export function renderResume(engine: FormeEngine, input: RenderResumeInput): Pro
 export async function renderResumeElement(
 	engine: FormeEngine,
 	element: ReactElement,
-	readImage?: (source: string) => Promise<Uint8Array>,
+	loadImage?: ImageLoader,
 	webFontBaseUrl?: string,
 	fontMirrorUrl?: string,
+	previewOnly = false,
 ): Promise<RenderedResume> {
-	const data = (element.props as { data?: ResumeData }).data;
-	// Font downloads start first: they're the largest wait, and the tree needs only the icons.
-	const fontsLoaded = loadFonts(data ? resumeFontRequests(data) : [], webFontBaseUrl, fontMirrorUrl);
+	const { data, resolvedFonts } = element.props as Partial<ResumeDocumentProps>;
 	let tree = renderHostTree(element);
+	const prepared = element.type === ResumeDocument ? resolvedFonts : undefined;
+	const { fonts: requests, eagerCount } = prepared ?? (data ? resumeFonts(data) : { fonts: [], eagerCount: 0 });
+	const selective =
+		eagerCount < requests.length &&
+		element.type === ResumeDocument &&
+		!data?.metadata.stylesheet?.source.text &&
+		!data?.metadata.styleRules.length;
+	// Start the template's faces alongside images and icons. Drawing a newly loaded icon adds no text.
+	const first = selective ? usedFaces(tree, requests.slice(0, eagerCount)) : requests;
+	const fontsLoaded = loadFonts(first, webFontBaseUrl, fontMirrorUrl);
 	// Icons load on first use: a tree that asked for new ones is drawn again once they arrive.
 	if (await loadRequestedIcons()) tree = renderHostTree(element);
-	const [{ fonts, warnings: fontWarnings, missing }, { images, warnings: imageWarnings }] = await Promise.all([
+	const [initial, { images, warnings: imageWarnings }] = await Promise.all([
 		fontsLoaded,
-		loadImages(imageSources(tree), readImage),
+		loadImages(imageSources(tree), loadImage),
 	]);
+	let { fonts, warnings: fontWarnings, missing } = initial;
 
 	const breakBeforeListItems = new Set<number>();
 	const splitListItems = new Set<number>();
@@ -468,7 +461,11 @@ export async function renderResumeElement(
 		const render = async ({ document }: ConvertedDocument) => {
 			if (!formeFonts) {
 				const { prepareFont } = engine;
-				const text = prepareFont ? documentText(document) : "";
+				const text = prepareFont || selective ? documentText(document) : "";
+				if (selective && !missing.length && !coversDocument(fonts, text)) {
+					// Restore the complete stack in its original order. The primary faces are already cached.
+					({ fonts, warnings: fontWarnings, missing } = await loadFonts(requests, webFontBaseUrl, fontMirrorUrl));
+				}
 				formeFonts = prepareFont
 					? await Promise.all(
 							fonts.map(async (font) => ({ ...font, src: await prepareFont(font.src as Uint8Array, text) })),
@@ -564,30 +561,50 @@ export async function renderResumeElement(
 	let { result, warnings } = await layOut(false);
 	let keepNestedRowsWhole = misplacesABox(result);
 	if (keepNestedRowsWhole) ({ result, warnings } = await layOut(true));
+	let misplaced = keepNestedRowsWhole && misplacesABox(result);
+	let headers = entryPaginationRepairs(result.layout, splitListItems);
 	// shortcut: three repairs cap rendering cost until Forme supports keep-with-next and reliable nested pagination.
 	for (let pass = 0; pass < 3; pass++) {
-		const first = unplacedBlocks(result.layout).find((key) => !breakBeforeNodes.has(key));
-		const headers = entryPaginationRepairs(result.layout, splitListItems);
+		// Only a misplaced box can result in an unplaced item or section. Finding which one
+		// requires a full page map, so leave it off the ordinary rendering path.
+		const first = misplaced ? unplacedBlocks(result.layout).find((key) => !breakBeforeNodes.has(key)) : undefined;
 		const reserveHeaders = headers.orphans.length > 0 && presenceAheadNodes.size === 0;
 		if (!first && !reserveHeaders) break;
 		// Reserve all first fragments together: the constraint remains valid after earlier entries move.
 		if (reserveHeaders) for (const [key, height] of headers.presenceAhead) presenceAheadNodes.set(key, height);
 		if (first) breakBeforeNodes.add(first);
-		keepNestedRowsWhole ||= first !== undefined || misplacesABox(result);
+		keepNestedRowsWhole ||= misplaced;
 		({ result, warnings } = await layOut(keepNestedRowsWhole));
+		misplaced = misplacesABox(result);
+		headers = entryPaginationRepairs(result.layout, splitListItems);
 	}
-	if (entryPaginationRepairs(result.layout, splitListItems).orphans.length > 0)
+	if (headers.orphans.length > 0)
 		warnings.push("render defect: the engine couldn't keep an entry header with its content");
-	if (misplacesABox(result))
-		warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
+	if (misplaced) warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
 
-	return {
-		pdf: renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf,
-		pageMap: extractPageMap(result.layout),
+	const paintedPdf = renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf;
+	const pdf =
+		!previewOnly && fonts.length > 0
+			? await repairEmbeddedFonts(
+					paintedPdf,
+					fonts.map((font) => font.src as Uint8Array),
+				).catch(() => {
+					warnings.push("Could not repair the PDF's embedded fonts.");
+					return paintedPdf;
+				})
+			: paintedPdf;
+	const rendered: RenderedResume = {
+		pdf,
+		// Only interactive previews and Fit need element boxes. Avoid walking the entire
+		// layout for every thumbnail, download and public export.
+		get pageMap() {
+			return extractPageMap(this.layout);
+		},
 		missingFonts: [...new Set(missing)],
 		layout: result.layout,
 		warnings: [
 			...new Set([...fontWarnings, ...imageWarnings, ...warnings, ...result.warnings, ...missingGlyphWarnings]),
 		],
 	};
+	return rendered;
 }

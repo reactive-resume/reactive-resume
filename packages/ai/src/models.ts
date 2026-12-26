@@ -223,6 +223,7 @@ const AI_PROVIDER_MODEL_SUGGESTIONS: Record<AIProvider, readonly AIModelSuggesti
 		},
 	],
 	"openai-compatible": [],
+	"openai-responses-compatible": [],
 };
 
 export function getAIProviderModelGroups(provider: AIProvider) {

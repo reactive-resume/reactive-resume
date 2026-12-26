@@ -136,16 +136,18 @@ function registerTool(modelContext: ModelContext, tool: WebMcpTool, signal: Abor
 }
 
 /**
- * Offers `tools` to the browser's agent while the calling component is mounted. Pass a stable array (a module constant
- * or a memo): a new array registers the tools again.
+ * Build input schemas only in browsers with a tool registry, after the page has committed.
+ * Keep the factory stable so the tools stay registered across unrelated renders.
  */
-export function useWebMcpTools(tools: readonly WebMcpTool[]) {
+export function useWebMcpTools(createTools: () => readonly WebMcpTool[]) {
 	useEffect(() => {
 		const modelContext = getModelContext();
-		if (!modelContext || tools.length === 0) return;
+		if (!modelContext) return;
+		const tools = createTools();
+		if (tools.length === 0) return;
 
 		const controller = new AbortController();
 		for (const tool of tools) registerTool(modelContext, tool, controller.signal);
 		return () => controller.abort();
-	}, [tools]);
+	}, [createTools]);
 }

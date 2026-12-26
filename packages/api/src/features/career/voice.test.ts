@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ORPCError, createRouterClient } from "@orpc/server";
-import { transcribe } from "ai";
+import { generateSpeech, transcribe } from "ai";
 import { careerVoiceRouter } from "./voice";
 
 const mocks = vi.hoisted(() => ({
@@ -42,7 +42,7 @@ const provider = {
 const audioBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 255]);
 const input = () => ({
 	providerId: provider.id,
-	model: "whisper-1",
+	model: "gpt-transcribe",
 	applicationId: "owned-application",
 	audio: new File([audioBytes], "answer.wav", { type: "audio/wav" }),
 });
@@ -95,7 +95,7 @@ describe("career voice transcription", () => {
 				expect(mocks.provider).toHaveBeenCalledExactlyOnceWith({
 					userId: "owner",
 					id: provider.id,
-					voice: { kind: "transcription", model: "whisper-1" },
+					voice: { kind: "transcription", model: "gpt-transcribe" },
 				});
 			expect(transcribe).not.toHaveBeenCalled();
 			expect(mocks.insert).not.toHaveBeenCalled();
@@ -103,18 +103,53 @@ describe("career voice transcription", () => {
 	);
 
 	it.each([
-		["openai", "whisper-1"],
+		["openai", "gpt-transcribe"],
 		["groq", "whisper-large-v3-turbo"],
 		["gemini", "gemini-3.5-transcribe"],
 		["mistral", "voxtral-mini-latest"],
 		["xai", "grok-voice-transcribe-2.0"],
-		["vercel-ai-gateway", "openai/whisper-1"],
+		["vercel-ai-gateway", "openai/gpt-transcribe"],
 	])("transcribes with a %s connection's own model", async (kind, model) => {
 		mocks.provider.mockResolvedValue({ ...provider, provider: kind, baseURL: "" });
 		await client.transcribe({ ...input(), model });
 		expect(transcribe).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ model: expect.objectContaining({ modelId: model }) }),
 		);
+	});
+
+	it("honours a legacy model until its shutdown and never silently substitutes a different one", async () => {
+		const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-02-25T23:59:59Z"));
+		try {
+			const request = { ...input(), model: "whisper-1" };
+			await client.transcribe(request);
+			expect(transcribe).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ model: expect.objectContaining({ modelId: request.model }) }),
+			);
+			now.mockReturnValue(Date.parse("2027-02-26T00:00:00Z"));
+			await expect(client.transcribe(request)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			expect(transcribe).toHaveBeenCalledTimes(1);
+		} finally {
+			now.mockRestore();
+		}
+	});
+
+	it("keeps read-aloud requests working through the speech transition", async () => {
+		const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-05T23:59:59Z"));
+		try {
+			const request = { providerId: provider.id, model: "tts-1", text: "Test question" };
+			vi.mocked(generateSpeech).mockResolvedValue({
+				audio: { base64: "AQ==", mediaType: "audio/mp3" },
+			} as Awaited<ReturnType<typeof generateSpeech>>);
+			await expect(client.speak(request)).resolves.toMatchObject({ audio: "AQ==" });
+			expect(generateSpeech).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ model: expect.objectContaining({ modelId: request.model }), voice: "alloy" }),
+			);
+			now.mockReturnValue(Date.parse("2027-01-06T00:00:00Z"));
+			await expect(client.speak(request)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			expect(generateSpeech).toHaveBeenCalledTimes(1);
+		} finally {
+			now.mockRestore();
+		}
 	});
 
 	it("uses the selected audio model and persists only its owned transcript text", async () => {
@@ -124,7 +159,7 @@ describe("career voice transcription", () => {
 		});
 		expect(transcribe).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({
-				model: expect.objectContaining({ modelId: "whisper-1" }),
+				model: expect.objectContaining({ modelId: "gpt-transcribe" }),
 				audio: audioBytes,
 				maxRetries: 0,
 				telemetry: { recordInputs: false, recordOutputs: false },
@@ -135,7 +170,7 @@ describe("career voice transcription", () => {
 			applicationId: "owned-application",
 			original: "I led the warehouse migration.",
 			edited: "I led the warehouse migration.",
-			model: "whisper-1",
+			model: "gpt-transcribe",
 			aiOperationId: expect.stringMatching(/\S/),
 		});
 	});

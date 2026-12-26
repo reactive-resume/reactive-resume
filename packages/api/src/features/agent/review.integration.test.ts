@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -361,6 +362,129 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		);
 		return proposalOf((await send(threadId, {})).messages);
 	}
+
+	it("resolves an owned link without loading messages, attachments or document contents", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const resumeId = randomUUID();
+		await db.insert(tables.resume).values({
+			id: resumeId,
+			userId,
+			name: "Linked",
+			slug: resumeId,
+			data: defaultResumeData,
+			isLocked: true,
+		});
+		const { id } = await agent.threads.start({ userId, resumeId });
+		const capture = vi.spyOn(pool, "query");
+		try {
+			expect(await agent.threads.destination({ id, userId })).toEqual({
+				document: { kind: "resume", id: resumeId },
+				scope: "document",
+				applicationId: null,
+			});
+			expect(capture).toHaveBeenCalledTimes(1);
+			const statement = capture.mock.calls[0]?.[0] as unknown as QueryConfig;
+			expect(statement.text).not.toMatch(/"data"|"ui_message"|"storage_key"/);
+		} finally {
+			capture.mockRestore();
+		}
+		expect((await agent.threads.get({ id, userId })).document).toEqual({
+			id: resumeId,
+			kind: "resume",
+			name: "Linked",
+			locked: true,
+		});
+		await expect(agent.threads.destination({ id, userId: "another" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await db.update(tables.resume).set({ archivedAt: new Date() }).where(eq(tables.resume.id, resumeId));
+		expect((await agent.threads.destination({ id, userId })).document).toBeNull();
+		expect(await agent.threads.get({ id, userId })).toMatchObject({ document: null, isReadOnly: true });
+		await db.update(tables.agentThread).set({ deletedAt: new Date() }).where(eq(tables.agentThread.id, id));
+		await expect(agent.threads.destination({ id, userId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("refreshes only coach history flags with the same cutoff, interruptions and order as opening the thread", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const { id } = await agent.threads.start({ userId, scope: "application", applicationId: "job-a" });
+		const cutoffAt = new Date(Date.now() + 5000);
+		await db.insert(tables.agentMessage).values(
+			["question", "ended", undefined, "later"].map((messageId, sequence) => {
+				const role = sequence % 2 === 0 ? ("user" as const) : ("assistant" as const);
+				return {
+					threadId: id,
+					userId,
+					role,
+					sequence,
+					status: role === "assistant" ? "canceled" : "completed",
+					uiMessage: { ...(messageId && { id: messageId }), role, parts: [] },
+					createdAt: new Date(cutoffAt.getTime() + sequence - 1),
+				};
+			}),
+		);
+		await pool.query(
+			"UPDATE agent_messages SET created_at = created_at + interval '800 microseconds' WHERE thread_id = $1 AND sequence = 1",
+			[id],
+		);
+		const flags = async () => {
+			const { history, interrupted } = await agent.threads.get({ userId, id });
+			const refreshed = await agent.threads.coachHistory({ userId, id });
+			expect(refreshed).toEqual({ history, interrupted });
+			return refreshed;
+		};
+		expect((await flags()).interrupted).toEqual(["ended", "later"]);
+		await db.insert(tables.careerFact).values({
+			id: "withdrawn-at",
+			userId,
+			text: FACT,
+			category: "accomplishment",
+			status: "excluded",
+			updatedAt: cutoffAt,
+			source: { kind: "manual", id: "manual-cutoff", quote: FACT },
+			sourceKey: "withdrawn-at",
+		});
+		try {
+			expect((await flags()).history).toEqual({ cutoffAt, withheld: ["question", "ended"] });
+		} finally {
+			await db.delete(tables.careerFact).where(eq(tables.careerFact.id, "withdrawn-at"));
+		}
+		await expect(agent.threads.coachHistory({ userId: "another", id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		const document = await agent.threads.start({ userId, resumeId: copyId });
+		await expect(agent.threads.coachHistory({ userId, id: document.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("reads only the current provider for consent and enforces thread ownership", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const { id, aiProviderId } = await agent.threads.start({ userId, scope: "career" });
+		expect(await agent.threads.recipient({ userId, id })).toEqual({ aiProviderId });
+		await expect(agent.threads.recipient({ userId: "another-owner", id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await db.update(tables.agentThread).set({ deletedAt: new Date() }).where(eq(tables.agentThread.id, id));
+		await expect(agent.threads.recipient({ userId, id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("routes letters, general conversations and application conversations to their own scopes", async () => {
+		const letters = (await import("../cover-letters/service")).coverLetterService;
+		const letter = await letters.create({ userId, name: "Letter", content: "<p>Hello.</p>" });
+		const aboutLetter = await agent.threads.start({ userId, coverLetterId: letter.id });
+		const general = await agent.threads.start({ userId, scope: "career" });
+		const job = await agent.threads.start({ userId, scope: "application", applicationId: "job-a" });
+		expect(await agent.threads.destination({ userId, id: aboutLetter.id })).toEqual({
+			document: { kind: "letter", id: letter.id },
+			applicationId: null,
+			scope: "document",
+		});
+		expect(await agent.threads.destination({ userId, id: general.id })).toEqual({
+			scope: "career",
+			document: null,
+			applicationId: null,
+		});
+		expect(await agent.threads.destination({ userId, id: job.id })).toEqual({
+			scope: "application",
+			document: null,
+			applicationId: "job-a",
+		});
+	});
 
 	it("lists the original owned opening message beneath the task title without generating a subtitle", async () => {
 		const db = fixture.db;
@@ -1240,6 +1364,61 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		});
 		expect((await storedEdit(ids.threadId)).edit.status).toBe("accepted");
 		expect(await read()).toBe("<p>Anchor</p>");
+	});
+
+	it("moves to a copy that reads the same even when the source was stored without current defaults", async () => {
+		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+		const baseId = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+		if (!baseId) throw new Error("Missing base resume");
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+
+		// A resume imported from an export, or written by an older release, is stored without optional defaults that
+		// reading fills in. The copy the app makes for the move is stored in the current shape, so the stored JSON differs.
+		const { data } = await resumes.getById({ userId, id: baseId });
+		const stored = structuredClone(data);
+		delete stored.summary.showHeading;
+		for (const section of Object.values(stored.sections)) delete section.showHeading;
+		await db.update(tables.resume).set({ data: stored }).where(eq(tables.resume.id, baseId));
+
+		const copy = await documents.copyForJob({ userId, resumeId: baseId });
+		expect(await agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy })).toMatchObject({
+			sourceResumeId: baseId,
+			workingResumeId: copy,
+		});
+	});
+
+	it.each(["source", "copy"])("rejects a move when the %s is being edited", async (side) => {
+		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+		const source = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+		if (!source) throw new Error("Missing base resume");
+		const copy = await documents.copyForJob({ userId, resumeId: source });
+		const holder = await pool.connect();
+		let move: Promise<unknown> = Promise.resolve();
+		try {
+			await holder.query("BEGIN");
+			const pid = (await holder.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0]?.pid;
+			if (!pid) throw new Error("Missing lock holder");
+			await holder.query(
+				"UPDATE resume SET data = jsonb_set(data, '{summary,content}', to_jsonb($1::text)) WHERE id=$2",
+				["<p>Changed while moving</p>", side === "source" ? source : copy],
+			);
+			move = agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy }).catch((error: unknown) => error);
+			await vi.waitFor(async () => {
+				const blocked = await admin.query(
+					"select pid from pg_stat_activity where $1=any(pg_blocking_pids(pid)) and query ilike '%select%resume%for share%'",
+					[pid],
+				);
+				expect(blocked.rowCount).toBe(1);
+			});
+			await holder.query("COMMIT");
+			await expect(move).resolves.toMatchObject({ code: "CONFLICT" });
+			expect((await agent.threads.get({ id: ids.threadId, userId })).thread.workingResumeId).toBe(source);
+		} finally {
+			await holder.query("ROLLBACK");
+			holder.release();
+			await move;
+		}
 	});
 
 	it("refuses a current app's acceptance of tailoring this resume can't take, writing nothing", async () => {

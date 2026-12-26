@@ -4,6 +4,7 @@ import type { DataKind } from "@/data";
 import { t } from "@lingui/core/macro";
 import { useRef, useState } from "react";
 import { View } from "react-native";
+import { aiVoiceModels } from "@reactive-resume/ai/types";
 import {
 	ensureApproved,
 	providerConnection,
@@ -37,12 +38,11 @@ export function useWorkspace(applicationId: string) {
 	const connection = provider ? providerConnection(provider) : null;
 	/** Upload a take and get its transcript (W4, Debrief). */
 	const transcribe = (uri: string, signal: AbortSignal) => {
-		if (!connection || !provider) return Promise.reject(new Error("No AI connection"));
+		// Keep audio on the approved connection. The provider's main model is for text coaching.
+		const model = provider && aiVoiceModels(provider, "transcription")[0];
+		if (!connection || !model) return Promise.reject(new Error("No transcription connection"));
 		const name = uri.split("/").pop() ?? "take.m4a";
-		return uploadPracticeAudio(
-			{ uri, name, mediaType: "audio/mp4", applicationId, connection, model: provider.model },
-			signal,
-		);
+		return uploadPracticeAudio({ uri, name, mediaType: "audio/mp4", applicationId, connection, model }, signal);
 	};
 	return {
 		application,

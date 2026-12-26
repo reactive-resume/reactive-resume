@@ -1096,6 +1096,10 @@ msgstr "Qualquer pessoa com o link poderá visualizar seu currículo."
 msgid "API key"
 msgstr "Chave API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Chave de API (opcional)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "enviada"
 msgid "Applied"
 msgstr "Candidatura enviada"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Salário base"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL base"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL base (obrigatória)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Não foi possível copiar o link público. Tentar novamente."
 msgid "Couldn't copy the resume. Try again."
 msgstr "Não foi possível copiar o currículo. Tente novamente."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Não foi possível copiar para a área de transferência. Tente novamente."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Não foi possível criar o documento. Tente novamente."
@@ -2334,6 +2346,10 @@ msgstr "Não foi possível salvar o fuso horário. Tente novamente."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Não foi possível salvar este provedor. Testar a conexão e tentar novamente."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Não foi possível salvar esta vaga em Candidaturas. Tente novamente."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Digite o endereço em que você abre Reactive Resume em um navegador. O aplicativo verifica se é um servidor Reactive Resume que permite o login no aplicativo antes de você continuar."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Digite a URL base da API do seu serviço e teste novamente."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Insira a URL base da API sem credenciais, parâmetros de consulta ou fragmentos."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Se o acesso à web for usado, os termos de pesquisa vão para o serviço de pesquisa do seu servidor e para os mecanismos de pesquisa que ele usa, e os links vão para os sites que estão sendo lidos."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Se o acesso à web rejeitar a chave ou a cota acabar, esta conexão de IA poderá repetir a busca usando seu próprio serviço. Isso pode gerar solicitações de IA e cobranças adicionais."
 
@@ -4325,6 +4347,10 @@ msgstr "Comparar meu currículo"
 msgid "Match the resume, write the letter, track it"
 msgstr "Adaptar o currículo, escrever a carta e acompanhar"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Vagas compatíveis"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Comparando com seus fatos"
@@ -4841,6 +4867,10 @@ msgstr "Nenhum resultado para “{debounced}”. Tentar outras palavras."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Nenhum documento correspondente"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Não há mais vagas compatíveis para analisar."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "Currículo"
 msgid "Resume + letter · 2 files"
 msgstr "Currículo + carta · 2 arquivos"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Currículo e carta enviados {0}"
@@ -6223,7 +6253,7 @@ msgstr "Currículo alterado. Revisar as propostas novamente."
 msgid "Resume language"
 msgstr "Idioma do currículo"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Currículo enviado {0}"
@@ -6469,6 +6499,10 @@ msgstr "Salvo {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Preparações, resultados de adequação e rascunhos salvos"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Salvo em Candidaturas"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Pesquisar fatos"
 msgid "Search postings"
 msgstr "Pesquisar anúncios"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Pesquisar na web"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Pesquisar fusos horários"
@@ -6572,6 +6610,10 @@ msgstr "Seções"
 msgid "Sections are found"
 msgstr "As seções são encontradas"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Ver tudo"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Ver como os sistemas de recrutamento leem qualquer currículo. Nada é salvo."
@@ -6579,6 +6621,10 @@ msgstr "Ver como os sistemas de recrutamento leem qualquer currículo. Nada é s
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Ver na página"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Ver vagas compatíveis"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Enviar link de redefinição"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Envie o próprio currículo, em vez de um envoltório de portfólio."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Enviar exatamente esta consulta ao seu provedor de pesquisa na web?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Enviar para {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Envia o anúncio e o currículo para {0}, que pode cobrar"
 msgid "Sent before"
 msgstr "Enviado antes"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Enviado em {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situação"
 msgid "Skills"
 msgstr "Habilidades"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Pular"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Desacelerar animações ×5"
@@ -7102,7 +7156,7 @@ msgstr "Sugerir cargos com base no meu currículo"
 msgid "Suggest the {0} edit again"
 msgstr "Sugerir novamente a alteração em {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Sugerido para {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Falha no teste"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "O teste envia uma solicitação curta para {host} com esta chave."
+msgid "Test sends one short request to {host}."
+msgstr "O teste envia uma solicitação curta para {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Página web"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Configurações da página web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Pesquisa na web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Pesquisa na web · Tentar novamente"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Pesquisa na web · Configurar"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

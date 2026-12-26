@@ -5,7 +5,7 @@ import type { InterviewTimelineEntry } from "@reactive-resume/schema/application
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { firstFutureLead, PREPARE_LEADS } from "@reactive-resume/schema/career-schedule";
@@ -20,7 +20,8 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { formatList } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
-import { latest, useDefaultProvider, useGenerate, useSavedItems, useTicks, useWorkspace } from "../hooks";
+import { latest, useDefaultProvider, useGenerate, useSavedItems, workspaceTicks, useWorkspace } from "../hooks";
+import { saveScheduleOptions } from "../schedule-mutations";
 import {
 	Eyebrow,
 	midSentence,
@@ -31,12 +32,13 @@ import {
 	Working,
 	workingSteps,
 } from "../shared";
-import { AiNotice } from "./fit";
+import { useStoryReferences } from "../use-coach-knowledge";
+import { AiNotice } from "./ai-notice";
 import { DocumentThumb } from "@/components/calm/document-thumb";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
-import { interviewTypeLabel } from "@/features/applications/components/interview-dialog";
+import { interviewTypeLabel } from "@/features/applications/interviews";
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { toastError } from "@/libs/error-message";
@@ -144,16 +146,21 @@ export function PrepareTab({ application, version, interview, now, go }: Workspa
 				}
 				subtitle={interview && <InterviewLine interview={interview} now={now} go={!version ? go : undefined} />}
 			/>
-			<Plan application={application} interview={interview} briefing={briefing} readOnly={!!version} go={go} />
-			{interview && !version && (
-				<BriefingDialog
-					application={application}
-					interview={interview}
-					briefing={briefing}
-					open={checklist}
-					onOpenChange={setChecklist}
-				/>
-			)}
+			<Plan
+				application={application}
+				interview={interview}
+				briefing={briefing}
+				readOnly={!!version}
+				go={go}
+				onRead={() => setChecklist(true)}
+			/>
+			<BriefingDialog
+				application={application}
+				interview={interview}
+				briefing={briefing}
+				open={checklist}
+				onOpenChange={setChecklist}
+			/>
 		</>
 	);
 }
@@ -193,20 +200,22 @@ type PrepWithoutAiProps = {
 /** N6: without AI, the fixed checklist becomes the plan, with what was sent, the people and the stories. */
 function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) {
 	const time = useCareerTime();
-	const ticks = useTicks(application.id, `now:${interview.id}`);
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
-	const { data: stories } = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: application.id } }));
+	const ticks = workspaceTicks(useWorkspace(application.id), `now:${interview.id}`);
+	const { data: stories } = useStoryReferences(application.id);
 	const rows = steps();
 	const total = rows.reduce((sum, row) => sum + row.minutes, 0);
 	const done = rows.reduce((sum, row, index) => sum + (ticks.ticked.includes(String(index)) ? row.minutes : 0), 0);
-	const sent = [
+	const sentDocuments = [
 		application.sentResumeVersionId && application.resumeId
 			? { id: application.resumeId, kind: "resume" as const, label: t`Resume · kept as sent` }
 			: null,
 		application.sentCoverLetterVersionId && application.coverLetterId
 			? { id: application.coverLetterId, kind: "letter" as const, label: t`Cover letter · kept as sent` }
 			: null,
-	].flatMap((entry) => {
+	];
+	const hasSent = sentDocuments.some(Boolean);
+	const documents = useQuery({ ...orpc.documents.choices.queryOptions(), enabled: hasSent, subscribed: hasSent });
+	const sent = sentDocuments.flatMap((entry) => {
 		const document = entry && documents.data?.find((item) => item.id === entry.id);
 		return entry && document ? [{ ...entry, name: document.name }] : [];
 	});
@@ -292,9 +301,17 @@ function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) 
 										key={entry.id}
 										render={
 											entry.kind === "resume" ? (
-												<Link to="/builder/$resumeId" params={{ resumeId: entry.id }} />
+												<Link
+													to="/builder/$resumeId"
+													params={{ resumeId: entry.id }}
+													search={{ applicationId: application.id }}
+												/>
 											) : (
-												<Link to="/builder/letter/$coverLetterId" params={{ coverLetterId: entry.id }} />
+												<Link
+													to="/builder/letter/$coverLetterId"
+													params={{ coverLetterId: entry.id }}
+													search={{ applicationId: application.id }}
+												/>
 											)
 										}
 										leading={<DocumentThumb kind={entry.kind === "resume" ? "resume" : "letter"} />}
@@ -401,6 +418,7 @@ function PlanEmpty({ application, interview }: PlanEmptyProps) {
 // ---- W6: the day before ----
 
 type PlanProps = {
+	onRead: () => void;
 	application: Application;
 	interview: InterviewTimelineEntry | undefined;
 	briefing: Briefing;
@@ -408,11 +426,10 @@ type PlanProps = {
 	go: WorkspaceTabProps["go"];
 };
 
-function Plan({ application, interview, briefing, readOnly, go }: PlanProps) {
+function Plan({ application, interview, briefing, readOnly, go, onRead }: PlanProps) {
 	const { data } = briefing;
-	const ticks = useTicks(application.id, `plan:${briefing.id}`);
 	const workspace = useWorkspace(application.id);
-	const [reading, setReading] = useState(false);
+	const ticks = workspaceTicks(workspace, `plan:${briefing.id}`);
 	const done = (index: number) => ticks.ticked.includes(String(index));
 	const total = data.plan.reduce((sum, row) => sum + row.minutes, 0);
 	const doneMinutes = data.plan.reduce((sum, row, index) => sum + (done(index) ? row.minutes : 0), 0);
@@ -599,24 +616,12 @@ function Plan({ application, interview, briefing, readOnly, go }: PlanProps) {
 					</div>
 				)}
 				{readOnly && (
-					<Button
-						variant="link"
-						size="sm"
-						className="mt-2 h-auto p-0 text-accent-text"
-						onClick={() => setReading(true)}
-					>
+					<Button variant="link" size="sm" className="mt-2 h-auto p-0 text-accent-text" onClick={onRead}>
 						<Icon name="timer" size={16} />
 						<Trans>10-minute briefing</Trans>
 					</Button>
 				)}
 			</aside>
-			<BriefingDialog
-				application={application}
-				interview={interview}
-				briefing={briefing}
-				open={reading}
-				onOpenChange={setReading}
-			/>
 		</div>
 	);
 }
@@ -625,12 +630,10 @@ type RefreshSwitchProps = { application: Application; interview: InterviewTimeli
 
 /** The C5 prepare schedule for this interview: toggling here changes it in Today too. */
 function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
-	const queryClient = useQueryClient();
 	const { when, timeZone, locale } = useCareerTime();
 	const connection = useDefaultProvider();
 	const { provider } = connection;
 	const flags = useRouteContext({ strict: false }).flags;
-	const { data: providers } = useQuery(orpc.aiProviders.list.queryOptions());
 	const { data: schedules } = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	const schedule = schedules?.find((item) => item.kind === "prepare" && item.interviewId === interview.id);
 	// The first lead still ahead of now; if every one has passed, there is nothing honest to schedule.
@@ -638,17 +641,14 @@ function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
 	const next = firstFutureLead(new Date(interview.at), timeZone, now);
 	const lead = schedule?.lead ?? next?.lead ?? PREPARE_LEADS[0];
 	// The schedule's own connection while it's switched on and tested; otherwise the default, as the run itself does.
-	const own = providers?.find(
-		(item) => item.id === schedule?.aiProviderId && item.enabled && item.testStatus === "success",
-	);
+	const own = connection.usableProviders.find((item) => item.id === schedule?.aiProviderId);
 	const providerId = own?.id ?? provider?.id ?? null;
 	const providerLabel = own?.label ?? provider?.label ?? "";
 	const runAt = schedule?.nextRunAt ?? next?.runAt ?? null;
 
 	const save = useMutation({
-		...orpc.career.saveSchedule.mutationOptions(),
+		...saveScheduleOptions(),
 		onSuccess: (row) => {
-			void queryClient.invalidateQueries({ queryKey: orpc.career.schedules.key() });
 			toast.add({
 				type: "success",
 				description: row.enabled ? t`Briefing refresh is on · ${when(row.nextRunAt)}` : t`Briefing refresh paused`,
@@ -711,9 +711,10 @@ function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
 type StoriesToBringProps = { application: Application; briefing: Briefing };
 
 function StoriesToBring({ application, briefing }: StoriesToBringProps) {
-	const { data: stories } = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: application.id } }));
+	const linked = briefing.data.storyIds.length > 0;
+	const { data: stories } = useStoryReferences(application.id, linked);
 	const bring = briefing.data.storyIds.flatMap((id) => stories?.find((story) => story.id === id) ?? []);
-	if (!stories || (bring.length === 0 && !briefing.data.missingStory)) return null;
+	if ((linked && !stories) || (bring.length === 0 && !briefing.data.missingStory)) return null;
 	return (
 		<section>
 			<SectionHeading className="pt-6">
@@ -773,64 +774,72 @@ type BriefingDialogProps = {
 	onOpenChange: (open: boolean) => void;
 };
 
-function BriefingDialog({ application, interview, briefing, open, onOpenChange }: BriefingDialogProps) {
-	const ticks = useTicks(application.id, `now:${interview?.id ?? briefing.interviewId}`);
-	const time = useCareerTime();
-	const workspace = useWorkspace(application.id);
+function BriefingDialog({ open, ...props }: BriefingDialogProps) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={props.onOpenChange}>
 			<DialogContent closeLabel={t`Close`} className="content-start sm:max-w-[560px]">
-				<DialogHeader>
-					<DialogTitle className="text-2xl leading-8">
-						<Trans>10-minute briefing</Trans>
-					</DialogTitle>
-					{interview && (
-						<p className="t-small text-ink-3">{t`${interviewTypeLabel(interview.kind)} interview at ${application.company} · ${time.when(interview.at)} · with ${interview.participants.map((person) => person.name).join(t` and `)}`}</p>
-					)}
-				</DialogHeader>
-				<div className="grid">
-					{steps().map((step, index) => (
-						<label key={step.title} className="flex items-start gap-3 border-b border-line py-3">
-							<Checkbox
-								checked={ticks.ticked.includes(String(index))}
-								onCheckedChange={(checked) => ticks.toggle(String(index), checked)}
-							/>
-							<span className="grid flex-1 gap-1">
-								<span className="t-label">
-									{index === 1 ? t`Your opening` : index === 2 ? t`Two stories` : step.title}
-								</span>
-								<span className="text-[13px] whitespace-pre-line text-ink-3">
-									{index === 1
-										? `“${briefing.data.opening}”`
-										: index === 2
-											? briefing.data.stories.join(" · ")
-											: index === 3
-												? [...briefing.data.questions, ...workspace.data.questions]
-														.map((question) => question.text)
-														.join("\n")
-												: step.detail}
-								</span>
-							</span>
-							<span className="text-xs text-ink-3">{t`${step.minutes} min`}</span>
-						</label>
-					))}
-				</div>
-				<div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-					<Button variant="ghost" onClick={() => onOpenChange(false)}>
-						<Trans>Open the full plan</Trans>
-					</Button>
-					<Link
-						to="/dashboard/applications/$applicationId/{-$tab}"
-						params={{ applicationId: application.id, tab: "practise" }}
-						search={{ speak: true, round: interview?.id }}
-						className={buttonVariants()}
-					>
-						<Icon name="microphone" />
-						<Trans>Rehearse one answer aloud</Trans>
-					</Link>
-				</div>
+				<BriefingChecklist {...props} />
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+function BriefingChecklist({ application, interview, briefing, onOpenChange }: Omit<BriefingDialogProps, "open">) {
+	const workspace = useWorkspace(application.id);
+	const ticks = workspaceTicks(workspace, `now:${interview?.id ?? briefing.interviewId}`);
+	const time = useCareerTime();
+	return (
+		<>
+			<DialogHeader>
+				<DialogTitle className="text-2xl leading-8">
+					<Trans>10-minute briefing</Trans>
+				</DialogTitle>
+				{interview && (
+					<p className="t-small text-ink-3">{t`${interviewTypeLabel(interview.kind)} interview at ${application.company} · ${time.when(interview.at)} · with ${interview.participants.map((person) => person.name).join(t` and `)}`}</p>
+				)}
+			</DialogHeader>
+			<div className="grid">
+				{steps().map((step, index) => (
+					<label key={step.title} className="flex items-start gap-3 border-b border-line py-3">
+						<Checkbox
+							checked={ticks.ticked.includes(String(index))}
+							onCheckedChange={(checked) => ticks.toggle(String(index), checked)}
+						/>
+						<span className="grid flex-1 gap-1">
+							<span className="t-label">
+								{index === 1 ? t`Your opening` : index === 2 ? t`Two stories` : step.title}
+							</span>
+							<span className="text-[13px] whitespace-pre-line text-ink-3">
+								{index === 1
+									? `“${briefing.data.opening}”`
+									: index === 2
+										? briefing.data.stories.join(" · ")
+										: index === 3
+											? [...briefing.data.questions, ...workspace.data.questions]
+													.map((question) => question.text)
+													.join("\n")
+											: step.detail}
+							</span>
+						</span>
+						<span className="text-xs text-ink-3">{t`${step.minutes} min`}</span>
+					</label>
+				))}
+			</div>
+			<div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+				<Button variant="ghost" onClick={() => onOpenChange(false)}>
+					<Trans>Open the full plan</Trans>
+				</Button>
+				<Link
+					to="/dashboard/applications/$applicationId/{-$tab}"
+					params={{ applicationId: application.id, tab: "practise" }}
+					search={{ speak: true, round: interview?.id }}
+					className={buttonVariants()}
+				>
+					<Icon name="microphone" />
+					<Trans>Rehearse one answer aloud</Trans>
+				</Link>
+			</div>
+		</>
 	);
 }
 
@@ -874,7 +883,7 @@ type SoonProps = {
 function Soon({ application, interview, briefing, now, go }: SoonProps) {
 	const { time, locale } = useCareerTime();
 	const mobile = useBreakpoint() === "mobile";
-	const ticks = useTicks(application.id, `now:${interview.id}`);
+	const ticks = workspaceTicks(useWorkspace(application.id), `now:${interview.id}`);
 	const [reading, setReading] = useState(false);
 	const minutes = minutesUntil(new Date(interview.at), now);
 	const list = (names: string[]) => formatList(locale, names);

@@ -2,18 +2,46 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { act } from "react";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import * as embeddedFonts from "./forme/embedded-fonts";
+import { renderResume } from "./forme/render";
 import { createResumePdfFile } from "./server";
 
 // Stub only the PDF engine; exercise the real server entry, renderer and font fetch path.
-vi.mock("@formepdf/core", () => ({
-	prepareFont: undefined,
-	renderSerializedDocWithLayout: () =>
-		Promise.resolve({ pdf: new Uint8Array([1]), layout: { pages: [] }, warnings: [] }),
-}));
+vi.mock("@formepdf/core", async () => {
+	const { PDFDocument } = await import("pdf-lib");
+	const document = await PDFDocument.create();
+	document.addPage();
+	const pdf = await document.save();
+	return {
+		prepareFont: undefined,
+		renderSerializedDocWithLayout: () => Promise.resolve({ pdf, layout: { pages: [] }, warnings: [] }),
+	};
+});
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
+});
+
+it("skips export-only postprocessing on transient previews", async () => {
+	vi.stubGlobal("fetch", () => Promise.resolve(new Response(new Uint8Array([1, 2, 3]))));
+	const repair = vi.spyOn(embeddedFonts, "repairEmbeddedFonts");
+	const engine = await import("@formepdf/core");
+	const result = await act(() => renderResume(engine, { data: structuredClone(defaultResumeData), previewOnly: true }));
+	expect(result.pdf.byteLength).toBeGreaterThan(0);
+	expect(repair).not.toHaveBeenCalled();
+});
+
+it("returns the engine PDF if its embedded fonts cannot be repaired", async () => {
+	vi.stubGlobal("fetch", () => Promise.resolve(new Response(new Uint8Array([1, 2, 3]))));
+	const repair = vi.spyOn(embeddedFonts, "repairEmbeddedFonts").mockRejectedValue(new Error("Unsupported PDF stream"));
+	const file = await act(() =>
+		createResumePdfFile({ data: structuredClone(defaultResumeData), filename: "resume.pdf" }),
+	);
+
+	expect(repair).toHaveBeenCalledOnce();
+	expect(new Uint8Array(await file.arrayBuffer())).toEqual(repair.mock.calls[0]?.[0]);
 });
 
 it("applies the complete mirror to every server font including script and symbol fallbacks", async () => {

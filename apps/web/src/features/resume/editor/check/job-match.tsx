@@ -24,7 +24,7 @@ import { useEditorStore } from "../store";
 import { checkStateOf, editWithUndo } from "./actions";
 import { CheckAiLine } from "./ai-line";
 import { List, ListRow } from "@/components/calm/list-row";
-import { applicationsListQueryKey, applicationsListQueryOptions } from "@/features/applications/queries";
+import { applicationsListQueryKey, useApplicationChoices } from "@/features/applications/queries";
 import { openAssistantFrom } from "@/features/assistant/open";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import {
@@ -441,6 +441,7 @@ type NewJob = NonNullable<RouterInput["documents"]["copyForJob"]["application"]>
 function useMakeCopy() {
 	const resumeId = useCurrentBuilderResumeSelector((resume) => resume.id);
 	const navigate = useNavigate();
+	const { applicationId } = useSearch({ strict: false });
 	const queryClient = useQueryClient();
 	const markNew = useNewDocumentsStore((state) => state.markNew);
 	const { mutateAsync, isPending } = useMutation(orpc.documents.copyForJob.mutationOptions());
@@ -467,7 +468,14 @@ function useMakeCopy() {
 			useEditorStore.setState({ pastedPosting: "" });
 			toast.add({ description: t`Copy made for ${company}. This resume is unchanged.` });
 			// The editor resets when this resume's shell unmounts, so the copy's tab is chosen once it has opened.
-			await navigate({ to: "/builder/$resumeId", params: { resumeId: copyId }, search: { mode: "check" } });
+			await navigate({
+				to: "/builder/$resumeId",
+				params: { resumeId: copyId },
+				search: {
+					mode: "check",
+					applicationId: "applicationId" in job && job.applicationId === applicationId ? applicationId : undefined,
+				},
+			});
 			useEditorStore.setState({ checkTab: "match" });
 			return true;
 		} catch (error) {
@@ -640,12 +648,12 @@ function PostingSource({ application, contextOnly }: { application: JobMatch["ap
 
 /** The open application with this id, from the list the picker shows. */
 function useApplicationChoice(id: string | null) {
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const { data: applications } = useApplicationChoices(!!id);
 	return id ? ((applications ?? []).find((application) => application.id === id) ?? null) : null;
 }
 
 function ApplicationPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const { data: applications } = useApplicationChoices();
 	const choices = (applications ?? []).filter((application) => application.status !== "closed");
 	// Linking changes the document's details, which a locked document keeps as they are.
 	const locked = useIsResumeLocked();

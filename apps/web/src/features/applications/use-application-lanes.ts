@@ -25,8 +25,8 @@ export const applicationLanesQueryKey = () => orpc.applications.lanes.get.queryK
  * The owner's lanes. On a server without lanes, the six fixed defaults (`mode: "legacy"`, write `status` only); the
  * same defaults show while loading or after an error, which the caller reports.
  */
-export function useApplicationLanes() {
-	const query = useQuery(applicationLanesQueryOptions());
+export function useApplicationLanes(enabled = true) {
+	const query = useQuery({ ...applicationLanesQueryOptions(), enabled });
 	const unsupported = isLanesUnsupported(query.error);
 	const lanes = query.data?.lanes ?? createDefaultApplicationLanes();
 	const mode: LaneMode = query.data ? "lanes" : "legacy";

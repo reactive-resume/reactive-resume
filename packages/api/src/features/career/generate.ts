@@ -5,6 +5,7 @@ import z from "zod";
 import { careerWorkspaceSchema, savedItemDataSchema } from "@reactive-resume/schema/career";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
+import { aiDeadline } from "../ai/generate-json";
 import { getModel } from "../ai/service";
 import { createAiUsage } from "../ai/usage";
 import { careerService, hasFitEvidence } from "./service";
@@ -149,7 +150,7 @@ export async function generateCareer(input: GenerateInput) {
 			message: "The scheduled AI connection changed. Review and enable the schedule again.",
 		});
 	const usage = createAiUsage(input.userId, task.task, provider, (reader) => assertCurrent(reader));
-	const model = getModel({
+	const model = await getModel({
 		usage,
 		provider: provider.provider,
 		model: provider.model,
@@ -249,7 +250,7 @@ export async function generateCareer(input: GenerateInput) {
 			task.task === "reply" ? { message, ...(task.replyLocale ? { replyLocale: task.replyLocale } : {}) } : taskInput,
 		contextMayBeExcerpted: true,
 	});
-	const generationSignal = AbortSignal.any([AbortSignal.timeout(120_000), ...(input.signal ? [input.signal] : [])]);
+	const generationSignal = aiDeadline(input.signal);
 	const assertCurrent = (reader?: DbOrTx) =>
 		careerService.assertMemoryVersion(
 			input.userId,

@@ -53,7 +53,7 @@ The native iPhone app opens the relevant tab through a task-named action in appl
 
 In **Knowledge → Facts**, **Pull facts from my resume** proposes visible excerpts from an explicitly selected owned resume on web and native mobile. Review the wording, type and original quotations, then **Save selected facts** to keep shared Knowledge. Nothing is saved by preview or cancellation, and no AI provider is contacted. Saving rejects a changed or trashed source and preserves existing or switched-off Knowledge. [Resume review limits and controls](/guides/building-career-knowledge#start-from-a-resume).
 
-**Today → Coming up → Generate briefing now** uses the default AI connection and the named round's full application context for an interview within 24 hours. It requires ordinary sharing approval and saves a briefing without creating a preparation schedule. **Practice 3 questions**, also linked from Coach as **Practice in [company]'s workspace**, opens the named round without generating. Saved briefing questions and recalled questions come first, with general questions filling the three places. Quick Practice has a separate draft from ordinary Practice; an unavailable named round is not silently replaced. [Immediate preparation](/guides/preparing-for-interview-day#prepare-now-from-today).
+On the web, open an interview from **Today → Coming up** to prepare for that round. **Plan my preparation** uses your default AI connection and saves a briefing without creating a schedule. In a saved coach conversation linked to a job with an upcoming interview, **Practice in [company]'s workspace** opens a three-question practice session without sending chat messages to AI. [Prepare now from Today](/guides/preparing-for-interview-day#prepare-now-from-today).
 
 Interview prep's **Draft story** carries the saved step's title, note and cited active shared facts into an editable Knowledge story on web and native. Review the **Backed by** choices and choose **Save story** to keep it; opening it sends no AI request and saves no story. [Plan handoff](/guides/preparing-for-interview-day#make-a-plan-before-the-day).
 
@@ -65,7 +65,13 @@ The conservative desktop Greenhouse, Lever and Ashby adapters are verified only 
 
 Generated fit checks, briefings, practice feedback, debriefs and message reviews are saved. Drafted or tightened form answers first need **Accept**; answers are copied into Library when recorded through **Apply → Mark as applied**.
 
-**Add offer** is available in **Career → Offers** and the current application's **Messages** screen on web and mobile. It saves structured terms linked to an application without an AI connection or provider request. Currency and pay period are explicit; the currency starts as the last saved offer's, and the less common terms sit under **More options**. Blank amounts remain unknown, and zero is a known amount. Without any application, the action reads **Add an application first**. Optional response deadlines use the account timezone. Saving an offer for an application before **Offer** moves it to **Offer** with **Undo**. Undo keeps the terms and restores the prior stage. Applications already at **Offer** or closed keep their stage. The newest terms stay in view above **Add a newer offer**. **Next step** leads with a reply deadline, a follow-up if set, or an offer decision. Saving sends no reply. Offer-stage applications without terms appear separately, each with **Add offer**. Loading or failed application metadata does not count as an empty list; use **Try again** on web or **Retry** in the native app after a failure. Saved offers remain available during this lookup.
+On the web, choose **Add offer** in **Career → Offers**. If there are no applications yet, select **Add an application first**. After moving an application to **Offer**, you can also select **Add the offer's terms** to open the form in **Messages**. Manual entry needs no AI connection and sends no reply.
+
+Check **Currency**, **Pay period** and **Base salary** before saving. The web form uses the job's salary when available, starting with the low end of a range. An amount without a period defaults to **Per year**. With no salary, the period follows Preferences. If the salary omits the currency, the form tries your last saved offer, then your minimum salary in Preferences. You can search by currency code. Open **More terms** for equity, bonus conditions, work location, leave and other benefits.
+
+Leave unknown amounts blank. Enter `0` only for a known zero. Response deadlines on the web use your account timezone. Saving an offer for an application before **Offer** moves it to **Offer**. **Undo** restores the previous stage and keeps the terms. Applications already at **Offer** or closed keep their stage. **Next step** can show a reply deadline, a follow-up or an offer decision.
+
+In the native app, find an application at **Offer** with no saved terms in **Career → Offers** and choose **Add terms**. Check the initial currency and pay period (`EUR` and `year`) before saving.
 
 **Edit terms** in an offer heading saves a new version and keeps the previous one. Bonus accepts an amount or a percentage of base, such as `10%`; its equivalent uses that offer's own currency and pay period when its base is known. Older amount records and free-text conditions remain readable. Saving from Offers opens and highlights side A while retaining an explicitly selected side B. Same-currency monthly/yearly bases show 12-month arithmetic without comparing different pay periods or guessing hours.
 
@@ -121,27 +127,25 @@ In Career → Coach, context controls include:
   />
 </Frame>
 
-Under each answer, **Sent** lists what went with your question: facts, stories, your preferences, application summaries and saved offers. It shows what was shared, not what the answer relied on. When it's the same as for the answer before, it moves behind **What was sent**, next to **Copy**. Before you send, the privacy line counts attached files, and each file is named on its chip in the message box.
+Under each answer, **Sent** lists what went with your question: facts, stories, your preferences, application summaries and saved offers. It shows what was shared, not what the answer relied on. When it's the same as for the answer before, it moves behind **What was sent**, next to **Copy**. Before you send, each attached file is named on its chip in the message box.
 
 If you approve the extra search destination and possible charges in the sharing dialog, a direct OpenAI, Anthropic or Google Gemini connection can retry a web-service key or quota failure. It sends only the approved query and search country to the same AI connection. **Web research** must be on; scheduled discovery is unchanged. Custom endpoints and compatible gateways are excluded, and models may refuse. [Fallback and request-counting details](/guides/using-ai#see-your-ai-usage).
 
 Before each coach web search, review the exact query and select **Search the web** or **Skip**. A proposed story also needs **Save story** approval before it becomes part of Knowledge. When you ask the coach to improve a story you saved, it proposes an update instead: the card asks to update that story, shows what each changed part was, and **Update story** replaces it. These choices work on web and mobile.
 
-**Plan what to ask** on Offers opens the coach with starters about those offers, such as "What should I ask before deciding?". In an interview plan, **Draft story** opens a new story titled after that step, with the step's detail shown above the parts.
+**Talk it through with the coach** on Offers opens the coach with starters about those offers, such as "What should I ask before deciding?". In an interview plan, **Draft story** opens a new story titled after that step, with the step's detail shown above the parts.
 
 Choices persist for that conversation. Earlier messages in the same chat can already contain information shared before a control was turned off.
 
-The privacy line also says what the coach may keep: whether it asks before remembering facts you state, remembers them automatically, or never does. **Change** opens the memory setting. To keep a message yourself in any mode, choose **Remember** under it, review the wording, type and (in a job's workspace) whether it is for that application only, then **Remember**. This saves your own words and sends nothing to an AI connection. A fact remembered automatically in a job's workspace says it is for that application only; **Use for all applications** shares it, and **Undo** forgets it.
+To keep a message yourself in any mode, choose **Remember** under it, review the wording, type and (in a job's workspace) whether it is for that application only, then **Remember**. This saves your own words and sends nothing to an AI connection. A fact remembered automatically in a job's workspace says it is for that application only; **Use for all applications** shares it, and **Undo** forgets it.
 
-When you correct, switch off or forget a fact, the coach stops sending messages written before that change, because they may repeat what you withdrew. The conversation marks where that happened, and the privacy line says those messages aren't sent. Start a new conversation to keep context together.
+When you correct, switch off or forget a fact, the coach stops sending messages written before that change, because they may repeat what you withdrew. The conversation marks where that happened. Start a new conversation to keep context together.
 
 A reply you stop, or one cut short, stays marked after you reopen the conversation. **Continue** asks the coach to carry on from what it said; **Try again** asks again when it had said nothing. An empty reply shows no **Sent** chips.
 
 If the AI connection a conversation used is switched off or removed, the conversation says so and sends nothing until you choose the connection it uses next. This applies to the career coach, a job's coach and the editor assistant. A job's coach has the same **Knowledge** and **Web research** controls and connection menu as Career → Coach. **Change connection** appears only when the provider caused a failure, such as a rejected key or a rate limit; a lost internet connection says so instead.
 
-Workspace buttons such as **Check fit** and **Read it for me** are separate AI actions. Each privacy line comes from the same list of inputs the server builds its request from, naming only the parts this application and your Knowledge actually have: preferences, posting, requirements, notes, contacts, resume, letter, Knowledge, and the action's own question, answer or message. **Read posting** and **Draft from the posting** name their provider before you click. Chat context choices do not turn those inputs off. They use the default usable AI connection. Scheduled preparation requires a selected connection and never falls back to the default. If you delete or switch off its connection, or change its key, model or address, review the paused schedule, choose a tested connection and approve it before enabling work again. [Provider selection](/guides/using-ai#which-provider-is-used) explains this further.
-
-Review **enabled Knowledge** and the connection named after **to** before continuing.
+Workspace buttons such as **Check fit** and **Read it for me** are separate AI actions. Each sends only the parts this application and your Knowledge actually have: preferences, posting, requirements, notes, contacts, resume, letter, Knowledge, and the action's own question, answer or message. Chat context choices do not turn those inputs off. They use the default usable AI connection. Scheduled preparation requires a selected connection and never falls back to the default. If you delete or switch off its connection, or change its key, model or address, review the paused schedule, choose a tested connection and approve it before enabling work again. [Provider selection](/guides/using-ai#which-provider-is-used) explains this further.
 
 <Frame caption="Read the evidence behind the fit check">
   <img
@@ -168,7 +172,7 @@ New follow-up notes start from the application's latest activity note; saved rem
 
 Today's **Coming up** orders the next three interviews, follow-ups and current offer reply deadlines together. Several dates from one application can appear. Ongoing interviews remain until their end; overdue follow-ups and deadlines are handled in **Needs you**. A newer offer with no reply deadline clears an older offer's deadline from this list.
 
-Interview times and calendar day grouping in Applications, its workspace and Today use your account timezone. When that isn't the timezone of the device you're using, times show their zone, for example "16:56 UTC", and Today offers **Use this device's timezone** to switch in one step. Stage changes and notes keep their recorded whole-day dates.
+Interview times and calendar day grouping in Applications, its workspace and Today use your account timezone. When that isn't the timezone of the device you're using, times show their zone, for example "16:56 UTC", and Today offers **Use this device's timezone** to switch in one step. Stage changes and notes keep their recorded whole-day dates. New notes from **Log**, **Debrief** and **Practice** use the current date in your account timezone.
 
 New schedules use the account timezone from **Settings → Preferences**; existing schedules retain their saved timezone when edited. Morning of means 08:00 on the interview day, or two hours before interviews starting before 10:00. Prepare never schedules an immediate run labeled as a future briefing: the switch picks the first lead still ahead of the interview, says **Too close to the interview to schedule a refresh** when none remains, and the server rejects a past briefing time when it is saved.
 
@@ -200,7 +204,7 @@ Text feedback uses your selected text AI connection. Reading questions and trans
 | Raw recording     | Not stored by the Reactive Resume server. Provider processing follows that provider's policies.                                                                                                  |
 | Local audio       | Cleared after successful provider transcription unless you choose to keep it locally for download. A failed transcription keeps it for retry; local audio clears when the answer panel unmounts. |
 
-Speech connections may charge separately from text AI. Browser speech does not use your AI-provider account; the browser maker may process audio for dictation. The page names who handles each action. See [Practice one answer](/guides/preparing-for-interview-day#practice-one-answer).
+Speech connections may charge separately from text AI. Browser speech does not use your AI-provider account; the browser maker may process audio for dictation. See [Practice one answer](/guides/preparing-for-interview-day#practice-one-answer).
 
 ## Your data
 
@@ -226,6 +230,8 @@ Unsent Coach messages, story drafts, practice answers and edited recruiter repli
 ## When something does not work
 
 A failed load shows an error and **Retry**. It does not mean your records are empty or your saved privacy choices have changed. Library results remain read-only; return **Back to current** before changing a plan or remembering a fact.
+
+On the web, select **Stop** to cancel a running AI request in **Fit**, **Apply**, **Interview prep**, **Practice**, **Debrief** or **Messages**. If a request fails, the reason stays next to the action with **Try again**, **AI settings** and **Dismiss**.
 
 | What you see                    | What to check                                                                                                         |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

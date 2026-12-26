@@ -1,10 +1,10 @@
 import type { MobileView } from "@/features/resume/editor/store";
-import type { IconName } from "@reactive-resume/ui/components/icon";
+import type { FilledIconName } from "@reactive-resume/ui/icon-weights";
 import type { CSSProperties, ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -19,6 +19,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { AssistantOverlay } from "@/features/assistant/dock";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { createPreviewRenderer, PreviewRenderer } from "@/features/resume/preview/editor-preview";
 
 // The editor shell resumes and letters share: the layout for the screen, the one panel slot beside the page (the
 // mode's panel, or the assistant or History in its place) and the phone tab bar. Each editor brings its own bar,
@@ -37,6 +38,7 @@ export function useEditorLayout() {
 }
 
 type EditorFrameProps = {
+	resumeId?: string;
 	editorLayout: ReturnType<typeof useEditorLayout>;
 	bar: ReactNode;
 	mode: string;
@@ -56,6 +58,7 @@ type EditorFrameProps = {
 
 /** A 56px bar over the one panel slot and the page; the assistant and History take the panel's place. */
 export function EditorFrame({
+	resumeId,
 	editorLayout,
 	bar,
 	mode,
@@ -68,35 +71,38 @@ export function EditorFrame({
 	children,
 }: EditorFrameProps) {
 	const { layout, assistantPlace } = editorLayout;
+	const renderPreview = useMemo(() => createPreviewRenderer(undefined, resumeId), [resumeId]);
 
 	return (
-		<div className="grid h-svh grid-rows-[var(--editor-bar)_minmax(0,1fr)] overflow-hidden bg-bg">
-			<a
-				href="#main-content"
-				className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-s-2 focus-visible:top-2 focus-visible:z-[100]"
-			>
-				<Trans>Skip to the page</Trans>
-			</a>
+		<PreviewRenderer value={renderPreview}>
+			<div className="grid h-svh grid-rows-[var(--editor-bar)_minmax(0,1fr)] overflow-hidden bg-bg">
+				<a
+					href="#main-content"
+					className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-s-2 focus-visible:top-2 focus-visible:z-[100]"
+				>
+					<Trans>Skip to the page</Trans>
+				</a>
 
-			{bar}
+				{bar}
 
-			{layout !== "mobile" && (
-				<DesktopBody
-					mode={mode}
-					panelLabel={panelLabel}
-					panel={panel}
-					page={page}
-					assistant={assistantPlace === "replace" ? assistant : null}
-					history={history}
-					narrow={layout === "tablet"}
-				/>
-			)}
-			{layout === "mobile" && mobile}
+				{layout !== "mobile" && (
+					<DesktopBody
+						mode={mode}
+						panelLabel={panelLabel}
+						panel={panel}
+						page={page}
+						assistant={assistantPlace === "replace" ? assistant : null}
+						history={history}
+						narrow={layout === "tablet"}
+					/>
+				)}
+				{layout === "mobile" && mobile}
 
-			{assistantPlace === "screen" && <AssistantOverlay place={assistantPlace}>{assistant}</AssistantOverlay>}
+				{assistantPlace === "screen" && <AssistantOverlay place={assistantPlace}>{assistant}</AssistantOverlay>}
 
-			{children}
-		</div>
+				{children}
+			</div>
+		</PreviewRenderer>
 	);
 }
 
@@ -405,7 +411,7 @@ function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow
 }
 
 type MobileTabBarProps<V extends MobileView> = {
-	tabs: { view: V; icon: IconName; label: string }[];
+	tabs: { view: V; icon: FilledIconName; label: string }[];
 	view: V;
 	/** Every view but Page is also the editor's mode. */
 	onModeChange: (mode: Exclude<V, "page">) => void;

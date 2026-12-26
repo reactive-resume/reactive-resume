@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# răspuns} few {# răspunsuri} other {# de răspunsuri
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# candidatură închisă ca Altă ofertă acceptată} few {# candidaturi închise ca Altă ofertă acceptată} other {# de candidaturi închise ca Altă ofertă acceptată}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# candidatură mutată în Coșul de gunoi} few {# candidaturi mutate în Coșul de gunoi} other {# de candidaturi mutate în Coșul de gunoi}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# intrare} few {# intrări} other {# de intrări}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {Rândul # nu are companie sau rol și va fi omis.} othe
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# rând} few {# rânduri} other {# de rânduri}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# element salvat} few {# elemente salvate} other {# de elemente salvate}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# secțiune} few {# secțiuni} other {# de secțiuni}} · {1, plural, one {# intrare} few {# intrări} other {# de intrări}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · adăugați doar dacă este adevărat"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Conectat · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} astăzi · descoperirea posturilor rulează zilnic la {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} actualizate; {1} eșuate. Posturile eșuate rămân selectate."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} este activat"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} este activ · următoarea {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} mutat: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} mutat pe poziția {position} din {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} în pauză"
 
@@ -2632,7 +2630,7 @@ msgstr "Adăugați un loc de muncă…"
 msgid "Add a keyword…"
 msgstr "Adăugați un cuvânt cheie…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Adăugați un link"
 
@@ -2759,7 +2757,7 @@ msgstr "Adăugați un interviu pentru a-l planifica"
 msgid "Add an offer"
 msgstr "Adăugați o ofertă"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Adăugați o altă conexiune"
 
@@ -2806,7 +2804,7 @@ msgstr "Adăugați fapte"
 msgid "Add facts about your work"
 msgstr "Adăugați fapte despre munca dvs."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Adăugați câmp"
 
@@ -3072,7 +3070,7 @@ msgstr "Conexiune AI"
 msgid "AI connections are unavailable."
 msgstr "Conexiunile AI nu sunt disponibile."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "Conexiunile AI nu sunt disponibile pe acest server până nu este setat ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "AI nu a putut completa detaliile. Anunțul de muncă este păstrat; comp
 msgid "AI edit"
 msgstr "Editare AI"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "Funcțiile AI folosesc propriul dvs. furnizor. Cheia este criptată pe server și nu mai este afișată niciodată."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI este gata"
@@ -4535,7 +4533,7 @@ msgstr "Nu puteți scana? Introduceți această cheie în aplicație:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "închidere"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Nu s-a putut schimba e-mailul. Încearcă din nou."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Nu s-a putut modifica programarea. Încearcă din nou."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Nu s-a putut modifica această programare. Încearcă din nou."
 
@@ -6003,7 +6000,7 @@ msgstr "Mutarea candidaturii nu a putut fi confirmată. Reîncărcați această 
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Nu s-a putut conecta contul {providerName}. Încearcă din nou."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Nu s-a putut conecta. Verificați cheia și încercați din nou."
 
@@ -6031,6 +6028,7 @@ msgstr "Nu s-a putut copia transcrierea. Încearcă din nou."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "Documentele selectate nu au putut fi șterse. Încercați din nou."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Nu s-a putut șterge această conversație. Încearcă din nou."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Nu s-a putut șterge această programare. Încearcă din nou."
 
@@ -6230,6 +6227,7 @@ msgstr "Acest link nu a putut fi încărcat."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Nu s-a putut încărca. Datele salvate nu s-au schimbat."
@@ -7248,7 +7246,7 @@ msgstr "Decideți asupra ofertei"
 msgid "Deep breath."
 msgstr "Respirați adânc."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "finalizată"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "Renunțați la pronume și începeți cu verbul. Aceasta este convenția
 msgid "Drop to check"
 msgstr "Plasați pentru verificare"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Aruncă pentru a importa"
@@ -8006,7 +8004,7 @@ msgstr "Fiecare cerință din anunț este verificată față de faptele și pove
 msgid "Each requirement, with the evidence for it"
 msgstr "Fiecare cerință, cu dovezile pentru ea"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Fiecare sarcină cere permisiunea înainte de a vă partaja datele."
 
@@ -8134,7 +8132,7 @@ msgstr "Editați-l în Reactive Resume"
 msgid "Edit keyword"
 msgstr "Editare cuvânt cheie"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Editați linkul"
 
@@ -8451,6 +8449,10 @@ msgstr "Introduceți suma ca număr."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Introduceți URL-ul de bază al API-ului serviciului dvs. și testați din nou."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Introdu URL-ul de bază al API-ului fără date de autentificare, parametri de interogare sau fragmente."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Reducerea tichetelor de suport nu este încă susținută de o cifră. Prezentați-o ca pe ceva ce ați observat."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Câmpul {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Varianta dvs., păstrată"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Cheia se termină în {0} · salvată, criptată"
 
@@ -10975,8 +10977,8 @@ msgstr "Cunoștințele sunt dezactivate pentru acest mesaj: coach-ul nu le cite�
 msgid "Knowledge that's switched on"
 msgstr "Cunoștințe activate"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Cunoștințe activate: {0, plural, one {# fapt} few {# fapte} other {# de fapte}}, {1, plural, one {# poveste} few {# povești} other {# de povești}} și preferințele dvs."
@@ -11188,7 +11190,7 @@ msgstr "Am coordonat <0>cercetarea utilizatorilor</0> pentru reproiectarea exper
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Am condus cercetarea pentru reproiectarea onboardingului; activarea a crescut de la 31% la 44%."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "Stânga"
@@ -11426,7 +11428,7 @@ msgstr "Asociază un Reactive Resume (recomandat)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Asociați un CV Reactive Resume pentru a folosi verificarea potrivirii cu fiecare cerință și adaptarea."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Adresa linkului"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Încărcați etapele înainte de a importa etape cu nume. Datele CSV sunt păstrate."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Se încarcă"
@@ -11692,12 +11696,14 @@ msgstr "Se încarcă spațiul de lucru…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Se încarcă…"
 
@@ -12071,6 +12077,10 @@ msgstr "Potrivirile sunt cuvinte comune preferințelor și anunțului, nu un sal
 msgid "Matches the resume ({summary})."
 msgstr "Se potrivește cu CV-ul ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Posturi potrivite"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Se potrivesc faptele dvs."
@@ -12348,7 +12358,7 @@ msgstr "Mutați tot conținutul în interiorul marginilor paginii și exportați
 msgid "Move down"
 msgstr "Deplasați-vă în jos"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Mutați câmpul în sus"
 
@@ -12615,7 +12625,7 @@ msgstr "Mai îngust"
 msgid "near-black text on white"
 msgstr "text aproape negru pe alb"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Textul aproape negru pe alb se tipărește curat și este ce așteaptă sistemele de urmărire a candidaților."
 
@@ -13100,6 +13110,10 @@ msgstr "Nu mai este susținut de: {0}"
 msgid "No matching applications"
 msgstr "Nu există candidaturi potrivite"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Nu mai sunt posturi potrivite de analizat."
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Niciun răspuns salvat nu corespunde. Ștergeți căutarea pentru a vedea toate răspunsurile."
@@ -13179,6 +13193,7 @@ msgstr "Nici un răspuns"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Nu s-a găsit niciun rezultat."
 
@@ -14324,7 +14339,7 @@ msgstr "Sau cu propriile tale cuvinte..."
 msgid "Or paste its rows."
 msgstr "Sau lipiți rândurile."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Sau încercați-o pe"
 
@@ -14753,7 +14768,7 @@ msgstr "Fișierele PDF, JSON și LinkedIn se importă pe acest dispozitiv fără
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown și JSON. Exportul JSON se importă înapoi în orice Reactive Resume, inclusiv unul pe care îl găzduiți dvs., astfel încât datele dvs. să nu fie niciodată blocate."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word sau JSON. Din el se construiește un CV."
@@ -15473,7 +15488,7 @@ msgstr "Prototipare"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Furnizat de serverul dvs.: {connectedProvider}. Întrebați administratorul despre modificări."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "Eliminați conexiunea…"
 msgid "Remove domain"
 msgstr "Eliminați domeniul"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Eliminați câmpul"
 
@@ -16956,7 +16971,6 @@ msgstr "Reveniți la aplicație și încercați din nou."
 msgid "Reuse scope"
 msgstr "Domeniul de reutilizare"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "Revocați {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Revocat „{name}”. Aplicațiile care îl folosesc nu mai funcționează acum."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "Corect"
@@ -17311,7 +17325,7 @@ msgstr "Salvați o copie neprotejată, fără parolă și fără restricții de 
 msgid "Save and link this resume"
 msgstr "Salvați și asociați acest CV"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Salvați și testați"
@@ -17641,7 +17655,7 @@ msgstr "Se salvează {0}/{username}/{slug}... Copierea este disponibilă după s
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Salvarea durează mai mult decât se aștepta. Modificările tale sunt încă deschise."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Salvarea trimite o solicitare de test. Furnizorul poate taxa cererile făcute cu cheia dvs."
 
@@ -17692,8 +17706,7 @@ msgstr "Programați un interviu pe {0}"
 msgid "Schedule an interview…"
 msgstr "Programează un interviu..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Programare ștearsă"
 
@@ -17985,6 +17998,10 @@ msgstr "Secțiunile folosesc titluri pe care sistemele le recunosc, iar experien
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Vedeți tot"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Vezi posturile potrivite"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "Configurați"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Configurează IA"
@@ -18627,7 +18644,7 @@ msgstr "Afișată pe pagină, doar citire."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Afișat în Astăzi și în listă ca următor pas. Orele sunt în {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Lateral"
 
@@ -18643,11 +18660,11 @@ msgstr "Bară laterală"
 msgid "Sidebar is read after the main column"
 msgstr "Bara laterală este citită după coloana principală"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Partea barei laterale"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Lățime bară laterală"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "Treci la conținut"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Săriți la conținutul principal"
@@ -19829,7 +19845,7 @@ msgstr "Testați din nou"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Se testează căutarea și citirea cu {connectedProvider}..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Se testează conexiunea..."
@@ -19860,7 +19876,7 @@ msgstr "Text"
 msgid "Text alignment"
 msgstr "Alinierea textului"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Text și fundal"
 
@@ -19939,7 +19955,7 @@ msgstr "Parola acelui cont a fost schimbată și contul a fost deconectat peste 
 msgid "That code doesn't match. Check it and try again."
 msgstr "Codul nu se potrivește. Verifică-l și reîncearcă."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Conexiunea nu este validă. Verificați URL-ul de bază."
@@ -20226,7 +20242,7 @@ msgstr "PDF exportat nu a putut fi verificat. Încearcă din nou."
 msgid "The file couldn't be read as a resume."
 msgstr "Fișierul nu a putut fi citit ca un CV."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Prima conexiune este cea implicită. Fiecare sarcină cere permisiunea înainte de a vă partaja datele."
 
@@ -20911,7 +20927,7 @@ msgstr "Această listă"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Aceasta măsoară cât de fidel pot programele să extragă textul acestui fișier. Nu prezice dacă o candidatură va fi respinsă, și niciun instrument nu poate. Fișierul dumneavoastră a fost citit în acest browser și nu a fost încărcat niciodată."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Necesită AI."
 
@@ -22278,7 +22294,7 @@ msgstr "Folosește preferințele dvs. și posturile găsite"
 msgid "Uses your stories and applications"
 msgstr "Folosește poveștile și candidaturile dvs."
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Folosește: {0}"
@@ -23077,7 +23093,7 @@ msgstr "margini largi"
 msgid "Wider"
 msgstr "Mai lat"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Lăţime"
 
@@ -23872,7 +23888,7 @@ msgstr "CV-ul tău, live la"
 msgid "Your resumes and cover letters live here"
 msgstr "CV-urile și scrisorile de intenție stau aici"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Conexiunile salvate necesită atenție. Corectați-le în <0>Setări › AI</0> sau adăugați una aici."
 

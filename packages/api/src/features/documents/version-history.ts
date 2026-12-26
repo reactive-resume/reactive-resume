@@ -1,7 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
-import { and, count, desc, eq, inArray, lt, notInArray, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 
 // An editing session's autosave is refreshed at most this often.
@@ -58,28 +58,36 @@ export function createVersionHistory<TKind extends string, TData>(config: {
 	const ownedVersion = (input: Owned & { versionId: string }) =>
 		and(eq(v.id, input.versionId), eq(v.document, input.documentId), eq(v.userId, input.userId));
 
-	async function prune(client: DbOrTx, documentId: string) {
-		await client
-			.delete(v.table)
+	/** Age and count limits share one scan. Permanent versions are never candidates. */
+	async function prune(client: DbOrTx, documentIds: string[]) {
+		if (!documentIds.length) return;
+		const ranked = client
+			.select({
+				id: v.id,
+				createdAt: v.createdAt,
+				kind: v.kind,
+				position:
+					sql<number>`row_number() over (partition by ${v.document},${v.kind} order by ${v.createdAt} desc,${v.id} desc)`.as(
+						"position",
+					),
+			})
+			.from(v.table)
+			.where(and(inArray(v.document, documentIds), inArray(v.kind, [...config.expiringKinds, "before-restore"])))
+			.as("ranked");
+		// Before-restore snapshots have a count cap but don't expire by age. Verify the timestamp
+		// too so a concurrent autosave refresh can't be removed using its former position.
+		const expired = client
+			.select({ id: ranked.id, at: ranked.createdAt })
+			.from(ranked)
 			.where(
-				and(
-					eq(v.document, documentId),
-					inArray(v.kind, [...config.expiringKinds]),
-					lt(v.createdAt, new Date(Date.now() - RETENTION_MS)),
+				or(
+					gt(ranked.position, MAX_AUTOSAVES),
+					and(ne(ranked.kind, "before-restore"), lt(ranked.createdAt, new Date(Date.now() - RETENTION_MS))),
 				),
 			);
-
-		// Restore markers are kept past retention but are capped like the expiring kinds.
-		for (const kind of [...config.expiringKinds, "before-restore"]) {
-			const newest = client
-				.select({ id: v.id })
-				.from(v.table)
-				.where(and(eq(v.document, documentId), eq(v.kind, kind)))
-				.orderBy(desc(v.createdAt))
-				.limit(MAX_AUTOSAVES);
-
-			await client.delete(v.table).where(and(eq(v.document, documentId), eq(v.kind, kind), notInArray(v.id, newest)));
-		}
+		// Keep the document filter inside the ranking. Repeating it here can cause a nested-loop
+		// plan that reruns the window for every row instead of looking up expired primary keys.
+		await client.delete(v.table).where(sql`(${v.id}, ${v.createdAt}) in ${expired}`);
 	}
 
 	async function write(
@@ -116,12 +124,42 @@ export function createVersionHistory<TKind extends string, TData>(config: {
 			.returning(summary);
 		if (!version) throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Couldn't save the version. Try again." });
 
-		await prune(client, input.documentId);
+		await prune(client, [input.documentId]);
 		return version as VersionSummary<TKind>;
 	}
 
 	return {
 		write,
+
+		/** The caller has locked the owned documents. Transmit and validate each one once, even when
+		 * several applications need separate, independently named receipts for the same document. */
+		async writeSent(
+			client: DbOrTx,
+			userId: string,
+			documents: {
+				documentId: string;
+				data: TData;
+				aiOperationIds?: string[] | undefined;
+				copies: { id: string; name: string }[];
+			}[],
+		) {
+			if (!documents.length) return;
+			const sources = documents.map((row) => ({ id: row.documentId, ...stored(row), copies: row.copies }));
+			const documentKey = sql.identifier(v.document.name);
+			const aiColumn = v.aiOperationIds ? sql`, ${sql.identifier(v.aiOperationIds.name)}` : sql.empty();
+			const aiValues = v.aiOperationIds ? sql`, source."aiOperationIds"` : sql.empty();
+			await client.execute(sql`
+				insert into ${v.table} (id, ${documentKey}, user_id, data, kind, name ${aiColumn})
+				select copy.id, source.id, ${userId}, source.data, 'sent', copy.name ${aiValues}
+				from jsonb_to_recordset(${JSON.stringify(sources)}::jsonb)
+					as source(id text, data jsonb, "aiOperationIds" text[], copies jsonb)
+				cross join lateral jsonb_to_recordset(source.copies) as copy(id text, name text)
+			`);
+			await prune(
+				client,
+				documents.map((row) => row.documentId),
+			);
+		},
 
 		/**
 		 * The autosave path. Each editing session keeps one version holding its latest state, refreshed at most every

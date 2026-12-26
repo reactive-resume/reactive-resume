@@ -1096,6 +1096,10 @@ msgstr "Siapa pun yang memiliki tautan tersebut akan dapat melihat resume Anda."
 msgid "API key"
 msgstr "Kunci API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Kunci API (opsional)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "dilamar"
 msgid "Applied"
 msgstr "Dilamar"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Gaji pokok"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "URL Dasar"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "URL dasar (wajib)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Tautan publik tidak dapat disalin. Coba lagi."
 msgid "Couldn't copy the resume. Try again."
 msgstr "Tidak dapat menyalin CV. Coba lagi."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Tidak dapat menyalin ke papan klip. Coba lagi."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Tidak dapat membuat dokumen. Coba lagi."
@@ -2334,6 +2346,10 @@ msgstr "Tidak dapat menyimpan zona waktu. Coba lagi."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Penyedia ini tidak dapat disimpan. Uji koneksi dan coba lagi."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Tidak dapat menyimpan posisi ini ke Lamaran. Coba lagi."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Masukkan alamat tempat Anda membuka Reactive Resume di browser. Aplikasi memeriksa bahwa itu adalah server Reactive Resume yang mengizinkan masuk aplikasi sebelum Anda melanjutkan."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Masukkan URL dasar API layanan Anda dan uji lagi."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Masukkan URL dasar API tanpa kredensial, parameter kueri, atau fragmen."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Jika akses web digunakan, istilah pencarian masuk ke layanan pencarian server Anda dan mesin pencari yang digunakannya, dan tautan menuju ke situs yang sedang dibaca."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Jika akses web menolak kunci atau kuota habis, koneksi AI ini dapat mengulangi pencarian dengan layanan pencariannya sendiri. Ini dapat menambah permintaan AI dan biaya."
 
@@ -4325,6 +4347,10 @@ msgstr "Cocokkan CV saya"
 msgid "Match the resume, write the letter, track it"
 msgstr "Cocokkan CV, tulis surat, lacak lamaran"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Posisi yang cocok"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Mencocokkan fakta Anda"
@@ -4841,6 +4867,10 @@ msgstr "Tidak ada hasil untuk “{debounced}”. Coba kata lain."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Tidak ada dokumen yang cocok"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Tidak ada lagi posisi yang cocok untuk ditinjau."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + surat · 2 file"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV dan surat dikirim {0}"
@@ -6223,7 +6253,7 @@ msgstr "CV berubah. Tinjau usulan kembali."
 msgid "Resume language"
 msgstr "Bahasa resume"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV dikirim {0}"
@@ -6469,6 +6499,10 @@ msgstr "Disimpan {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Ringkasan, hasil kecocokan, dan draf tersimpan"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Disimpan ke Lamaran"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Cari fakta"
 msgid "Search postings"
 msgstr "Cari lowongan"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Cari di web"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Cari zona waktu"
@@ -6572,6 +6610,10 @@ msgstr "Bagian"
 msgid "Sections are found"
 msgstr "Bagian ditemukan"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Lihat semua"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Lihat cara perangkat lunak perekrutan membaca CV. Tidak ada yang disimpan."
@@ -6579,6 +6621,10 @@ msgstr "Lihat cara perangkat lunak perekrutan membaca CV. Tidak ada yang disimpa
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Lihat di halaman"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Lihat posisi yang cocok"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Kirim tautan atur ulang"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Kirim resume itu sendiri, bukan berkas portofolio pembungkusnya."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Kirim kueri persis ini ke penyedia pencarian web Anda?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Kirim ke {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Mengirim lowongan dan CV ke {0}, yang mungkin mengenakan biaya"
 msgid "Sent before"
 msgstr "Pernah dikirim"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Dikirim pada {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situasi"
 msgid "Skills"
 msgstr "Keahlian"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Lewati"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Perlambat animasi ×5"
@@ -7102,7 +7156,7 @@ msgstr "Sarankan posisi berdasarkan CV saya"
 msgid "Suggest the {0} edit again"
 msgstr "Sarankan kembali perubahan pada {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Disarankan untuk {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Pengujian gagal"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Pengujian mengirim satu permintaan singkat ke {host} dengan kunci ini."
+msgid "Test sends one short request to {host}."
+msgstr "Pengujian mengirim satu permintaan singkat ke {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Halaman web"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Pengaturan halaman web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Riset web"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Riset web · Coba lagi"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Riset web · Siapkan"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

@@ -184,7 +184,7 @@ msgstr "{0, plural, other {# 个回答}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, other {# 个申请已以“接受了其他录用”关闭}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, other {# 个申请已移至垃圾箱}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, other {# 个条目}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {# 行没有公司或角色，将被跳过。} other {# 
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {# 行}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, other {# 个已保存项}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, other {# 个部分}} · {1, plural, other {# 个条目}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · 仅在属实时添加"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · 已连接 · {1} 毫秒"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "今天 {0} 个 · 每天 {clock} 发现职位"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} 个已更新；{1} 个失败。失败的职位保持选中。"
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} 已开启"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "“{title}”已开启 · 下次 {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} 已移至{place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} 已移至第 {position} 位，共 {0} 位"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "“{title}”已暂停"
 
@@ -2632,7 +2630,7 @@ msgstr "添加职位…"
 msgid "Add a keyword…"
 msgstr "添加关键字…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "添加链接"
 
@@ -2759,7 +2757,7 @@ msgstr "添加面试以制定准备计划"
 msgid "Add an offer"
 msgstr "添加录用通知"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "添加其他连接"
 
@@ -2806,7 +2804,7 @@ msgstr "添加事实"
 msgid "Add facts about your work"
 msgstr "添加关于您工作的事实"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "添加字段"
 
@@ -3072,7 +3070,7 @@ msgstr "AI 连接"
 msgid "AI connections are unavailable."
 msgstr "AI 连接不可用。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "在设置 ENCRYPTION_SECRET 之前，此服务器无法使用 AI 连接。"
@@ -3093,11 +3091,11 @@ msgstr "AI 无法填写详细信息。职位发布被保留；手动填写字段
 msgid "AI edit"
 msgstr "人工智能编辑"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI 功能使用您自己的服务提供商。密钥在服务器上加密存储，且不会再次显示。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI 已就绪"
@@ -4535,7 +4533,7 @@ msgstr "无法扫描？请在应用中输入此密钥："
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "关闭"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "无法更改电子邮件。再试一次。"
 msgid "Couldn't change the schedule. Try again."
 msgstr "无法更改定时任务。请重试。"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "无法更改此定时任务。请重试。"
 
@@ -6003,7 +6000,7 @@ msgstr "无法确认申请的移动。重试前请重新加载此申请。"
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "无法关联你的 {providerName} 账号。请重试。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "无法连接。检查密钥并重试。"
 
@@ -6031,6 +6028,7 @@ msgstr "无法复制文字记录。请重试。"
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "无法删除所选文档。请重试。"
 msgid "Couldn't delete this conversation. Try again."
 msgstr "无法删除此对话。请重试。"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "无法删除此定时任务。请重试。"
 
@@ -6230,6 +6227,7 @@ msgstr "无法加载此链接。"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "无法加载此内容。您已保存的数据没有变化。"
@@ -7248,7 +7246,7 @@ msgstr "对录用通知做出决定"
 msgid "Deep breath."
 msgstr "深呼吸。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "已完成"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "去掉人称代词，直接以动词开头。这是大多数地区通行
 msgid "Drop to check"
 msgstr "拖放以检查"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "拖放导入"
@@ -8006,7 +8004,7 @@ msgstr "职位公告中的每项要求都会与您知识库中的事实和故事
 msgid "Each requirement, with the evidence for it"
 msgstr "每项要求及其依据"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "每项任务在共享您的数据之前都会询问。"
 
@@ -8134,7 +8132,7 @@ msgstr "在 Reactive Resume 中编辑"
 msgid "Edit keyword"
 msgstr "编辑关键字"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "编辑链接"
 
@@ -8451,6 +8449,10 @@ msgstr "请以数字输入金额。"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "请输入您服务的 API 基础 URL，然后再次测试。"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "请输入 API 基础 URL，不能包含凭据、查询参数或片段。"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "支持工单减少尚无数据支撑。请把它说成您观察到的现象。"
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "字段 {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "已保留您的版本"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "密钥末尾为 {0} · 已保存，已加密"
 
@@ -10975,8 +10977,8 @@ msgstr "此消息已关闭知识库：教练不会读取它，也不会记住您
 msgid "Knowledge that's switched on"
 msgstr "已开启的知识库"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "已开启的知识库：{0, plural, other {# 条事实}}、{1, plural, other {# 个故事}}和您的偏好"
@@ -11188,7 +11190,7 @@ msgstr "为新用户入门体验的重新设计主导<0>用户研究</0>；激�
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "主导了新手引导改版的用户研究；激活率从 31% 升至 44%。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "左边"
@@ -11426,7 +11428,7 @@ msgstr "关联 Reactive Resume（推荐）"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "关联一份 Reactive Resume 简历，即可针对每项要求进行匹配度检查并定制简历。"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "链接地址"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "导入带名称的阶段前，请先加载您的阶段。您的 CSV 数据会保留。"
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "加载中"
@@ -11692,12 +11696,14 @@ msgstr "正在加载工作区…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -12071,6 +12077,10 @@ msgstr "匹配项是您的偏好与职位公告共有的词语，并非经核实
 msgid "Matches the resume ({summary})."
 msgstr "与简历匹配 ({summary})。"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "匹配的职位"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "正在匹配您的事实"
@@ -12348,7 +12358,7 @@ msgstr "把所有内容移到页面边界之内，然后重新导出。"
 msgid "Move down"
 msgstr "下移"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "向上移动字段"
 
@@ -12615,7 +12625,7 @@ msgstr "变窄"
 msgid "near-black text on white"
 msgstr "白底近黑文字"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "白底近黑文字打印清晰，也是申请人跟踪系统所期望的。"
 
@@ -13100,6 +13110,10 @@ msgstr "不再有依据：{0}"
 msgid "No matching applications"
 msgstr "没有匹配的申请"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "没有更多需要查看的匹配职位。"
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "没有匹配的已保存回答。清除搜索以查看所有回答。"
@@ -13179,6 +13193,7 @@ msgstr "没有回应"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "没找到结果。"
 
@@ -14324,7 +14339,7 @@ msgstr "或者用你自己的话说..."
 msgid "Or paste its rows."
 msgstr "或粘贴其行。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "或试用于"
 
@@ -14753,7 +14768,7 @@ msgstr "PDF、JSON 和 LinkedIn 文件无需它即可在此设备上导入。"
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word （DOCX), Markdown 和 JSON。这 JSON 出口进口回到任何 Reactive Resume，包括您自己托管的数据，因此您的数据永远不会被锁定。"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF、Word 或 JSON。将据此生成简历。"
@@ -15473,7 +15488,7 @@ msgstr "原型设计"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "由您的服务器提供：{connectedProvider}。如需更改，请联系管理员。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "移除连接…"
 msgid "Remove domain"
 msgstr "移除域名"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "删除字段"
 
@@ -16956,7 +16971,6 @@ msgstr "返回应用并重试。"
 msgid "Reuse scope"
 msgstr "复用范围"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "撤销{0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "撤销“{name}”。使用它的应用程序现在停止工作。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "正确的"
@@ -17311,7 +17325,7 @@ msgstr "保存一份不受保护的副本，不设密码，也不设权限限制
 msgid "Save and link this resume"
 msgstr "保存并关联这份简历"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "保存并测试"
@@ -17641,7 +17655,7 @@ msgstr "正在保存 {0}/{username}/{slug}… 保存后即可进行复制。"
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "保存用时比预期更长。你的更改仍然保留。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "保存时会发送一条测试提示。您的服务提供商可能会对使用您密钥的请求收费。"
 
@@ -17692,8 +17706,7 @@ msgstr "在 {0} 安排面试"
 msgid "Schedule an interview…"
 msgstr "安排面试..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "定时任务已删除"
 
@@ -17985,6 +17998,10 @@ msgstr "各部分使用系统能够识别的标题，且工作经历已显示。
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "查看全部"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "查看匹配的职位"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "设置"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "设置 AI"
@@ -18627,7 +18644,7 @@ msgstr "显示在页面上，只读。"
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "作为下一步显示在今天和列表中。时间为 {zone}。"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "侧栏"
 
@@ -18643,11 +18660,11 @@ msgstr "侧边栏"
 msgid "Sidebar is read after the main column"
 msgstr "侧边栏在主栏之后阅读"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "侧边栏侧"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "侧边栏宽度"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "跳至内容"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "跳到主要内容"
@@ -19829,7 +19845,7 @@ msgstr "重新测试"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "使用 {connectedProvider} 测试搜索和阅读..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "测试连接..."
@@ -19860,7 +19876,7 @@ msgstr "文本"
 msgid "Text alignment"
 msgstr "文本对齐"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "文字和背景"
 
@@ -19939,7 +19955,7 @@ msgstr "该账户的密码已更改，并已在所有设备上退出登录。此
 msgid "That code doesn't match. Check it and try again."
 msgstr "验证码不匹配。请检查后重试。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "该连接无效。请检查基础 URL。"
@@ -20226,7 +20242,7 @@ msgstr "导出的PDF无法检查。再试一次。"
 msgid "The file couldn't be read as a resume."
 msgstr "该文件无法作为简历读取。"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "第一个连接为默认连接。每项任务在共享您的数据之前都会询问。"
 
@@ -20911,7 +20927,7 @@ msgstr "此列表"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "这项指标衡量的是软件能多忠实地提取出这个文件中的文字。它不预测申请是否会被拒绝，也没有工具能做到。你的文件是在这个浏览器中读取的，从未上传。"
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "此功能需要 AI。"
 
@@ -22278,7 +22294,7 @@ msgstr "使用您的偏好和找到的职位"
 msgid "Uses your stories and applications"
 msgstr "使用您的故事和申请"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "使用：{0}"
@@ -23077,7 +23093,7 @@ msgstr "宽裕的利润"
 msgid "Wider"
 msgstr "变宽"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "宽度"
 
@@ -23872,7 +23888,7 @@ msgstr "您的简历，居住地址"
 msgid "Your resumes and cover letters live here"
 msgstr "您的简历和求职信都在这里"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "您保存的连接需要处理。请在<0>设置 › AI</0>中修复，或在此添加一个。"
 

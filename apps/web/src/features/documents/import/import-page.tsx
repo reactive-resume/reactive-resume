@@ -17,7 +17,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { formatFileSize } from "@reactive-resume/utils/file";
 import { getLanguageName, localeSchema } from "@reactive-resume/utils/locale";
-import { stripHtml } from "@reactive-resume/utils/string";
+import { richTextPreview, stripHtml } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { IMPORT_ACCEPT, useStartDocument } from "../use-start-document";
 import { clearImportFile, peekImportFile } from "./pending-file";
@@ -62,7 +62,8 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 		initialFile: handedOver,
 		applicationId,
 		locale,
-		openLetter: (coverLetterId) => void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId } }),
+		openLetter: (coverLetterId) =>
+			void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId }, search: { applicationId } }),
 	});
 	const { startBlank, creating } = useStartDocument(applicationId, locale);
 	const noAi = !providerState.isUnavailable && !providerState.hasUsableProvider;
@@ -176,7 +177,7 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 								void navigate({
 									to: "/builder/$resumeId",
 									params: { resumeId },
-									search: { imported: step.file.name },
+									search: { imported: step.file.name, applicationId },
 								})
 							}
 						/>
@@ -487,7 +488,7 @@ function entryName(item: object) {
 
 /** What was read into a section, as one line: the summary's text, or the names of its entries. */
 function sectionPreview(data: ResumeData, key: string) {
-	if (key === "summary") return { text: stripHtml(data.summary.content).trim(), flagged: 0 };
+	if (key === "summary") return { text: richTextPreview(data.summary.content), flagged: 0 };
 	const section =
 		(data.sections as Record<string, { items: object[] } | undefined>)[key] ??
 		data.customSections.find((custom) => custom.id === key);

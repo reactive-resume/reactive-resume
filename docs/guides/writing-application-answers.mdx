@@ -46,7 +46,7 @@ Removal affects only that current draft question and answer. Other answers, reco
 
 ## Draft from your experience
 
-Read what the AI action sends, then choose **Draft**. The proposal shows what would change. Review the claims and choose **Accept** or **Skip**. The evidence it may use is your resume, switched-on Knowledge and your own typed draft: all three can support an answer, and it aims for most of the length the question allows. A claim it couldn't support appears under **Check before accepting**; it is kept for you to check, not deleted.
+Read what the AI action sends, then choose **Draft**. The proposal shows what would change. Review the claims and choose **Accept** or **Reject**. The evidence it may use is your resume, switched-on Knowledge and your own typed draft: all three can support an answer, and it aims for most of the length the question allows. A claim it couldn't support appears under **Check before accepting**; it is kept for you to check, not deleted.
 
 Clicking **Draft** with the question field still focused commits the typed question first and drafts on the same click.
 
@@ -102,15 +102,13 @@ If linked facts, stories or a story's supporting facts change, become unavailabl
 
 Use **Copy** for one entry's answer text, **Export saved answers** for the library as JSON, or **Delete** to remove an entry after confirmation. Library edits and deletion leave application drafts and recorded submission copies unchanged. Account export includes these records and their evidence references in `career.json`; account deletion removes them. Application-only entries are deleted with that application; other scopes remain when the source application is deleted.
 
-When linking a guest account to an existing account, saved answer wording is kept, and guest Knowledge facts, stories and the career profile move with it. A fact the account already has from the same source keeps the account's copy. Duplicate questions with the same scope stop linking until you resolve them; wording is never silently merged.
+When linking a guest account to an existing account, saved answer wording is kept, and guest Knowledge facts, stories and the career profile move with it. A fact the account already has from the same source keeps the account's copy. If both accounts have Career profiles with different preferences or Knowledge memory settings, linking stops and your guest work stays unchanged; see [Keep your work from a guest session](/guides/creating-an-account#keep-your-work-from-a-guest-session). Duplicate questions with the same scope stop linking until you resolve them; wording is never silently merged.
 
 ## Fit a word or character limit
 
-Select the count beside any question to switch all displayed counts between **words** and **characters**. Select it again to switch back. Character counts include spaces.
+Select the count beside any question to switch all displayed counts between **words** and **characters**. Select it again to switch back. Character counts include spaces. While a **Draft** or **Tighten** proposal waits for **Accept** or **Reject**, the count shows the proposal's length followed by your current answer's, for example `84 words · was 0`.
 
-Choose **Tighten** on an existing answer for a shorter proposal that keeps every fact you typed. Review it and choose **Accept** or **Skip**. When the question states a limit such as "150 words" or "300 characters", Tighten aims for it and the proposal shows its measured length against it. If the proposal is still over, the count turns into a warning; accepting it stays your explicit choice. If you need a different length, put the limit in the question before asking again.
-
-**Accept** or **Skip**. If you need a specific length, put the limit in the question before asking again.
+Choose **Tighten** on an existing answer for a shorter proposal that keeps every fact you typed. Review it and choose **Accept** or **Reject**. When the question states a limit such as "150 words" or "300 characters", Tighten aims for it and the proposal shows its measured length against it. If the proposal is still over, the count turns into a warning; accepting it stays your explicit choice. If you need a different length, put the limit in the question before asking again.
 
 **Accept** saves the new answer at once and shows **Undo** after saving succeeds. Undo restores your previous answer and its facts only while the saved answer and its backing facts still match what you accepted. Later edits from another tab or device stay, as does anything you type after accepting. If you edit the answer while a draft is being written, the draft is discarded rather than replacing your edits: choose **Draft** or **Tighten** again.
 
@@ -132,7 +130,7 @@ The counter shows your answer's length; it does not block submission or guarante
 
 Approval saves named resume/letter versions and renders their exact PDFs. Changes during preparation reject the packet; missing or trashed documents produce an error instead of a substitute. **Download approved PDF** retains the approved bytes even if the draft later changes. **Download reviewed packet** includes those PDFs, copied answers and provenance in a private JSON file. Keep it private; downloaded copies do not expire or refresh. Packets are limited to 2 MiB of combined PDFs; larger documents require manual downloads.
 
-On desktop Chromium, import that JSON into the installed posting-capture helper, review its destination and versions, and explicitly approve **Fill this page** while that exact page is active. On iPhone and Android, use **Open employer form in browser**, copy your reviewed answers and attach the approved PDFs manually. Mobile autofill is not offered. Temporary packet/PDF share files use workspace cache cleanup on the next share and account/session transitions; copies saved elsewhere remain yours.
+On desktop Chrome, Edge, Brave or Firefox, open the exact employer form, then open the [browser extension](/guides/adding-an-application#capture-from-your-browser) and choose **Fill a form**. Firefox asks for permission to share personal information. Declining leaves job capture available. To continue, select **Choose packet (.json)**. Scroll through the destination, answers and file versions. If they match, check the approval box and choose **Fill this page**. Check each field and attachment before submitting yourself. On iPhone and Android, use **Open employer form in browser**, copy your reviewed answers and attach the approved PDFs manually. Mobile autofill is not offered. Temporary packet/PDF share files use workspace cache cleanup on the next share and account/session transitions; copies saved elsewhere remain yours.
 
 Desktop autofill is an experimental standard-control subset, tested only with fictional Greenhouse-, Lever- and Ashby-shaped forms. Current employer compatibility is not verified. Custom/framework controls, additional pages, login and captcha require manual completion. A filled report means a DOM value or file is present; it does not prove employer upload acceptance. Review every result and file yourself. Existing values remain unchanged; errors require the exact approved download, never another resume.
 

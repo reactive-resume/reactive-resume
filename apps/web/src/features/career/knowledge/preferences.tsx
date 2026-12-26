@@ -1,3 +1,4 @@
+import type { KnowledgeCounts } from "./frame";
 import type { CareerProfileData } from "@reactive-resume/schema/career";
 import type { KeyboardEvent, ReactNode } from "react";
 import { plural, t } from "@lingui/core/macro";
@@ -17,8 +18,11 @@ import { CurrencySelect } from "../currency-select";
 import { DraftRecovery } from "../draft-recovery";
 import { useDebouncedSave, useSessionDraft } from "../hooks";
 import { CareerLoadError, CareerLoading } from "../load-state";
+import { useRemoving } from "../removing";
 import { RoleSuggestions } from "../role-suggestions";
 import { useCareerTime, useNow } from "../shared";
+import { useStoryReferences } from "../use-coach-knowledge";
+import { useKnowledgeSummary } from "../use-knowledge-summary";
 import { KnowledgeFrame } from "./frame";
 import {
 	chipFieldClassName,
@@ -47,16 +51,26 @@ export function useProfile() {
 	const profile = query.data;
 	const mutationKey = [...orpc.career.updateProfile.key(), owner];
 	const mutation = useMutation({
-		...orpc.career.updateProfile.mutationOptions({ context: owner ? { accountId: owner } : {} }),
+		...orpc.career.updateProfile.mutationOptions({
+			context: owner ? { accountId: owner } : {},
+			meta: { noInvalidate: true },
+		}),
 		mutationKey,
 		scope: { id: `career-memory:${owner}` },
+		onSuccess: (saved) => {
+			// Only reconcile this control. The preferences form may be saving other fields concurrently.
+			if (queryClient.isMutating({ mutationKey }) !== 1) return;
+			void queryClient.invalidateQueries({ queryKey: orpc.career.savedItems.key() });
+			queryClient.setQueryData(queryKey, (current) => current && { ...current, memoryMode: saved.memoryMode });
+		},
 		onError: (error) => {
 			// A failed earlier choice must not overwrite the next queued choice's optimistic cache.
 			if (queryClient.isMutating({ mutationKey }) === 1) void queryClient.invalidateQueries({ queryKey });
 			saveFailed(error);
 		},
 	});
-	const save = (next: Partial<CareerProfileData>) => {
+	const save = (next: Pick<CareerProfileData, "memoryMode">) => {
+		void queryClient.cancelQueries({ queryKey });
 		queryClient.setQueryData(queryKey, (current: CareerProfileData | undefined) =>
 			current ? { ...current, ...next } : current,
 		);
@@ -66,12 +80,22 @@ export function useProfile() {
 }
 
 export function PreferencesPage() {
+	// Fetch only counts and prompt IDs. Use the story list for the short window
+	// while an Undoable deletion needs to be excluded by ID.
+	const removing = useRemoving((state) => state.ids);
+	const pending = removing.size > 0;
+	const summary = useKnowledgeSummary();
+	const stories = useStoryReferences(null, pending);
+	const counts = {
+		factCount: summary.data?.factCount,
+		storyCount: pending ? stories.data?.filter((story) => !removing.has(story.id)).length : summary.data?.storyCount,
+	};
 	const query = useQuery(orpc.career.profile.queryOptions());
 	const profile = query.data;
 	// The form keeps its own draft once loaded, so a background refetch never overwrites what's being typed.
-	if (profile) return <PreferencesForm initial={profile} />;
+	if (profile) return <PreferencesForm counts={counts} initial={profile} />;
 	return (
-		<KnowledgeFrame current="preferences">
+		<KnowledgeFrame current="preferences" counts={counts}>
 			<div className="pt-6">
 				{query.isError ? <CareerLoadError onRetry={() => void query.refetch()} /> : <CareerLoading />}
 			</div>
@@ -79,9 +103,9 @@ export function PreferencesPage() {
 	);
 }
 
-type PreferencesFormProps = { initial: CareerProfileData };
+type PreferencesFormProps = { initial: CareerProfileData; counts: KnowledgeCounts };
 
-function PreferencesForm({ initial }: PreferencesFormProps) {
+function PreferencesForm({ initial, counts }: PreferencesFormProps) {
 	const { i18n } = useLingui();
 	const queryClient = useQueryClient();
 	const now = useNow();
@@ -128,6 +152,9 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 					...next,
 					memoryMode: current?.memoryMode ?? next.memoryMode,
 				}));
+				// Preferences also determine posting matches and the version behind generated work.
+				void queryClient.invalidateQueries({ queryKey: orpc.career.pendingOpportunities.key() });
+				void queryClient.invalidateQueries({ queryKey: orpc.career.savedItems.key() });
 				setSaved(next);
 				kept.clear(next);
 				setStatus({ saving: false, failed: false, at: Date.now() });
@@ -192,7 +219,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	);
 
 	return (
-		<KnowledgeFrame current="preferences" actions={saveStatus}>
+		<KnowledgeFrame current="preferences" counts={counts} actions={saveStatus}>
 			<Columns
 				className="xl:grid-cols-[minmax(0,1fr)_320px]"
 				aside={

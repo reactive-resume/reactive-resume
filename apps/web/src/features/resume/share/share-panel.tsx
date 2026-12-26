@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { matchQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -43,10 +43,10 @@ import { ResumePasswordDialog } from "@/features/resume/builder/password-dialog"
 import { PanelBody, PanelHeader } from "@/features/resume/editor/chrome/panel";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useConfirm } from "@/hooks/use-confirm";
-import { authClient } from "@/libs/auth/client";
 import { toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
+import { invalidateMutationQueries } from "@/libs/query/client";
 
 const toastShareError = (error: unknown) =>
 	toastError(error, t`Couldn't update sharing. Try again.`, { allowServerMessage: true });
@@ -88,7 +88,7 @@ type ShareHomeProps = { setting: ShareSetting; open: (view: ShareView) => void }
 /** B5: the public link, its address, the visitors and the ways into the web page's settings. */
 function ShareHome({ setting, open }: ShareHomeProps) {
 	const resume = useCurrentResume();
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/builder/$resumeId" });
 	const { update, isPending } = setting;
 	const isPublic = resume.isPublic ?? false;
 	// shortcut: publication history lasts for this editor session; durable history needs an owner API field.
@@ -98,6 +98,8 @@ function ShareHome({ setting, open }: ShareHomeProps) {
 	const url = publicResumeUrl(origin, { username, slug: resume.slug });
 
 	const setPublic = async (checked: boolean) => {
+		// When opening an already published resume, keep its settings mounted through the unpublish response.
+		if (isPublic) useEditorStore.setState({ publishedResumeId: resume.id });
 		const done = await update({ isPublic: checked });
 		if (done) {
 			if (checked) useEditorStore.setState({ publishedResumeId: resume.id });
@@ -225,14 +227,26 @@ function AddressesTitle() {
 	return flags?.customDomains ? <Trans>Short link and domain</Trans> : <Trans>Short link</Trans>;
 }
 
+// When this resume is primary the draft already has the answer. Otherwise the
+// summary and the domain panel share just the other target, even for a large library.
+function useOtherPrimary(resume: ReturnType<typeof useCurrentResume>) {
+	const query = useQuery({
+		...orpc.resume.getLinkTarget.queryOptions({ input: { primary: true } }),
+		enabled: !resume.isPrimary,
+	});
+	return {
+		current: !resume.isPrimary && query.data && query.data.id !== resume.id ? query.data : undefined,
+		listState: shareListState(query),
+	};
+}
+
 /** Two quiet lines: what the short link opens, and where the custom domain stands. */
 function AddressesSummary({ origin, username }: { origin: string; username: string }) {
 	const resume = useCurrentResume();
 	const { flags } = useRouteContext({ strict: false });
 	const domains = flags?.customDomains ?? false;
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions());
+	const { current } = useOtherPrimary(resume);
 	const { data: domain } = useQuery({ ...orpc.customDomain.get.queryOptions(), enabled: domains });
-	const current = resumes?.find((item) => item.isPrimary && item.id !== resume.id);
 	const shortLink = publicResumeUrl(origin, { username, slug: resume.slug, isPrimary: true }).replace(
 		/^https?:\/\//,
 		"",
@@ -383,21 +397,39 @@ type ShareSetting = ReturnType<typeof useShareSetting>;
 function useShareSetting() {
 	const resume = useCurrentResume();
 	const queryClient = useQueryClient();
-	const options = orpc.resume.update.mutationOptions();
+	const options = orpc.resume.update.mutationOptions({ meta: { noInvalidate: true } });
 	const { mutateAsync: updateResume, isPending } = useMutation({
 		...options,
 		mutationFn: (value) =>
 			saveResumeMetadata(value.id, (expectedUpdatedAt, options) =>
 				orpc.resume.update.call({ ...value, expectedUpdatedAt }, options),
 			),
+		onSettled: (updated, _error, changes) => {
+			// A failed or interrupted write may still have reached the server.
+			if (!updated) return void invalidateMutationQueries(queryClient);
+			const queryKey = orpc.resume.getById.queryKey({ input: { id: updated.id } });
+			// Only skip the read if autosave accepted this revision into the cache.
+			const accepted = queryClient.getQueryData(queryKey)?.updatedAt.getTime() === updated.updatedAt.getTime();
+			if (!accepted) void queryClient.invalidateQueries({ queryKey });
+			void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
+			void queryClient.invalidateQueries({ queryKey: orpc.resume.list.key() });
+			if (changes.slug !== undefined) void queryClient.invalidateQueries({ queryKey: orpc.resume.checkSlug.key() });
+			if (changes.isPublic !== undefined || changes.isPrimary !== undefined) {
+				void queryClient.invalidateQueries({ queryKey: orpc.resume.getLinkTarget.key() });
+				// Publishing or assigning a primary may have displaced another resume.
+				if (updated.isPrimary) {
+					void queryClient.invalidateQueries({
+						queryKey: orpc.resume.getById.key(),
+						predicate: (query) => !matchQuery({ queryKey }, query),
+					});
+				}
+			}
+		},
 	});
 
 	const update = async (settings: ShareSettings) => {
 		try {
-			const updated = await updateResume({ id: resume.id, ...settings });
-			// Another resume may have handed over its primary role, or publishing made this one primary.
-			if (settings.isPrimary || updated.isPrimary !== resume.isPrimary)
-				void queryClient.invalidateQueries({ queryKey: orpc.resume.list.key() });
+			await updateResume({ id: resume.id, ...settings });
 			return true;
 		} catch (error) {
 			toastShareError(error);
@@ -413,14 +445,12 @@ type DomainPageProps = { setting: ShareSetting; onBack: () => void; onNext: () =
 /** B28: the short link (`/<username>`) and custom domain, both opening the primary resume. */
 function DomainPage({ setting, onBack, onNext }: DomainPageProps) {
 	const resume = useCurrentResume();
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/builder/$resumeId" });
 	const origin = useShareOrigin();
 	const username = session?.user.username ?? "";
 	const { flags } = useRouteContext({ strict: false });
 	const domains = flags?.customDomains ?? false;
-	const { data: resumes, isPending, isError } = useQuery(orpc.resume.list.queryOptions());
-	const current = resumes?.find((item) => item.isPrimary && item.id !== resume.id);
-	const listState = shareListState({ isPending, isError });
+	const { current, listState } = useOtherPrimary(resume);
 	const shortLink = publicResumeUrl(origin, { username, slug: resume.slug, isPrimary: true });
 	// The short link opens the primary resume only while it's published; at any other time it would copy a dead link.
 	const opens = shortLinkOpens({
@@ -477,7 +507,7 @@ type ShareSettingProps = { setting: ShareSetting };
 type PrimaryRowProps = ShareSettingProps & {
 	/** The account's other primary resume, when another one holds the role. */
 	current: { name: string; isPublic: boolean } | undefined;
-	/** Whether the resume list that finds the other primary has loaded. */
+	/** Whether the short link's target has loaded. */
 	listState: "pending" | "error" | "ready";
 	/** Whether this server offers custom domains: without them, the copy names only the short link. */
 	domains: boolean;

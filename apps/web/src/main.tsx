@@ -10,7 +10,7 @@ if (!rootElement) throw new Error("Root element not found");
 
 trackInputModality();
 receivePostingCapture();
-const router = await getRouter();
+const router = getRouter();
 
 // The router owns the title, description and robots tags from here on (see libs/seo.ts), so the copies in the served
 // HTML go; everything else the server wrote into <head> (canonical, hreflang, social cards, structured data) stays.

@@ -1096,6 +1096,10 @@ msgstr "Každý s odkazom si bude môcť pozrieť váš životopis."
 msgid "API key"
 msgstr "Kľúč API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Kľúč API (voliteľný)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "odoslané"
 msgid "Applied"
 msgstr "Odoslané"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Základná mzda"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Základná URL adresa"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Základná URL (povinné)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Nepodarilo sa skopírovať verejný odkaz. Skúste to znova."
 msgid "Couldn't copy the resume. Try again."
 msgstr "Životopis sa nepodarilo skopírovať. Skúste to znova."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Nepodarilo sa skopírovať do schránky. Skúste to znova."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Dokument sa nepodarilo vytvoriť. Skúste to znova."
@@ -2334,6 +2346,10 @@ msgstr "Časové pásmo sa nepodarilo uložiť. Skúste to znova."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Nepodarilo sa uložiť poskytovateľa. Otestujte pripojenie a skúste to znova."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Túto pozíciu sa nepodarilo uložiť do Žiadostí. Skúste to znova."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Zadajte adresu, na ktorej otvárate Reactive Resume v prehliadači. Aplikácia pred pokračovaním skontroluje, či ide o server Reactive Resume, ktorý umožňuje prihlásenie do aplikácie."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Zadajte základnú URL API vašej služby a otestujte znova."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Zadajte základnú URL adresu API bez prihlasovacích údajov, parametrov dopytu a fragmentov."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Ak sa používa webový prístup, hľadané výrazy smerujú do vyhľadávacej služby vášho servera a vyhľadávacích nástrojov, ktoré používa, a odkazy smerujú na čítané stránky."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Ak webový prístup odmietne kľúč alebo sa vyčerpá kvóta, toto pripojenie AI môže zopakovať hľadanie vlastnou vyhľadávacou službou. Môže to znamenať ďalšie požiadavky AI a poplatky."
 
@@ -4325,6 +4347,10 @@ msgstr "Porovnať môj životopis"
 msgid "Match the resume, write the letter, track it"
 msgstr "Prispôsobte životopis, napíšte list, sledujte žiadosť"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Vhodné pracovné ponuky"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Porovnávame vaše fakty"
@@ -4841,6 +4867,10 @@ msgstr "Žiadna zhoda pre „{debounced}“. Skúste iné slová."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Žiadne zodpovedajúce dokumenty"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Už nemáte žiadne vhodné ponuky na kontrolu."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "Životopis"
 msgid "Resume + letter · 2 files"
 msgstr "Životopis + list · 2 súbory"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Životopis a list odoslané {0}"
@@ -6223,7 +6253,7 @@ msgstr "Životopis sa zmenil. Skontrolujte návrhy znova."
 msgid "Resume language"
 msgstr "Jazyk životopisu"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Životopis odoslaný {0}"
@@ -6469,6 +6499,10 @@ msgstr "Uložené {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Uložené prehľady, výsledky vhodnosti a koncepty"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Uložené do Žiadostí"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Hľadať fakty"
 msgid "Search postings"
 msgstr "Hľadať inzeráty"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Hľadať na webe"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Hľadať časové pásma"
@@ -6572,6 +6610,10 @@ msgstr "Sekcie"
 msgid "Sections are found"
 msgstr "Sekcie sa našli"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Zobraziť všetko"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Zistite, ako náborový softvér číta životopis. Nič sa neukladá."
@@ -6579,6 +6621,10 @@ msgstr "Zistite, ako náborový softvér číta životopis. Nič sa neukladá."
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Zobraziť na strane"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Zobraziť vhodné pracovné ponuky"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Poslať odkaz na obnovenie"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Odošlite samotný životopis, nie obal vo forme portfólia."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Odoslať presne tento dopyt poskytovateľovi webového vyhľadávania?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Odoslať do {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Odošle inzerát a životopis do {0}, ktorý môže účtovať poplatok"
 msgid "Sent before"
 msgstr "Odoslané predtým"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Odoslané {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situácia"
 msgid "Skills"
 msgstr "Zručnosti"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Preskočiť"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Spomalené animácie ×5"
@@ -7102,7 +7156,7 @@ msgstr "Navrhnúť pozície podľa môjho životopisu"
 msgid "Suggest the {0} edit again"
 msgstr "Znova navrhnúť úpravu v {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Navrhnuté pre {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Test zlyhal"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Test odošle krátku požiadavku na {host} s týmto kľúčom."
+msgid "Test sends one short request to {host}."
+msgstr "Test odošle jednu krátku požiadavku na {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Webová stránka"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Nastavenia webovej stránky"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Webový prieskum"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Výskum na webe · Skúsiť znova"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Výskum na webe · Nastaviť"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

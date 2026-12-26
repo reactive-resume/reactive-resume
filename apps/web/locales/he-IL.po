@@ -184,7 +184,7 @@ msgstr "{0, plural, one {תשובה אחת} two {שתי תשובות} other {# �
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {מועמדות אחת נסגרה כ„התקבלה הצעה אחרת”} other {# מועמדויות נסגרו כ„התקבלה הצעה אחרת”}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# מועמדות הועברה לאשפה} other {# מועמדויות הועברו לאשפה}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# רשומה} other {# רשומות}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {לשורה # אין חברה או תפקיד והיא �
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# שורה} other {# שורות}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# פריט שמור} other {# פריטים שמורים}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# מקטע} other {# מקטעים}} · {1, plural, one {# רשומה} other {# רשומות}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · להוסיף רק אם נכון"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · מחובר · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} היום · איתור התפקידים רץ מדי יום ב־{clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} עודכנו; {1} נכשלו. התפקידים שנכשלו נשארים מסומנים."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} פעיל"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} פעיל · הבא {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} הועבר אל: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} הועבר למיקום {position} מתוך {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} מושהה"
 
@@ -2632,7 +2630,7 @@ msgstr "הוסף משרה…"
 msgid "Add a keyword…"
 msgstr "הוסף מילת מפתח…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "הוסף קישור"
 
@@ -2759,7 +2757,7 @@ msgstr "הוסף ראיון כדי להתכונן אליו"
 msgid "Add an offer"
 msgstr "להוסיף הצעה"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "להוסיף חיבור נוסף"
 
@@ -2806,7 +2804,7 @@ msgstr "הוסף עובדות"
 msgid "Add facts about your work"
 msgstr "להוסיף עובדות על העבודה שלכם"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "הוסף שדה"
 
@@ -3072,7 +3070,7 @@ msgstr "חיבור AI"
 msgid "AI connections are unavailable."
 msgstr "חיבורי AI אינם זמינים."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "חיבורי AI לא זמינים בשרת הזה עד שמוגדר ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "AI לא הצליח למלא את הפרטים. משרת המשרה נש�
 msgid "AI edit"
 msgstr "עריכת AI"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "תכונות AI משתמשות בספק שלכם. המפתח מוצפן בשרת ולא יוצג שוב לעולם."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "הבינה המלאכותית מוכנה"
@@ -4535,7 +4533,7 @@ msgstr "לא מצליח לסרוק? הזן את המפתח הזה באפליקצ
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "סגירה"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "לא ניתן לשנות את האימייל. נסה שוב."
 msgid "Couldn't change the schedule. Try again."
 msgstr "לא ניתן היה לשנות את התזמון. נסה שוב."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "לא ניתן היה לשנות את התזמון הזה. נסה שוב."
 
@@ -6003,7 +6000,7 @@ msgstr "לא ניתן היה לאשר את העברת המועמדות. טען �
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "לא ניתן היה לחבר את חשבון {providerName} שלך. נסה שוב."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "לא ניתן להתחבר. בדוק את המפתח ונסה שוב."
 
@@ -6031,6 +6028,7 @@ msgstr "לא ניתן היה להעתיק את התמליל. נסה שוב."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "לא ניתן היה למחוק את המסמכים שנבחרו. נסה
 msgid "Couldn't delete this conversation. Try again."
 msgstr "לא ניתן היה למחוק את השיחה. נסה שוב."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "לא ניתן היה למחוק את התזמון. נסה שוב."
 
@@ -6230,6 +6227,7 @@ msgstr "לא ניתן היה לטעון את הקישור הזה."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "לא ניתן היה לטעון. הנתונים השמורים שלך לא השתנו."
@@ -7248,7 +7246,7 @@ msgstr "קבל החלטה לגבי ההצעה"
 msgid "Deep breath."
 msgstr "נשימה עמוקה."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "הושלם"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "השמט את כינויי הגוף והתחל מהפועל. זו הנו
 msgid "Drop to check"
 msgstr "שחררו כדי לבדוק"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "שחרר כדי לייבא"
@@ -8006,7 +8004,7 @@ msgstr "כל דרישה במודעה נבדקת מול העובדות והסיפ
 msgid "Each requirement, with the evidence for it"
 msgstr "כל דרישה, עם הראיות לה"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "כל משימה שואלת לפני שהיא משתפת את הנתונים שלכם."
 
@@ -8134,7 +8132,7 @@ msgstr "ערוך אותו ב-Reactive Resume"
 msgid "Edit keyword"
 msgstr "ערוך מילת מפתח"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "ערוך קישור"
 
@@ -8451,6 +8449,10 @@ msgstr "הזינו את הסכום כמספר."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "הזן את כתובת ה-URL הבסיסית של ה-API של השירות שלך ובדוק שוב."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "יש להזין את כתובת ה-URL הבסיסית של ה-API ללא פרטי התחברות, פרמטרים של שאילתה או מזהי מקטעים."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "הירידה בפניות לתמיכה עדיין לא מגובה במספר. הצג אותה כמשהו ששמת לב אליו."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "שדה {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "הגרסה שלך נשמרה"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "המפתח מסתיים ב־{0} · נשמר, מוצפן"
 
@@ -10975,8 +10977,8 @@ msgstr "מאגר הידע כבוי בהודעה הזו: המאמן לא קורא
 msgid "Knowledge that's switched on"
 msgstr "ידע מופעל"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "ידע מופעל: {0, plural, one {# עובדה} other {# עובדות}}, {1, plural, one {# סיפור} other {# סיפורים}} וההעדפות שלכם"
@@ -11188,7 +11190,7 @@ msgstr "הובלתי <0>מחקר משתמשים</0> לעיצוב מחדש של �
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "הובלתי מחקר לעיצוב מחדש של תהליך הקליטה; שיעור ההפעלה עלה מ-31% ל-44%."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "שְׁמֹאל"
@@ -11426,7 +11428,7 @@ msgstr "קשר Reactive Resume (מומלץ)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "קשר קורות חיים מ-Reactive Resume כדי להשתמש בבדיקת התאמה לכל דרישה ובהתאמת קורות החיים."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "כתובת קישור"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "יש לטעון את השלבים שלך לפני ייבוא שלבים בעלי שם. נתוני ה־CSV שלך יישמרו."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "טוען"
@@ -11692,12 +11696,14 @@ msgstr "טוען את סביבת העבודה…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "טוען…"
 
@@ -12071,6 +12077,10 @@ msgstr "התאמות הן מילים שההעדפות שלכם חולקות עם
 msgid "Matches the resume ({summary})."
 msgstr "תואם את קורות החיים ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "תפקידים תואמים"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "מתאים את העובדות שלך"
@@ -12348,7 +12358,7 @@ msgstr "הזז את כל התוכן לתוך גבולות העמוד וייצא 
 msgid "Move down"
 msgstr "לזוז למטה"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "העבר את השדה למעלה"
 
@@ -12615,7 +12625,7 @@ msgstr "צר יותר"
 msgid "near-black text on white"
 msgstr "טקסט כמעט שחור על לבן"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "טקסט כמעט שחור על לבן מודפס בצורה נקייה, וזה מה שמערכות ATS מצפות לו."
 
@@ -13100,6 +13110,10 @@ msgstr "כבר לא מגובה על ידי: {0}"
 msgid "No matching applications"
 msgstr "אין מועמדויות תואמות"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "לא נותרו תפקידים תואמים לבדיקה."
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "אין תשובות שמורות תואמות. נקה את החיפוש כדי לראות את כל התשובות."
@@ -13179,6 +13193,7 @@ msgstr "אין תגובה"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "לא נמצאו תוצאות."
 
@@ -14324,7 +14339,7 @@ msgstr "או במילים שלך..."
 msgid "Or paste its rows."
 msgstr "או הדביקו את השורות שלו."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "או נסו אותו על"
 
@@ -14753,7 +14768,7 @@ msgstr "קובצי PDF,‏ JSON ו־LinkedIn מיובאים במכשיר הזה 
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown ו-JSON. היצוא JSON מייבא חזרה לכל Reactive Resume, כולל כזה שאתה מארח בעצמך, כך שהנתונים שלך לעולם לא יהיו נעולים."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF,‏ Word או JSON. קורות חיים נבנים ממנו."
@@ -15473,7 +15488,7 @@ msgstr "בניית אבות טיפוס"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "מסופק על ידי השרת שלכם: {connectedProvider}. לשינויים פנו למנהל המערכת."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "להסיר חיבור…"
 msgid "Remove domain"
 msgstr "הסרת הדומיין"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "הסר שדה"
 
@@ -16956,7 +16971,6 @@ msgstr "חזרו לאפליקציה ונסו שוב."
 msgid "Reuse scope"
 msgstr "היקף שימוש חוזר"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "בטל את {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "בוטל \"{name}\". אפליקציות המשתמשות בו מפסיקות לפעול כעת."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "יָמִינָה"
@@ -17311,7 +17325,7 @@ msgstr "שמור עותק לא מוגן, ללא סיסמה וללא הגבלות
 msgid "Save and link this resume"
 msgstr "שמור וקשר את קורות החיים האלה"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "שמור ובדוק"
@@ -17641,7 +17655,7 @@ msgstr "שומר את {0}/{username}/{slug}... העתק זמין לאחר השמ
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "השמירה נמשכת זמן רב מהצפוי. השינויים שלך עדיין פתוחים."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "השמירה שולחת הנחיית בדיקה אחת. הספק שלכם עשוי לחייב על בקשות שנעשות עם המפתח שלכם."
 
@@ -17692,8 +17706,7 @@ msgstr "לתזמן ראיון ב־{0}"
 msgid "Schedule an interview…"
 msgstr "קבעו ראיון…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "התזמון נמחק"
 
@@ -17985,6 +17998,10 @@ msgstr "הסעיפים משתמשים בכותרות שמערכות מזהות, 
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "להציג הכול"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "להציג תפקידים תואמים"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "להגדיר"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "הגדרת בינה מלאכותית"
@@ -18627,7 +18644,7 @@ msgstr "מוצג בעמוד, לקריאה בלבד."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "מוצג ב'היום' וברשימה כשלב הבא. השעות לפי {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "צד"
 
@@ -18643,11 +18660,11 @@ msgstr "סרגל צד"
 msgid "Sidebar is read after the main column"
 msgstr "הסרגל הצידי נקרא אחרי העמודה הראשית"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "צד סרגל הצד"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "רוחב סרגל צד"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "דלג לתוכן"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "דלג לתוכן העיקרי"
@@ -19829,7 +19845,7 @@ msgstr "לבדוק שוב"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "בדיקת חיפוש וקריאה עם {connectedProvider}..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "בודק את החיבור..."
@@ -19860,7 +19876,7 @@ msgstr "טֶקסט"
 msgid "Text alignment"
 msgstr "יישור טקסט"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "טקסט ורקע"
 
@@ -19939,7 +19955,7 @@ msgstr "הסיסמה של החשבון הזה שונתה והוא נותק מכ�
 msgid "That code doesn't match. Check it and try again."
 msgstr "הקוד לא תואם. יש לבדוק אותו ולנסות שוב."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "החיבור הזה לא תקין. בדקו את כתובת ה־URL הבסיסית."
@@ -20226,7 +20242,7 @@ msgstr "לא ניתן היה לבדוק את ה-PDF המיוצא. נסה שוב.
 msgid "The file couldn't be read as a resume."
 msgstr "לא ניתן היה לקרוא את הקובץ כקורות חיים."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "החיבור הראשון הוא ברירת המחדל. כל משימה שואלת לפני שהיא משתפת את הנתונים שלכם."
 
@@ -20911,7 +20927,7 @@ msgstr "הרשימה הזו"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "זה מודד עד כמה נאמנה תוכנה יכולה לחלץ את הטקסט של הקובץ הזה. זה לא מנבא אם מועמדות תידחה, ושום כלי לא יכול. הקובץ שלך נקרא בדפדפן הזה ומעולם לא הועלה."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "זה דורש AI."
 
@@ -22278,7 +22294,7 @@ msgstr "משתמש בהעדפות שלכם ובתפקידים שנמצאו"
 msgid "Uses your stories and applications"
 msgstr "משתמש בסיפורים ובמועמדויות שלכם"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "משתמש ב: {0}"
@@ -23077,7 +23093,7 @@ msgstr "שוליים רחבים"
 msgid "Wider"
 msgstr "רחב יותר"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "רוֹחַב"
 
@@ -23872,7 +23888,7 @@ msgstr "קורות החיים שלך, חי ב"
 msgid "Your resumes and cover letters live here"
 msgstr "קורות החיים והמכתבים המקדימים שלכם נמצאים כאן"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "החיבורים השמורים שלכם דורשים טיפול. תקנו אותם ב־<0>הגדרות › AI</0>, או הוסיפו אחד כאן."
 

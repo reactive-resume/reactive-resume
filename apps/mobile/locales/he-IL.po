@@ -1096,6 +1096,10 @@ msgstr "כל מי שיש לו את הקישור יוכל לראות את קור�
 msgid "API key"
 msgstr "מפתח API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "מפתח API (לא חובה)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "הוגשה"
 msgid "Applied"
 msgstr "הוגש"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "שכר בסיס"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "כתובת אתר בסיסית"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "כתובת URL בסיסית (חובה)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "לא ניתן להעתיק את הקישור הציבורי. יש לנס
 msgid "Couldn't copy the resume. Try again."
 msgstr "לא ניתן היה להעתיק את קורות החיים. נסה שוב."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "לא ניתן היה להעתיק ללוח. נסה שוב."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "לא ניתן היה ליצור את המסמך. נסה שוב."
@@ -2334,6 +2346,10 @@ msgstr "לא ניתן היה לשמור את אזור הזמן. נסה שוב."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "לא ניתן לשמור את הספק הזה. יש לבדוק את החיבור ולנסות שוב."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "לא ניתן היה לשמור את התפקיד במועמדויות. נסה שוב."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "הזן את הכתובת שבה אתה פותח את Reactive Resume בדפדפן. האפליקציה בודקת שזהו שרת Reactive Resume שמאפשר כניסה לאפליקציה לפני שתמשיך."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "הזן את כתובת ה-URL הבסיסית של ה-API של השירות שלך ובדוק שוב."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "יש להזין את כתובת ה-URL הבסיסית של ה-API ללא פרטי התחברות, פרמטרים של שאילתה או מזהי מקטעים."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "אם נעשה שימוש בגישה לאינטרנט, מונחי החיפוש עוברים לשירות החיפוש של השרת שלך ולמנועי החיפוש שבהם הוא משתמש, וקישורים עוברים לאתרים הנקראים."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "אם הגישה לאינטרנט דוחה את המפתח או שהמכסה נוצלה, חיבור הבינה המלאכותית הזה עשוי לחזור על החיפוש באמצעות שירות החיפוש שלו. הדבר עשוי להוסיף בקשות בינה מלאכותית וחיובים."
 
@@ -4325,6 +4347,10 @@ msgstr "התאמת קורות החיים שלי"
 msgid "Match the resume, write the letter, track it"
 msgstr "התאמת קורות החיים, כתיבת המכתב ומעקב"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "תפקידים תואמים"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "מתאים את העובדות שלך"
@@ -4841,6 +4867,10 @@ msgstr "אין התאמות עבור ״{debounced}״. כדאי לנסות מיל
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "אין מסמכים תואמים"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "לא נותרו תפקידים תואמים לבדיקה."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "קורות חיים"
 msgid "Resume + letter · 2 files"
 msgstr "קורות חיים + מכתב · 2 קבצים"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "קורות חיים ומכתב נשלחו ב־{0}"
@@ -6223,7 +6253,7 @@ msgstr "קורות החיים השתנו. יש לבדוק שוב את ההצעו
 msgid "Resume language"
 msgstr "שפת קורות החיים"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "קורות חיים נשלחו ב־{0}"
@@ -6469,6 +6499,10 @@ msgstr "נשמר ב־{0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "תדריכים, תוצאות התאמה וטיוטות שנשמרו"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "נשמר במועמדויות"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "חפש עובדות"
 msgid "Search postings"
 msgstr "חיפוש מודעות"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "חיפוש באינטרנט"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "חפש אזורי זמן"
@@ -6572,6 +6610,10 @@ msgstr "מקטעים"
 msgid "Sections are found"
 msgstr "הסעיפים מזוהים"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "להציג הכול"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "אפשר לראות איך תוכנות גיוס קוראות קורות חיים. שום דבר לא נשמר."
@@ -6579,6 +6621,10 @@ msgstr "אפשר לראות איך תוכנות גיוס קוראות קורות
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "הצגה בעמוד"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "להציג תפקידים תואמים"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "שליחת קישור לאיפוס"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "שלח את קורות החיים עצמם ולא עטיפת תיק עבודות."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "לשלוח את השאילתה הזו בדיוק לספק החיפוש שלך באינטרנט?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "לשלוח אל {label}?"
@@ -6639,7 +6689,7 @@ msgstr "שולח את המודעה וקורות החיים אל {0}, שעשוי 
 msgid "Sent before"
 msgstr "נשלח בעבר"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "נשלח ב־{0}"
@@ -6898,6 +6948,10 @@ msgstr "מצב"
 msgid "Skills"
 msgstr "מיומנויות"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "דלג"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "האטת הנפשות פי 5"
@@ -7102,7 +7156,7 @@ msgstr "הצעת תפקידים לפי קורות החיים שלי"
 msgid "Suggest the {0} edit again"
 msgstr "הצעה חוזרת של השינוי {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "מוצע עבור {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "הבדיקה נכשלה"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "הבדיקה שולחת בקשה קצרה אחת אל {host} עם המפתח הזה."
+msgid "Test sends one short request to {host}."
+msgstr "במהלך הבדיקה נשלחת בקשה קצרה אחת אל {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "דף אינטרנט"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "הגדרות עמוד האינטרנט"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "מחקר ברשת"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "מחקר באינטרנט · נסה שוב"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "מחקר באינטרנט · הגדרה"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

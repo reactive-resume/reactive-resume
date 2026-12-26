@@ -7,10 +7,12 @@ import * as forme from "@formepdf/core/worker";
 import subsetWasmUrl from "harfbuzzjs/dist/harfbuzz-subset.wasm?url";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { createFontPreparer, createFontSubsetter } from "./forme/font-subset";
-import { loadFonts } from "./forme/fonts";
-import { assertPdfFonts, lostCharacters, renderResume, resumeFontRequests } from "./forme/render";
+import { createPreviewImageLoader } from "./forme/preview-image";
+import { assertPdfFonts, lostCharacters, renderResume } from "./forme/render";
 
 export type CreateResumePdfBlobOptions = {
+	/** Only for transient previews. Downloads, print and file-level checks must keep export repairs. */
+	previewOnly?: boolean | undefined;
 	data: ResumeData;
 	fontMirrorUrl?: string | undefined;
 	template?: Template | undefined;
@@ -24,42 +26,48 @@ export type CreateResumePdfBlobOptions = {
 	onLostCharacters?: ((characters: string[]) => void) | undefined;
 };
 
+// Keep a failed fetch out of Forme's single, permanently memoized init promise. Some static hosts
+// serve WASM as ordinary binary data; only the registered MIME type supports streaming compilation.
+async function compileWasm(url: string) {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`Couldn't load the PDF engine (HTTP ${response.status}).`);
+	if (response.headers.get("content-type") === "application/wasm" && typeof WebAssembly.compileStreaming === "function")
+		return WebAssembly.compileStreaming(response);
+	return WebAssembly.compile(await response.arrayBuffer());
+}
+
 // Fonts cut to each document's characters and encoded once: whole CJK faces, which Forme encodes byte by byte on
 // every render, made each render of a CJK resume take seconds (#3593). If harfbuzz can't load, fonts go whole.
 let fontPreparer: Promise<ReturnType<typeof createFontPreparer>> | undefined;
 const loadFontPreparer = () =>
-	(fontPreparer ??= fetch(subsetWasmUrl)
-		.then((response) => response.arrayBuffer())
+	(fontPreparer ??= compileWasm(subsetWasmUrl)
 		.then(createFontSubsetter)
 		.catch(() => null)
 		.then(createFontPreparer));
 
 // The engine downloads with the first PDF, not with the app, and while that PDF's fonts download.
-let engine: Promise<unknown> | undefined;
+let engine: Promise<void> | undefined;
 const loadEngine = () =>
-	(engine ??= forme.init(wasmUrl).catch((error: unknown) => {
-		// A failed download may succeed next time.
-		engine = undefined;
-		throw error;
-	}));
+	(engine ??= compileWasm(wasmUrl)
+		.then((module) => forme.init(module))
+		.catch((error: unknown) => {
+			// A failed download may succeed next time.
+			engine = undefined;
+			throw error;
+		}));
 
-/**
- * Starts downloading the engine and a resume's fonts, so they arrive while the caller prepares the rest of its
- * render (section titles in its language); the render then finds them cached.
- */
-export const preloadResumePdf = (data: ResumeData, fontMirrorUrl?: string) => {
-	loadEngine().catch(() => undefined);
-	void loadFontPreparer();
-	void loadFonts(resumeFontRequests(parseResumeData(data)), undefined, fontMirrorUrl);
-};
+const loadPreviewImage = createPreviewImageLoader();
 
 export const createResumePdfBlob = async ({
 	onPageMap,
 	onLostCharacters,
 	...input
 }: CreateResumePdfBlobOptions): Promise<Blob> => {
+	// One parse supplies the template and its font requests while the engine loads.
 	const data = parseResumeData(input.data);
-	const ready = Promise.all([loadEngine(), loadFontPreparer()]);
+	const ready = loadEngine();
+	// HarfBuzz can prepare each font while the larger layout engine is still downloading.
+	const fonts = loadFontPreparer();
 	// A failed engine download surfaces from the render; this only keeps it from being reported unhandled.
 	ready.catch(() => undefined);
 	const result = await renderResume(
@@ -68,13 +76,13 @@ export const createResumePdfBlob = async ({
 				await ready;
 				return forme.renderSerializedDocWithLayout(document);
 			},
-			prepareFont: async (bytes, text) => (await ready)[1](bytes, text),
+			prepareFont: async (bytes, text) => (await fonts)(bytes, text),
 		},
-		{ ...input, data },
+		{ ...input, data, loadImage: input.previewOnly ? loadPreviewImage : undefined },
 	);
 	assertPdfFonts(result, input.fontMirrorUrl);
-	const { pdf, pageMap, warnings } = result;
-	onPageMap?.(pageMap);
+	const { pdf, warnings } = result;
+	onPageMap?.(result.pageMap);
 	const lost = lostCharacters(warnings);
 	if (lost) onLostCharacters?.(lost);
 	return new Blob([pdf as Uint8Array<ArrayBuffer>], { type: "application/pdf" });

@@ -3,6 +3,7 @@ import type { PageMap, PageMapNode } from "@reactive-resume/pdf/page-map";
 import type { SectionType } from "@reactive-resume/schema/resume/data";
 import type { MouseEvent } from "react";
 import { Trans } from "@lingui/react/macro";
+import { memo } from "react";
 import { cn } from "@reactive-resume/utils/style";
 import { isSameSelection, useEditorStore } from "./store";
 import { useEditorMode } from "./use-editor-mode";
@@ -34,7 +35,7 @@ const readSelection = (element: HTMLElement): EditorSelection | null => {
  * Pointer layer over one rendered page: hovering a block outlines it, clicking opens it in the panel, and what the
  * panel has open is outlined in accent and named on a tag: an entry, or a whole section while its list is open.
  */
-export function PageOverlay({ pageIndex, pageMap, onSelect }: PageOverlayProps) {
+export const PageOverlay = memo(function PageOverlay({ pageIndex, pageMap, onSelect }: PageOverlayProps) {
 	const selection = useEditorStore((state) => state.selection);
 	const styleHighlight = useEditorStore((state) => state.styleHighlight);
 	// Only Write edits the entry: Design and Check keep the outline but say nothing about editing.
@@ -132,7 +133,7 @@ export function PageOverlay({ pageIndex, pageMap, onSelect }: PageOverlayProps) 
 				))}
 		</>
 	);
-}
+});
 
 /** What a tag says: the section, and for an entry its name after it ("Experience · Northwind Labs"). */
 function SelectionName({ node }: { node: PageMapNode }) {

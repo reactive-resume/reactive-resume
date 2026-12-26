@@ -9,8 +9,8 @@ import { useState } from "react";
 import { Keyboard, View } from "react-native";
 import { type ClosedReason, sentStepHref, useApplicationActions } from "./actions";
 import { type Application, CLOSED_REASONS, dayMonth, outcomeLabel, PIPELINE, stageDate, stageLabel } from "./model";
-import { markApplied, type SentCandidate, sentCandidates, useApplication } from "@/data";
-import { now, timeZone } from "@/data/clock";
+import { markApplied, type SentCandidate, sentCandidates, useApplication, useApplicationTimeZone } from "@/data";
+import { now } from "@/data/clock";
 import {
 	Badge,
 	Button,
@@ -72,7 +72,7 @@ export function StageSheet() {
 function StagesStep({ app, onStep }: { app: Application; onStep: (step: Step) => void }) {
 	const router = useRouter();
 	const actions = useApplicationActions();
-	const zone = timeZone();
+	const zone = "UTC";
 	const line = (status: ApplicationStatus) => {
 		if (status === app.status) {
 			const since = stageDate(app, status);
@@ -117,7 +117,7 @@ function StagesStep({ app, onStep }: { app: Application; onStep: (step: Step) =>
 function SentStep({ app, queue }: { app: Application; queue: readonly string[] }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const zone = timeZone();
+	const zone = useApplicationTimeZone();
 	const candidates = useQuery({
 		queryKey: ["sent-candidates", app.id],
 		queryFn: () => sentCandidates(app.id),
@@ -137,7 +137,7 @@ function SentStep({ app, queue }: { app: Application; queue: readonly string[] }
 	const confirm = async () => {
 		setSaving(true);
 		try {
-			await markApplied(app.id, { resumeVersion: pick("resume"), letterVersion: pick("letter") });
+			await markApplied(app.id, { resumeVersion: pick("resume"), letterVersion: pick("letter") }, zone);
 		} catch {
 			setSaving(false);
 			haptic("error");
@@ -215,7 +215,7 @@ function SentStep({ app, queue }: { app: Application; queue: readonly string[] }
 function CloseStep({ app }: { app: Application }) {
 	const router = useRouter();
 	const actions = useApplicationActions();
-	const zone = timeZone();
+	const zone = "UTC";
 	const quiet =
 		app.status !== "offer" &&
 		now().getTime() - (stageDate(app, app.status) ?? new Date(app.updatedAt)).getTime() > 30 * DAY_MS;

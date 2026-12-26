@@ -152,7 +152,7 @@ doesn't show:
 
 The PDF engine accepts these without an error but doesn't draw them:
 
-- Rotation (`transform: rotate(...)`). The picture's Rotation control is disabled while the PDF engine lacks support.
+- Rotation (`transform: rotate(...)`). Photo settings have no Rotation control while the PDF engine lacks support.
 - Dashed and dotted borders. They draw as solid lines.
 - Percentages for padding, margin, gaps and font sizes. Percentages work only for `width`, `height`, their `min-` and
   `max-` forms, `flex-basis`, `left` and `right`.
@@ -362,6 +362,51 @@ section[type="experience"] field[name="company"] {
   color: var(--resume-primary-color);
 }
 ```
+
+Each section type has its own field names. A field is only on the page when the entry has a value for it.
+
+| Section type     | Field names                                                              |
+| ---------------- | ------------------------------------------------------------------------ |
+| `summary`        | `content`                                                                |
+| `profiles`       | `network`, `username`                                                    |
+| `experience`     | `company`, `position`, `location`, `period`, `description`               |
+| `education`      | `school`, `area`, `degree`, `grade`, `location`, `period`, `description` |
+| `projects`       | `name`, `period`, `description`                                          |
+| `skills`         | `name`, `proficiency`, `keywords`                                        |
+| `languages`      | `language`, `fluency`                                                    |
+| `interests`      | `name`, `keywords`                                                       |
+| `awards`         | `title`, `date`, `awarder`, `description`                                |
+| `certifications` | `title`, `date`, `issuer`, `description`                                 |
+| `publications`   | `title`, `date`, `publisher`, `description`                              |
+| `volunteer`      | `organization`, `location`, `period`, `description`                      |
+| `references`     | `name`, `position`, `phone`, `description`                               |
+
+For example, to stop skill names from printing in bold:
+
+```css
+section[type="skills"] field[name="name"] {
+  font-weight: normal;
+}
+```
+
+In the header, each `contact-item` has a `name` of `email`, `phone`, `location`, `website` or `custom` (for custom
+fields), so `contact-item[name="email"]` targets the email address.
+
+Icons appear in contact items, section headings, entry headers (on skills, profiles and interests) and skill or
+language levels. They accept `color`, `opacity` and `font-size`, which sets the icon's size:
+
+```css
+header icon {
+  color: var(--resume-primary-color);
+}
+
+section-heading icon {
+  font-size: 12pt;
+}
+```
+
+`display: none` doesn't apply to icons. To hide them, use the icon settings in **Design → Page** instead (see
+[Selecting page format](/guides/selecting-page-format#show-or-hide-icons-and-link-underlines)).
 
 ### Control page breaks and page size
 

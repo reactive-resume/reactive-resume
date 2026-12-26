@@ -2,6 +2,9 @@
 export const PREPARE_LEADS = ["24h", "2h", "morning"] as const;
 export type PrepareLead = (typeof PREPARE_LEADS)[number];
 
+/** Bound the number of postings and the duration of one owner lock during a review. */
+export const OPPORTUNITY_BATCH_SIZE = 100;
+
 /**
  * When a briefing runs: 24 or 2 hours before the interview, or 08:00 on its day in `timezone` (or 2 hours before, for
  * an interview that starts before 10:00).
@@ -43,4 +46,30 @@ export function firstFutureLead(
 		if (runAt.getTime() > now.getTime()) return { lead, runAt };
 	}
 	return null;
+}
+
+type DiscoveryResult = {
+	id: string;
+	discoverySource: { query: string } | null;
+	trackedApplicationId: string | null;
+};
+
+/**
+ * Notices record a search, not a snapshot of its results. An undoable dismissal hides the role immediately.
+ * Keep older roles without a source in the full list and keep other searches available while filtering.
+ */
+export function pendingOpportunities<T extends DiscoveryResult>(
+	rows: readonly T[] | undefined,
+	query: string | null,
+	hidden?: ReadonlySet<string>,
+) {
+	const roles: T[] = [];
+	const queries = new Set<string>();
+	for (const row of rows ?? []) {
+		if (row.trackedApplicationId || hidden?.has(row.id)) continue;
+		const source = row.discoverySource?.query;
+		if (source !== undefined) queries.add(source);
+		if (query === null || query === source) roles.push(row);
+	}
+	return { roles, queries };
 }

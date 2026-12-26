@@ -17,22 +17,23 @@ import {
 	connectionName,
 	handOffPrompt,
 	titleFor,
-	useCoachKnowledge,
 	useConversationDate,
 	usedFor,
+	useWebSearch,
+	WebResearchChip,
 } from "./coach-thread";
-import { useProfile } from "./knowledge/preferences";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { ScheduleRows, ScheduleSheetFor, useSchedules } from "./schedules";
 import { ContextChip, useCareerTime, useNow } from "./shared";
+import { useKnowledgeSummary } from "./use-knowledge-summary";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Columns, Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { collectInterviews, upcomingInterviews } from "@/features/applications/interviews";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationAgenda } from "@/features/applications/queries";
 import { ModelMenu } from "@/features/assistant/chat-chrome";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { toastError } from "@/libs/error-message";
@@ -45,14 +46,12 @@ type ScheduleUrl = { schedule: string | undefined; onScheduleChange: (schedule: 
 export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 	const schedules = useSchedules();
 	const profile = useQuery(orpc.career.profile.queryOptions());
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
+	const knowledge = useKnowledgeSummary();
 	const empty =
 		profile.isSuccess &&
-		facts.isSuccess &&
-		stories.isSuccess &&
-		facts.data.every((fact) => fact.status === "forgotten") &&
-		stories.data.length === 0 &&
+		knowledge.isSuccess &&
+		knowledge.data.factCount === 0 &&
+		knowledge.data.storyCount === 0 &&
 		profile.data.targetRoles.length === 0 &&
 		profile.data.locations.length === 0 &&
 		!profile.data.priorities &&
@@ -126,22 +125,29 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 
 // ---- The coach, as an invitation ----
 
-type Chips = { application: boolean; memory: boolean };
+type Chips = { application: boolean; memory: boolean; web: boolean };
 
 /** A question, what the coach can see, a composer, then starters that say what they use. Sending opens the conversation (C4). */
-function CoachInvitation() {
+export function CoachInvitation() {
 	const navigate = useNavigate();
 	const providers = useHasUsableAiProvider();
-	const knowledge = useCoachKnowledge(null);
+	const knowledge = useKnowledgeSummary();
 	const starters = useStarters();
-	const [chips, setChips] = useState<Chips>({ application: true, memory: true });
+	const [chips, setChips] = useState<Chips>({ application: true, memory: true, web: false });
 	const [providerId, setProviderId] = useState<string | null>(null);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [sending, setSending] = useState(false);
 	const usable = providers.usableProviders;
 	const provider = usable.find((item) => item.id === providerId) ?? usable[0];
+	const web = useWebSearch(provider);
 	const blocked = !provider || (chips.memory && (knowledge.isPending || knowledge.isError));
-	const context = { document: true, posting: true, application: chips.application, memory: chips.memory, web: false };
+	const context = {
+		document: true,
+		posting: true,
+		application: chips.application,
+		memory: chips.memory,
+		web: chips.web && web.canSearch,
+	};
 
 	/** Starts the conversation here, leaves the message for its page and opens it; false keeps the text in the box. */
 	const send = async (text: string, attachments: Parameters<typeof handOffPrompt>[1]["attachments"] = []) => {
@@ -150,11 +156,18 @@ function CoachInvitation() {
 		try {
 			const thread = await client.agent.threads.start({ scope: "career", aiProviderId: provider.id });
 			try {
-				localStorage.setItem(`career-context:${thread.id}`, JSON.stringify({ ...chips, web: false, offers: true }));
+				localStorage.setItem(
+					`career-context:${thread.id}`,
+					JSON.stringify({ ...chips, web: context.web, offers: true }),
+				);
 			} catch {
-				// A convenience: the conversation page falls back to its defaults.
+				// The in-memory handoff keeps the selected context even without browser storage.
 			}
-			handOffPrompt(thread.id, { text, attachments, used: usedFor(knowledge, context) });
+			handOffPrompt(thread.id, {
+				text,
+				attachments,
+				used: usedFor(knowledge.data ?? { active: [], stories: [] }, context),
+			});
 			void navigate({ to: "/dashboard/career/coach/{-$conversationId}", params: { conversationId: thread.id } });
 			return true;
 		} catch (error) {
@@ -165,22 +178,24 @@ function CoachInvitation() {
 		}
 	};
 
-	const facts = knowledge.kept;
+	const facts = knowledge.data?.factCount ?? 0;
 
 	return (
 		<section aria-labelledby="career-coach-title">
 			<h2 id="career-coach-title" className="pt-2 t-section-title">
 				<Trans>What's on your mind about your search?</Trans>
 			</h2>
-			<p className="pt-1.5 text-sm text-ink-2">
-				{chips.memory
-					? plural(facts, {
-							one: "The coach can see your applications, documents and # Knowledge fact.",
-							other: "The coach can see your applications, documents and # Knowledge facts.",
-						})
-					: t`The coach can see your applications and documents. Knowledge is off for this message.`}
-			</p>
-			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
+			{chips.application && (
+				<p className="pt-1.5 text-sm text-ink-2">
+					{chips.memory
+						? plural(facts, {
+								one: "The coach can see your applications, documents and # Knowledge fact.",
+								other: "The coach can see your applications, documents and # Knowledge facts.",
+							})
+						: t`The coach can see your applications and documents. Knowledge is off for this message.`}
+				</p>
+			)}
+			{chips.memory && knowledge.isError && <CareerLoadError onRetry={() => void knowledge.refetch()} />}
 			<div className="mt-5 [&>div]:p-0!">
 				<Composer
 					variant="sheet"
@@ -210,6 +225,12 @@ function CoachInvitation() {
 								onPressedChange={(memory) => setChips({ ...chips, memory })}
 								label={t`Knowledge`}
 								tooltip={t`Facts, stories and preferences that are switched on in Knowledge`}
+							/>
+							<WebResearchChip
+								status={web.status}
+								fallbackLabel={web.fallbackLabel}
+								pressed={chips.web}
+								onPressedChange={(web) => setChips({ ...chips, web })}
 							/>
 						</>
 					}
@@ -259,12 +280,12 @@ type StarterKind = CoachStarter | { kind: "week" };
  * whenever an application is open (follow-ups and deadlines), ahead of the new-roles question.
  */
 function useStarters(): Starter[] {
-	const applications = useQuery(applicationsListQueryOptions());
-	const opportunities = useQuery(orpc.career.opportunities.queryOptions({ input: {} }));
+	const applications = useApplicationAgenda("career");
+	const summary = useKnowledgeSummary();
 	const now = useNow();
-	const { attention } = useApplicationsNeedingAttention(now);
+	const { attention } = useApplicationsNeedingAttention(now, applications.data?.items);
 	const { format } = useCareerTime();
-	const open = (applications.data ?? []).filter((application) => application.status !== "closed");
+	const open = (applications.data?.items ?? []).filter((application) => application.status !== "closed");
 	const next = upcomingInterviews(collectInterviews(open))[0];
 	const offered = open.filter((application) => application.status === "offer");
 	const today = <Link to="/dashboard" />;
@@ -367,7 +388,7 @@ function useStarters(): Starter[] {
 	});
 	const lead = base.filter((starter) => starter.kind === "interview" || starter.kind === "offers");
 	const rest = base.filter((starter) => starter.kind !== "interview" && starter.kind !== "offers");
-	const roles = (opportunities.data ?? []).some((row) => !row.trackedApplicationId);
+	const roles = summary.data?.hasPendingRoles;
 	const kinds: StarterKind[] = [
 		...lead,
 		...(open.length > 0 ? [{ kind: "week" } as const] : []),
@@ -405,7 +426,7 @@ function StartersWithoutAi() {
 
 function RecentConversations({ noAi }: { noAi: boolean }) {
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
-	const applications = useQuery(applicationsListQueryOptions());
+	const applications = useApplicationAgenda("career");
 	const when = useConversationDate();
 	const recent = (threads.data ?? []).filter((thread) => thread.scope === "career").slice(0, 2);
 	if (!threads.isSuccess) return null;
@@ -423,7 +444,7 @@ function RecentConversations({ noAi }: { noAi: boolean }) {
 			</section>
 		) : null;
 	const company = (id: string | null) =>
-		id ? applications.data?.find((application) => application.id === id)?.company : undefined;
+		id ? applications.data?.items.find((application) => application.id === id)?.company : undefined;
 	return (
 		<section>
 			<SectionHeading
@@ -465,10 +486,8 @@ function CareerAside({
 	onScheduleChange: (schedule: string | undefined) => void;
 	noAi: boolean;
 }) {
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
-	const { profile } = useProfile();
-	const factCount = facts.data?.filter((fact) => fact.status !== "forgotten").length;
+	const knowledge = useKnowledgeSummary();
+	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const count = (value: number | undefined) =>
 		!value ? undefined : <span className="t-mono text-ink-3">{i18n.number(value)}</span>;
 
@@ -503,14 +522,14 @@ function CareerAside({
 					render={<Link to="/dashboard/career/knowledge/facts" />}
 					title={<Trans>Facts</Trans>}
 					subtitle={<Trans>What you've done, in your words</Trans>}
-					value={count(factCount)}
+					value={count(knowledge.data?.factCount)}
 					caret
 				/>
 				<ListRow
 					render={<Link to="/dashboard/career/knowledge/stories/{-$storyId}" params={{ storyId: undefined }} />}
 					title={<Trans>Stories</Trans>}
 					subtitle={<Trans>Ready to tell in interviews</Trans>}
-					value={count(stories.data?.length)}
+					value={count(knowledge.data?.storyCount)}
 					caret
 				/>
 				<ListRow

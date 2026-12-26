@@ -16,31 +16,19 @@ type SemanticRenderProviderProps = {
 const EMPTY_NODE = Object.freeze({}) satisfies ResolvedPdfNodePresentation;
 const SemanticRenderContext = createContext<{
 	presentation: ResolvedResumePresentation;
-	renderedNodeKeys: ReadonlySet<string>;
-	sourceNodeKeys: ReadonlySet<string>;
 	renderedChildKeys: ReadonlyMap<string, readonly string[]>;
 	sourceChildKeys: ReadonlyMap<string, readonly string[]>;
-	sourceNodes: readonly SemanticNode[];
+	sections: readonly SemanticNode[];
 	renderOrder: ReadonlyMap<string, number>;
 } | null>(null);
 const SemanticNodeKeyContext = createContext<string | undefined>(undefined);
 
-const flattenTree = (root: SemanticNode): SemanticNode[] => {
-	const nodes: SemanticNode[] = [];
-	const visit = (node: SemanticNode) => {
-		nodes.push(node);
-		for (const child of node.children) visit(child);
-	};
-	visit(root);
-	return nodes;
-};
-
-const indexRenderTree = (root: SemanticNode) => {
-	const keys = new Set<string>();
+const indexTree = (root: SemanticNode) => {
+	const sections: SemanticNode[] = [];
 	const childKeys = new Map<string, readonly string[]>();
 	const order = new Map<string, number>();
 	const visit = (node: SemanticNode) => {
-		keys.add(node.key);
+		if (node.kind === "section") sections.push(node);
 		order.set(node.key, order.size);
 		childKeys.set(
 			node.key,
@@ -49,11 +37,7 @@ const indexRenderTree = (root: SemanticNode) => {
 		for (const child of node.children) visit(child);
 	};
 	visit(root);
-	return {
-		renderedNodeKeys: keys as ReadonlySet<string>,
-		renderedChildKeys: childKeys as ReadonlyMap<string, readonly string[]>,
-		renderOrder: order as ReadonlyMap<string, number>,
-	};
+	return { sections, childKeys, order };
 };
 
 export function SemanticRenderProvider({
@@ -62,22 +46,20 @@ export function SemanticRenderProvider({
 	renderTree,
 	children,
 }: SemanticRenderProviderProps) {
-	const treeIndex = useMemo(() => indexRenderTree(renderTree), [renderTree]);
-	const sourceNodes = useMemo(() => flattenTree(sourceTree), [sourceTree]);
-	const sourceNodeKeys = useMemo(
-		() => new Set(sourceNodes.map(({ key }) => key)) as ReadonlySet<string>,
-		[sourceNodes],
-	);
-	const sourceChildKeys = useMemo(
-		() =>
-			new Map(
-				sourceNodes.map(({ key, children: sourceChildren }) => [key, sourceChildren.map(({ key }) => key)]),
-			) as ReadonlyMap<string, readonly string[]>,
-		[sourceNodes],
+	const source = useMemo(() => indexTree(sourceTree), [sourceTree]);
+	const rendered = useMemo(
+		() => (renderTree === sourceTree ? source : indexTree(renderTree)),
+		[renderTree, source, sourceTree],
 	);
 	const value = useMemo(
-		() => ({ presentation, sourceNodeKeys, sourceChildKeys, sourceNodes, ...treeIndex }),
-		[presentation, sourceChildKeys, sourceNodeKeys, sourceNodes, treeIndex],
+		() => ({
+			presentation,
+			sections: source.sections,
+			sourceChildKeys: source.childKeys,
+			renderedChildKeys: rendered.childKeys,
+			renderOrder: rendered.order,
+		}),
+		[presentation, rendered, source],
 	);
 	return <SemanticRenderContext.Provider value={value}>{children}</SemanticRenderContext.Provider>;
 }
@@ -91,17 +73,17 @@ export function useResolvedNode(nodeKey: string | undefined): ResolvedPdfNodePre
 export const useSemanticNodeVisible = (nodeKey: string | undefined): boolean => {
 	const context = use(SemanticRenderContext);
 	if (!context || !nodeKey) return true;
-	return context.renderedNodeKeys.has(nodeKey);
+	return context.renderedChildKeys.has(nodeKey);
 };
 
 export const useSemanticNodeExists = (nodeKey: string | undefined): boolean => {
 	const context = use(SemanticRenderContext);
-	return Boolean(nodeKey && context?.sourceNodeKeys.has(nodeKey));
+	return Boolean(nodeKey && context?.sourceChildKeys.has(nodeKey));
 };
 
 export const useRenderedChildKeys = (nodeKey: string | undefined): readonly string[] | undefined => {
 	const context = use(SemanticRenderContext);
-	if (!context || !nodeKey) return undefined;
+	if (!context || !nodeKey || context.renderedChildKeys === context.sourceChildKeys) return undefined;
 	const rendered = context.renderedChildKeys.get(nodeKey) ?? [];
 	const source = context.sourceChildKeys.get(nodeKey) ?? [];
 	return rendered.length === source.length && rendered.every((key, index) => key === source[index])
@@ -128,9 +110,7 @@ export const projectRenderedChildren = <T,>(
 
 export const useSemanticSectionNodeKey = (pageNodeKey: string, sectionId: string): string => {
 	const context = use(SemanticRenderContext);
-	const section = context?.sourceNodes.find(
-		(node) => node.kind === "section" && node.id === sectionId && node.key.startsWith(`${pageNodeKey}/`),
-	);
+	const section = context?.sections.find((node) => node.id === sectionId && node.key.startsWith(`${pageNodeKey}/`));
 	return section?.key ?? semanticNodeKeys.section(semanticNodeKeys.region(pageNodeKey, "main"), sectionId);
 };
 
@@ -139,14 +119,13 @@ export const useRenderedSectionIds = (pageNodeKey: string, authoredIds: readonly
 	if (!context) return [...authoredIds];
 
 	const authored = new Set(authoredIds);
-	return context.sourceNodes
+	return context.sections
 		.filter(
 			(node) =>
-				node.kind === "section" &&
 				node.id !== undefined &&
 				authored.has(node.id) &&
 				node.key.startsWith(`${pageNodeKey}/`) &&
-				context.renderedNodeKeys.has(node.key),
+				context.renderedChildKeys.has(node.key),
 		)
 		.sort(
 			(left, right) =>
@@ -166,10 +145,10 @@ export const useSemanticNodeBindings = () => {
 		},
 		isNodeVisible: (nodeKey: string | undefined): boolean => {
 			if (!context || !nodeKey) return true;
-			return context.renderedNodeKeys.has(nodeKey);
+			return context.renderedChildKeys.has(nodeKey);
 		},
 		renderedChildKeysFor: (nodeKey: string | undefined): readonly string[] | undefined => {
-			if (!context || !nodeKey) return undefined;
+			if (!context || !nodeKey || context.renderedChildKeys === context.sourceChildKeys) return undefined;
 			const rendered = context.renderedChildKeys.get(nodeKey) ?? [];
 			const source = context.sourceChildKeys.get(nodeKey) ?? [];
 			return rendered.length === source.length && rendered.every((key, index) => key === source[index])

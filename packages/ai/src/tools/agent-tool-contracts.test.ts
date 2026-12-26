@@ -4,6 +4,7 @@ import {
 	agentApprovalRequests,
 	agentReadPostings,
 	agentWebSources,
+	citedFactIds,
 	proposeResumeEditsInputSchema,
 } from "./agent-tool-contracts";
 
@@ -208,4 +209,17 @@ it("preserves deduplicated retrieved sources after serialization and ignores fai
 		{ url: "https://company.example/job", title: "Company job", kind: "native" },
 		{ url: "https://careers.example/role", title: "Role", kind: "search" },
 	]);
+});
+
+it("deduplicates Knowledge citations across tool outputs in a stable lookup order", () => {
+	const first = { kind: "fact", id: "first" };
+	const second = { kind: "fact", id: "second" };
+	expect(
+		citedFactIds([
+			{ edits: [{ evidence: [second, { kind: "passage", location: "Summary", text: "Example" }] }, {}] },
+			{ requirements: [{ evidence: [first, second] }] },
+			undefined,
+		]),
+	).toEqual(["first", "second"]);
+	expect(citedFactIds([{ edits: [{}] }])).toEqual([]);
 });

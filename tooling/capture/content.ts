@@ -4,12 +4,15 @@ import { capturePostingUrl, postingCaptureSchema } from "@reactive-resume/schema
 /** Runs only in the extension's isolated world, for the active top-level tab. No page code or credentials are read. */
 export function captureDocument(doc: Document, address: string) {
 	const text = (html: string) => {
-		const template = doc.createElement("template");
-		template.innerHTML = html.replace(/<\/(?:p|div|li|h[1-6]|section)>|<br\s*\/?>/gi, "\n");
-		template.content
+		// Parse in a detached document with no browsing context. Never insert employer HTML into the page.
+		const markup = html.replace(/<\/(?:p|div|li|h[1-6]|section)>|<br\s*\/?>/gi, "\n");
+		const parsed = new DOMParser().parseFromString("<template>" + markup + "</template>", "text/html");
+		const fragment = parsed.querySelector("template")?.content;
+		if (!fragment) return "";
+		fragment
 			.querySelectorAll("script,style,noscript,template,input,textarea,select,button,form,nav,footer,aside,[hidden]")
 			.forEach((node) => node.remove());
-		return template.content.textContent?.trim() ?? "";
+		return fragment.textContent?.trim() ?? "";
 	};
 	const scripts = Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
 		.slice(0, 20)
@@ -60,12 +63,15 @@ export function captureDocument(doc: Document, address: string) {
 	};
 	if (range && !range.collapsed) visit(range.commonAncestorContainer);
 	// No whole-page fallback: navigation, chat, account panels and form fields are outside the posting.
-	const description = page?.description || selected.join("").trim();
+	const selectionText = selected.join("").trim();
+	// An explicit selection may be a different job on a results page. Never mix in unrelated metadata.
+	const posting = selectionText ? null : page;
+	const description = selectionText || posting?.description || "";
 	return postingCaptureSchema.parse({
 		url: capturePostingUrl(address),
-		role: (page?.role || doc.title).slice(0, 500),
-		company: (page?.company ?? "").slice(0, 500),
-		location: (page?.location ?? "").slice(0, 500),
+		role: (posting?.role ?? "").slice(0, 500),
+		company: (posting?.company ?? "").slice(0, 500),
+		location: (posting?.location ?? "").slice(0, 500),
 		description: description.slice(0, 20_000),
 		truncated: description.length > 20_000,
 	});

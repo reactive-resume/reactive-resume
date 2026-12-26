@@ -1,10 +1,12 @@
 import type { CareerProfileUpdate } from "@reactive-resume/schema/career";
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { careerProfileUpdateSchema } from "@reactive-resume/schema/career";
-import { priorityItems, movePriority } from "./model";
+import { parseAmount } from "@reactive-resume/utils/amount";
+import { amountEntry, priorityItems, movePriority } from "./model";
 import { ResourceState, useCareerLeaveGuard } from "./shared";
 import {
 	ensureApproved,
@@ -49,7 +51,7 @@ function PreferencesContent() {
 				: edit === "work"
 					? (query.data?.maxOfficeDays?.toString() ?? "")
 					: edit === "pay"
-						? (query.data?.minBase.amount?.toString() ?? "")
+						? amountEntry(query.data?.minBase.amount, i18n.locale)
 						: "",
 	);
 	const [failure, setFailure] = useState<string | null>(null);
@@ -89,7 +91,7 @@ function PreferencesContent() {
 				: edit === "work"
 					? (profile?.maxOfficeDays?.toString() ?? "")
 					: edit === "pay"
-						? (profile?.minBase.amount?.toString() ?? "")
+						? amountEntry(profile?.minBase.amount, i18n.locale)
 						: "";
 	const guard = useCareerLeaveGuard(!!edit && value !== initialValue);
 	const open = (key: string, _initial: string) => {
@@ -115,11 +117,12 @@ function PreferencesContent() {
 			};
 		if (edit === "work") patch = { maxOfficeDays: value === "" ? null : Number(value) };
 		if (edit === "pay") {
-			if (value !== "" && !/^\d+$/.test(value)) {
+			const amount = parseAmount(value, i18n.locale);
+			if (amount === undefined) {
 				setFailure(t`Enter a full amount, such as 95000. Your previous amount is unchanged.`);
 				return;
 			}
-			patch = { minBase: { ...profile.minBase, amount: value === "" ? null : Number(value) } };
+			patch = { minBase: { ...profile.minBase, amount } };
 		}
 		const parsed = careerProfileUpdateSchema.safeParse(patch);
 		if (!parsed.success) {

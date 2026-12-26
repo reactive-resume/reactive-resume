@@ -1,7 +1,7 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { CommandLoading, useCommandState } from "cmdk";
 import { useEffect, useState } from "react";
@@ -10,6 +10,7 @@ import { CommandGroup, CommandItem } from "@reactive-resume/ui/components/comman
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { useCommandPaletteStore } from "../store";
 import { BaseCommandGroup, RowNote } from "./base";
+import { initialDocumentSearch } from "./document-search";
 import { CreateItems } from "./navigation";
 import { useDialogStore } from "@/dialogs/store";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
@@ -49,12 +50,18 @@ const applicationValues = (application: Application) => [
  * a library of thousands of documents isn't loaded to find a few.
  */
 function useDocumentSearch(search: string, type: "resume" | "letter", limit: number, enabled = true, offset = 0) {
+	const queryClient = useQueryClient();
 	const [q] = useDebounceValue(search.trim().slice(0, 500), 200);
 	const tooLong = search.trim().length > 500;
+	const input = { type, q, limit, offset };
 	const query = useQuery({
 		...orpc.documents.list.queryOptions({
-			input: { type, q, limit, offset, sort: "edited", tags: [], trashed: false },
+			input: { ...input, sort: "edited", tags: [], trashed: false },
 		}),
+		...initialDocumentSearch(queryClient, input),
+		// Keep backing up through a search fast, without retaining five minutes of typed queries.
+		gcTime: 30_000,
+		staleTime: 30_000,
 		// Typed text waits for its own search; it never fetches the unfiltered list first.
 		enabled: enabled && !tooLong && (q !== "" || search.trim() === ""),
 		placeholderData: (previous) => previous,
@@ -272,11 +279,12 @@ function RootMatches() {
 export function RecentItems() {
 	const navigate = useNavigate();
 	const reset = useCommandPaletteStore((state) => state.reset);
-	const { data: documents } = useQuery(
-		orpc.documents.list.queryOptions({
-			input: { type: "all", q: "", limit: RECENT, offset: 0, sort: "edited", tags: [], trashed: false },
-		}),
-	);
+	const queryClient = useQueryClient();
+	const { data: documents } = useQuery({
+		// Use the same key as Today.
+		...orpc.documents.list.queryOptions({ input: { sort: "edited", limit: RECENT } }),
+		...initialDocumentSearch(queryClient, { type: "all", q: "", limit: RECENT, offset: 0 }),
+	});
 	const { data: applications } = useQuery(applicationsListQueryOptions());
 	const recent = [
 		...(documents ?? []).map((document) => ({ at: document.editedAt, document, application: undefined })),

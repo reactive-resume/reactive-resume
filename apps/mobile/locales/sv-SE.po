@@ -1096,6 +1096,10 @@ msgstr "Alla som har länken kommer att kunna se ditt CV."
 msgid "API key"
 msgstr "API nyckel"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API-nyckel (valfritt)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "inskickad"
 msgid "Applied"
 msgstr "Ansökt"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Grundlön"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Bas-URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Bas-URL (obligatorisk)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Kunde inte kopiera den offentliga länken. Försök igen."
 msgid "Couldn't copy the resume. Try again."
 msgstr "Det gick inte att kopiera CV:t. Försök igen."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Det gick inte att kopiera till urklipp. Försök igen."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Det gick inte att skapa dokumentet. Försök igen."
@@ -2334,6 +2346,10 @@ msgstr "Det gick inte att spara tidszonen. Försök igen."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Kunde inte spara leverantören. Testa anslutningen och försök igen."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Det gick inte att spara rollen i Ansökningar. Försök igen."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Ange adressen du öppnar Reactive Resume på i en webbläsare. Appen kontrollerar att det är en Reactive Resume-server som tillåter appinloggning innan du fortsätter."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Ange API-basadressen för din tjänst och testa igen."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Ange API:ets bas-URL utan inloggningsuppgifter, frågeparametrar eller fragment."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Om webbåtkomst används går söktermer till din servers söktjänst och sökmotorerna den använder, och länkar går till de webbplatser som läses."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Om webbåtkomst avvisar nyckeln eller kvoten är slut kan denna AI-anslutning upprepa sökningen med sin egen söktjänst. Det kan medföra fler AI-anrop och extra avgifter."
 
@@ -4325,6 +4347,10 @@ msgstr "Matcha mitt CV"
 msgid "Match the resume, write the letter, track it"
 msgstr "Matcha CV:t, skriv brevet, följ ansökan"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Matchande jobb"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Matchar dina fakta"
@@ -4841,6 +4867,10 @@ msgstr "Inga träffar för ”{debounced}”. Prova andra ord."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Inga matchande dokument"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Det finns inga fler matchande jobb att granska."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + brev · 2 filer"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV och brev skickade {0}"
@@ -6223,7 +6253,7 @@ msgstr "CV:t har ändrats. Granska förslagen igen."
 msgid "Resume language"
 msgstr "CV:ns språk"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV skickat {0}"
@@ -6469,6 +6499,10 @@ msgstr "Sparat {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Sparade underlag, matchningsresultat och utkast"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Sparad i Ansökningar"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Sök fakta"
 msgid "Search postings"
 msgstr "Sök annonser"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Sök på webben"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Sök tidszoner"
@@ -6572,6 +6610,10 @@ msgstr "Avsnitt"
 msgid "Sections are found"
 msgstr "Avsnitt hittas"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Visa alla"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Se hur rekryteringsprogram läser ett CV. Inget sparas."
@@ -6579,6 +6621,10 @@ msgstr "Se hur rekryteringsprogram läser ett CV. Inget sparas."
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Se det på sidan"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Visa matchande jobb"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Skicka återställningslänk"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Skicka själva CV:t istället för ett portföljomslag."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Skicka exakt den här sökfrågan till din webbsökleverantör?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Skicka till {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Skickar annonsen och CV:t till {0}, som kan ta betalt"
 msgid "Sent before"
 msgstr "Skickat tidigare"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Skickat {0}"
@@ -6898,6 +6948,10 @@ msgstr "Situation"
 msgid "Skills"
 msgstr "Färdigheter"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Hoppa över"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Långsamma animationer ×5"
@@ -7102,7 +7156,7 @@ msgstr "Föreslå roller utifrån mitt CV"
 msgid "Suggest the {0} edit again"
 msgstr "Föreslå ändringen i {0} igen"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Föreslaget för {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Testet misslyckades"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Testet skickar ett kort anrop till {host} med denna nyckel."
+msgid "Test sends one short request to {host}."
+msgstr "Testet skickar en kort förfrågan till {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Webbsida"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Webbsidans inställningar"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Webbresearch"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Webbundersökning · Försök igen"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Webbundersökning · Konfigurera"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

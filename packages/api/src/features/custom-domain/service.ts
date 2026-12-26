@@ -7,14 +7,15 @@ import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { ownerIsNotBanned } from "../resume/access-policy";
+import { isCustomDomainsEnabled } from "./enabled";
+
+export { isCustomDomainsEnabled };
 
 const TXT_PREFIX = "_rx-verify";
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A verified domain whose DNS stops pointing here keeps working this long, in case the owner is mid-change.
 const GRACE_MS = 7 * DAY_MS;
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-
-export const isCustomDomainsEnabled = () => Boolean(env.CUSTOM_DOMAIN_TARGET && env.CUSTOM_DOMAIN_PROVIDER_SECRET);
 
 let hosts: ReadonlySet<string> | undefined;
 /** The app's own hostnames (APP_URL, APP_ALIAS_URL, the CNAME target): none of them, or anything under them, is a custom domain. */

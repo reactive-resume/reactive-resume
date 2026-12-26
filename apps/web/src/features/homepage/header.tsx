@@ -1,14 +1,13 @@
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { goToScene, prefersReducedMotion, SCENE, useLanding } from "./scroll";
-import { LanguageDoorway } from "./sections";
+import { LanguageDoorway, type LanguagePickerProps } from "./sections";
+import { useStarCount } from "./statistics";
 import { CtaLink, SignInLink } from "./ui";
 import { useTheme } from "@/features/theme/provider";
-import { orpc } from "@/libs/orpc/client";
 
 const githubUrl = "https://github.com/reactive-resume/reactive-resume";
 
@@ -22,9 +21,8 @@ const getStoryScenes = () => [
 	{ scene: SCENE.remember, label: t`Remember` },
 ];
 
-type LandingHeaderProps = { story?: boolean };
-
-export function LandingHeader({ story = true }: LandingHeaderProps) {
+export function LandingHeader({ languagePicker }: LanguagePickerProps) {
+	const story = !languagePicker;
 	const scrolled = useLanding((state) => state.scrolled);
 	const night = useLanding((state) => story && state.night);
 	const activeScene = useLanding((state) => state.activeScene);
@@ -100,7 +98,7 @@ export function LandingHeader({ story = true }: LandingHeaderProps) {
 
 			<div className="ms-auto flex items-center gap-2">
 				<LanguageDoorway
-					story={story}
+					languagePicker={languagePicker}
 					className="font-martian h-[34px] gap-[7px] rounded-md px-[11px] text-xs leading-none font-medium font-stretch-[87.5%] opacity-65 transition-opacity duration-300 hover:opacity-100"
 					nameClassName="max-[639px]:sr-only"
 				/>
@@ -115,7 +113,7 @@ export function LandingHeader({ story = true }: LandingHeaderProps) {
 /** The repository's live star count, counted up from zero once it arrives. */
 function GithubLink() {
 	const { i18n } = useLingui();
-	const { data, isError } = useQuery(orpc.statistics.github.getStarCount.queryOptions());
+	const { data, isError } = useStarCount();
 	const stars = isError ? undefined : data;
 	const countRef = useRef<HTMLSpanElement>(null);
 

@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# antwoord} other {# antwoorde}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# aansoek gesluit as Ander aanbod aanvaar} other {# aansoeke gesluit as Ander aanbod aanvaar}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# aansoek na Asblik geskuif} other {# aansoeke na Asblik geskuif}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# inskrywing} other {# inskrywings}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {#-ry het geen maatskappy of rol nie en sal oorgeslaan w
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ry} other {# rye}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# bewaarde item} other {# bewaarde items}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# afdeling} other {# afdelings}} · {1, plural, one {# inskrywing} other {# inskrywings}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · voeg net by indien waar"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Gekoppel · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} vandag · roldeteksie loop daagliks om {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} bygewerk; {1} het misluk. Die mislukte rolle bly gekies."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} is aan"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} is aan · volgende {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} geskuif na {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} geskuif na posisie {position} van {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} onderbreek"
 
@@ -2632,7 +2630,7 @@ msgstr "Voeg ’n werk by…"
 msgid "Add a keyword…"
 msgstr "Voeg 'n sleutelwoord by…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Voeg 'n skakel by"
 
@@ -2759,7 +2757,7 @@ msgstr "Voeg 'n onderhoud by om daarvoor te beplan"
 msgid "Add an offer"
 msgstr "Voeg ’n aanbod by"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Voeg nog ’n verbinding by"
 
@@ -2806,7 +2804,7 @@ msgstr "Voeg feite by"
 msgid "Add facts about your work"
 msgstr "Voeg feite oor jou werk by"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Voeg veld by"
 
@@ -3072,7 +3070,7 @@ msgstr "KI-verbinding"
 msgid "AI connections are unavailable."
 msgstr "KI-verbindings is nie beskikbaar nie."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "KI-verbindings is nie op hierdie bediener beskikbaar totdat ENCRYPTION_SECRET gestel is nie."
@@ -3093,11 +3091,11 @@ msgstr "KI kon nie die besonderhede invul nie. Die posplasing word behou; voltoo
 msgid "AI edit"
 msgstr "AI wysig"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "KI-funksies gebruik jou eie verskaffer. Die sleutel word op die bediener geënkripteer en nooit weer gewys nie."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "KI is gereed"
@@ -4535,7 +4533,7 @@ msgstr "Kan nie skandeer nie? Voer hierdie sleutel in die toep in:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "maak toe"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Kon nie die e-pos verander nie. Probeer weer."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Kon nie die skedule verander nie. Probeer weer."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Kon nie hierdie skedule verander nie. Probeer weer."
 
@@ -6003,7 +6000,7 @@ msgstr "Kon die aansoekskuif nie bevestig nie. Herlaai hierdie aansoek voordat j
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Kon nie jou {providerName}-rekening koppel nie. Probeer weer."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Kon nie koppel nie. Kontroleer die sleutel en probeer weer."
 
@@ -6031,6 +6028,7 @@ msgstr "Kon nie die transkripsie kopieer nie. Probeer weer."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "Kon die gekose dokumente nie uitvee nie. Probeer weer."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Kon nie hierdie gesprek uitvee nie. Probeer weer."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Kon nie hierdie skedule uitvee nie. Probeer weer."
 
@@ -6230,6 +6227,7 @@ msgstr "Kon hierdie skakel nie laai nie."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Kon dit nie laai nie. Jou gestoorde data het nie verander nie."
@@ -7248,7 +7246,7 @@ msgstr "Besluit oor die aanbod"
 msgid "Deep breath."
 msgstr "Haal diep asem."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "klaar"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "Laat die voornaamwoorde weg en begin met die werkwoord. Dit is die konve
 msgid "Drop to check"
 msgstr "Los om na te gaan"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Laat val om in te voer"
@@ -8006,7 +8004,7 @@ msgstr "Elke vereiste in die plasing word gekontroleer teen die feite en stories
 msgid "Each requirement, with the evidence for it"
 msgstr "Elke vereiste, met die bewyse daarvoor"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Elke taak vra voordat dit jou data deel."
 
@@ -8134,7 +8132,7 @@ msgstr "Wysig dit in Reactive Resume"
 msgid "Edit keyword"
 msgstr "Bewerk sleutelwoord"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Wysig skakel"
 
@@ -8451,6 +8449,10 @@ msgstr "Voer die bedrag as ’n getal in."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Voer die API-basis-URL van jou diens in en toets weer."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Voer die API-basis-URL sonder aanmeldbesonderhede, navraagparameters of fragmente in."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Minder ondersteuningsversoeke word nog nie deur 'n syfer gestaaf nie. Stel dit as iets wat jy opgemerk het."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Veld {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Joune behou"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Sleutel eindig op {0} · bewaar, geënkripteer"
 
@@ -10975,8 +10977,8 @@ msgstr "Kennis is af vir hierdie boodskap: die afrigter lees dit nie of onthou e
 msgid "Knowledge that's switched on"
 msgstr "Kennis wat aangeskakel is"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Kennis wat aangeskakel is: {0, plural, one {# feit} other {# feite}}, {1, plural, one {# storie} other {# stories}} en jou voorkeure"
@@ -11188,7 +11190,7 @@ msgstr "Het <0>gebruikersnavorsing</0> vir die herontwerp van die bekendstelling
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Het navorsing vir die aanboord-herontwerp gelei; aktivering het van 31% tot 44% gestyg."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "Links"
@@ -11426,7 +11428,7 @@ msgstr "Koppel ’n Reactive Resume (aanbeveel)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Koppel ’n CV om ’n passingkontrole teen elke vereiste, en aanpassing, te gebruik."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Skakel adres"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Laai jou fases voordat jy benoemde fases invoer. Jou CSV-data word behou."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Laai tans"
@@ -11692,12 +11696,14 @@ msgstr "Laai werkruimte…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Laai tans …"
 
@@ -12071,6 +12077,10 @@ msgstr "Ooreenkomste is woorde wat jou voorkeure met die advertensie deel, nie �
 msgid "Matches the resume ({summary})."
 msgstr "Pas by die CV ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Bypassende poste"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Vergelyk jou feite"
@@ -12348,7 +12358,7 @@ msgstr "Skuif alle inhoud binne die bladsygrense in en voer weer uit."
 msgid "Move down"
 msgstr "Beweeg af"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Beweeg veld op"
 
@@ -12615,7 +12625,7 @@ msgstr "Smaller"
 msgid "near-black text on white"
 msgstr "byna swart teks op wit"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Byna swart teks op wit druk skoon en is wat aansoekopvolgstelsels verwag."
 
@@ -13100,6 +13110,10 @@ msgstr "Nie meer gestaaf deur: {0} nie"
 msgid "No matching applications"
 msgstr "Geen bypassende aansoeke nie"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Daar is geen bypassende poste meer om na te gaan nie."
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Geen passende bewaarde antwoorde nie. Vee die soektog uit om alle antwoorde te sien."
@@ -13179,6 +13193,7 @@ msgstr "Geen reaksie nie"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Geen resultate gevind nie."
 
@@ -14324,7 +14339,7 @@ msgstr "Of in jou eie woorde..."
 msgid "Or paste its rows."
 msgstr "Of plak sy rye."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Of probeer dit op"
 
@@ -14753,7 +14768,7 @@ msgstr "PDF-, JSON- en LinkedIn-lêers word daarsonder op hierdie toestel ingevo
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown en JSON. Die JSON-uitvoer voer terug na enige Reactive Resume, insluitend een wat jy self huisves, sodat jou data nooit toegesluit is nie."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word of JSON. ’n CV word daaruit gebou."
@@ -15473,7 +15488,7 @@ msgstr "Prototipering"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Verskaf deur jou bediener: {connectedProvider}. Vra jou administrateur oor veranderinge."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "Verwyder verbinding…"
 msgid "Remove domain"
 msgstr "Verwyder domein"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Verwyder veld"
 
@@ -16956,7 +16971,6 @@ msgstr "Gaan terug na die aansoek en probeer weer."
 msgid "Reuse scope"
 msgstr "Hergebruik omvang"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "Herroep {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Herroep \"{name}\". Programme wat dit gebruik, hou nou op om te werk."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "Reg"
@@ -17311,7 +17325,7 @@ msgstr "Stoor 'n onbeskermde kopie, sonder wagwoord en sonder toestemmingsbeperk
 msgid "Save and link this resume"
 msgstr "Bewaar en koppel hierdie CV"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Stoor en toets"
@@ -17641,7 +17655,7 @@ msgstr "Stoor tans {0}/{username}/{slug}... Kopie is beskikbaar nadat dit gestoo
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Stoor neem langer as verwag. Jou veranderinge is steeds daar."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Bewaar stuur een toetsopdrag. Jou verskaffer kan vir versoeke met jou sleutel vra om te betaal."
 
@@ -17692,8 +17706,7 @@ msgstr "Skeduleer ’n onderhoud op {0}"
 msgid "Schedule an interview…"
 msgstr "Beplan 'n onderhoud..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Skedule uitgevee"
 
@@ -17985,6 +17998,10 @@ msgstr "Afdelings gebruik opskrifte wat stelsels herken, en werkservaring wys."
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Sien alles"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Sien bypassende poste"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "Stel op"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "KI opstel"
@@ -18627,7 +18644,7 @@ msgstr "Op die bladsy gewys, leesalleen."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Gewys op Vandag en in die lys as die volgende stap. Tye is in {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Kant"
 
@@ -18643,11 +18660,11 @@ msgstr "Sybalk"
 msgid "Sidebar is read after the main column"
 msgstr "Sybalk word na die hoofkolom gelees"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Sidebar kant"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Sybalkbreedte"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "Slaan oor na inhoud"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Slaan oor na hoofinhoud"
@@ -19829,7 +19845,7 @@ msgstr "Toets weer"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Toets soek en lees met {connectedProvider} ..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Toets tans die verbinding …"
@@ -19860,7 +19876,7 @@ msgstr "Teks"
 msgid "Text alignment"
 msgstr "Teksbelyning"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Teks en agtergrond"
 
@@ -19939,7 +19955,7 @@ msgstr "Daardie rekening se wagwoord het verander en dit is orals afgemeld. Hier
 msgid "That code doesn't match. Check it and try again."
 msgstr "Daardie kode stem nie ooreen nie. Gaan dit na en probeer weer."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Daardie verbinding is nie geldig nie. Kontroleer die basis-URL."
@@ -20226,7 +20242,7 @@ msgstr "Die uitgevoerde PDF kon nie nagegaan word nie. Probeer weer."
 msgid "The file couldn't be read as a resume."
 msgstr "Die lêer kon nie as 'n CV gelees word nie."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Die eerste verbinding is die verstek. Elke taak vra voordat dit jou data deel."
 
@@ -20911,7 +20927,7 @@ msgstr "Hierdie lys"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Dit meet hoe getrou sagteware hierdie lêer se teks kan onttrek. Dit voorspel nie of 'n aansoek afgewys sal word nie, en geen hulpmiddel kan dit doen nie. Jou lêer is in hierdie blaaier gelees en nooit opgelaai nie."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Dit vereis KI."
 
@@ -22278,7 +22294,7 @@ msgstr "Gebruik jou voorkeure en die rolle wat gevind is"
 msgid "Uses your stories and applications"
 msgstr "Gebruik jou stories en aansoeke"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Gebruik: {0}"
@@ -23077,7 +23093,7 @@ msgstr "wye marges"
 msgid "Wider"
 msgstr "Wyer"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Breedte"
 
@@ -23872,7 +23888,7 @@ msgstr "Jou CV, woon by"
 msgid "Your resumes and cover letters live here"
 msgstr "Jou CV's en dekbriewe woon hier"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Jou bewaarde verbindings het aandag nodig. Stel hulle reg in <0>Instellings › KI</0>, of voeg een hier by."
 

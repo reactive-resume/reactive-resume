@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# отговор} other {# отговора}}"
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# кандидатура е затворена като „Приета друга оферта“} other {# кандидатури са затворени като „Приета друга оферта“}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# кандидатура е преместена в кошчето} other {# кандидатури са преместени в кошчето}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# запис} other {# записа}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {Редът # няма компания или роля 
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ред} other {# реда}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# запазен елемент} other {# запазени елемента}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# раздел} other {# раздела}} · {1, plural, one {# запис} other {# записа}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · добавете само ако е вярно"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Свързано · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} днес · откриването на позиции се изпълнява всеки ден в {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "{0} обновени; {1} неуспешни. Неуспешните позиции остават избрани."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title} е включено"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} е включено · следващо {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} е преместена в: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} е преместена на позиция {position} от {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} е на пауза"
 
@@ -2632,7 +2630,7 @@ msgstr "Добавете работа…"
 msgid "Add a keyword…"
 msgstr "Добавяне на ключова дума…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Добавяне на връзка"
 
@@ -2759,7 +2757,7 @@ msgstr "Добавете интервю, за да планирате подго
 msgid "Add an offer"
 msgstr "Добавяне на оферта"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Добавяне на друга връзка"
 
@@ -2806,7 +2804,7 @@ msgstr "Добавете факти"
 msgid "Add facts about your work"
 msgstr "Добавете факти за работата си"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Добавяне на поле"
 
@@ -3072,7 +3070,7 @@ msgstr "AI връзка"
 msgid "AI connections are unavailable."
 msgstr "AI връзките не са достъпни."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "AI връзките не са налични на този сървър, докато не бъде зададен ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "AI не можа да попълни подробностите. Обя�
 msgid "AI edit"
 msgstr "AI редактиране"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "AI функциите използват ваш собствен доставчик. Ключът се шифрова на сървъра и никога не се показва отново."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "ИИ е готов"
@@ -4535,7 +4533,7 @@ msgstr "Не можете да сканирате? Въведете този к�
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5200,7 +5198,7 @@ msgstr "затваряне"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5959,8 +5957,7 @@ msgstr "Не можах да променя имейла. Опитайте от�
 msgid "Couldn't change the schedule. Try again."
 msgstr "Графикът не можа да бъде променен. Опитайте отново."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Този график не можа да бъде променен. Опитайте отново."
 
@@ -6003,7 +6000,7 @@ msgstr "Преместването на кандидатурата не можа
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Профилът ви в {providerName} не можа да бъде свързан. Опитайте отново."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Неуспешно свързване. Проверете ключа и опитайте отново."
 
@@ -6031,6 +6028,7 @@ msgstr "Преписът не можа да се копира. Опитайте 
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -6087,8 +6085,7 @@ msgstr "Избраните документи не можаха да бъдат 
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Този разговор не можа да бъде изтрит. Опитайте отново."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Този график не можа да бъде изтрит. Опитайте отново."
 
@@ -6230,6 +6227,7 @@ msgstr "Тази връзка не можа да бъде заредена."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Това не можа да се зареди. Запазените ви данни не са променени."
@@ -7248,7 +7246,7 @@ msgstr "Решете за офертата"
 msgid "Deep breath."
 msgstr "Поемете дълбоко дъх."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7702,7 +7700,7 @@ msgstr "завършен"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7948,7 +7946,7 @@ msgstr "Пропуснете местоименията и започнете н
 msgid "Drop to check"
 msgstr "Пуснете за проверка"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Пуснете за импортиране"
@@ -8006,7 +8004,7 @@ msgstr "Всяко изискване от обявата се проверяв�
 msgid "Each requirement, with the evidence for it"
 msgstr "Всяко изискване с доказателствата за него"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Всяка задача пита, преди да сподели данните ви."
 
@@ -8134,7 +8132,7 @@ msgstr "Редактирайте го в Reactive Resume"
 msgid "Edit keyword"
 msgstr "Редактиране на ключова дума"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Редактиране на връзката"
 
@@ -8451,6 +8449,10 @@ msgstr "Въведете сумата като число."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Въведете базовия API URL адрес на услугата си и тествайте отново."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Въведете базовия URL адрес на API без данни за вход, параметри на заявката или фрагменти."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -8851,7 +8853,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Намаляването на заявките за поддръжка още не е подкрепено с число. Представете го като нещо, което сте забелязали."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Поле {0}"
 
@@ -10880,7 +10882,7 @@ msgid "Kept yours"
 msgstr "Вашата версия е запазена"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Ключът завършва на {0} · запазен, шифрован"
 
@@ -10975,8 +10977,8 @@ msgstr "Знанията са изключени за това съобщени�
 msgid "Knowledge that's switched on"
 msgstr "Включени Знания"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Включени Знания: {0, plural, one {# факт} other {# факта}}, {1, plural, one {# история} other {# истории}} и вашите предпочитания"
@@ -11188,7 +11190,7 @@ msgstr "Ръководих <0>потребителските проучвани�
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Ръководих проучването за редизайна на онбординга; активирането се повиши от 31% на 44%."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left"
 msgstr "наляво"
@@ -11426,7 +11428,7 @@ msgstr "Свържете Reactive Resume (препоръчително)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Свържете автобиография от Reactive Resume, за да проверите съответствие с всяко изискване и да я адаптирате."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Адрес на връзката"
@@ -11594,6 +11596,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Заредете етапите си, преди да импортирате именувани етапи. Данните ви от CSV се запазват."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Зареждане"
@@ -11692,12 +11696,14 @@ msgstr "Зареждане на работното пространство…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Зареждане…"
 
@@ -12071,6 +12077,10 @@ msgstr "Съвпаденията са думи, общи за предпочит
 msgid "Matches the resume ({summary})."
 msgstr "Съвпада с резюмето ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Съвпадащи позиции"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Съпоставяне с фактите ви"
@@ -12348,7 +12358,7 @@ msgstr "Преместете цялото съдържание в граници
 msgid "Move down"
 msgstr "Придвижете се надолу"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Преместете полето нагоре"
 
@@ -12615,7 +12625,7 @@ msgstr "По-тесен"
 msgid "near-black text on white"
 msgstr "почти черен текст върху бяло"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Почти черният текст върху бяло се отпечатва чисто и е това, което системите за проследяване на кандидати очакват."
 
@@ -13100,6 +13110,10 @@ msgstr "Вече не се подкрепя от: {0}"
 msgid "No matching applications"
 msgstr "Няма съответстващи кандидатури"
 
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Не останаха съвпадащи позиции за преглед."
+
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Няма съвпадащи запазени отговори. Изчистете търсенето, за да видите всички."
@@ -13179,6 +13193,7 @@ msgstr "Няма отговор"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Няма намерени резултати."
 
@@ -14324,7 +14339,7 @@ msgstr "Или със собствените си думи..."
 msgid "Or paste its rows."
 msgstr "Или поставете редовете ѝ."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Или я изпробвайте върху"
 
@@ -14753,7 +14768,7 @@ msgstr "PDF, JSON и LinkedIn файловете се импортират на 
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown и JSON. Експортирането на JSON импортира обратно във всеки Reactive Resume, включително този, който хоствате сами, така че вашите данни никога не са заключени."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word или JSON. От него се създава автобиография."
@@ -15473,7 +15488,7 @@ msgstr "Прототипиране"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Осигурено от вашия сървър: {connectedProvider}. Попитайте администратора си за промени."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16306,7 +16321,7 @@ msgstr "Премахване на връзката…"
 msgid "Remove domain"
 msgstr "Премахване на домейна"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Премахване на полето"
 
@@ -16956,7 +16971,6 @@ msgstr "Върнете се в приложението и опитайте от
 msgid "Reuse scope"
 msgstr "Обхват на повторната употреба"
 
-#: src/features/career/today.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/debrief.tsx
 #: src/features/resume/share/download-menu.tsx
@@ -17064,7 +17078,7 @@ msgstr "Отмени {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Отменено „{name}“. Приложенията, които го използват, спират да работят сега."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Right"
 msgstr "вярно"
@@ -17311,7 +17325,7 @@ msgstr "Запазете незащитено копие, без парола и
 msgid "Save and link this resume"
 msgstr "Запазете и свържете тази автобиография"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Запазете и тествайте"
@@ -17641,7 +17655,7 @@ msgstr "Запазване на {0}/{username}/{slug}… Копието е до�
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Запазването отнема повече време от очакваното. Вашите промени все още са отворени."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Запазването изпраща една тестова заявка. Доставчикът ви може да таксува заявките, направени с ключа ви."
 
@@ -17692,8 +17706,7 @@ msgstr "Насрочване на интервю на {0}"
 msgid "Schedule an interview…"
 msgstr "Насрочете интервю..."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Графикът е изтрит"
 
@@ -17985,6 +17998,10 @@ msgstr "Разделите използват заглавия, които си�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Вижте всички"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Вижте съвпадащите позиции"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -18286,7 +18303,7 @@ msgid "Set up"
 msgstr "Настройване"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Настройване на ИИ"
@@ -18627,7 +18644,7 @@ msgstr "Показва се на страницата, само за четен�
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Показва се в Днес и в списъка като следваща стъпка. Часовете са в {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Странична"
 
@@ -18643,11 +18660,11 @@ msgstr "Странична лента"
 msgid "Sidebar is read after the main column"
 msgstr "Страничната лента се чете след основната колона"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Странична лента"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Ширина на страничната лента"
 
@@ -18869,7 +18886,6 @@ msgid "Skip to content"
 msgstr "Преминете към съдържанието"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Прескачане към основното съдържание"
@@ -19829,7 +19845,7 @@ msgstr "Нов тест"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Тестване на търсене и четене с {connectedProvider}..."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Тестване на връзката..."
@@ -19860,7 +19876,7 @@ msgstr "Текст"
 msgid "Text alignment"
 msgstr "Подравняване на текста"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Текст и фон"
 
@@ -19939,7 +19955,7 @@ msgstr "Паролата на акаунта е сменена и той е из
 msgid "That code doesn't match. Check it and try again."
 msgstr "Кодът не съвпада. Проверете го и опитайте отново."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Тази връзка не е валидна. Проверете основния URL."
@@ -20226,7 +20242,7 @@ msgstr "Експортираният PDF не можа да бъде прове�
 msgid "The file couldn't be read as a resume."
 msgstr "Файлът не можа да бъде прочетен като резюме."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "Първата връзка е основна. Всяка задача пита, преди да сподели данните ви."
 
@@ -20911,7 +20927,7 @@ msgstr "Този списък"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Това измерва колко точно софтуерът може да извлече текста на този файл. То не предсказва дали дадена кандидатура ще бъде отхвърлена — нито един инструмент не може. Файлът ви беше прочетен в този браузър и никога не е качван."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Това изисква AI."
 
@@ -22278,7 +22294,7 @@ msgstr "Използва предпочитанията ви и намерени
 msgid "Uses your stories and applications"
 msgstr "Използва историите и кандидатурите ви"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Използва: {0}"
@@ -23077,7 +23093,7 @@ msgstr "широки полета"
 msgid "Wider"
 msgstr "По-широк"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "ширина"
 
@@ -23872,7 +23888,7 @@ msgstr "Вашето резюме, на живо на"
 msgid "Your resumes and cover letters live here"
 msgstr "Вашите автобиографии и мотивационни писма са тук"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Запазените ви връзки изискват внимание. Поправете ги в <0>Настройки › AI</0> или добавете нова тук."
 

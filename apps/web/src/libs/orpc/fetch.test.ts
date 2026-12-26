@@ -66,6 +66,23 @@ describe("RPC fetch", () => {
 		expect(fetchMock.mock.calls[1]?.[1]?.keepalive).toBe(false);
 	});
 
+	it("honors a stream's keepalive opt-out and forwards its abort signal through the buffered POST", async () => {
+		fetchMock.mockResolvedValue(new Response("ok"));
+		const { rpcFetch } = await import("./fetch");
+		const controller = new AbortController();
+		const request = new Request("https://resume.test/api/rpc/resume/updates/subscribe", {
+			method: "POST",
+			body: "{}",
+			signal: controller.signal,
+		});
+		await rpcFetch(request, { keepalive: false });
+		const sent = fetchMock.mock.calls[0]?.[1];
+		expect(sent?.keepalive).toBe(false);
+		expect(sent?.signal?.aborted).toBe(false);
+		controller.abort();
+		expect(sent?.signal?.aborted).toBe(true);
+	});
+
 	it("lets an explicitly authorized AI request disconnect without changing ordinary write delivery", async () => {
 		fetchMock.mockResolvedValue(new Response("ok"));
 		const { rpcFetch } = await import("./fetch");

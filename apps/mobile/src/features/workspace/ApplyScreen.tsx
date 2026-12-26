@@ -53,8 +53,13 @@ export function ApplyScreen() {
 	const answersLine =
 		answerCount === 1 ? t`1 answer saved` : answerCount ? t`${answerCount} answers saved` : t`No answers yet`;
 	const copy = async (text: string) => {
-		await Clipboard.setStringAsync(text);
-		showToast({ message: t`Copied` });
+		let copied = false;
+		try {
+			copied = await Clipboard.setStringAsync(text);
+		} catch {
+			// A rejected write and a false result both mean the clipboard is unchanged.
+		}
+		showToast({ message: copied ? t`Copied` : t`Couldn't copy to the clipboard. Try again.` });
 	};
 
 	return (
@@ -63,7 +68,7 @@ export function ApplyScreen() {
 				title={t`Apply`}
 				subtitle={
 					<PageSubtitle status>
-						{sent && sentOn ? t`Sent on ${longDay(sentOn, ws.zone)}` : t`Before you apply`}
+						{sent && sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Before you apply`}
 					</PageSubtitle>
 				}
 				footer={
@@ -134,7 +139,7 @@ export function ApplyScreen() {
 						<SectionHeading title={t`Next`} />
 						<ListRow
 							title={t`Follow up`}
-							secondary={t`Suggested for ${longWeekday(followUp, ws.zone)}`}
+							secondary={t`Suggested for ${longWeekday(followUp, "UTC")}`}
 							leading={<IconTile icon="envelope-simple" />}
 							trailing="caret"
 							last

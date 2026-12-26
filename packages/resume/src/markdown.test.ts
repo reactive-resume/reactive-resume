@@ -46,6 +46,25 @@ describe("htmlToMarkdown", () => {
 			"See [Tom & Jerry](https://x.com/)",
 		);
 	});
+
+	it("keeps angle brackets that are part of the text in lists and links", () => {
+		const item = (text: string) => `<li><p>${text}</p></li>`;
+		expect(
+			htmlToMarkdown(
+				`<ul>${item("Cut p95 latency to &lt;100 ms")}${item("Hired 4 engineers")}${item("Grew revenue by &gt;50%")}</ul>`,
+			),
+		).toBe("- Cut p95 latency to <100 ms\n- Hired 4 engineers\n- Grew revenue by >50%");
+		expect(htmlToMarkdown(`<ul><li><p>Java</p><ol>${item("List&lt;String&gt;")}</ol></li></ul>`)).toBe(
+			"- Java\n\n  1. List<String>",
+		);
+		expect(htmlToMarkdown('<p><a href="https://x.com">Map&lt;K, V&gt;</a></p>')).toBe("[Map<K, V>](https://x.com/)");
+	});
+
+	it("decodes entities once at any depth", () => {
+		const html = "<p>&amp;lt;b&amp;gt;</p>";
+		expect(htmlToMarkdown(html)).toBe("&lt;b&gt;");
+		expect(htmlToMarkdown(`<ul><li>${html}</li></ul>`)).toBe("- &lt;b&gt;");
+	});
 });
 
 describe("buildMarkdown", () => {
@@ -74,6 +93,47 @@ describe("buildMarkdown", () => {
 		expect(buildMarkdown(data)).toContain(`### ${item.company} — ${item.position}`);
 		expect(buildMarkdown(data)).not.toContain("Role impact");
 	});
+
+	it.each([
+		["", ""],
+		["<p>Reliable <strong>teammate</strong>.</p>", "\n\n  Reliable **teammate**."],
+		["<p>Reliable teammate.</p><p>Strong leader.</p>", "\n\n  Reliable teammate.\n\n  Strong leader."],
+		["<ul><li><p>Leadership</p><ol><li><p>Mentoring</p></li></ol></li></ul>", "\n\n  - Leadership\n\n    1. Mentoring"],
+	])("keeps reference descriptions inside their list item: %s", (description, expected) => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.references.items[0];
+		if (!item) throw new Error("Missing reference fixture");
+		item.name = "Alex Example";
+		item.description = description;
+		data.sections.references.items.push({ ...item, id: "second-reference", name: "Next reference", description: "" });
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["references"], sidebar: [] }];
+		expect(buildMarkdown(data)).toContain(`- **Alex Example**${expected}\n- **Next reference**\n`);
+	});
+
+	it("renders volunteer location below the heading", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.volunteer.items[0];
+		if (!item) throw new Error("Missing volunteer fixture");
+		item.location = "Remote";
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["volunteer"], sidebar: [] }];
+		expect(buildMarkdown(data)).toContain(`### ${item.organization} (${item.period})\n\n_Remote_\n\n`);
+	});
+
+	it("renders descriptions in custom references sections", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.references.items[0];
+		if (!item) throw new Error("Missing reference fixture");
+		data.customSections.push({
+			...data.sections.references,
+			id: "custom-references",
+			type: "references",
+			title: "Testimonials",
+			items: [{ ...item, name: "Alex Example", description: "<p>Excellent collaborator.</p>" }],
+		});
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["custom-references"], sidebar: [] }];
+		expect(buildMarkdown(data)).toContain("## Testimonials\n\n- **Alex Example**\n\n  Excellent collaborator.\n");
+	});
+
 	// Section titles are stored empty and resolved by the caller; mimic that with a simple resolver.
 	const resolveTitle = (sectionId: string) =>
 		({ summary: "Summary", experience: "Experience", education: "Education" })[sectionId];

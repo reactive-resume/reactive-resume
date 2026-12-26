@@ -6,7 +6,7 @@ import { generateId } from "@reactive-resume/utils/string";
 import { formatDate, toRangeDates, toSingleDates } from "./date";
 import { rethrowAsImportError } from "./error";
 import { toHtml } from "./html";
-import { parseLevel } from "./level";
+import { parseLanguageLevel } from "./level";
 import { ZipEntryTooLargeError, unzipEntries } from "./zip";
 
 const LINKEDIN_CSVS = new Set([
@@ -20,18 +20,6 @@ const LINKEDIN_CSVS = new Set([
 
 // Real LinkedIn CSVs are kilobytes; the cap keeps a crafted archive from exhausting the tab's memory.
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
-
-// LinkedIn's five fixed proficiency options, mapped onto the 0-5 level scale.
-const LANGUAGE_LEVELS: Record<string, number> = {
-	"native or bilingual": 5,
-	"full professional": 4,
-	"professional working": 3,
-	"limited working": 2,
-	elementary: 1,
-};
-
-// Own keys only: a proficiency like "constructor" must not resolve to an Object member.
-const knownLanguageLevel = (name: string) => (Object.hasOwn(LANGUAGE_LEVELS, name) ? LANGUAGE_LEVELS[name] : undefined);
 
 const MONTHS: Record<string, string> = {
 	jan: "01",
@@ -86,10 +74,6 @@ function linkedInSingleDates(value?: string): ResumeDates | undefined {
 }
 
 const textToHtml = (text = "") => toHtml(text.split(/\r\n?|\n/));
-
-const languageLevel = (proficiency = "") =>
-	// The lookbehind starts the match only at a whitespace run's first character, keeping long runs linear.
-	knownLanguageLevel(proficiency.toLowerCase().replace(/(?<!\s)\s*proficiency$/, "")) ?? parseLevel(proficiency);
 
 const basename = (path: string) => path.slice(path.lastIndexOf("/") + 1).toLowerCase();
 
@@ -288,7 +272,7 @@ export function parseLinkedInExport(zipBytes: Uint8Array): ResumeData {
 				hidden: false,
 				language: lang.Name ?? "",
 				fluency: lang.Proficiency || "",
-				level: languageLevel(lang.Proficiency),
+				level: parseLanguageLevel(lang.Proficiency),
 			})),
 		};
 	}

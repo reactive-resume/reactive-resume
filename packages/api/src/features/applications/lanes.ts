@@ -10,24 +10,31 @@ import { and, eq, isNull } from "drizzle-orm";
 import { createDefaultOwnedApplicationLanes, MAX_APPLICATION_LANES } from "@reactive-resume/db/application-lanes";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
-import { latestStageEntryId } from "@reactive-resume/schema/applications/data";
+import { APPLICATION_STATUSES, latestStageEntryId } from "@reactive-resume/schema/applications/data";
 import { generateId } from "@reactive-resume/utils/string";
 import { lockUser } from "../documents/ownership";
 
+// Read the revision and its lanes from the same statement snapshot, even during a reorder.
+async function readPipeline(reader: DbOrTx, userId: string): Promise<ApplicationPipeline | undefined> {
+	const rows = await reader
+		.select({ revision: schema.applicationPipeline.revision, lane: schema.applicationLane })
+		.from(schema.applicationPipeline)
+		.innerJoin(schema.applicationLane, eq(schema.applicationLane.userId, schema.applicationPipeline.userId))
+		.where(eq(schema.applicationPipeline.userId, userId))
+		.orderBy(schema.applicationLane.position, schema.applicationLane.id);
+	if (!rows[0] || !APPLICATION_STATUSES.every((key) => rows.some(({ lane }) => lane.systemKey === key))) return;
+	return { revision: rows[0].revision, lanes: rows.map(({ lane: { userId: _userId, ...lane } }) => lane) };
+}
+
 /** Call with the owner lock held. IDs are deterministic across migration, lazy seeding and retries. */
 export async function ensureApplicationPipeline(tx: DbOrTx, userId: string): Promise<ApplicationPipeline> {
+	const existing = await readPipeline(tx, userId);
+	if (existing) return existing;
 	await tx.insert(schema.applicationPipeline).values({ userId }).onConflictDoNothing();
 	await tx.insert(schema.applicationLane).values(createDefaultOwnedApplicationLanes(userId)).onConflictDoNothing();
-	const [pipeline] = await tx
-		.select()
-		.from(schema.applicationPipeline)
-		.where(eq(schema.applicationPipeline.userId, userId));
-	const rows = await tx
-		.select()
-		.from(schema.applicationLane)
-		.where(eq(schema.applicationLane.userId, userId))
-		.orderBy(schema.applicationLane.position, schema.applicationLane.id);
-	return { revision: pipeline?.revision ?? 0, lanes: rows.map(({ userId: _userId, ...lane }) => lane) };
+	const pipeline = await readPipeline(tx, userId);
+	if (!pipeline) throw new ORPCError("INTERNAL_SERVER_ERROR");
+	return pipeline;
 }
 
 type TransitionInput = {
@@ -148,7 +155,8 @@ export async function applicationTransitionValues(
 }
 
 export const applicationLaneService = {
-	get: (userId: string) =>
+	get: async (userId: string) =>
+		(await readPipeline(db, userId)) ??
 		db.transaction(async (tx) => {
 			await lockUser(tx, userId);
 			return ensureApplicationPipeline(tx, userId);

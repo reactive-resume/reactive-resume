@@ -6,7 +6,7 @@ import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { Suspense, useId, useLayoutEffect, useRef, useState } from "react";
 import { postingReadReceipt } from "@reactive-resume/schema/applications/posting-source";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -31,7 +31,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
-import { isInterview, interviewKindOf } from "../interviews";
+import { dayKey, isInterview, interviewKindOf } from "../interviews";
 import {
 	getCategoryLane,
 	getDisplayLane,
@@ -46,13 +46,14 @@ import { applicationDetailQueryOptions, getInitialApplicationDetail } from "../q
 import { getClosedReasonLabel } from "../stages";
 import { useApplicationActions, useInvalidateApplications } from "../use-application-actions";
 import { useApplicationLanes } from "../use-application-lanes";
+import { useUpdateDetails } from "../use-update-details";
 import { ApplicationNotes } from "./application-notes";
 import { DateField } from "./date-field";
 import { Activity } from "./detail/activity";
 import { CloseDialog } from "./detail/close-dialog";
 import { Contacts } from "./detail/contacts";
 import { NextStepCard } from "./detail/next-step-card";
-import { InterviewDialog } from "./interview-dialog";
+import { InterviewDialog } from "./lazy-forms";
 import { PriorNoResponseNotice } from "./prior-no-response-notice";
 import { Chip } from "@/components/calm/filter-bar";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
@@ -214,6 +215,12 @@ function Detail({ application, onEditDetails, onDeleted }: DetailProps) {
 	});
 	// Where focus goes back to when the interview form gives the sheet back.
 	const opener = useRef<HTMLElement | null>(null);
+	useLayoutEffect(() => {
+		// Restore focus as soon as Details is visible again, before the sheet traps focus on itself.
+		if (interview.open || !opener.current) return;
+		opener.current.focus();
+		opener.current = null;
+	}, [interview.open]);
 	const [closing, setClosing] = useState(false);
 	const [postingOpen, setPostingOpen] = useState(false);
 	const [applying, setApplying] = useState<ApplicationLane | null>(null);
@@ -271,7 +278,7 @@ function Detail({ application, onEditDetails, onDeleted }: DetailProps) {
 		}
 	};
 
-	const onDelete = () => remove.mutate({ id: application.id }, { onSuccess: onDeleted });
+	const onDelete = () => remove.mutate({ ids: [application.id] }, { onSuccess: onDeleted });
 
 	return (
 		<>
@@ -475,16 +482,19 @@ function Detail({ application, onEditDetails, onDeleted }: DetailProps) {
 				</div>
 			</div>
 
-			<InterviewDialog
-				inline
-				application={application}
-				interview={interview.entry}
-				open={interview.open}
-				onOpenChange={(open) => {
-					setInterview((currentValue) => ({ ...currentValue, open }));
-					if (!open) requestAnimationFrame(() => opener.current?.focus());
-				}}
-			/>
+			{interview.open && (
+				<Suspense fallback={<p role="status" className="p-6">{t`Loading…`}</p>}>
+					<InterviewDialog
+						inline
+						application={application}
+						interview={interview.entry}
+						open
+						onOpenChange={(open) => {
+							setInterview((currentValue) => ({ ...currentValue, open }));
+						}}
+					/>
+				</Suspense>
+			)}
 			<CloseDialog
 				open={closing}
 				status={application.status}
@@ -502,12 +512,9 @@ function Detail({ application, onEditDetails, onDeleted }: DetailProps) {
 
 /** Contacts, then anyone met at an interview who isn't one yet. */
 function ContactSection({ application }: { application: Application }) {
-	const invalidate = useInvalidateApplications();
-	const update = useMutation({
-		...orpc.applications.update.mutationOptions(),
-		onSuccess: () => invalidate(application.id),
-		onError: () => toast.add({ type: "error", description: t`Couldn't save the change. Try again.` }),
-	});
+	const update = useUpdateDetails(() =>
+		toast.add({ type: "error", description: t`Couldn't save the change. Try again.` }),
+	);
 	const people = application.activity
 		.filter(isInterview)
 		.flatMap((entry) => entry.participants)
@@ -545,12 +552,9 @@ const factLabelClassName = "text-[13px] font-normal text-ink-3";
 
 /** Posting, Source, Salary and Tags (`.kv`). Source, salary and tags edit in place; the posting's copy opens. */
 function Facts({ application, onOpenPosting }: { application: Application; onOpenPosting: () => void }) {
-	const invalidate = useInvalidateApplications();
-	const update = useMutation({
-		...orpc.applications.update.mutationOptions(),
-		onSuccess: () => invalidate(application.id),
-		onError: () => toast.add({ type: "error", description: t`Couldn't save the change. Try again.` }),
-	});
+	const update = useUpdateDetails(() =>
+		toast.add({ type: "error", description: t`Couldn't save the change. Try again.` }),
+	);
 
 	return (
 		<dl className="grid">
@@ -657,13 +661,10 @@ function InlineFact({ label, value, empty, onSave }: InlineFactProps) {
 
 /** Tags as chips, each with its remove button, and "Add a tag" that turns into a field. */
 function Tags({ application }: { application: Application }) {
-	const invalidate = useInvalidateApplications();
 	const [tag, setTag] = useState<string | null>(null);
-	const update = useMutation({
-		...orpc.applications.update.mutationOptions(),
-		onSuccess: () => invalidate(application.id),
-		onError: () => toast.add({ type: "error", description: t`Couldn't save the tags. Try again.` }),
-	});
+	const update = useUpdateDetails(() =>
+		toast.add({ type: "error", description: t`Couldn't save the tags. Try again.` }),
+	);
 	const save = (tags: string[]) => update.mutate({ id: application.id, tags });
 	const commit = () => {
 		const value = tag?.trim();
@@ -727,12 +728,14 @@ function MarkAppliedDialog({ application, lane, onClose }: MarkAppliedDialogProp
 	const id = useId();
 	const invalidate = useInvalidateApplications();
 	const { mode } = useApplicationLanes();
-	const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+	const { timeZone } = useCareerTime();
+	// Account calendar day. en-CA with no zone follows this browser, which can be a different day.
+	const [date, setDate] = useState(() => dayKey(new Date(), timeZone));
 	const [resumeId, setResumeId] = useState(application.resumeId ?? "");
 	const [coverLetterId, setCoverLetterId] = useState(application.coverLetterId ?? "");
 	const [resumeFileSent, setResumeFileSent] = useState(true);
 	const [letterFileSent, setLetterFileSent] = useState(true);
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
 	// Focus starts on the first choice, not the date: a focused date input takes the first Escape for itself.
 	const resumeRef = useRef<HTMLSelectElement>(null);
 	const update = useMutation({

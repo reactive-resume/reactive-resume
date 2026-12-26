@@ -6,7 +6,7 @@ import { List } from "@/components/calm/list-row";
 import { FontFamilyCombobox } from "@/components/typography/combobox";
 import { getNextWeights } from "@/components/typography/get-next-weights";
 import { DesignHeading, Field, Stepper, SwitchListRow } from "@/features/resume/editor/design/fields";
-import { useDesign } from "@/features/resume/editor/design/style-groups";
+import { useDesign } from "@/features/resume/editor/design/source";
 
 export function TypographySectionBuilder() {
 	const { metadata, write } = useDesign();

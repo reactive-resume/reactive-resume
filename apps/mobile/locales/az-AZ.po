@@ -1096,6 +1096,10 @@ msgstr "Linki olan hər kəs rezyumenizə baxa biləcək."
 msgid "API key"
 msgstr "API açarı"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API açarı (istəyə bağlı)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "müraciət edilib"
 msgid "Applied"
 msgstr "Müraciət edildi"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Əsas maaş"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Əsas URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Baza URL-i (tələb olunur)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Açıq keçidi köçürmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't copy the resume. Try again."
 msgstr "CV-ni köçürmək mümkün olmadı. Yenidən cəhd edin."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Mübadilə buferinə kopyalamaq mümkün olmadı. Yenidən cəhd edin."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Sənədi yaratmaq mümkün olmadı. Yenidən cəhd edin."
@@ -2334,6 +2346,10 @@ msgstr "Saat qurşağını saxlamaq mümkün olmadı. Yenidən cəhd edin."
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Bu provayderi saxlamaq mümkün olmadı. Bağlantını yoxlayıb yenidən cəhd edin."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Bu vəzifəni Müraciətlərə saxlamaq mümkün olmadı. Yenidən cəhd edin."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Brauzerdə Reactive Resume açdığınız ünvanı daxil edin. Siz davam etməzdən əvvəl proqram onun Reactive Resume serveri olub-olmadığını yoxlayır və proqrama daxil olmağa icazə verir."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Xidmətinizin API baza URL ünvanını daxil edib yenidən sınayın."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "API-nin əsas URL ünvanını giriş məlumatları, sorğu parametrləri və ya fraqmentlər olmadan daxil edin."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Veb girişi istifadə edilərsə, axtarış şərtləri serverinizin axtarış xidmətinə və onun istifadə etdiyi axtarış sistemlərinə, keçidlər isə oxunan saytlara gedir."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Veb girişi açarı rədd edərsə və ya kvota bitərsə, bu süni intellekt bağlantısı öz axtarış xidməti ilə axtarışı təkrarlaya bilər. Bu, əlavə süni intellekt sorğularına və ödənişlərə səbəb ola bilər."
 
@@ -4325,6 +4347,10 @@ msgstr "CV-mi uyğunlaşdır"
 msgid "Match the resume, write the letter, track it"
 msgstr "CV-ni uyğunlaşdır, məktub yaz, müraciəti izlə"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Uyğun vəzifələr"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Faktlarınız uyğunlaşdırılır"
@@ -4841,6 +4867,10 @@ msgstr "“{debounced}” üçün nəticə yoxdur. Başqa sözlər sınayın."
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Uyğun sənəd yoxdur"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Nəzərdən keçirmək üçün uyğun vəzifə qalmayıb."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "CV"
 msgid "Resume + letter · 2 files"
 msgstr "CV + məktub · 2 fayl"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "CV və məktub göndərilib: {0}"
@@ -6223,7 +6253,7 @@ msgstr "CV dəyişib. Təklifləri yenidən nəzərdən keçirin."
 msgid "Resume language"
 msgstr "CV-nin dili"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "CV göndərilib: {0}"
@@ -6469,6 +6499,10 @@ msgstr "Saxlanılıb: {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Saxlanmış icmallar, uyğunluq nəticələri və qaralamalar"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Müraciətlərə saxlanıldı"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Faktlarda axtar"
 msgid "Search postings"
 msgstr "Elanlarda axtar"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Vebdə axtar"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Saat qurşaqlarında axtar"
@@ -6572,6 +6610,10 @@ msgstr "Bölmələr"
 msgid "Sections are found"
 msgstr "Bölmələr tapılır"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Hamısına bax"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "İşə qəbul proqramının istənilən CV-ni necə oxuduğuna baxın. Heç nə saxlanılmır."
@@ -6579,6 +6621,10 @@ msgstr "İşə qəbul proqramının istənilən CV-ni necə oxuduğuna baxın. H
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Səhifədə göstər"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Uyğun vəzifələrə bax"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Sıfırlama keçidi göndər"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Portfolio örtüyü əvəzinə birbaşa CV-ni göndərin."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Məhz bu sorğu veb axtarış provayderinizə göndərilsin?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "{label} xidmətinə göndərilsin?"
@@ -6639,7 +6689,7 @@ msgstr "Elanı və CV-ni ödəniş tələb edə bilən {0} xidmətinə göndəri
 msgid "Sent before"
 msgstr "Əvvəl göndərilib"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0} tarixində göndərilib"
@@ -6898,6 +6948,10 @@ msgstr "Vəziyyət"
 msgid "Skills"
 msgstr "Bacarıqlar"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Ötür"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Animasiyaları ×5 yavaşlat"
@@ -7102,7 +7156,7 @@ msgstr "CV-mə əsasən vəzifələr təklif et"
 msgid "Suggest the {0} edit again"
 msgstr "{0} düzəlişi yenidən təklif et"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0} üçün təklif olunur"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Yoxlama uğursuz oldu"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Yoxlama bu açarla {host} ünvanına bir qısa sorğu göndərir."
+msgid "Test sends one short request to {host}."
+msgstr "Sınaq zamanı {host} ünvanına bir qısa sorğu göndərilir."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Veb səhifə"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Veb səhifə ayarları"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Veb araşdırma"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Veb araşdırma · Yenidən cəhd et"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Veb araşdırma · Quraşdır"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

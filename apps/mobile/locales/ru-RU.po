@@ -1096,6 +1096,10 @@ msgstr "Любой, у кого есть ссылка, сможет просмо
 msgid "API key"
 msgstr "Ключ API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "Ключ API (необязательно)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "отправлено"
 msgid "Applied"
 msgstr "Отклик отправлен"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Оклад"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Базовый URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Базовый URL (обязательно)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Не удалось скопировать публичную ссылк
 msgid "Couldn't copy the resume. Try again."
 msgstr "Не удалось скопировать резюме. Попробуйте еще раз."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Не удалось скопировать в буфер обмена. Попробуйте еще раз."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Не удалось создать документ. Попробуйте еще раз."
@@ -2334,6 +2346,10 @@ msgstr "Не удалось сохранить часовой пояс. Попр
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Не удалось сохранить провайдера. Проверьте подключение и повторите попытку."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Не удалось сохранить эту вакансию в заявки. Попробуйте еще раз."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Введите адрес, который вы используете для открытия Reactive Resume в браузере. Прежде чем продолжить, мобильное приложение проверяет, что это сервер Reactive Resume с включенным входом с мобильного устройства."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Введите базовый URL API вашего сервиса и проверьте снова."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Введите базовый URL API без учётных данных, параметров запроса и фрагментов."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Если используется веб-доступ, условия поиска передаются в поисковую службу вашего сервера и в используемые им поисковые системы, а ссылки передаются на читаемые сайты."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Если веб-доступ отклоняет ключ или квота исчерпана, это подключение ИИ может повторить поиск через собственный поисковый сервис. Это может привести к дополнительным запросам ИИ и расходам."
 
@@ -4325,6 +4347,10 @@ msgstr "Сравнить моё резюме"
 msgid "Match the resume, write the letter, track it"
 msgstr "Адаптируйте резюме, напишите письмо, отслеживайте отклик"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Подходящие вакансии"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Сопоставляем ваши факты"
@@ -4841,6 +4867,10 @@ msgstr "Нет совпадений для «{debounced}». Попробуйте
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Нет подходящих документов"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Вы просмотрели все подходящие вакансии."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "Резюме"
 msgid "Resume + letter · 2 files"
 msgstr "Резюме + письмо · 2 файла"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Резюме и письмо отправлены {0}"
@@ -6223,7 +6253,7 @@ msgstr "Резюме изменилось. Проверьте предложен
 msgid "Resume language"
 msgstr "Язык резюме"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Резюме отправлено {0}"
@@ -6469,6 +6499,10 @@ msgstr "Сохранено {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Сохранённые справки, результаты соответствия и черновики"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Сохранено в заявки"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Поиск по фактам"
 msgid "Search postings"
 msgstr "Искать вакансии"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Поиск в интернете"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Поиск часовых поясов"
@@ -6572,6 +6610,10 @@ msgstr "Разделы"
 msgid "Sections are found"
 msgstr "Разделы найдены"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Показать все"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Посмотрите, как программа найма читает любое резюме. Ничего не сохраняется."
@@ -6579,6 +6621,10 @@ msgstr "Посмотрите, как программа найма читает 
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Посмотреть на странице"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Показать подходящие вакансии"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Отправить ссылку для сброса"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Отправляйте само резюме, а не обёртку в виде портфолио."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Отправить именно этот запрос вашему провайдеру веб-поиска?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Отправить в {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Отправляет вакансию и резюме в {0}, где в�
 msgid "Sent before"
 msgstr "Отправлено ранее"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Отправлено {0}"
@@ -6898,6 +6948,10 @@ msgstr "Ситуация"
 msgid "Skills"
 msgstr "Навыки"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Пропустить"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Замедлить анимации ×5"
@@ -7102,7 +7156,7 @@ msgstr "Предложить должности по моему резюме"
 msgid "Suggest the {0} edit again"
 msgstr "Предложить изменение в {0} ещё раз"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Рекомендуется для {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Проверка не пройдена"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Проверка отправляет короткий запрос в {host} с этим ключом."
+msgid "Test sends one short request to {host}."
+msgstr "При проверке на {host} отправляется один короткий запрос."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Веб-страница"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Настройки веб-страницы"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Поиск в интернете"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Веб-исследование · Повторить"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Веб-исследование · Настроить"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

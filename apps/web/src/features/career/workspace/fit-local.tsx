@@ -8,7 +8,8 @@ import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { useCareerTime } from "../shared";
-import { AiNotice } from "./fit";
+import { useKnowledgeSummary } from "../use-knowledge-summary";
+import { AiNotice } from "./ai-notice";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -35,13 +36,13 @@ export function LocalMatch({ application }: { application: Application }) {
 		...orpc.resume.getById.queryOptions({ input: { id: application.resumeId ?? "" } }),
 		enabled: Boolean(application.resumeId),
 	});
-	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: application.id } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: application.id } }));
+	const { data: knowledge } = useKnowledgeSummary(application.id);
+	const activeFacts = knowledge?.factCount ?? 0;
 	const engine = useQuery({
 		queryKey: ["ats-pdf-engine"],
 		queryFn: loadAtsPdf,
 		staleTime: Number.POSITIVE_INFINITY,
-		enabled: posting.length > 0,
+		enabled: posting.length > 0 && Boolean(application.resumeId),
 	});
 	const terms = useMemo(() => {
 		if (!engine.data || !posting || !resume.data) return null;
@@ -61,7 +62,6 @@ export function LocalMatch({ application }: { application: Application }) {
 	const found = terms?.filter((term) => term.resumeCount > 0) ?? [];
 	const missing = terms?.filter((term) => term.resumeCount === 0) ?? [];
 	const sent = application.sentResumeVersionId ? time.date(application.appliedAt) : null;
-	const activeFacts = facts.data?.filter((fact) => fact.status !== "forgotten").length ?? 0;
 
 	return (
 		<div>
@@ -81,7 +81,12 @@ export function LocalMatch({ application }: { application: Application }) {
 					<p className="pt-2 text-[13px]/[18px] text-ink-3">
 						<Trans>
 							Matched on this device against{" "}
-							<Link to="/builder/$resumeId" params={{ resumeId: resume.data.id }} className="font-medium text-ink-2">
+							<Link
+								to="/builder/$resumeId"
+								params={{ resumeId: resume.data.id }}
+								search={{ applicationId: application.id }}
+								className="font-medium text-ink-2"
+							>
 								{resume.data.name}
 							</Link>
 							{sent ? t` (sent ${sent})` : ""} · not scored
@@ -111,6 +116,7 @@ export function LocalMatch({ application }: { application: Application }) {
 									<Link
 										to="/builder/$resumeId"
 										params={{ resumeId: resume.data.id }}
+										search={{ applicationId: application.id }}
 										className="text-sm/5 font-medium text-accent-text"
 									>
 										<Trans>Find them on the page</Trans>
@@ -140,7 +146,13 @@ export function LocalMatch({ application }: { application: Application }) {
 			<List>
 				{resume.data && (
 					<ListRow
-						render={<Link to="/builder/$resumeId" params={{ resumeId: resume.data.id }} />}
+						render={
+							<Link
+								to="/builder/$resumeId"
+								params={{ resumeId: resume.data.id }}
+								search={{ applicationId: application.id }}
+							/>
+						}
 						leading={
 							<IconTile>
 								<Icon name="file-text" size={20} />
@@ -164,7 +176,7 @@ export function LocalMatch({ application }: { application: Application }) {
 						</IconTile>
 					}
 					title={t`Knowledge`}
-					subtitle={`${plural(activeFacts, { one: "# fact", other: "# facts" })} · ${plural(stories.data?.length ?? 0, { one: "# story", other: "# stories" })}`}
+					subtitle={`${plural(activeFacts, { one: "# fact", other: "# facts" })} · ${plural(knowledge?.storyCount ?? 0, { one: "# story", other: "# stories" })}`}
 					trailing={
 						<Link to="/dashboard/career/knowledge" className="text-sm/5 font-medium text-accent-text">
 							<Trans>Add a fact</Trans>

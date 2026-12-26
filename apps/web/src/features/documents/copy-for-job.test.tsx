@@ -23,11 +23,12 @@ vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		documents: {
 			...api.endpoint("documents", () => api.documents),
-			list: api.endpoint("documents", () => api.documents),
+			choices: api.endpoint("documents", () => api.documents),
 			copyForJob: { mutationOptions: () => ({ mutationFn: api.copyForJob }) },
 		},
 		applications: {
 			listSummary: api.endpoint("applications", () => api.applications),
+			choices: api.endpoint("jobs", () => api.applications),
 			create: { mutationOptions: () => ({ mutationFn: api.create }) },
 		},
 		aiProviders: { list: api.endpoint("providers", () => []) },
@@ -63,14 +64,14 @@ const resume = (id: string, name: string, edited: string, application: { company
 	application: application ? { id: `job-${id}`, role: "Director", ...application } : null,
 });
 
-function mount() {
+function mount(applicationId?: string) {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
 				<Dialog open>
-					<NewDocumentDialog data={{ step: "copy" }} />
+					<NewDocumentDialog data={{ step: "copy", ...(applicationId ? { applicationId } : {}) }} />
 				</Dialog>
 			</QueryClientProvider>
 		</I18nProvider>,
@@ -151,4 +152,25 @@ it("retries a lost save with the same request, so the job and its copy are saved
 	expect(api.create).not.toHaveBeenCalled();
 	const [first, retry] = api.copyForJob.mock.calls.map((call) => call[0]);
 	expect(retry).toEqual(first);
+});
+
+it.each([
+	["Northwind", "job-a", "job-a"],
+	["Fieldnote", "job-b", undefined],
+	["No job yet", undefined, undefined],
+] as const)("keeps the application origin only for a copy made for that job: %s", async (company, target, origin) => {
+	api.documents = [resume("base", "My resume", "2026-10-30T09:00:00Z", null)];
+	api.applications = [
+		{ id: "job-a", company: "Northwind", role: "Engineer", status: "saved" },
+		{ id: "job-b", company: "Fieldnote", role: "Analyst", status: "saved" },
+	];
+	api.copyForJob.mockReset().mockResolvedValue("copy");
+	api.navigate.mockClear();
+	mount("job-a");
+	await screen.findByText("Fieldnote · Analyst");
+	fireEvent.click(screen.getByText(new RegExp("^" + company)));
+	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
+	await waitFor(() => expect(api.navigate).toHaveBeenCalled());
+	expect(api.copyForJob.mock.calls[0]?.[0].applicationId).toBe(target);
+	expect(api.navigate.mock.calls[0]?.[0].search.applicationId).toBe(origin);
 });

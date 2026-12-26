@@ -179,7 +179,7 @@ export function rowLine(app: ApplicationRow, { now, zone, offers }: ListContext)
 	}
 	if (app.status === "saved") return t`Saved ${dayMonth(new Date(app.createdAt), zone)}`;
 	const step = getNextStep(app, now, zone, offers.get(app.id) ?? null);
-	const applied = t`Applied ${dayMonth(new Date(app.appliedAt), zone)}`;
+	const applied = t`Applied ${dayMonth(new Date(app.appliedAt), "UTC")}`;
 	return step.kind === "no-reply" ? t`${applied} · no reply yet` : applied;
 }
 
@@ -192,7 +192,7 @@ export function cardLine(app: ApplicationRow, { now, zone, offers }: ListContext
 		return by ? t`Reply by ${shortDay(by, zone)}` : undefined;
 	}
 	if (app.status === "saved" || app.status === "closed") return undefined;
-	return t`Applied ${shortDay(new Date(app.appliedAt), zone)}`;
+	return t`Applied ${shortDay(new Date(app.appliedAt), "UTC")}`;
 }
 
 /** Row titles: company, plus the role when two open applications share the company ("Lumen · Design lead"). */

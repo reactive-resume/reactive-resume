@@ -4,22 +4,18 @@ import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
-import { Slider } from "@reactive-resume/ui/components/slider";
-import { isRTL } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
 import { useEditorStore } from "../store";
-import { DecimalInput, Field } from "./fields";
 import { useTemplateThumbnail } from "./thumbnails";
 import { Chip, FilterField } from "@/components/calm/filter-bar";
-import { templates } from "@/dialogs/resume/template/data";
-import { useResumeData, useResumeStore, useUpdateResumeData } from "@/features/resume/builder/draft";
+import { templates, templateSample } from "@/dialogs/resume/template/data";
+import { useThumbnailVisibility } from "@/features/documents/use-thumbnail-visibility";
+import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
 
 type Filter = "all" | "one" | "two" | "ats";
@@ -206,7 +202,7 @@ type TemplateCardProps = {
 };
 function TemplateCard({ id, data, current, previewing, onPreview }: TemplateCardProps) {
 	const ref = useRef<HTMLButtonElement>(null);
-	const visible = useInView(ref, { margin: "240px" });
+	const visible = useThumbnailVisibility(ref);
 	const resumeId = useResumeStore((state) => state.resume?.id ?? "");
 	const { data: thumbnail } = useTemplateThumbnail(id, data, visible, resumeId);
 	return (
@@ -224,7 +220,15 @@ function TemplateCard({ id, data, current, previewing, onPreview }: TemplateCard
 					previewing && "shadow-none ring-2 ring-accent ring-offset-2 ring-offset-bg",
 				)}
 			>
-				<img src={thumbnail ?? templates[id].imageUrl} alt="" className="size-full object-cover object-top" />
+				{visible && (
+					<img
+						{...(thumbnail ? { src: thumbnail } : templateSample(id))}
+						sizes="(min-width: 1280px) 150px, 45vw"
+						decoding="async"
+						alt=""
+						className="size-full object-cover object-top"
+					/>
+				)}
 			</span>
 			<span className="mt-[7px] flex items-center gap-1.5 t-ui font-medium">
 				{templates[id].name}
@@ -241,88 +245,5 @@ function TemplateCard({ id, data, current, previewing, onPreview }: TemplateCard
 			</span>
 			<span className="t-caption font-normal text-ink-3">{layoutTags(id)}</span>
 		</button>
-	);
-}
-
-type SidebarPanelProps = { data: ResumeData; template: Template };
-
-/** Two-column templates: the sidebar's side and width. Write moves sections between columns. */
-export function SidebarPanel({ data, template }: SidebarPanelProps) {
-	const updateResumeData = useUpdateResumeData();
-	// The side the page shows now: the chosen one, else the template's own (mirrored on right-to-left pages).
-	const ownSide = templateLayouts[template].sidebarSide ?? "left";
-	const shownOwnSide = isRTL(data.metadata.page.locale) ? (ownSide === "left" ? "right" : "left") : ownSide;
-	const side = data.metadata.layout.sidebarSide ?? shownOwnSide;
-	const width = data.metadata.layout.sidebarWidth;
-
-	return (
-		<>
-			<Field label={<Trans>Side</Trans>}>
-				<SegmentedControl
-					aria-label={t`Sidebar side`}
-					value={side}
-					onValueChange={(value) =>
-						updateResumeData(
-							(draft) => {
-								draft.metadata.layout.sidebarSide = value === "right" ? "right" : "left";
-							},
-							{ newStep: true },
-						)
-					}
-					className="w-full"
-				>
-					<SegmentedControlItem value="left" className="basis-0">
-						<Trans>Left</Trans>
-					</SegmentedControlItem>
-					<SegmentedControlItem value="right" className="basis-0">
-						<Trans>Right</Trans>
-					</SegmentedControlItem>
-				</SegmentedControl>
-			</Field>
-			<Field
-				className="mt-3.5"
-				label={<Trans>Width</Trans>}
-				help={
-					<span className="flex items-baseline font-mono text-xs/4 font-medium text-ink-2">
-						<DecimalInput
-							aria-label={t`Sidebar width`}
-							value={width}
-							min={10}
-							max={50}
-							step={0.1}
-							className="text-end focus-visible:underline"
-							onValueChange={(value) =>
-								updateResumeData(
-									(draft) => {
-										draft.metadata.layout.sidebarWidth = value;
-									},
-									{ coalesceKey: "design.sidebarWidth" },
-								)
-							}
-						/>
-						<span aria-hidden="true">%</span>
-					</span>
-				}
-			>
-				<div className="flex h-5 items-center">
-					<Slider
-						aria-label={t`Sidebar width`}
-						min={10}
-						max={50}
-						step={0.01}
-						value={[width]}
-						className="flex-1"
-						onValueChange={(value) =>
-							updateResumeData(
-								(draft) => {
-									draft.metadata.layout.sidebarWidth = Array.isArray(value) ? (value[0] ?? width) : value;
-								},
-								{ coalesceKey: "design.sidebarWidth" },
-							)
-						}
-					/>
-				</div>
-			</Field>
-		</>
 	);
 }

@@ -173,8 +173,8 @@ export function LetterPage() {
 							</figcaption>
 						)
 					}
-					renderPageOverlay={({ pageIndex, pageMap }) =>
-						viewing ? null : (
+					renderPageOverlay={({ pageIndex, pageMap, nearViewport }) =>
+						viewing || !nearViewport ? null : (
 							<LetterOverlay
 								pageIndex={pageIndex}
 								pageMap={pageMap}

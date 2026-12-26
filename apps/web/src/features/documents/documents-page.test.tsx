@@ -28,6 +28,8 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 		...actual,
 		orpc: {
 			documents: {
+				list: actual.orpc.documents.list,
+				choices: actual.orpc.documents.choices,
 				page: {
 					queryKey: actual.orpc.documents.page.queryKey,
 					queryOptions: (options: Parameters<typeof actual.orpc.documents.page.queryKey>[0]) => ({
@@ -35,7 +37,7 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 						queryFn: () => requests.load(options?.input),
 					}),
 				},
-				counts: {
+				navigationCounts: {
 					queryOptions: () => ({
 						queryKey: ["document-counts"],
 						queryFn: () => requests.counts(),
@@ -92,7 +94,6 @@ vi.mock("./document-card", () => ({
 		</article>
 	),
 }));
-vi.mock("@/features/resume/builder/draft", () => ({ isEditableElementFocused: () => false }));
 afterEach(cleanup);
 
 type Page = RouterOutput["documents"]["page"];
@@ -159,6 +160,21 @@ function setup(view: "grid" | "list" = "list", cacheNext = true, initialQuery = 
 	return { client, input };
 }
 
+it("shares only complete library snapshots with pickers, preserving their age", async () => {
+	const { client, input } = setup();
+	const key = orpc.documents.list.queryKey({ input: { trashed: false } });
+	expect(client.getQueryData(key)).toBeUndefined();
+	const choices = orpc.documents.choices.queryKey();
+	expect(client.getQueryData(choices)).toBeUndefined();
+	const complete = page(0, 7);
+	const updatedAt = Date.now() - 5000;
+	client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset: 0 } }), complete, { updatedAt });
+	await waitFor(() => expect(client.getQueryData(key)).toEqual(complete.items));
+	expect(client.getQueryState(key)?.dataUpdatedAt).toBe(updatedAt);
+	expect(client.getQueryData(choices)).toEqual(complete.items);
+	expect(client.getQueryState(choices)?.dataUpdatedAt).toBe(updatedAt);
+});
+
 it("bounds 19.5k documents to one page and replaces rows on Next", async () => {
 	setup();
 	// 100 documents and the header row.
@@ -187,6 +203,8 @@ it("search starts at page zero, preserves global filtered counts and clears page
 	});
 	fireEvent.change(screen.getByRole("searchbox", { name: "Filter documents" }), { target: { value: "needle" } });
 	await waitFor(() => expect(screen.getByText("needle")).toBeVisible());
+	expect(client.getQueryData(orpc.documents.list.queryKey({ input: { trashed: false } }))).toBeUndefined();
+	expect(client.getQueryData(orpc.documents.choices.queryKey())).toBeUndefined();
 	expect(screen.getAllByRole("row")).toHaveLength(2);
 	expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull();
 	expect(screen.queryByText("100 selected")).toBeNull();
@@ -472,7 +490,13 @@ it("first run's Choose a file opens the file picker, then imports the chosen fil
 	};
 	const empty = { items: [], total: 0, counts: { resume: 0, letter: 0 }, tags: [], hasPublic: false };
 	client.setQueryData(orpc.documents.page.queryKey({ input }), empty);
-	client.setQueryData(orpc.documents.counts.queryOptions().queryKey, { resume: 0, letter: 0, trash: 0, archive: 0 });
+	client.setQueryData(orpc.documents.navigationCounts.queryOptions().queryKey, {
+		resume: 0,
+		letter: 0,
+		trash: 0,
+		archive: 0,
+		trashedApplications: 0,
+	});
 	const pick = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
 	render(
 		<I18nProvider i18n={i18n}>

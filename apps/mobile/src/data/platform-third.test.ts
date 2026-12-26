@@ -29,6 +29,7 @@ jest.mock("@/render/page-renderer", () => ({
 	pageRenderer: { render: jest.fn(async () => ({ pdfFile: "file:///sample.pdf" })) },
 }));
 import { act, renderHook } from "@testing-library/react-native";
+import { pendingOpportunities } from "@reactive-resume/schema/career-schedule";
 import { completeStep, undoStep, isStepComplete, interviewCalendar, hadNoResponse } from "./application-tools";
 import { atsSampleFile } from "./ats-sample";
 import { validatePhoto, useImprove } from "./builder";
@@ -136,6 +137,18 @@ test("scheduler covers Settings categories with stable identities and honors swi
 	const unanswered = apps.find((row) => row.closedReason === "no-response");
 	if (!unanswered) throw new Error("Missing no-response fixture");
 	expect(hadNoResponse(unanswered)).toBe(true);
+});
+test("tracking a discovery result saves one application and removes the role from Today", async () => {
+	const [role] = await fakeBackend.read("opportunities", {});
+	if (!role) throw new Error("Missing discovery fixture");
+	const track = () => fakeBackend.write("career.trackOpportunity", { id: role.id }, mockScope);
+	const result = await track();
+	expect(await track()).toEqual(result);
+	const saved = (await fakeBackend.read("applications", {})).filter((row) => row.sourceUrl === role.url);
+	expect(saved).toHaveLength(1);
+	expect(result).toEqual({ applicationId: saved[0]?.id });
+	const refreshed = await fakeBackend.read("opportunities", {});
+	expect(pendingOpportunities(refreshed, null).roles).not.toContainEqual(expect.objectContaining({ id: role.id }));
 });
 test("new role and feedback notices keep ids while content changes, excluding read/resolved rows", async () => {
 	const at = new Date("2026-11-07T08:41:00Z");

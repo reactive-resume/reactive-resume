@@ -2,21 +2,7 @@ import type { AiUsage } from "./usage";
 import type { AIProvider } from "@reactive-resume/ai/types";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { ModelMessage } from "ai";
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createCerebras } from "@ai-sdk/cerebras";
-import { createCohere } from "@ai-sdk/cohere";
-import { createDeepSeek } from "@ai-sdk/deepseek";
-import { createFireworks } from "@ai-sdk/fireworks";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createGroq } from "@ai-sdk/groq";
-import { createMistral } from "@ai-sdk/mistral";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { createPerplexity } from "@ai-sdk/perplexity";
-import { createTogetherAI } from "@ai-sdk/togetherai";
-import { createXai } from "@ai-sdk/xai";
-import { APICallError, createGateway, generateText, LoadAPIKeyError, NoSuchModelError } from "ai";
-import { createOllama } from "ollama-ai-provider-v2";
+import { APICallError, createGateway, generateText, LoadAPIKeyError, NoSuchModelError, wrapLanguageModel } from "ai";
 import { match } from "ts-pattern";
 import { z } from "zod";
 import {
@@ -39,12 +25,9 @@ import { aiUsageTransport } from "./usage";
 const aiExtractionTemplate = buildAiExtractionTemplate();
 
 function logAndRethrow(context: string, error: unknown): never {
-	if (error instanceof Error) {
-		console.error(`${context}:`, error);
-		throw error;
-	}
-
-	console.error(`${context}:`, error);
+	// SDK error objects may contain request bodies or a gateway's echo of the credential.
+	console.error(context);
+	if (error instanceof Error) throw error;
 	throw new Error(`An unknown error occurred during ${context}.`);
 }
 
@@ -92,31 +75,67 @@ const TEST_CONNECTION_TIMEOUT_MS = z.coerce
 	.catch(30_000)
 	.parse(process.env.AI_TEST_TIMEOUT_MS?.trim() || undefined);
 
-export function getModel(input: GetModelInput) {
+// Load only the selected adapter. Modules are shared, while credentials and usage belong to this call.
+export async function getModel(input: GetModelInput) {
 	const { provider, model, apiKey } = input;
 	const baseURL = resolveAiBaseUrl(input);
 	const settings = { apiKey, baseURL, ...aiUsageTransport(input.usage, provider, model) };
 
-	return match(provider)
-		.with("openai", () => createOpenAI(settings).chat(model))
-		.with("anthropic", () => createAnthropic(settings).languageModel(model))
-		.with("gemini", () => createGoogleGenerativeAI(settings).languageModel(model))
-		.with("vercel-ai-gateway", () => createGateway(settings).languageModel(model))
-		.with("openrouter", () => createOpenAICompatible({ name: "openrouter", ...settings }).languageModel(model))
-		.with("mistral", () => createMistral(settings).languageModel(model))
-		.with("cohere", () => createCohere(settings).languageModel(model))
-		.with("xai", () => createXai(settings).languageModel(model))
-		.with("groq", () => createGroq(settings).languageModel(model))
-		.with("deepseek", () => createDeepSeek(settings).languageModel(model))
-		.with("togetherai", () => createTogetherAI(settings).languageModel(model))
-		.with("fireworks", () => createFireworks(settings).languageModel(model))
-		.with("cerebras", () => createCerebras(settings).languageModel(model))
-		.with("perplexity", () => createPerplexity(settings).languageModel(model))
-		.with("openai-compatible", () =>
-			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
+	// `openai-responses-compatible` is for gateways that only expose OpenAI's Responses API, not Chat Completions.
+	return await match(provider)
+		.with("openai", async () => (await import("@ai-sdk/openai")).createOpenAI(settings).chat(model))
+		.with("anthropic", async () => (await import("@ai-sdk/anthropic")).createAnthropic(settings).languageModel(model))
+		.with("gemini", async () =>
+			(await import("@ai-sdk/google")).createGoogleGenerativeAI(settings).languageModel(model),
 		)
-		.with("ollama", () => {
-			const ollama = createOllama({
+		.with("vercel-ai-gateway", () => createGateway(settings).languageModel(model))
+		.with("openrouter", "openai-compatible", async (name) =>
+			(await import("@ai-sdk/openai-compatible")).createOpenAICompatible({ name, ...settings }).languageModel(model),
+		)
+		.with("mistral", async () => (await import("@ai-sdk/mistral")).createMistral(settings).languageModel(model))
+		.with("cohere", async () => (await import("@ai-sdk/cohere")).createCohere(settings).languageModel(model))
+		.with("xai", async () => (await import("@ai-sdk/xai")).createXai(settings).languageModel(model))
+		.with("groq", async () => (await import("@ai-sdk/groq")).createGroq(settings).languageModel(model))
+		.with("deepseek", async () => (await import("@ai-sdk/deepseek")).createDeepSeek(settings).languageModel(model))
+		.with("togetherai", async () =>
+			(await import("@ai-sdk/togetherai")).createTogetherAI(settings).languageModel(model),
+		)
+		.with("fireworks", async () => (await import("@ai-sdk/fireworks")).createFireworks(settings).languageModel(model))
+		.with("cerebras", async () => (await import("@ai-sdk/cerebras")).createCerebras(settings).languageModel(model))
+		.with("perplexity", async () =>
+			(await import("@ai-sdk/perplexity")).createPerplexity(settings).languageModel(model),
+		)
+		.with("openai-responses-compatible", async () => {
+			// Always pass a string, including for keyless endpoints. An omitted key lets the SDK read OPENAI_API_KEY.
+			const key = apiKey.trim();
+			const gateway = (await import("@ai-sdk/openai")).createOpenAI({
+				name: provider,
+				baseURL,
+				apiKey: key,
+				fetch: (input, init) => {
+					const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+					if (!key) headers.delete("authorization");
+					return settings.fetch(input, { ...init, headers, redirect: "error" });
+				},
+			});
+			// Responses defaults to remote storage. Apply the policy before the SDK serializes tool and reasoning turns.
+			return wrapLanguageModel({
+				model: gateway.responses(model),
+				middleware: {
+					specificationVersion: "v4",
+					transformParams: ({ params }) =>
+						Promise.resolve({
+							...params,
+							providerOptions: {
+								...params.providerOptions,
+								openai: { ...params.providerOptions?.openai, store: false },
+							},
+						}),
+				},
+			});
+		})
+		.with("ollama", async () => {
+			const ollama = (await import("ollama-ai-provider-v2")).createOllama({
 				name: "ollama",
 				baseURL,
 				fetch: settings.fetch,
@@ -128,15 +147,17 @@ export function getModel(input: GetModelInput) {
 		.exhaustive();
 }
 
-export function getAgentModel(input: GetModelInput) {
+export async function getAgentModel(input: GetModelInput) {
 	if (!isDirectOpenAIProvider(input)) return getModel(input);
 
 	// Direct OpenAI assistants use Responses for reasoning with function tools.
-	return createOpenAI({
-		apiKey: input.apiKey,
-		baseURL: resolveAiBaseUrl(input),
-		...aiUsageTransport(input.usage, input.provider, input.model),
-	}).responses(input.model);
+	return (await import("@ai-sdk/openai"))
+		.createOpenAI({
+			apiKey: input.apiKey,
+			baseURL: resolveAiBaseUrl(input),
+			...aiUsageTransport(input.usage, input.provider, input.model),
+		})
+		.responses(input.model);
 }
 
 const aiCredentialsSchema = z.object({
@@ -278,7 +299,7 @@ export async function testConnection(
 
 	// Resolved outside the try so the base-URL policy error still reaches the router, which turns it
 	// into an invalid-configuration response rather than a provider failure.
-	const model = getModel(input);
+	const model = await getModel(input);
 
 	let result: Awaited<ReturnType<typeof generateText>>;
 
@@ -360,7 +381,7 @@ function buildResumeParsingTextMessages({ userPrompt, text }: { userPrompt: stri
 }
 
 async function parsePdf(input: ParsePdfInput): Promise<ResumeData> {
-	const model = getModel(input);
+	const model = await getModel(input);
 
 	const result = await generateText({
 		model,
@@ -409,7 +430,7 @@ function docxFileText(file: z.infer<typeof fileInputSchema>): string {
 }
 
 async function parseDocx(input: ParseDocxInput): Promise<ResumeData> {
-	const model = getModel(input);
+	const model = await getModel(input);
 	const messages =
 		input.mediaType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 			? buildResumeParsingTextMessages({ userPrompt: docxParserUserPrompt, text: docxFileText(input.file) })

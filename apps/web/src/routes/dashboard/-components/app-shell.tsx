@@ -1,5 +1,5 @@
 import type { NewDocumentContext } from "@/features/documents/new-document-dialog";
-import type { IconName } from "@reactive-resume/ui/components/icon";
+import type { FilledIconName } from "@reactive-resume/ui/icon-weights";
 import type { ReactElement, ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
@@ -19,16 +19,16 @@ import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
+import { ApplicationNavigation } from "@/features/applications/navigation";
 import { GuestBanner } from "@/features/auth/components/guest-banner";
-import { useNeedsYouCount } from "@/features/career/needs-you";
+import { useApplicationCounts } from "@/features/career/needs-you";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { DocumentLibraryProvider } from "@/features/documents/library-session";
 import { shortcutOverlayOpen } from "@/features/keyboard-shortcuts/blocking";
 import { LEAD_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
-import { isEditableElementFocused } from "@/features/resume/builder/draft";
-import { trashedApplicationsQueryOptions } from "@/features/trash/queries";
+import { isEditableElementFocused } from "@/libs/input-modality";
 import { orpc } from "@/libs/orpc/client";
 
 type NavItem = {
@@ -39,7 +39,7 @@ type NavItem = {
 		| "/dashboard/career"
 		| "/dashboard/archive"
 		| "/dashboard/trash";
-	icon: IconName;
+	icon: FilledIconName;
 	label: string;
 	/** A quiet number at the end of the row. */
 	count?: number;
@@ -49,14 +49,17 @@ type NavItem = {
 
 /** The four places, then Archive and Trash. Counts appear once loaded; a zero shows nothing. */
 function useNavItems() {
-	const needsYou = useNeedsYouCount();
-	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
-	const { data: applicationStats } = useQuery(orpc.applications.stats.queryOptions({}));
-	const { data: trashedApplications } = useQuery(trashedApplicationsQueryOptions());
+	const applications = useApplicationCounts();
+	const { data: counts } = useQuery(orpc.documents.navigationCounts.queryOptions());
 	const matchRoute = useMatchRoute();
 
 	const items: NavItem[] = [
-		{ to: "/dashboard", icon: "house-simple", label: t`Today`, ...(needsYou ? { badge: needsYou } : {}) },
+		{
+			to: "/dashboard",
+			icon: "house-simple",
+			label: t`Today`,
+			...(applications?.owed ? { badge: applications.owed } : {}),
+		},
 		{
 			to: "/dashboard/documents",
 			icon: "files",
@@ -67,13 +70,7 @@ function useNavItems() {
 			to: "/dashboard/applications",
 			icon: "briefcase",
 			label: t`Applications`,
-			...(applicationStats
-				? {
-						count: applicationStats.byStage
-							.filter((row) => row.status !== "closed")
-							.reduce((total, row) => total + row.count, 0),
-					}
-				: {}),
+			...(applications ? { count: applications.active } : {}),
 		},
 		{ to: "/dashboard/career", icon: "compass", label: t`Career` },
 	];
@@ -82,7 +79,7 @@ function useNavItems() {
 		to: "/dashboard/trash",
 		icon: "trash",
 		label: t`Trash`,
-		count: (counts?.trash ?? 0) + (trashedApplications?.total ?? 0),
+		count: (counts?.trash ?? 0) + (counts?.trashedApplications ?? 0),
 	};
 
 	// Shown while it holds anything, or while it's open.
@@ -165,6 +162,17 @@ export function AppShell({ children }: AppShellProps) {
 	useEffect(() => cancelNew, []);
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const matchRoute = useMatchRoute();
+	// Share the page's read where possible. Knowledge pages only need sidebar counts on entry.
+	const source = matchRoute({ to: "/dashboard/applications" })
+		? "board"
+		: matchRoute({ to: "/dashboard" })
+			? "today"
+			: matchRoute({ to: "/dashboard/career/offers" })
+				? "offers"
+				: matchRoute({ to: "/dashboard/career", fuzzy: true }) &&
+					  !matchRoute({ to: "/dashboard/career/knowledge", fuzzy: true })
+					? "career"
+					: "navigation";
 	const tabs =
 		breakpoint === "mobile" &&
 		!matchRoute({ to: "/dashboard/applications/$applicationId/{-$tab}", fuzzy: true }) &&
@@ -236,19 +244,21 @@ export function AppShell({ children }: AppShellProps) {
 			>
 				<Trans>Skip to main content</Trans>
 			</a>
-			{breakpoint !== "mobile" && (breakpoint === "tablet" ? <Rail /> : <Sidebar />)}
-			<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
-				<GuestBanner />
-				{/* calm: remove once every page with tabs places PhoneHeaderActions in its own header. */}
-				{tabs && (
-					<PhoneHeaderActions
-						fallback
-						className="me-1.5 h-12 justify-end group-has-[[data-phone-header-actions=page]]/main:hidden"
-					/>
-				)}
-				<DocumentLibraryProvider>{children}</DocumentLibraryProvider>
-			</main>
-			{tabs && <MobileTabs />}
+			<ApplicationNavigation enabled={breakpoint !== "mobile" || tabs} source={source}>
+				{breakpoint !== "mobile" && (breakpoint === "tablet" ? <Rail /> : <Sidebar />)}
+				<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
+					<GuestBanner />
+					{/* calm: remove once every page with tabs places PhoneHeaderActions in its own header. */}
+					{tabs && (
+						<PhoneHeaderActions
+							fallback
+							className="me-1.5 h-12 justify-end group-has-[[data-phone-header-actions=page]]/main:hidden"
+						/>
+					)}
+					<DocumentLibraryProvider>{children}</DocumentLibraryProvider>
+				</main>
+				{tabs && <MobileTabs />}
+			</ApplicationNavigation>
 		</div>
 	);
 }
@@ -457,7 +467,7 @@ function Rail() {
 
 type RailTipProps = {
 	label: string;
-	icon: IconName;
+	icon: FilledIconName;
 	filled?: boolean;
 	/** Said in the tooltip after the name. */
 	count?: number | undefined;

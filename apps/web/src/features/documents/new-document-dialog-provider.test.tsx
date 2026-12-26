@@ -8,6 +8,7 @@ import { Dialog } from "@reactive-resume/ui/components/dialog";
 
 const api = vi.hoisted(() => ({
 	providers: vi.fn(),
+	jobs: vi.fn(),
 	importResume: vi.fn(),
 	createResume: vi.fn(),
 	parsePdf: vi.fn(),
@@ -20,10 +21,6 @@ const api = vi.hoisted(() => ({
 }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryKey: () => ["applications"],
-	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
-}));
 vi.mock("@/features/resume/import/pdf-text", () => ({
 	readPdfResume: api.readPdfResume,
 	readPdfSource: api.readPdfSource,
@@ -35,17 +32,25 @@ vi.mock("@/libs/orpc/client", () => ({
 		ai: { parsePdf: api.parsePdf, parseDocx: api.parseDocx },
 	},
 	orpc: {
+		applications: {
+			key: () => ["applications"],
+			listSummary: {
+				queryKey: () => ["applications"],
+				queryOptions: () => ({ queryKey: ["applications"], queryFn: api.jobs }),
+			},
+			choices: { queryOptions: () => ({ queryKey: ["jobs"], queryFn: api.jobs }) },
+		},
 		aiProviders: {
 			list: { queryOptions: () => ({ queryKey: ["providers"], queryFn: api.providers, retry: false }) },
 		},
 		documents: {
 			key: () => ["documents"],
 			copyForJob: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
-			list: {
-				queryKey: () => ["documents", "list"],
-				queryOptions: (options?: { input?: unknown }) => ({
-					queryKey: ["documents", "list", options?.input],
-					queryFn: () => api.listDocuments(options?.input),
+			choices: {
+				queryKey: () => ["documents", "choices"],
+				queryOptions: () => ({
+					queryKey: ["documents", "choices"],
+					queryFn: () => api.listDocuments({ trashed: false }),
 				}),
 			},
 		},
@@ -67,6 +72,7 @@ beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	api.listDocuments.mockResolvedValue([]);
+	api.jobs.mockResolvedValue([]);
 	api.providers.mockRejectedValue(new Error("Provider lookup offline"));
 });
 afterEach(() => {
@@ -170,3 +176,21 @@ it("hands a dropped file to the Import page instead of reading it in the dialog"
 	expect(screen.queryByRole("dialog")).toBeNull();
 	expect(api.importResume).not.toHaveBeenCalled();
 });
+
+it.each(["job-1", "job-2", ""])(
+	"opens a letter for %s with a return path only for the original application",
+	async (selection) => {
+		api.jobs.mockResolvedValue([
+			{ id: "job-1", company: "Northwind", role: "Engineer", status: "saved" },
+			{ id: "job-2", company: "Fieldnote", role: "Analyst", status: "saved" },
+		]);
+		api.createLetter.mockResolvedValue({ id: "letter" });
+		mount({ context: "letters", applicationId: "job-1" });
+		await screen.findByRole("option", { name: "Fieldnote · Analyst" });
+		fireEvent.change(screen.getByLabelText("For which job"), { target: { value: selection } });
+		fireEvent.click(screen.getByRole("button", { name: "Create letter" }));
+		await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+		expect(api.createLetter.mock.calls[0]?.[0].applicationId).toBe(selection || undefined);
+		expect(navigate.mock.calls[0]?.[0].search?.applicationId).toBe(selection === "job-1" ? selection : undefined);
+	},
+);

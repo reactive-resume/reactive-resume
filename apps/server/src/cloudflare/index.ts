@@ -12,6 +12,8 @@ import { on } from "node:events";
 import { isIP } from "node:net";
 import wasm from "@formepdf/core/pkg-web/forme_bg.wasm";
 import { init } from "@formepdf/core/worker";
+import cardWasm from "@resvg/resvg-wasm/index_bg.wasm";
+import fontWasm from "harfbuzzjs/dist/harfbuzz-subset.wasm";
 import { Pool } from "pg";
 import { configureAgentStreamLifetime } from "@reactive-resume/api/features/agent/streams";
 import { runCareerJobs } from "@reactive-resume/api/features/career/jobs";
@@ -21,7 +23,7 @@ import { initializeAuth } from "@reactive-resume/auth/config";
 import { withDatabasePool } from "@reactive-resume/db/client";
 import { configureCoordination } from "@reactive-resume/db/coordination";
 import { env } from "@reactive-resume/env/server";
-import { configureOwnPictureReader } from "@reactive-resume/pdf/server";
+import { configureWorkerPdf, configureOwnPictureReader } from "@reactive-resume/pdf/server";
 import { TRUSTED_IP_HEADERS } from "@reactive-resume/utils/rate-limit";
 import { createApp } from "../http/app";
 import { R2StorageService } from "./r2";
@@ -43,6 +45,7 @@ configureAgentStreamLifetime((promise) => {
 	store?.background.push(promise);
 	store?.ctx.waitUntil(promise);
 });
+configureWorkerPdf(fontWasm, () => requests.getStore());
 configureOwnPictureReader(async (key) => {
 	const owner = /^uploads\/([^/]+)\/pictures\//.exec(key)?.[1];
 	if (!owner || !(await isPublicUploadOwner(owner))) throw new Error("Picture unavailable");
@@ -98,6 +101,7 @@ configureCoordination({
 } satisfies CoordinationService);
 
 const app = createApp({
+	cardWasm,
 	serveStatic: false,
 	trustedClient: (request) => request.headers.get("x-real-ip") ?? "unknown",
 	readWebFile: async (path) => {

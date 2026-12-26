@@ -3,8 +3,7 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import * as schema from "@reactive-resume/db/schema";
 
 const mocks = vi.hoisted(() => ({ getJwks: vi.fn(), select: vi.fn() }));
-vi.mock("better-auth", async (importOriginal) => ({
-	...(await importOriginal<typeof import("better-auth")>()),
+vi.mock("better-auth/minimal", () => ({
 	betterAuth: () => ({ $context: Promise.resolve({}), api: { getJwks: mocks.getJwks } }),
 }));
 vi.mock("@reactive-resume/db/client", () => ({ db: { select: mocks.select } }));

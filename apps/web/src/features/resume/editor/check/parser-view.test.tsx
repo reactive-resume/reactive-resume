@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -56,9 +56,11 @@ it("extracts each document and each reopened render independently", async () => 
 	expect(screen.queryByText("Resume Alpha")).toBeNull();
 	second.unmount();
 	open("A", "Changed Alpha");
-	render(ui);
+	const last = render(ui);
 	await screen.findByText("Changed Alpha");
 	expect(mocks.extract).toHaveBeenCalledTimes(3);
+	await waitFor(() => expect(client.getQueryCache().findAll({ type: "inactive" })).toHaveLength(0));
+	last.unmount();
 	await act(async () => {
 		client.clear();
 	});

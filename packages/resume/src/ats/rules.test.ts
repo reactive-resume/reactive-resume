@@ -90,6 +90,27 @@ describe("lintResumeForAts", () => {
 		expect(report.score).toBe(100);
 	});
 
+	it("keeps findings in numeric print order with repeated sections and ignored entries", () => {
+		const data = makeResume((resume) => {
+			resume.sections.experience.items = Array.from({ length: 12 }, (_, index) =>
+				experienceItem({ id: `exp-${index}`, period: "whenever" }),
+			);
+			resume.metadata.layout.pages.push({ fullWidth: false, main: ["experience"], sidebar: [] });
+		});
+		const periods = lint(data).findings.filter((item) => item.code === "UNPARSEABLE_PERIOD");
+		expect(periods.map((item) => item.pointer)).toEqual(
+			Array.from({ length: 12 }, (_, index) => `/sections/experience/items/${index}/period`),
+		);
+		const ignored = periods
+			.filter((_, index) => index === 2 || index === 10)
+			.map((item) => item.key)
+			.toReversed();
+		data.metadata.check = { ignored, hiddenTerms: [] };
+		const result = lint(data);
+		expect(result.ignored.map((item) => item.key)).toEqual(ignored.toReversed());
+		expect(result.findings.filter((item) => item.code === "UNPARSEABLE_PERIOD")).toHaveLength(10);
+	});
+
 	it("flags the gaps in a blank resume", () => {
 		const codes = codesOf(defaultResumeData);
 		expect(codes).toContain("MISSING_NAME");

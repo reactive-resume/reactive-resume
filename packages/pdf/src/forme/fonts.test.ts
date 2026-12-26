@@ -96,6 +96,24 @@ it("finishes a slow download that keeps sending, and fails one that stops (#3627
 	expect((await stops).missing).toEqual(["Test"]);
 });
 
+it.each([
+	{},
+	{ "content-length": "5" },
+	{ "content-length": "3" },
+	{ "content-length": "7" },
+	{ "content-length": "2", "content-encoding": "gzip" },
+])("preserves streamed font bytes with headers %j", async (headers) => {
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(new Uint8Array([0, 1]));
+			controller.enqueue(new Uint8Array([2, 3, 4]));
+			controller.close();
+		},
+	});
+	const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(body, { headers }));
+	expect(await downloadFont("https://example.org/font.ttf", fetcher)).toEqual(new Uint8Array([0, 1, 2, 3, 4]));
+});
+
 it("uses the configured font reader and native streaming fetch without the global Response constructor", async () => {
 	const bytes = new Uint8Array([0, 1, 0, 0, 7, 8, 9]);
 	const response = new Response(bytes);
@@ -168,4 +186,95 @@ it("rejects a real HTTP redirect before requesting its destination in mirror mod
 	} finally {
 		await new Promise<void>((resolve) => server.close(() => resolve()));
 	}
+});
+
+it("limits simultaneous font reads across exports, including queued duplicates and failures", async () => {
+	let active = 0;
+	let peak = 0;
+	const read = vi.fn(async (src: string) => {
+		active++;
+		peak = Math.max(peak, active);
+		await Promise.resolve();
+		active--;
+		if (src.endsWith("/0.ttf")) throw new Error("missing");
+		return new Uint8Array([0, 1, 0, 0, 2]);
+	});
+	configureFontReader(read);
+	const faces = Array.from({ length: 19 }, (_, index) => font(`/s/parallel/${index}.ttf`));
+	const [first, second] = await Promise.all([loadFonts(faces.slice(0, 12)), loadFonts(faces.slice(8))]);
+	expect(peak).toBe(6);
+	expect(read).toHaveBeenCalledTimes(19);
+	expect(first.missing).toEqual(["Test"]);
+	expect(second.missing).toEqual([]);
+	expect(second.fonts).toHaveLength(11);
+	expect(active).toBe(0);
+});
+
+it("keeps recently used faces while releasing older downloads under byte pressure", async () => {
+	// Each request represents a 12 MiB CJK face. Reuse a test buffer to keep the test itself small.
+	const face = new Uint8Array(12 * 1024 * 1024);
+	const read = vi.fn(async () => face);
+	configureFontReader(read);
+	const faces = Array.from({ length: 9 }, (_, index) => font(`/s/test/large-${index}.ttf`));
+	await loadFonts(faces.slice(0, 8));
+	await loadFonts(faces.slice(0, 1));
+	await loadFonts(faces.slice(8));
+	await loadFonts(faces.slice(0, 1));
+	expect(read).toHaveBeenCalledTimes(9);
+	await loadFonts(faces.slice(1, 2));
+	expect(read).toHaveBeenCalledTimes(10);
+	expect(read).toHaveBeenLastCalledWith(faces[1]?.src, { mirror: false });
+});
+
+it("does not let an old in-flight read replace the new reader's cached font", async () => {
+	const pending = Promise.withResolvers<Uint8Array>();
+	configureFontReader(() => pending.promise);
+	const request = font("/s/test/replaced.ttf");
+	const old = loadFonts([request]);
+	const current = new Uint8Array([0, 1, 0, 0, 2]);
+	const read = vi.fn(async () => current);
+	configureFontReader(read);
+	await loadFonts([request]);
+	pending.resolve(new Uint8Array([0, 1, 0, 0, 1]));
+	await old;
+	const { fonts } = await loadFonts([request]);
+	expect(fonts[0]?.src).toBe(current);
+	expect(read).toHaveBeenCalledOnce();
+});
+
+it("keeps pending downloads and connection slots in their Worker request, then shares finished bytes", async () => {
+	const pending = Promise.withResolvers<Uint8Array>();
+	const first = {};
+	let request = first;
+	const complete = new Uint8Array([0, 1, 0, 0, 2]);
+	const read = vi.fn(() => (request === first ? pending.promise : Promise.resolve(complete)));
+	configureFontReader(read, { request: () => request, cacheBytes: 30 });
+	const faces = Array.from({ length: 6 }, (_, index) => font(`/s/worker/${index}.ttf`));
+	const original = loadFonts([...faces, ...faces]);
+	expect(read).toHaveBeenCalledTimes(6);
+
+	request = {};
+	const second = loadFonts(faces.slice(4));
+	expect(read).toHaveBeenCalledTimes(8);
+	expect((await second).fonts).toHaveLength(2);
+	pending.resolve(complete);
+	expect((await original).fonts).toHaveLength(12);
+
+	request = {};
+	const third = loadFonts(faces);
+	expect((await third).fonts).toHaveLength(6);
+	expect(read).toHaveBeenCalledTimes(8);
+	await loadFonts([font("/s/worker/new.ttf")]);
+	expect(read).toHaveBeenCalledTimes(9);
+	await loadFonts(faces.slice(0, 1));
+	expect(read).toHaveBeenCalledTimes(10);
+});
+
+it("cancels the body of a failed font download", async () => {
+	const cancel = vi.fn();
+	const fetcher = vi
+		.fn<typeof fetch>()
+		.mockResolvedValue(new Response(new ReadableStream({ cancel }), { status: 503 }));
+	await expect(downloadFont("https://mirror.example/a.ttf", fetcher, { mirror: true })).rejects.toThrow("HTTP 503");
+	expect(cancel).toHaveBeenCalledOnce();
 });

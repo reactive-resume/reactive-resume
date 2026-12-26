@@ -29,7 +29,10 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 				schedules: { queryOptions: () => ({ queryKey: ["schedules"], queryFn: async () => [] }) },
 			},
 			resume: { list: { queryOptions: () => ({ queryKey: ["resumes"], queryFn: async () => [] }) } },
-			applications: { listSummary: { queryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }) } },
+			applications: {
+				choices: { queryOptions: () => ({ queryKey: ["choices"], queryFn: async () => [] }) },
+				listSummary: { queryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }) },
+			},
 			aiProviders: {
 				list: {
 					queryOptions: () => ({ queryKey: ["providers"], queryFn: api.list }),
@@ -79,10 +82,10 @@ const provider = (id: string, label: string, overrides: Partial<SavedProvider> =
 	...overrides,
 });
 
-function renderSection() {
+function renderSection(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
 	return render(
 		<I18nProvider i18n={i18n}>
-			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+			<QueryClientProvider client={client}>
 				<ConfirmDialogProvider>
 					<ProvidersSection />
 				</ConfirmDialogProvider>
@@ -91,7 +94,7 @@ function renderSection() {
 	);
 }
 
-const openDelete = (index: number) => {
+const openMenu = (index: number) => {
 	const trigger = screen.getAllByRole("button", { name: /^More for / })[index];
 	if (!trigger) throw new Error("Missing provider options trigger");
 	fireEvent.click(trigger);
@@ -107,13 +110,30 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
+it("keeps the edit switch in sync without reading the connections again on open", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const saved = provider("live", "Live connection");
+	api.list.mockResolvedValue([saved]);
+	renderSection(client);
+	await screen.findByText("Live connection");
+	openMenu(0);
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+	const toggle = await screen.findByRole("switch", { name: "Use this connection" });
+	expect(toggle.getAttribute("aria-checked")).toBe("true");
+	client.setQueryData(["providers"], [{ ...saved, enabled: false }]);
+	await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+	client.setQueryData(["providers"], [saved]);
+	await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+	expect(api.list).toHaveBeenCalledTimes(1);
+});
+
 it("deletes a provider from the row menu only after Keep provider is declined", async () => {
 	api.list.mockResolvedValue([provider("p1", "Fictional working connection", { isDefault: true })]);
 	api.remove.mockResolvedValue(undefined);
 	renderSection();
 
 	expect(await screen.findByText("Fictional working connection")).toBeTruthy();
-	openDelete(0);
+	openMenu(0);
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Delete…" }));
 
 	expect(await screen.findByText("Delete “Fictional working connection”?")).toBeTruthy();
@@ -125,7 +145,7 @@ it("deletes a provider from the row menu only after Keep provider is declined", 
 	fireEvent.click(screen.getByRole("button", { name: "Keep connection" }));
 	expect(api.remove).not.toHaveBeenCalled();
 
-	openDelete(0);
+	openMenu(0);
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Delete…" }));
 	fireEvent.click(await screen.findByRole("button", { name: "Delete connection" }));
 	await waitFor(() => expect(api.remove).toHaveBeenCalledWith({ id: "p1" }, expect.anything()));
@@ -142,7 +162,7 @@ it("removes the default row and shows the provider the server promoted", async (
 	renderSection();
 
 	expect(await screen.findByText("Fictional working connection")).toBeTruthy();
-	openDelete(0);
+	openMenu(0);
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Delete…" }));
 	fireEvent.click(await screen.findByRole("button", { name: "Delete connection" }));
 
@@ -157,7 +177,7 @@ it.each(["add", "edit"])("clears the typed key when the provider changes in %s",
 	if (mode === "add") fireEvent.click(await screen.findByRole("button", { name: /^Add a connection/ }));
 	else {
 		await screen.findByText("Fictional working connection");
-		openDelete(0);
+		openMenu(0);
 		fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
 	}
 	const key = await screen.findByLabelText("API key");

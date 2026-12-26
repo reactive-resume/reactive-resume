@@ -27,6 +27,8 @@ vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
 }));
 
 afterEach(() => {
+	fetchPublicMock.mockClear();
+	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
 });
 
@@ -121,6 +123,90 @@ describe("AI chat service", () => {
 		expect(openAiCompatible.getRequestBody()).not.toHaveProperty("response_format");
 		expect(openAiCompatible.getRequestBody()).toMatchObject({ max_tokens: 128 });
 	});
+	it("tests OpenAI Responses-compatible providers through the Responses endpoint", async () => {
+		const responsesCompatible = stubOpenAIResponse();
+
+		await expect(
+			testConnection({
+				usage,
+				provider: "openai-responses-compatible",
+				model: "test-model",
+				apiKey: "test-key",
+				baseURL: "https://gateway.example.test/v1",
+			}),
+		).resolves.toEqual({ ok: true });
+
+		expect(responsesCompatible.fetchMock).toHaveBeenCalledTimes(1);
+		expect(String(responsesCompatible.fetchMock.mock.calls[0]?.[0])).toBe("https://gateway.example.test/v1/responses");
+		// A user-chosen endpoint is reached only through the public-address transport.
+		expect(fetchPublicMock).toHaveBeenCalledTimes(1);
+		expect(responsesCompatible.getRequestBody()).toMatchObject({ model: "test-model", store: false });
+		expect(responsesCompatible.getRequestHeaders()?.get("authorization")).toBe("Bearer test-key");
+	});
+	it("keeps keyless Responses requests isolated from OpenAI environment credentials", async () => {
+		vi.stubEnv("OPENAI_API_KEY", "unrelated-key");
+		vi.stubEnv("OPENAI_BASE_URL", "https://unrelated.example.test/v1");
+		const gateway = stubOpenAIResponse();
+
+		await expect(
+			testConnection({
+				usage,
+				provider: "openai-responses-compatible",
+				model: "test-model",
+				apiKey: "",
+				baseURL: "https://gateway.example.test/v1/",
+			}),
+		).resolves.toEqual({ ok: true });
+
+		expect(fetchPublicMock).toHaveBeenCalledTimes(1);
+		expect(String(fetchPublicMock.mock.calls[0]?.[0])).toBe("https://gateway.example.test/v1/responses");
+		expect(gateway.getRequestHeaders()?.has("authorization")).toBe(false);
+		expect(gateway.getRequestBody()).toMatchObject({ store: false });
+	});
+	it.each([
+		"",
+		"http://example.test/v1",
+		"https://127.0.0.1/v1",
+		"https://user@gateway.example.test/v1",
+		"https://gateway.example.test/v1?token=value",
+		"https://gateway.example.test/v1#fragment",
+	])("rejects an unsafe or missing Responses base URL before any request: %s", async (baseURL) => {
+		const gateway = stubOpenAIResponse();
+		await expect(
+			testConnection({
+				usage,
+				provider: "openai-responses-compatible",
+				model: "test-model",
+				apiKey: "test-key",
+				baseURL,
+			}),
+		).rejects.toThrow("INVALID_AI_BASE_URL");
+		expect(fetchPublicMock).not.toHaveBeenCalled();
+		expect(gateway.fetchMock).not.toHaveBeenCalled();
+	});
+	it("keeps a gateway's echoed key out of saved test errors", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(
+				async () =>
+					new Response(
+						JSON.stringify({
+							error: { message: "Unrecognized: test-key", type: "invalid_request_error" },
+						}),
+						{ status: 400, headers: { "content-type": "application/json" } },
+					),
+			),
+		);
+		const result = await testConnection({
+			usage,
+			provider: "openai-responses-compatible",
+			model: "test-model",
+			apiKey: "test-key",
+			baseURL: "https://gateway.example.test/v1",
+		});
+		expect(result.ok).toBe(false);
+		expect(JSON.stringify(result)).not.toContain("test-key");
+	});
 	it("tests a keyless OpenAI-compatible provider with only LM Studio-compatible fields", async () => {
 		const openAiCompatible = stubOpenAIResponse();
 
@@ -166,11 +252,17 @@ describe("AI chat service", () => {
 			baseURL: "https://gateway.example/v1",
 			path: "https://gateway.example/v1/chat/completions",
 		},
-	])("uses $path for $model with function tools and reasoning", async ({ model, baseURL, path }) => {
+		{
+			model: "gpt-5-mini",
+			baseURL: "https://gateway.example/v1",
+			path: "https://gateway.example/v1/responses",
+			providerId: "openai-responses-compatible" as const,
+		},
+	])("uses $path for $model with function tools and reasoning", async ({ model, baseURL, path, providerId }) => {
 		const { fetchMock: request, getRequestBody } = stubOpenAIResponse();
 		const provider = {
 			usage,
-			provider: "openai" as const,
+			provider: providerId ?? ("openai" as const),
 			model,
 			apiKey: "test",
 			baseURL,
@@ -188,16 +280,17 @@ describe("AI chat service", () => {
 			},
 		});
 		const result = await generateText({
-			model: getAgentModel(provider),
+			model: await getAgentModel(provider),
 			tools,
 			prompt: "Hello",
-			providerOptions: { openai: { reasoningEffort: "medium" } },
+			providerOptions: { openai: { reasoningEffort: "medium", ...(providerId ? { store: true } : {}) } },
 			maxRetries: 0,
 			maxOutputTokens: 128,
 		});
 		expect(String(request.mock.calls[0]?.[0])).toBe(path);
 		expect(result.text).toBe("1");
 		const body = getRequestBody() as Record<string, unknown>;
+		if (providerId) expect(body.store).toBe(false);
 		if (path.endsWith("/responses")) {
 			expect(body.reasoning).toMatchObject({ effort: "medium" });
 			expect(body.tools).toContainEqual(expect.objectContaining({ type: "function", name: "read_resume" }));

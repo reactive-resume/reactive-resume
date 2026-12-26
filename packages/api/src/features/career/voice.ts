@@ -1,16 +1,11 @@
 import type { AiUsage } from "../ai/usage";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createGroq } from "@ai-sdk/groq";
-import { createMistral } from "@ai-sdk/mistral";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createXai } from "@ai-sdk/xai";
 import { ORPCError } from "@orpc/client";
 import { createGateway, generateSpeech, transcribe } from "ai";
 import { and, eq, isNull, desc } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import { match } from "ts-pattern";
 import z from "zod";
-import { AI_VOICE_MODELS } from "@reactive-resume/ai/types";
+import { aiVoiceModels } from "@reactive-resume/ai/types";
 import { db } from "@reactive-resume/db/client";
 import { careerTranscript } from "@reactive-resume/db/schema";
 import { protectedProcedure } from "../../context";
@@ -23,7 +18,7 @@ import { requireCareerApplication } from "./service";
 
 const procedure = protectedProcedure.use(aiVoiceRateLimit);
 
-/** The connection for one voice job, refused unless it offers that model (see `AI_VOICE_MODELS`). */
+/** The connection for one voice job, refused unless it offers that model (see `aiVoiceModels`). */
 async function voiceConnection(
 	userId: string,
 	id: string,
@@ -32,7 +27,7 @@ async function voiceConnection(
 	check?: AiUsage["check"],
 ) {
 	const provider = await aiProvidersService.getRunnableById({ userId, id, voice: { kind, model } });
-	if (provider.id !== id || !AI_VOICE_MODELS[provider.provider]?.[kind].includes(model))
+	if (provider.id !== id || !aiVoiceModels(provider, kind).includes(model))
 		throw new ORPCError("BAD_REQUEST", {
 			message:
 				kind === "transcription"
@@ -56,20 +51,22 @@ type VoiceConnection = Awaited<ReturnType<typeof voiceConnection>>;
 
 const transcriptionModel = ({ provider, settings }: VoiceConnection, model: string) =>
 	match(provider)
-		.with("openai", () => createOpenAI(settings).transcription(model))
-		.with("gemini", () => createGoogleGenerativeAI(settings).transcription(model))
-		.with("mistral", () => createMistral(settings).transcription(model))
-		.with("xai", () => createXai(settings).transcription(model))
-		.with("groq", () => createGroq(settings).transcription(model))
+		.with("openai", async () => (await import("@ai-sdk/openai")).createOpenAI(settings).transcription(model))
+		.with("gemini", async () =>
+			(await import("@ai-sdk/google")).createGoogleGenerativeAI(settings).transcription(model),
+		)
+		.with("mistral", async () => (await import("@ai-sdk/mistral")).createMistral(settings).transcription(model))
+		.with("xai", async () => (await import("@ai-sdk/xai")).createXai(settings).transcription(model))
+		.with("groq", async () => (await import("@ai-sdk/groq")).createGroq(settings).transcription(model))
 		.with("vercel-ai-gateway", () => createGateway(settings).transcription(model))
 		.otherwise(() => null);
 
 const speechModel = ({ provider, settings }: VoiceConnection, model: string) =>
 	match(provider)
-		.with("openai", () => createOpenAI(settings).speech(model))
-		.with("gemini", () => createGoogleGenerativeAI(settings).speech(model))
-		.with("mistral", () => createMistral(settings).speech(model))
-		.with("xai", () => createXai(settings).speech())
+		.with("openai", async () => (await import("@ai-sdk/openai")).createOpenAI(settings).speech(model))
+		.with("gemini", async () => (await import("@ai-sdk/google")).createGoogleGenerativeAI(settings).speech(model))
+		.with("mistral", async () => (await import("@ai-sdk/mistral")).createMistral(settings).speech(model))
+		.with("xai", async () => (await import("@ai-sdk/xai")).createXai(settings).speech())
 		.with("vercel-ai-gateway", () => createGateway(settings).speech(model))
 		.otherwise(() => null);
 
@@ -137,7 +134,7 @@ export const careerVoiceRouter = {
 					if (application) await assertApplicationVersion(tx, context.user.id, application);
 				},
 			);
-			const model = transcriptionModel(connection, input.model);
+			const model = await transcriptionModel(connection, input.model);
 			if (!model) throw new ORPCError("BAD_REQUEST", { message: "Choose a connection that can transcribe speech." });
 			const audio = new Uint8Array(await input.audio.arrayBuffer());
 			await aiProvidersService.authorize({ userId: context.user.id, id: connection.captured.id }, async (tx) => {
@@ -227,7 +224,7 @@ export const careerVoiceRouter = {
 		.output(z.object({ audio: z.string(), mediaType: z.string() }))
 		.handler(async ({ context, input, signal }) => {
 			const connection = await voiceConnection(context.user.id, input.providerId, "speech", input.model);
-			const model = speechModel(connection, input.model);
+			const model = await speechModel(connection, input.model);
 			if (!model) throw new ORPCError("BAD_REQUEST", { message: "Choose a connection that can read text aloud." });
 			await aiProvidersService.authorize({ userId: context.user.id, id: connection.captured.id });
 			signal?.throwIfAborted();

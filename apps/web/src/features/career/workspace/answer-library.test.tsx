@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
 	remove: vi.fn(),
 	use: vi.fn(),
 }));
+const toastAdd = vi.hoisted(() => vi.fn());
+const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("@/libs/orpc/client", () => {
 	const query = (name: string, get: () => unknown) => ({
 		key: () => [name],
@@ -27,18 +29,17 @@ vi.mock("@/libs/orpc/client", () => {
 			career: {
 				answers: {
 					list: query("answers", () => api.rows),
+					evidence: query("evidence", () => ({ facts: api.facts, stories: api.stories })),
 					save: { mutationOptions: () => ({ mutationFn: api.save }) },
 					reuse: { mutationOptions: () => ({ mutationFn: api.reuse }) },
 					delete: { mutationOptions: () => ({ mutationFn: api.remove }) },
 				},
-				facts: query("facts", () => api.facts),
-				stories: query("stories", () => api.stories),
 			},
 		},
 	};
 });
-vi.mock("@/libs/error-message", () => ({ toastError: vi.fn() }));
-vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("@/libs/error-message", () => ({ toastError: toastErrorMock }));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: toastAdd } }));
 const saved = {
 	id: "saved",
 	question: "Describe your project",
@@ -71,8 +72,11 @@ beforeEach(() => {
 		.mockResolvedValue({ text: "Adapted for this role", factIds: [], aiOperationIds: ["source-op"] });
 	api.remove.mockReset().mockResolvedValue(undefined);
 	api.use.mockReset();
+	toastAdd.mockReset();
+	toastErrorMock.mockReset();
+	vi.unstubAllGlobals();
 });
-function show() {
+function show(menu = false) {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(
 		<I18nProvider i18n={i18n}>
@@ -83,11 +87,52 @@ function show() {
 					current={{ id: "draft", question: "Describe your project", answer: "My draft", factIds: [] }}
 					disabled={false}
 					onUse={api.use}
+					{...(menu
+						? {
+								renderActions: (open) => (
+									<button type="button" onClick={() => open("list")}>
+										Library
+									</button>
+								),
+							}
+						: {})}
 				/>
 			</QueryClientProvider>
 		</I18nProvider>,
 	);
+	return queryClient;
 }
+it("does no work for a closed card menu and reads only the list for an unlinked reuse", async () => {
+	const client = show(true);
+	expect(client.getQueryCache().getAll()).toHaveLength(0);
+	fireEvent.click(screen.getByRole("button", { name: "Library" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Review and use" }));
+	expect(screen.getByRole("dialog", { name: "Review before you reuse it" })).toBeVisible();
+	expect(client.getQueryData(["answers"])).toEqual([saved]);
+	expect(client.getQueryData(["evidence"])).toBeUndefined();
+});
+
+it("shows the facts behind a selected story even with no direct fact IDs when reusing an answer", async () => {
+	api.rows = [
+		{
+			...saved,
+			factIds: [],
+			storyIds: ["story"],
+			evidence: [
+				{ kind: "story", id: "story", status: "current" },
+				{ kind: "fact", id: "support", status: "current" },
+			],
+		},
+	];
+	api.facts = [{ id: "support", text: "Supporting project", status: "active", applicationId: null }];
+	api.stories = [{ id: "story", data: { title: "Interview story", factIds: ["support"] }, applicationId: null }];
+	show(true);
+	fireEvent.click(screen.getByRole("button", { name: "Library" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Review and use" }));
+	expect(await screen.findByText("Supporting project")).toBeVisible();
+	expect(await screen.findByText("Interview story")).toBeVisible();
+});
+
 it("requires explicit review after adaptation before using an independent answer copy", async () => {
 	show();
 	fireEvent.click(screen.getByRole("button", { name: "Use a saved answer" }));
@@ -162,6 +207,25 @@ it("flags stale evidence and requires delete confirmation while preserving other
 	expect(api.remove.mock.calls[0]?.[0]).toEqual({ id: "saved", expectedRevision: 1 });
 });
 
+it("tells the user when a saved answer can't be copied, such as on a plain HTTP origin", async () => {
+	// Browsers leave navigator.clipboard undefined outside secure contexts.
+	vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Use a saved answer" }));
+	fireEvent.click(await screen.findByRole("button", { name: "More saved answer actions" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Copy" }));
+	await waitFor(() =>
+		expect(toastAdd).toHaveBeenCalledWith({
+			type: "error",
+			description: "Couldn't copy to the clipboard. Try again.",
+		}),
+	);
+	expect(toastAdd).not.toHaveBeenCalledWith(
+		expect.objectContaining({ description: expect.stringContaining("writeText") }),
+	);
+	expect(toastErrorMock).not.toHaveBeenCalled();
+});
+
 it("disables editing answers restricted to another employer or application", async () => {
 	api.rows = [
 		{ ...saved, scope: "employer", employer: "ACME", canReuse: false },
@@ -175,10 +239,7 @@ it("disables editing answers restricted to another employer or application", asy
 });
 
 it("offers only stories backed by active facts and lets stale story references be removed", async () => {
-	api.facts = [
-		{ id: "active", applicationId: null, status: "active", text: "Active evidence" },
-		{ id: "excluded", applicationId: null, status: "excluded", text: "Excluded evidence" },
-	];
+	api.facts = [{ id: "active", applicationId: null, status: "active", text: "Active evidence" }];
 	api.stories = [
 		{ id: "valid-story", applicationId: null, data: { title: "Current story", factIds: ["active"] } },
 		{ id: "blocked-story", applicationId: null, data: { title: "Stale story", factIds: ["excluded"] } },

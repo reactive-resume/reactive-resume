@@ -30,8 +30,10 @@ const api = vi.hoisted(() => ({
 	webStatus: vi.fn(),
 	capabilities: vi.fn(),
 	navigate: vi.fn(),
+	timeZone: "UTC",
 }));
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => api.navigate,
 	Link: ({
 		to: _to,
@@ -43,7 +45,7 @@ vi.mock("@tanstack/react-router", () => ({
 			{children}
 		</a>
 	),
-	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+	useRouteContext: () => ({ session: { user: { timezone: api.timeZone } } }),
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: { applications: { findPosting: api.findPosting, ai: { parsePosting: api.parsePosting } } },
@@ -81,13 +83,14 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 		documents: {
 			key: () => ["documents"],
-			list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) },
+			choices: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) },
 			copyForJob: { mutationOptions: () => ({ mutationFn: api.copyForJob }) },
 		},
 	},
 }));
 vi.mock("../use-application-actions", () => ({
 	useInvalidateApplications: () => api.invalidate,
+	useLogFollowUp: () => ({ isPending: false, mutate: vi.fn() }),
 	useApplicationActions: () => ({
 		moveTo: api.moveTo,
 		close: api.close,
@@ -163,6 +166,7 @@ const mount = (children: ReactNode) => {
 };
 beforeEach(() => {
 	vi.clearAllMocks();
+	api.timeZone = "UTC";
 	api.capabilities.mockResolvedValue({ nativeWebSearch: 1 });
 	sessionStorage.clear();
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
@@ -636,4 +640,55 @@ it.each(["pdf", "text"])("opens the saved %s posting without a source link", asy
 			app.postingFileUrl,
 		);
 	else expect(await screen.findByText("Fictional role description")).toBeTruthy();
+});
+
+it.each([
+	["America/Halifax", "2026-11-29"],
+	["UTC", "2026-11-30"],
+])("defaults a new application's stage date to today in %s", async (timeZone, date) => {
+	api.timeZone = timeZone;
+	api.create.mockResolvedValue("created-1");
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	try {
+		mount(<AddApplicationDialog open onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+		fireEvent.click(await screen.findByRole("radio", { name: "Applied" }));
+		expect(screen.getByLabelText("Applied on")).toHaveValue(date);
+		fireEvent.change(screen.getByRole("textbox", { name: "Company" }), { target: { value: "Example" } });
+		fireEvent.change(screen.getByRole("textbox", { name: "Role" }), { target: { value: "Engineer" } });
+		fireEvent.click(screen.getByRole("button", { name: "Record application" }));
+		await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: date }));
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it.each([
+	["America/Halifax", "2026-11-29"],
+	["UTC", "2026-11-30"],
+])("defaults Mark as applied to today in %s", async (timeZone, date) => {
+	api.timeZone = timeZone;
+	api.update.mockResolvedValue(undefined);
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	try {
+		const app = application("saved-job", "saved");
+		api.getById.mockResolvedValue(app);
+		mount(
+			<ApplicationDetailSheet
+				application={{ ...app, initialDetail: app }}
+				onOpenChange={vi.fn()}
+				onEditDetails={vi.fn()}
+				returnFocus={() => null}
+			/>,
+		);
+		fireEvent.click(await screen.findByRole("button", { name: "Mark as applied" }));
+		expect(screen.getByLabelText("Date applied")).toHaveValue(date);
+		const submit = screen
+			.getAllByRole("button", { name: "Mark as applied" })
+			.find((element) => element.getAttribute("type") === "submit");
+		if (!submit) throw new Error("Mark as applied has no submit button");
+		fireEvent.click(submit);
+		await waitFor(() => expect(api.update.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: date }));
+	} finally {
+		vi.useRealTimers();
+	}
 });

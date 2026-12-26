@@ -1096,6 +1096,10 @@ msgstr "ലിങ്കുള്ള ആർക്കും നിങ്ങളു�
 msgid "API key"
 msgstr "API കീ"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API കീ (നിർബന്ധമല്ല)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "അപേക്ഷിച്ചു"
 msgid "Applied"
 msgstr "അപേക്ഷിച്ചു"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "അടിസ്ഥാനം"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "അടിസ്ഥാന URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "അടിസ്ഥാന URL (നിർബന്ധം)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "പൊതു ലിങ്ക് പകർത്താനായില്�
 msgid "Couldn't copy the resume. Try again."
 msgstr "റെസ്യൂമെ പകർത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "പ്രമാണം സൃഷ്ടിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -2334,6 +2346,10 @@ msgstr "സമയമേഖല സേവ് ചെയ്യാനായില്�
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "സേവനദാതാവിനെ സംരക്ഷിച്ചില്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "ഈ റോൾ അപേക്ഷകളിലേക്ക് സേവ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ഒരു ബ്രൗസറിൽ നിങ്ങൾ Reactive Resume തുറക്കുന്ന വിലാസം നൽകുക. നിങ്ങൾ തുടരുന്നതിന് മുമ്പ് ആപ്പ് സൈൻ ഇൻ അനുവദിക്കുന്ന Reactive Resume സെർവറാണോ ആപ്പ് പരിശോധിക്കുന്നത്."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "നിങ്ങളുടെ സേവനത്തിൻ്റെ API ബേസ് URL നൽകി വീണ്ടും ടെസ്റ്റ് ചെയ്യുക."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ലോഗിൻ വിവരങ്ങളോ ക്വറി പാരാമീറ്ററുകളോ ഫ്രാഗ്‌മെന്റുകളോ ഇല്ലാതെ API അടിസ്ഥാന URL നൽകുക."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "വെബ് ആക്സസ് ഉപയോഗിക്കുകയാണെങ്കിൽ, തിരയൽ പദങ്ങൾ നിങ്ങളുടെ സെർവറിൻ്റെ തിരയൽ സേവനത്തിലേക്കും അത് ഉപയോഗിക്കുന്ന തിരയൽ എഞ്ചിനുകളിലേക്കും പോകുന്നു, കൂടാതെ ലിങ്കുകൾ വായിക്കുന്ന സൈറ്റുകളിലേക്കും പോകുന്നു."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "വെബ് ആക്സസ് കീ നിരസിക്കുകയോ ക്വോട്ട തീരുകയോ ചെയ്താൽ, ഈ AI കണക്ഷൻ സ്വന്തം തിരയൽ സേവനത്തിലൂടെ വീണ്ടും തിരഞ്ഞേക്കാം. ഇത് അധിക AI അഭ്യർത്ഥനകൾക്കും നിരക്കുകൾക്കും കാരണമായേക്കാം."
 
@@ -4325,6 +4347,10 @@ msgstr "എന്റെ റെസ്യൂമെ പൊരുത്തപ്പ�
 msgid "Match the resume, write the letter, track it"
 msgstr "റെസ്യൂമെ പൊരുത്തപ്പെടുത്തുക, കത്തെഴുതുക, പുരോഗതി നോക്കുക"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "അനുയോജ്യമായ തസ്തികകൾ"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "നിങ്ങളുടെ വസ്തുതകളുമായി പൊരുത്തപ്പെടുത്തുന്നു"
@@ -4841,6 +4867,10 @@ msgstr "“{debounced}” ന് ഫലങ്ങളില്ല. വേറെ �
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "പൊരുത്തമുള്ള രേഖകളില്ല"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "പരിശോധിക്കാൻ ഇനി അനുയോജ്യമായ തസ്തികകളൊന്നും ബാക്കിയില്ല."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "റെസ്യൂമെ"
 msgid "Resume + letter · 2 files"
 msgstr "റെസ്യൂമെ + കത്ത് · 2 ഫയലുകൾ"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "റെസ്യൂമെയും കത്തും അയച്ചത് {0}"
@@ -6223,7 +6253,7 @@ msgstr "റെസ്യൂമെ മാറി. നിർദ്ദേശങ്ങ
 msgid "Resume language"
 msgstr "റെസ്യൂമെയുടെ ഭാഷ"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "റെസ്യൂമെ അയച്ചത് {0}"
@@ -6469,6 +6499,10 @@ msgstr "സംരക്ഷിച്ചത് {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "സംരക്ഷിച്ച തയ്യാറെടുപ്പുകൾ, അനുയോജ്യത, കരടുകൾ"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "അപേക്ഷകളിലേക്ക് സേവ് ചെയ്തു"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "വസ്തുതകൾ തിരയുക"
 msgid "Search postings"
 msgstr "പരസ്യങ്ങൾ തിരയുക"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "വെബിൽ തിരയുക"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "സമയമേഖലകൾ തിരയുക"
@@ -6572,6 +6610,10 @@ msgstr "വിഭാഗങ്ങൾ"
 msgid "Sections are found"
 msgstr "വിഭാഗങ്ങൾ കണ്ടെത്തി"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "എല്ലാം കാണുക"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "നിയമന സോഫ്റ്റ്‌വെയർ റെസ്യൂമെ വായിക്കുന്ന വിധം കാണുക. ഒന്നും സംരക്ഷിക്കില്ല."
@@ -6579,6 +6621,10 @@ msgstr "നിയമന സോഫ്റ്റ്‌വെയർ റെസ്യ�
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "പേജിൽ കാണുക"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "അനുയോജ്യമായ തസ്തികകൾ കാണുക"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "റീസെറ്റ് ലിങ്ക് അയയ്ക്കുക"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "ഒരു പോർട്ട്‌ഫോളിയോ റാപ്പറിന് പകരം റിസ്യൂം തന്നെ അയക്കുക."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "ഇതേ തിരയൽ വാചകം നിങ്ങളുടെ വെബ് തിരയൽ ദാതാവിന് അയയ്ക്കണോ?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "{label} ലേക്ക് അയയ്ക്കണോ?"
@@ -6639,7 +6689,7 @@ msgstr "പരസ്യവും റെസ്യൂമെയും {0} ലേക
 msgid "Sent before"
 msgstr "മുമ്പ് അയച്ചത്"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "അയച്ചത് {0}"
@@ -6898,6 +6948,10 @@ msgstr "സാഹചര്യം"
 msgid "Skills"
 msgstr "സ്കിൽസ്"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "ഒഴിവാക്കുക"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "ആനിമേഷനുകൾ ×5 മന്ദമാക്കുക"
@@ -7102,7 +7156,7 @@ msgstr "എന്റെ റെസ്യൂമെയിൽ നിന്ന് ത
 msgid "Suggest the {0} edit again"
 msgstr "{0} എന്ന തിരുത്തൽ വീണ്ടും നിർദ്ദേശിക്കുക"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0} നായി നിർദ്ദേശിച്ചത്"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "പരിശോധന പരാജയപ്പെട്ടു"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "ഈ കീ ഉപയോഗിച്ച് {host} ലേക്ക് ചെറിയ അഭ്യർത്ഥന അയയ്ക്കും."
+msgid "Test sends one short request to {host}."
+msgstr "പരിശോധനയ്ക്കായി {host} എന്ന വിലാസത്തിലേക്ക് ഒരു ചെറിയ അഭ്യർഥന അയയ്ക്കും."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "വെബ് പേജ്"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "വെബ് പേജ് ക്രമീകരണങ്ങൾ"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "വെബ് ഗവേഷണം"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "വെബ് ഗവേഷണം · വീണ്ടും ശ്രമിക്കുക"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "വെബ് ഗവേഷണം · സജ്ജമാക്കുക"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

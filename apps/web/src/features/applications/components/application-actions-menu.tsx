@@ -5,9 +5,10 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, Suspense, useContext, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
+	createDropdownMenuHandle,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
@@ -27,8 +28,7 @@ import { applicationDetailQueryOptions } from "../queries";
 import { CLOSED_REASONS, getClosedReasonLabel } from "../stages";
 import { useApplicationActions } from "../use-application-actions";
 import { useApplicationLanes } from "../use-application-lanes";
-import { ApplicationFormSheet } from "./application-form-sheet";
-import { InterviewDialog } from "./interview-dialog";
+import { ApplicationFormSheet, InterviewDialog } from "./lazy-forms";
 import { StageDot } from "@/components/calm/stage-dot";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 
@@ -38,20 +38,65 @@ const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
 type ApplicationActionsMenuProps = {
 	application: ApplicationSummary;
-	className?: string;
+	className?: string | undefined;
 	/** Items after Schedule an interview (the workspace's Ask the coach, on phones). */
 	children?: ReactNode;
 };
 
-/** A row's or card's ⋯ menu, the keyboard alternative to dragging: Move to, Mark as closed, and Move to Trash (with Undo). */
+const MenuContext = createContext<ReturnType<typeof createDropdownMenuHandle<string>> | null>(null);
+
+/** A row's or card's ⋯ menu, the keyboard alternative to dragging. */
 export function ApplicationActionsMenu({ application, className, children }: ApplicationActionsMenuProps) {
-	const { moveTo, close, remove } = useApplicationActions();
-	const { lanes, active } = useApplicationLanes();
-	const current = getDisplayLane(lanes, application);
+	const handle = useContext(MenuContext);
+	const trigger = <ApplicationMenuButton application={application} className={className} />;
+	return handle ? (
+		trigger
+	) : (
+		<ApplicationMenuGroup applications={[application]} extraItems={children}>
+			{trigger}
+		</ApplicationMenuGroup>
+	);
+}
+
+function ApplicationMenuButton({ application, className }: ApplicationActionsMenuProps) {
+	const handle = useContext(MenuContext);
+	if (!handle) return null;
+	return (
+		<div className={cn("shrink-0", className)}>
+			<DropdownMenuTrigger
+				handle={handle}
+				payload={application.id}
+				render={
+					<Button
+						size="icon-xs"
+						variant="ghost"
+						aria-label={t`Options for ${application.role} at ${application.company}`}
+						onClick={stop}
+						onPointerDown={stop}
+					/>
+				}
+			>
+				<Icon name="dots-three" size={16} />
+			</DropdownMenuTrigger>
+		</div>
+	);
+}
+
+type ApplicationMenuGroupProps = {
+	applications: readonly ApplicationSummary[];
+	children: ReactNode;
+	extraItems?: ReactNode;
+};
+
+/** Keep one menu and form per board or list. Resolve the id against the latest data after a move or refresh. */
+export function ApplicationMenuGroup({ applications, children, extraItems }: ApplicationMenuGroupProps) {
+	const [handle] = useState(() => createDropdownMenuHandle<string>());
 	const queryClient = useQueryClient();
 	const [form, setForm] = useState<{ kind: "details" | "interview"; application: Application } | null>(null);
-	const openForm = async (kind: "details" | "interview") => {
+	const openForm = async (application: ApplicationSummary, kind: "details" | "interview") => {
 		const generation = getAccountGeneration();
+		// Start loading the form and the selected application together.
+		void (kind === "details" ? import("./application-form-sheet") : import("./interview-dialog")).catch(() => {});
 		try {
 			const detail = await queryClient.fetchQuery(applicationDetailQueryOptions(application.id));
 			if (generation !== getAccountGeneration()) return;
@@ -63,97 +108,112 @@ export function ApplicationActionsMenu({ application, className, children }: App
 	};
 
 	return (
-		<div className={cn("shrink-0", className)}>
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							size="icon-xs"
-							variant="ghost"
-							aria-label={t`Options for ${application.role} at ${application.company}`}
-							onClick={stop}
-							onPointerDown={stop}
-						/>
-					}
-				>
-					<Icon name="dots-three" size={16} />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-[234px]" onClick={stop}>
-					<DropdownMenuItem
-						render={
-							<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId: application.id }} />
-						}
-					>
-						<Icon name="arrow-square-out" />
-						<Trans>Open</Trans>
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => void openForm("details")}>
-						<Icon name="pencil-simple" />
-						<Trans>Edit details…</Trans>
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => void openForm("interview")}>
-						<Icon name="calendar-plus" />
-						<Trans>Schedule an interview…</Trans>
-					</DropdownMenuItem>
-					{children}
-					<DropdownMenuSeparator />
-					<DropdownMenuSub>
-						<DropdownMenuSubTrigger>
-							<Icon name="arrow-right" size={18} />
-							<Trans>Move to</Trans>
-						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent className="w-[212px]">
-							{active
-								.filter((lane) => lane.category !== "closed")
-								.map((lane) => (
-									<DropdownMenuItem
-										key={lane.id}
-										disabled={lane.id === current.id}
-										onClick={() => moveTo(application, lane)}
-									>
-										<LaneDot lane={lane} />
-										<span className="truncate">{getLaneLabel(lane)}</span>
-									</DropdownMenuItem>
-								))}
-						</DropdownMenuSubContent>
-					</DropdownMenuSub>
-
-					<DropdownMenuSub>
-						<DropdownMenuSubTrigger>
-							<Icon name="check-circle" size={18} />
-							<Trans>Mark as closed</Trans>
-						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent className="w-[212px]">
-							<ClosedLaneItems
-								lanes={active}
-								currentId={current.id}
-								onPick={(lane, reason) =>
-									lane ? moveTo(application, lane, reason) : reason && close(application, reason)
+		<>
+			<MenuContext value={handle}>{children}</MenuContext>
+			<DropdownMenu handle={handle}>
+				{({ payload }) => {
+					if (!payload) return null;
+					const application = applications.find((item) => item.id === payload);
+					if (!application) return null;
+					return (
+						<DropdownMenuContent align="end" className="w-[234px]" onClick={stop}>
+							<DropdownMenuItem
+								render={
+									<Link
+										to="/dashboard/applications/$applicationId/{-$tab}"
+										params={{ applicationId: application.id }}
+									/>
 								}
-							/>
-						</DropdownMenuSubContent>
-					</DropdownMenuSub>
-
-					<DropdownMenuSeparator />
-
-					<DropdownMenuItem variant="destructive" onClick={() => remove.mutate({ id: application.id })}>
-						<Icon name="trash" size={18} />
-						<Trans>Move to Trash</Trans>
-					</DropdownMenuItem>
-				</DropdownMenuContent>
+							>
+								<Icon name="arrow-square-out" />
+								<Trans>Open</Trans>
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => void openForm(application, "details")}>
+								<Icon name="pencil-simple" />
+								<Trans>Edit details…</Trans>
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => void openForm(application, "interview")}>
+								<Icon name="calendar-plus" />
+								<Trans>Schedule an interview…</Trans>
+							</DropdownMenuItem>
+							{extraItems}
+							<DropdownMenuSeparator />
+							<ApplicationStageActions application={application} />
+						</DropdownMenuContent>
+					);
+				}}
 			</DropdownMenu>
-			{form?.kind === "details" && (
-				<ApplicationFormSheet open application={form.application} onOpenChange={(open) => !open && setForm(null)} />
+			{form && (
+				<Suspense>
+					{form.kind === "details" && (
+						<ApplicationFormSheet open application={form.application} onOpenChange={(open) => !open && setForm(null)} />
+					)}
+					{form.kind === "interview" && (
+						<InterviewDialog
+							open
+							application={form.application}
+							interview={null}
+							onOpenChange={(open) => !open && setForm(null)}
+						/>
+					)}
+				</Suspense>
 			)}
-			{form?.kind === "interview" && (
-				<InterviewDialog
-					open
-					application={form.application}
-					interview={null}
-					onOpenChange={(open) => !open && setForm(null)}
-				/>
-			)}
-		</div>
+		</>
+	);
+}
+
+// The menu portal mounts only while open. Keep its lane observers and mutation hooks off every idle card.
+type ApplicationStageActionsProps = { application: ApplicationSummary };
+
+function ApplicationStageActions({ application }: ApplicationStageActionsProps) {
+	const { moveTo, close, remove } = useApplicationActions();
+	const { lanes, active } = useApplicationLanes();
+	const current = getDisplayLane(lanes, application);
+
+	return (
+		<>
+			<DropdownMenuSub>
+				<DropdownMenuSubTrigger>
+					<Icon name="arrow-right" size={18} />
+					<Trans>Move to</Trans>
+				</DropdownMenuSubTrigger>
+				<DropdownMenuSubContent className="w-[212px]">
+					{active
+						.filter((lane) => lane.category !== "closed")
+						.map((lane) => (
+							<DropdownMenuItem
+								key={lane.id}
+								disabled={lane.id === current.id}
+								onClick={() => moveTo(application, lane)}
+							>
+								<LaneDot lane={lane} />
+								<span className="truncate">{getLaneLabel(lane)}</span>
+							</DropdownMenuItem>
+						))}
+				</DropdownMenuSubContent>
+			</DropdownMenuSub>
+
+			<DropdownMenuSub>
+				<DropdownMenuSubTrigger>
+					<Icon name="check-circle" size={18} />
+					<Trans>Mark as closed</Trans>
+				</DropdownMenuSubTrigger>
+				<DropdownMenuSubContent className="w-[212px]">
+					<ClosedLaneItems
+						lanes={active}
+						currentId={current.id}
+						onPick={(lane, reason) => (lane ? moveTo(application, lane, reason) : reason && close(application, reason))}
+					/>
+				</DropdownMenuSubContent>
+			</DropdownMenuSub>
+
+			<DropdownMenuSeparator />
+
+			<DropdownMenuItem variant="destructive" onClick={() => remove.mutate({ ids: [application.id] })}>
+				<Icon name="trash" size={18} />
+				<Trans>Move to Trash</Trans>
+			</DropdownMenuItem>
+		</>
 	);
 }
 

@@ -2,7 +2,13 @@ import type { MultiComboboxProps, SingleComboboxProps } from "@/components/ui/co
 import { t } from "@lingui/core/macro";
 import { useEffect, useRef, useState } from "react";
 import { List, useListRef, type RowComponentProps } from "react-window";
-import { fontList, getFont, getFontDisplayName, getFontSearchKeywords, sortFontWeights } from "@reactive-resume/fonts";
+import {
+	getFont,
+	getFontDisplayName,
+	getFontList,
+	getFontSearchKeywords,
+	sortFontWeights,
+} from "@reactive-resume/fonts";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	ComboboxRoot,
@@ -24,18 +30,19 @@ import { Combobox } from "@/components/ui/combobox";
 
 // Options depend only on the static font list, so compute them once per process
 // instead of per component instance (the body + heading pickers rendered identical output twice).
-const FONT_FAMILY_OPTIONS = fontList
-	.toSorted((a, b) => a.family.localeCompare(b.family))
-	.map((font) => ({
-		value: font.family,
-		keywords: getFontSearchKeywords(font.family),
-		label: getFontDisplayName(font.family),
-		font,
-	}));
+const FONT_FAMILY_OPTIONS = getFontList().map((font) => ({
+	value: font.family,
+	keywords: getFontSearchKeywords(font.family).map((word) => word.toLocaleLowerCase()),
+	label: getFontDisplayName(font.family),
+	font,
+}));
 
 type FontOption = (typeof FONT_FAMILY_OPTIONS)[number];
-type FontRowProps = RowComponentProps<{ options: FontOption[]; query: string }>;
-function FontRow({ index, style, options, query }: FontRowProps) {
+type FontRowProps = RowComponentProps<{ options: FontOption[]; query: string; selected: FontOption | null }>;
+const ROW_HEIGHT = 34;
+const rowKey = (index: number, { options }: Pick<FontRowProps, "options">) => options[index]?.value ?? index;
+
+function FontRow({ index, style, options, query, selected }: FontRowProps) {
 	const option = options[index];
 	if (!option) return null;
 	return (
@@ -43,6 +50,7 @@ function FontRow({ index, style, options, query }: FontRowProps) {
 		<ComboboxItem index={index} value={option} style={style} className="group/font ms-1 w-[calc(100%-14px)]! px-2.5">
 			<FontDisplay
 				family={option.value}
+				priority={option === selected || options.length === 1}
 				label={option.label}
 				highlight={query}
 				type={option.font.type}
@@ -80,14 +88,16 @@ export function FontFamilyCombobox({
 	const [query, setQuery] = useState("");
 	const [listHeight, setListHeight] = useState(322);
 	const [uncontrolled, setUncontrolled] = useState(defaultValue ?? null);
-	const selected =
-		FONT_FAMILY_OPTIONS.find((option) => option.value === (value === undefined ? uncontrolled : value)) ?? null;
-	const searched = query.trim().toLocaleLowerCase();
-	const options = FONT_FAMILY_OPTIONS.filter(
-		(option) =>
-			!searched ||
-			[option.value, option.label, ...option.keywords].some((word) => word.toLocaleLowerCase().includes(searched)),
+	const selectedIndex = FONT_FAMILY_OPTIONS.findIndex(
+		(option) => option.value === (value === undefined ? uncontrolled : value),
 	);
+	const selected = FONT_FAMILY_OPTIONS[selectedIndex] ?? null;
+	// Start on the selected family so the first screenful of previews never loads just to scroll away.
+	const initialOffset = Math.max(0, (selectedIndex + 0.5) * ROW_HEIGHT - listHeight / 2);
+	const searched = query.trim().toLocaleLowerCase();
+	const options = searched
+		? FONT_FAMILY_OPTIONS.filter((option) => option.keywords.some((word) => word.includes(searched)))
+		: FONT_FAMILY_OPTIONS;
 	const list = useListRef(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	// A new search starts at its first match, which takes Enter. react-window throws on an empty list (#3985).
@@ -109,8 +119,9 @@ export function FontFamilyCombobox({
 			inputValue={query}
 			onInputValueChange={setQuery}
 			onOpenChange={(open) => {
-				if (!open) setQuery("");
-				else if (triggerRef.current)
+				if (!open) return;
+				setQuery("");
+				if (triggerRef.current)
 					setListHeight(Math.max(136, window.innerHeight - triggerRef.current.getBoundingClientRect().top - 80));
 			}}
 			onOpenChangeComplete={(open) => {
@@ -182,12 +193,14 @@ export function FontFamilyCombobox({
 				<ComboboxList className="max-h-none overflow-hidden p-0">
 					<List
 						listRef={list}
+						defaultScrollOffset={initialOffset}
 						rowComponent={FontRow}
-						rowProps={{ options, query }}
+						rowKey={rowKey}
+						rowProps={{ options, query, selected }}
 						rowCount={options.length}
-						rowHeight={34}
+						rowHeight={ROW_HEIGHT}
 						overscanCount={4}
-						style={{ height: Math.min(listHeight, options.length * 34), scrollbarWidth: "thin" }}
+						style={{ height: Math.min(listHeight, options.length * ROW_HEIGHT), scrollbarWidth: "thin" }}
 					/>
 				</ComboboxList>
 			</ComboboxContent>

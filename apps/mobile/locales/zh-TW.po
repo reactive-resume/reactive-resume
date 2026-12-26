@@ -1096,6 +1096,10 @@ msgstr "知道該連結的任何人都可以查看您的簡歷。"
 msgid "API key"
 msgstr "API鑰匙"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API 金鑰（選填）"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "已投遞"
 msgid "Applied"
 msgstr "已申請"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "基本薪資"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "基本 URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "基礎 URL（必填）"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "無法複製公開連結。請重試。"
 msgid "Couldn't copy the resume. Try again."
 msgstr "無法複製履歷。請再試一次。"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "無法複製到剪貼簿。請再試一次。"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "無法建立文件。請再試一次。"
@@ -2334,6 +2346,10 @@ msgstr "無法儲存時區。請再試一次。"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "無法儲存此供應商。請測試連線後重試。"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "無法將此職缺儲存到「應徵紀錄」。請再試一次。"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "請輸入您在瀏覽器中開啟 Reactive Resume 的地址。繼續前，應用程式會確認這是允許應用程式登入的 Reactive Resume 伺服器。"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "請輸入服務的 API 基礎 URL 後再測試一次。"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "請輸入 API 基底網址，不得包含登入資訊、查詢參數或片段。"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "如果使用網路訪問，搜尋字詞將轉到您伺服器的搜尋服務及其使用的搜尋引擎，連結將轉到正在閱讀的網站。"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "如果網頁存取服務拒絕金鑰或配額已用盡，此 AI 連線可能會使用自己的搜尋服務重試。這可能產生額外的 AI 請求與費用。"
 
@@ -4325,6 +4347,10 @@ msgstr "比對我的履歷"
 msgid "Match the resume, write the letter, track it"
 msgstr "比對履歷、撰寫求職信、追蹤申請"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "符合條件的職缺"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "正在比對您的事實"
@@ -4841,6 +4867,10 @@ msgstr "沒有與「{debounced}」相符的結果。請嘗試其他詞語。"
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "沒有相符的文件"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "沒有其他符合條件的職缺可供檢視。"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "履歷"
 msgid "Resume + letter · 2 files"
 msgstr "履歷 + 求職信 · 2 個檔案"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "履歷和求職信已傳送於{0}"
@@ -6223,7 +6253,7 @@ msgstr "履歷已變更。請重新檢查建議。"
 msgid "Resume language"
 msgstr "履歷語言"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "履歷已傳送於{0}"
@@ -6469,6 +6499,10 @@ msgstr "儲存於{0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "已儲存的準備資料、適合程度結果和草稿"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "已儲存到「應徵紀錄」"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "搜尋事實"
 msgid "Search postings"
 msgstr "搜尋徵才資訊"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "搜尋網頁"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "搜尋時區"
@@ -6572,6 +6610,10 @@ msgstr "各部分"
 msgid "Sections are found"
 msgstr "可辨識章節"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "查看全部"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "了解招募軟體如何讀取履歷。不會儲存任何內容。"
@@ -6579,6 +6621,10 @@ msgstr "了解招募軟體如何讀取履歷。不會儲存任何內容。"
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "在頁面上檢視"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "查看符合條件的職缺"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "傳送重設連結"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "直接傳送履歷本身，而不是包在作品集外層的檔案。"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "將這個查詢原樣傳送給您的網頁搜尋服務供應商？"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "傳送至 {label}？"
@@ -6639,7 +6689,7 @@ msgstr "將徵才資訊和履歷傳送給 {0}，可能收費"
 msgid "Sent before"
 msgstr "以前傳送過"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "傳送於{0}"
@@ -6898,6 +6948,10 @@ msgstr "情境"
 msgid "Skills"
 msgstr "技能"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "略過"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "慢速動畫 ×5"
@@ -7102,7 +7156,7 @@ msgstr "根據我的履歷推薦職位"
 msgid "Suggest the {0} edit again"
 msgstr "再次建議對 {0} 的修改"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "為{0}推薦"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "測試失敗"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "測試會使用此金鑰向 {host} 傳送一個簡短請求。"
+msgid "Test sends one short request to {host}."
+msgstr "測試會向 {host} 傳送一次簡短要求。"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "網頁"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "網頁設定"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "網路研究"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "網路研究 · 重試"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "網路研究 · 設定"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

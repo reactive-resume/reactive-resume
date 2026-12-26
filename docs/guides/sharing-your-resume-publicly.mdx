@@ -34,11 +34,11 @@ The **Share** mode publishes your resume as a web page that anyone you send the 
   />
 </Frame>
 
-**Open web page** opens it in a new tab, and **QR code** shows a code that opens the link, handy for a printed card or a slide. In the mobile app, **Preview web page** opens the page in the app's browser, even before you publish it.
+On the web, **Open web page** opens the link in a new tab. Select **QR code**, then **Save PNG** or **Save SVG** to download a code for a printed card or slide. SVG stays sharp at any print size.
 
 <Note>
-  In the Android and iPhone apps, there is no **Publish** button. Open **Share** and turn on the **Public link** switch
-  instead. The address, **Copy**, **Share via…**, **Open web page** and **QR code** work the same way.
+  In the Android and iPhone apps, open **Share** and turn on **Public link**. The first time, check the **Address** in
+  **Your web page address**, then select **Publish**. Select **Copy link** to share the address.
 </Note>
 
 ## What visitors see
@@ -73,6 +73,8 @@ To change the page's template, colors or typography, use **Design**; the web pag
 **Web page**, **Show “Made with Reactive Resume”** controls only the footer credit. Preview links let you review an
 unpublished page for 15 minutes; keep them private, since anyone with that preview link can open it while it's valid.
 
+To fine-tune the web page itself, open **Web page** → **Privacy and downloads** and add your own rules under **Custom CSS**, for example `.rr-page { box-shadow: none }`. Reactive Resume applies them after the page's own styles, at every screen size, and the preview in **Share** shows them too. The field takes up to 20,000 characters; clear it to remove your rules. Custom CSS only changes the web page: the PDF keeps its look. To change the PDF as well, use [custom styles](/applying-custom-styles) under **Design**.
+
 The **Language** under **Design** → **Page** also sets the web page's reading direction. Arabic and Hebrew mirror the template's
 layout, with bullet markers beside their text. If you choose a **Sidebar side**, the web page keeps that choice;
 on a phone, the sidebar still follows the main content.
@@ -86,16 +88,17 @@ address is taken. Once you publish, or choose an address yourself, it stays as i
 
 <Steps>
   <Step title="Edit the Address field">
-    With the page published, type a new ending in the **Address** field. Use up to 64 Latin letters a–z, numbers and
-    single dashes; spaces turn into dashes as you type. Don't start or end with a dash.
+    On the web, the **Address** field appears after you publish. In the mobile app, you can open **Share → Web page
+    settings** and edit **Address** before publishing. Use up to 64 Latin letters a–z, numbers and single dashes. Don't
+    start or end with a dash.
   </Step>
   <Step title="Wait for the check">
-    Reactive Resume checks the address as you type and saves it once it's free. Until then, the old address keeps
-    working.
+    On the web, spaces turn into dashes as you type. Reactive Resume checks the address and saves it once it's free. In
+    the mobile app, leave the field to save the new address.
   </Step>
 </Steps>
 
-If another of your resumes already uses that address, the message names it and suggests a free one. After a change, the old address still leads to your resume for 30 days. Changing your username is different: every public address and your short link change at once, and old links stop working.
+If another of your resumes already uses that address, the message names it and suggests a free one. After a change, the old address still leads to your resume for 30 days. Changing your username changes every public address and your short link at once. Old links send visitors to the new address for 30 days, then stop working.
 
 ## Decide who can find it and what they see
 
@@ -136,7 +139,7 @@ Everything under **Privacy** applies to the web page, its public downloads, link
 </Tip>
 
 These controls apply to what visitors receive. **Hide contact details** removes the dedicated email, phone,
-location and custom header fields, plus references' phone numbers. It doesn't find personal details you've typed
+location and custom header fields, plus references' phone numbers. Your website stays on the page. It doesn't find personal details you've typed
 inside summaries, descriptions or other free text. Review the web page before publishing it.
 
 Turning off either download format also blocks visitors from fetching that public file directly. Word downloads require the same public visibility and password access as the page; an expired unlock or a changed password requires visitors to unlock again. It doesn't prevent copying,

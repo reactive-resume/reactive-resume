@@ -9,7 +9,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { goToScene, SCENE, useLanding } from "./scroll";
 import { Sheet, sheetTemplates } from "./sheet";
 import { Doodle, SceneCaption } from "./ui";
-import { templates } from "@/dialogs/resume/template/data";
+import { templates, templateSample } from "@/dialogs/resume/template/data";
 
 /** Where each template tab scrolls the scene to: just past its wipe. */
 const TEMPLATE_AT = [0.05, 0.2, 0.36, 0.52, 0.7];
@@ -115,7 +115,8 @@ export function Design() {
 					/>
 				</div>
 
-				{/* The mask is on this screen-sized wrapper, not the scaling grid, so it stays over the headline bands. */}
+				{/* The mask stays over the headline bands. Size samples near half opacity, midway
+				    between a full sheet and the seven-column contact sheet. */}
 				<div aria-hidden="true" className="design-wall pointer-events-none absolute inset-0">
 					<div className="absolute top-(--dpt) left-1/2 grid [transform:translate(-50%,calc(-50%-var(--z)*8vh))_scale(calc(1-var(--z)*(1-var(--smin,.5))))] grid-cols-[repeat(7,var(--pw))] gap-[calc(var(--pw)*.12)] opacity-(--z) will-change-[transform,opacity] [transition:transform_.35s_var(--ease)]">
 						{sheetCells.map((cell) => (
@@ -130,7 +131,8 @@ export function Design() {
 								{cell.template && (
 									<>
 										<img
-											src={`/templates/thumb/${cell.template}.webp`}
+											{...templateSample(cell.template)}
+											sizes="(min-width: 900px) min(18vw, 29vh), min(38vw, 28vh)"
 											alt=""
 											width={298}
 											height={420}

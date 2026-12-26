@@ -1096,6 +1096,10 @@ msgstr "リンクを知っている人は誰でもあなたの履歴書を閲覧
 msgid "API key"
 msgstr "APIキー"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "APIキー（任意）"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "応募済み"
 msgid "Applied"
 msgstr "応募済み"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "基本給"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "ベースURL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "ベースURL（必須）"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "公開リンクをコピーできませんでした。再度お試しく
 msgid "Couldn't copy the resume. Try again."
 msgstr "レジュメをコピーできませんでした。もう一度お試しください。"
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "クリップボードにコピーできませんでした。もう一度お試しください。"
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "書類を作成できませんでした。もう一度お試しください。"
@@ -2334,6 +2346,10 @@ msgstr "タイムゾーンを保存できませんでした。もう一度お試
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "プロバイダーを保存できませんでした。接続をテストして再度お試しください。"
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "この職種を応募に保存できませんでした。もう一度お試しください。"
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "ブラウザで Reactive Resume を開くアドレスを入力します。アプリは、続行する前に、アプリのサインインを許可する Reactive Resume サーバーであることを確認します。"
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "サービスの API ベース URL を入力して、もう一度テストしてください。"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "認証情報、クエリパラメーター、フラグメントを含まない API ベース URL を入力してください。"
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Web アクセスが使用されている場合、検索用語はサーバーの検索サービスとサーバーが使用する検索エンジンに移動し、リンクは読まれているサイトに移動します。"
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "ウェブアクセスでキーが拒否された場合や割り当てを使い切った場合、このAI接続は独自の検索サービスで再検索することがあります。AIリクエストや料金が追加で発生する可能性があります。"
 
@@ -4325,6 +4347,10 @@ msgstr "履歴書を照合"
 msgid "Match the resume, write the letter, track it"
 msgstr "履歴書を合わせ、レターを書き、応募を管理"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "条件に合う求人"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "事実を照合中"
@@ -4841,6 +4867,10 @@ msgstr "「{debounced}」に一致する結果がありません。別の語句�
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "一致する書類がありません"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "条件に合う未確認の求人はありません。"
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "レジュメ"
 msgid "Resume + letter · 2 files"
 msgstr "履歴書＋レター · 2ファイル"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "履歴書とレターを{0}に送信"
@@ -6223,7 +6253,7 @@ msgstr "履歴書が変更されました。提案を再度確認してくださ
 msgid "Resume language"
 msgstr "履歴書の言語"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "履歴書を{0}に送信"
@@ -6469,6 +6499,10 @@ msgstr "{0}に保存"
 msgid "Saved briefings, fit results and drafts"
 msgstr "保存した資料、適合度の結果、下書き"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "応募に保存しました"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "事実を検索"
 msgid "Search postings"
 msgstr "求人情報を検索"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "ウェブを検索"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "タイムゾーンを検索"
@@ -6572,6 +6610,10 @@ msgstr "セクション"
 msgid "Sections are found"
 msgstr "セクションを検出できます"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "すべて表示"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "採用ソフトウェアが履歴書をどう読み取るか確認できます。データは保存されません。"
@@ -6579,6 +6621,10 @@ msgstr "採用ソフトウェアが履歴書をどう読み取るか確認でき
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "ページで確認"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "条件に合う求人を見る"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "リセットリンクを送信"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "ポートフォリオの表紙ではなく、履歴書そのものを送付してください。"
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "この検索文をそのままウェブ検索プロバイダーに送信しますか？"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "{label}に送信しますか？"
@@ -6639,7 +6689,7 @@ msgstr "求人情報と履歴書を{0}に送信します。料金が発生する
 msgid "Sent before"
 msgstr "以前に送信済み"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "{0}に送信"
@@ -6898,6 +6948,10 @@ msgstr "状況"
 msgid "Skills"
 msgstr "スキル"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "スキップ"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "アニメーションを5倍遅く"
@@ -7102,7 +7156,7 @@ msgstr "レジュメから職種を提案"
 msgid "Suggest the {0} edit again"
 msgstr "{0}への編集をもう一度提案"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "{0}向けのおすすめ"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "テストに失敗しました"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "このキーで{host}に短いリクエストを1回送信します。"
+msgid "Test sends one short request to {host}."
+msgstr "テストでは、{host} に短いリクエストを 1 件送信します。"
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Web ページ"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "ウェブページの設定"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "ウェブリサーチ"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Web リサーチ · 再試行"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Web リサーチ · 設定"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

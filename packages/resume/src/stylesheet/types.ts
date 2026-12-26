@@ -59,7 +59,8 @@ export type CompiledStyleRule = {
 	range: SourceRange;
 };
 
-export type BaseSettingsSnapshot = Pick<ResumeData, "picture"> & {
+export type BaseSettingsSnapshot = {
+	picture: Omit<ResumeData["picture"], "url">;
 	template: Template;
 	design: Design;
 	typography: Typography;

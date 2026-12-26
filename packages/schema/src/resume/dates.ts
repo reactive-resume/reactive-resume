@@ -2,6 +2,7 @@ import type { ResumeData } from "./data";
 import type { EndpointReading, ParsedPeriod, PeriodEndpoint } from "./period";
 import z from "zod";
 import expectedLabels from "./expected-labels.json";
+import { byLocale } from "./locale-cache";
 import { ONGOING_TOKENS_BY_LANGUAGE, readPeriod, readSingleDate } from "./period";
 import presentLabels from "./present-labels.json";
 
@@ -230,56 +231,41 @@ export type DateFormatOptions = {
 	expectedLabel?: string | undefined;
 };
 
-const monthFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function formatMonth(yearText: string, month: number, locale: string, style: "short" | "long") {
-	const key = `${locale}:${style}`;
-	let formatter = monthFormatters.get(key);
-	if (!formatter) {
-		try {
-			formatter = new Intl.DateTimeFormat(locale, {
-				year: "numeric",
-				month: style,
-				timeZone: "UTC",
-				calendar: "gregory",
-			});
-		} catch {
-			formatter = new Intl.DateTimeFormat("en-US", {
-				year: "numeric",
-				month: style,
-				timeZone: "UTC",
-				calendar: "gregory",
-			});
-		}
-		monthFormatters.set(key, formatter);
+// Only the digits change. Keep leading zeros and the entered Gregorian year even in other calendars.
+const yearDigits = byLocale((locale) => {
+	let numberingSystem: string;
+	try {
+		numberingSystem = new Intl.DateTimeFormat(locale, { year: "numeric" }).resolvedOptions().numberingSystem;
+	} catch {
+		return null;
 	}
-	// The dates are stored as Gregorian year-months, so the month must print in the Gregorian calendar even
-	// where the locale defaults to another one (Persian, Buddhist). Formatting a fixed four-digit year also
-	// keeps years 0-99 out of Date.UTC's 1900+ mapping; the year is then swapped for the stored one, which
-	// keeps its leading zeros.
-	const formatted = formatter.format(Date.UTC(2000, month - 1, 1));
-	return formatted.replace(formatYear("2000", locale), formatYear(yearText, locale));
-}
+	if (numberingSystem === "latn") return null;
+	const formatter = new Intl.NumberFormat("en-US", { numberingSystem, useGrouping: false });
+	return Array.from({ length: 10 }, (_, digit) => formatter.format(digit));
+});
 
-const yearFormatters = new Map<string, Intl.NumberFormat>();
-
-// A year in the digits the locale's month dates use, so "2019" sits beside "أبريل ٢٠١٩" as "٢٠١٩". Only the digits
-// change, one by one: the year stays the one the user entered, leading zeros and all, in any calendar.
 function formatYear(yearText: string, locale: string) {
-	let formatter = yearFormatters.get(locale);
-	if (!formatter) {
-		let numberingSystem = "latn";
-		try {
-			numberingSystem = new Intl.DateTimeFormat(locale, { year: "numeric" }).resolvedOptions().numberingSystem;
-		} catch {
-			// An unknown locale prints Latin digits, as its month dates do.
-		}
-		formatter = new Intl.NumberFormat("en-US", { numberingSystem, useGrouping: false });
-		yearFormatters.set(locale, formatter);
-	}
-	const digits = formatter;
-	return yearText.replace(/\d/g, (digit) => digits.format(Number(digit)));
+	const digits = yearDigits(locale);
+	return digits ? yearText.replace(/\d/g, (digit) => digits[Number(digit)] ?? digit) : yearText;
 }
+
+function monthLabels(locale: string, style: "short" | "long") {
+	const options = { year: "numeric", month: style, timeZone: "UTC", calendar: "gregory" } as const;
+	let formatter: Intl.DateTimeFormat;
+	try {
+		formatter = new Intl.DateTimeFormat(locale, options);
+	} catch {
+		formatter = new Intl.DateTimeFormat("en-US", options);
+	}
+	// The same twelve labels are used on every keystroke. A fixed year avoids Date.UTC's 1900 offset
+	// for years below 100. Substitute the entered year only after formatting in the locale's word order.
+	const year = formatYear("2000", locale);
+	const labels = Array.from({ length: 12 }, (_, month) => formatter.format(Date.UTC(2000, month, 1)));
+	return { year, labels };
+}
+
+const shortMonths = byLocale((locale) => monthLabels(locale, "short"));
+const longMonths = byLocale((locale) => monthLabels(locale, "long"));
 
 /**
  * One date in the chosen format: Mar 2022, March 2022, 03/2022 or 2022-03. Year-only dates print the year, in the
@@ -296,7 +282,8 @@ export function formatYearMonth(value: YearMonth, { locale, format = DEFAULT_DAT
 	const month = Number(monthText);
 	if (format === "iso") return value;
 	if (format === "numeric") return `${monthText}/${yearText}`;
-	return formatMonth(yearText, month, locale, format);
+	const { year, labels } = format === "short" ? shortMonths(locale) : longMonths(locale);
+	return labels[month - 1]?.replace(year, formatYear(yearText, locale)) ?? value;
 }
 
 /**

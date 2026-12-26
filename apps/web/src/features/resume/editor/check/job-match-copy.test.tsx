@@ -21,6 +21,7 @@ vi.mock("@/libs/orpc/client", () => ({
 				queryKey: () => ["application"],
 				queryOptions: () => ({ queryKey: ["application"], queryFn: async () => null }),
 			},
+			choices: { queryOptions: () => ({ queryKey: ["choices"], queryFn: async () => api.applications }) },
 			listSummary: {
 				queryKey: () => ["applications"],
 				queryOptions: () => ({ queryKey: ["applications"], queryFn: async () => api.applications }),
@@ -38,7 +39,10 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 	},
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => api.navigate, useSearch: () => ({}) }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => api.navigate,
+	useSearch: () => ({ applicationId: "job-original" }),
+}));
 vi.mock("@/features/resume/builder/draft", () => ({
 	useCurrentBuilderResumeSelector: (select: (resume: { id: string; applicationId: null }) => unknown) =>
 		select({ id: "base-resume", applicationId: null }),
@@ -142,6 +146,7 @@ it("picking a saved job for a base resume asks whether to copy or link, and copi
 	api.applications = [{ id: "job-northwind", company: "Northwind Labs", role: "Director", status: "saved" }];
 	api.save.mockResolvedValue(true);
 	api.copyForJob.mockReset().mockResolvedValue("copy-northwind");
+	api.navigate.mockClear();
 	api.link.mockReset();
 	mount();
 
@@ -159,6 +164,13 @@ it("picking a saved job for a base resume asks whether to copy or link, and copi
 		}),
 	);
 	expect(api.link).not.toHaveBeenCalled();
+	await waitFor(() =>
+		expect(api.navigate).toHaveBeenCalledWith({
+			to: "/builder/$resumeId",
+			params: { resumeId: "copy-northwind" },
+			search: { mode: "check" },
+		}),
+	);
 });
 
 it("retries a lost save after Check is opened again with the same request, so the job and copy are saved once", async () => {

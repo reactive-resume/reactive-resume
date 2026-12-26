@@ -6,7 +6,7 @@ import type {
 	ResumeData,
 	SectionType,
 } from "@reactive-resume/schema/resume/data";
-import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career";
+import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career-defaults";
 import { assertResumeRenderBudget, assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { isCoverLetterOnlyDocument } from "./export-sections";
@@ -262,6 +262,7 @@ function renderDatedEntries(
 		title: string;
 		subtitle?: string;
 		date?: string;
+		location?: string;
 		description: string;
 		website: ResumeData["basics"]["website"];
 	},
@@ -273,6 +274,7 @@ function renderDatedEntries(
 	for (const item of items) {
 		const entry = map(item as never);
 		blocks.push(entryHeading(entry.title, entry.subtitle, entry.date));
+		blocks.push(italicLine([entry.location]));
 		blocks.push(htmlToMarkdown(entry.description), link(entry.website.label, entry.website.url));
 	}
 	return blocks.filter(Boolean);
@@ -285,6 +287,7 @@ function renderList(
 		label: string;
 		detail?: string;
 		keywords?: string[];
+		description?: string;
 		website?: ResumeData["basics"]["website"];
 	},
 ): string[] {
@@ -298,6 +301,8 @@ function renderList(
 		if (entry.detail) line += ` — ${entry.detail}`;
 		if (entry.keywords && entry.keywords.length > 0) line += `: ${entry.keywords.join(", ")}`;
 		if (entry.website?.url) line += ` (${link(entry.website.label || entry.website.url, entry.website.url)})`;
+		const description = htmlToMarkdown(entry.description ?? "");
+		if (description) line += `\n\n  ${description.replace(/\n(?=.)/g, "\n  ")}`;
 		lines.push(line);
 	}
 	return [heading(section.title), lines.join("\n")].filter(Boolean);
@@ -333,6 +338,7 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 		renderList(s as Sections["references"], (item: Sections["references"]["items"][number]) => ({
 			label: item.name,
 			detail: [item.position, item.phone].filter(Boolean).join(" · "),
+			description: item.description,
 			website: item.website,
 		})),
 	awards: (s) =>
@@ -363,6 +369,7 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 		renderDatedEntries(s as Sections["volunteer"], (item: Sections["volunteer"]["items"][number]) => ({
 			title: item.organization,
 			date: item.period,
+			location: item.location,
 			description: item.description,
 			website: item.website,
 		})),
@@ -409,7 +416,6 @@ const ENTITIES: Record<string, string> = {
 	"&gt;": ">",
 	"&quot;": '"',
 	"&#39;": "'",
-	"&nbsp;": " ",
 };
 
 /**
@@ -418,9 +424,14 @@ const ENTITIES: Record<string, string> = {
 export function htmlToMarkdown(html: string): string {
 	if (!html) return "";
 	assertRichTextComplexity(html);
-	return convertHtml(html, { remaining: 2_000_000 });
+	// Decoded last, and once: a "<" decoded inside a list item or link would be stripped as a tag further out.
+	return convertHtml(html, { remaining: 2_000_000 }).replace(
+		/&#39;|&quot;|&amp;|&lt;|&gt;/g,
+		(entity) => ENTITIES[entity] ?? entity,
+	);
 }
 
+/** Converts the tags and leaves the text's entities encoded, so it can run again on its own output. */
 function convertHtml(html: string, budget: { remaining: number }): string {
 	const charge = (text: string) => {
 		budget.remaining -= text.length;
@@ -461,7 +472,7 @@ function convertHtml(html: string, budget: { remaining: number }): string {
 			.replace(/<br\s*\/?>/gi, "\n")
 			.replace(/<\/(p|div|h[1-6]|ul|ol)>/gi, "\n\n")
 			.replace(/<(?!\/?u>)[^<>]+>/g, "")
-			.replace(/&#39;|&nbsp;|&quot;|&amp;|&lt;|&gt;/g, (m) => ENTITIES[m] ?? m)
+			.replace(/&nbsp;/g, " ")
 			.replace(/(?<![ \t])[ \t]+\n/g, "\n")
 			.replace(/\n{3,}/g, "\n\n")
 			.trim(),

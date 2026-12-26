@@ -13,6 +13,7 @@ import {
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { cn } from "@reactive-resume/utils/style";
+import { useClosingValue } from "./use-closing-value";
 import { isImeComposing } from "@/libs/keyboard";
 
 type AskOptions = {
@@ -30,11 +31,11 @@ type AskOptions = {
 };
 
 type AskState = AskOptions & {
-	open: boolean;
+	id: number;
 	title: string;
 	/** A prompt asks for text; a confirmation only for yes or no. */
 	withInput: boolean;
-	resolve: ((value: string | null) => void) | null;
+	resolve: (value: string | null) => void;
 };
 
 type Ask = (title: string, options: AskOptions | undefined, withInput: boolean) => Promise<string | null>;
@@ -50,105 +51,109 @@ const AskContext = React.createContext<Ask | null>(null);
 
 /** One dialog answers both `useConfirm` and `usePrompt`: a question, and a text field when it's a prompt. */
 export function ConfirmDialogProvider({ children }: { children: React.ReactNode }) {
-	const [state, setState] = React.useState<AskState>({ open: false, title: "", withInput: false, resolve: null });
-	const [value, setValue] = React.useState("");
-
-	const pending = React.useRef<((value: string | null) => void) | null>(null);
-	const ask: Ask = (title, options, withInput) =>
-		new Promise((resolve) => {
-			pending.current?.(null);
-			const finish = (value: string | null) => {
-				options?.signal?.removeEventListener("abort", cancel);
-				if (pending.current === finish) pending.current = null;
-				resolve(value);
-			};
-			const cancel = () => {
-				finish(null);
-				setState((previous) => (previous.resolve === finish ? { ...previous, open: false, resolve: null } : previous));
-			};
-			if (options?.signal?.aborted) {
-				resolve(null);
-				return;
-			}
-			pending.current = finish;
-			options?.signal?.addEventListener("abort", cancel, { once: true });
-			setValue(options?.defaultValue ?? "");
-			setState({ ...options, open: true, title, withInput, resolve: finish });
-		});
+	const [requested, setRequested] = React.useState<AskState | null>(null);
+	const [state, onOpenChangeComplete] = useClosingValue(requested);
+	const input = React.useRef<HTMLInputElement>(null);
+	const sequence = React.useRef(0);
+	const pending = React.useRef<AskState["resolve"] | null>(null);
+	const ask = React.useCallback<Ask>(
+		(title, options, withInput) =>
+			new Promise((resolve) => {
+				if (options?.signal?.aborted) {
+					resolve(null);
+					return;
+				}
+				pending.current?.(null);
+				const finish = (value: string | null) => {
+					if (pending.current !== finish) return;
+					pending.current = null;
+					options?.signal?.removeEventListener("abort", cancel);
+					setRequested(null);
+					resolve(value);
+				};
+				const cancel = () => finish(null);
+				pending.current = finish;
+				options?.signal?.addEventListener("abort", cancel, { once: true });
+				setRequested({ ...options, id: ++sequence.current, title, withInput, resolve: finish });
+			}),
+		[],
+	);
 
 	React.useEffect(() => {
 		requestConfirm = ask;
 		return () => {
 			requestConfirm = null;
+			pending.current?.(null);
 		};
-	});
-
-	// Cancelling answers null; confirming answers the text (empty for a confirmation). The state stays while closing.
-	const answer = (result: string | null) => {
-		state.resolve?.(result);
-		setState((previous) => ({ ...previous, open: false, resolve: null }));
-	};
+	}, [ask]);
 
 	return (
 		<AskContext.Provider value={ask}>
 			{children}
 
-			<AlertDialog open={state.open} onOpenChange={(open) => !open && answer(null)}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle className="pe-8">{state.title}</AlertDialogTitle>
-						{!state.withInput && (
-							<AlertDialogDescription render={<div />} className={cn(!state.description && "sr-only")}>
+			{state && (
+				<AlertDialog
+					open={requested !== null}
+					onOpenChange={(open) => !open && state.resolve(null)}
+					onOpenChangeComplete={onOpenChangeComplete}
+				>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle className="pe-8">{state.title}</AlertDialogTitle>
+							{!state.withInput && (
+								<AlertDialogDescription render={<div />} className={cn(!state.description && "sr-only")}>
+									{state.description}
+								</AlertDialogDescription>
+							)}
+						</AlertDialogHeader>
+
+						{state.withInput && (
+							<Input
+								key={state.id}
+								ref={input}
+								defaultValue={state.defaultValue ?? ""}
+								maxLength={state.maxLength}
+								aria-label={state.title}
+								// A prompt opens with its text selected: typing replaces the name.
+								onFocus={(event) => event.currentTarget.select()}
+								onKeyDown={(event) => {
+									if (isImeComposing(event)) return;
+									if (event.key === "Enter") state.resolve(event.currentTarget.value);
+								}}
+							/>
+						)}
+
+						{state.withInput && (
+							<AlertDialogDescription className={cn("t-caption text-ink-3", !state.description && "sr-only")}>
 								{state.description}
 							</AlertDialogDescription>
 						)}
-					</AlertDialogHeader>
 
-					{state.withInput && (
-						<Input
-							value={value}
-							maxLength={state.maxLength}
-							aria-label={state.title}
-							// A prompt opens with its text selected: typing replaces the name.
-							onFocus={(event) => event.currentTarget.select()}
-							onChange={(event) => setValue(event.target.value)}
-							onKeyDown={(event) => {
-								if (isImeComposing(event)) return;
-								if (event.key === "Enter") answer(value);
-							}}
-						/>
-					)}
+						<AlertDialogFooter>
+							<AlertDialogCancel variant="ghost" onClick={() => state.resolve(null)}>
+								{state.cancelText ?? t`Cancel`}
+							</AlertDialogCancel>
+							<AlertDialogAction
+								variant={state.hold ? "danger" : (state.variant ?? (state.withInput ? "secondary" : "primary"))}
+								onClick={() => state.resolve(input.current?.value ?? "")}
+							>
+								{state.confirmText ?? t`Confirm`}
+							</AlertDialogAction>
+						</AlertDialogFooter>
 
-					{state.withInput && (
-						<AlertDialogDescription className={cn("t-caption text-ink-3", !state.description && "sr-only")}>
-							{state.description}
-						</AlertDialogDescription>
-					)}
-
-					<AlertDialogFooter>
-						<AlertDialogCancel variant="ghost" onClick={() => answer(null)}>
-							{state.cancelText ?? t`Cancel`}
-						</AlertDialogCancel>
-						<AlertDialogAction
-							variant={state.hold ? "danger" : (state.variant ?? (state.withInput ? "secondary" : "primary"))}
-							onClick={() => answer(state.withInput ? value : "")}
+						{/* calm: request to lead: AlertDialogContent has no close button; this is DialogContent's, by hand. */}
+						<AlertDialogCancel
+							variant="ghost"
+							size="icon"
+							aria-label={t`Close`}
+							className="absolute inset-e-[calc(var(--dialog-pad)-8px)] top-[calc(var(--dialog-pad)-4px)]"
+							onClick={() => state.resolve(null)}
 						>
-							{state.confirmText ?? t`Confirm`}
-						</AlertDialogAction>
-					</AlertDialogFooter>
-
-					{/* calm: request to lead: AlertDialogContent has no close button; this is DialogContent's, by hand. */}
-					<AlertDialogCancel
-						variant="ghost"
-						size="icon"
-						aria-label={t`Close`}
-						className="absolute inset-e-[calc(var(--dialog-pad)-8px)] top-[calc(var(--dialog-pad)-4px)]"
-						onClick={() => answer(null)}
-					>
-						<Icon name="x" />
-					</AlertDialogCancel>
-				</AlertDialogContent>
-			</AlertDialog>
+							<Icon name="x" />
+						</AlertDialogCancel>
+					</AlertDialogContent>
+				</AlertDialog>
+			)}
 		</AskContext.Provider>
 	);
 }

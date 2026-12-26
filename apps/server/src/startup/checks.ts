@@ -4,8 +4,8 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+import { migrateDatabase } from "@reactive-resume/db/migrate";
 import { env } from "@reactive-resume/env/server";
 import { getLocalDataDirectory } from "@reactive-resume/utils/monorepo.node";
 import { verifyMigratedSchema } from "./schema-check";
@@ -51,50 +51,37 @@ export async function runDatabaseMigrations() {
 	});
 
 	try {
-		const client = await pool.connect();
-		try {
-			await client.query("SELECT pg_advisory_lock(721830451)");
-			// A waiting ALTER queues every later query on its table, so give up quickly and retry instead.
-			await client.query("SET lock_timeout = '5s'");
-			const db = drizzle({ client });
-			for (let attempt = 1; ; attempt += 1) {
-				try {
-					await migrate(db, { migrationsFolder: resolveWorkspaceFolder("migrations") });
-					console.info("Database migrations completed");
-					break;
-				} catch (error) {
-					const code = lockConflictCode(error);
-					if (!code || attempt === MIGRATION_ATTEMPTS) {
-						console.error("Database migrations failed", { error });
-						throw error;
-					}
-					const delay = Math.min(1000 * 2 ** (attempt - 1), 15_000);
-					console.warn(
-						`Database migrations hit a lock conflict (${code}); retrying in ${delay} ms (attempt ${attempt} of ${MIGRATION_ATTEMPTS}).`,
-					);
-					await sleep(delay);
-				}
-			}
-			await client.query("RESET lock_timeout");
-
-			// Post-migration verification is not a migration failure, so it gets its own log
-			// message. A drifted schema still lets the server boot; STRICT_SCHEMA_CHECK=true
-			// makes the drift fatal instead.
+		const db = drizzle({ client: pool });
+		for (let attempt = 1; ; attempt += 1) {
 			try {
-				await verifyMigratedSchema(client);
+				await migrateDatabase(db, resolveWorkspaceFolder("migrations"));
+				console.info("Database migrations completed");
+				break;
 			} catch (error) {
-				console.error("Database schema verification failed", { error });
-				if (env.STRICT_SCHEMA_CHECK) throw error;
-				console.error(
-					"Continuing with a drifted database schema; set STRICT_SCHEMA_CHECK=true to refuse startup instead.",
+				const code = lockConflictCode(error);
+				if (!code || attempt === MIGRATION_ATTEMPTS) {
+					console.error("Database migrations failed", { error });
+					throw error;
+				}
+				const delay = Math.min(1000 * 2 ** (attempt - 1), 15_000);
+				console.warn(
+					`Database migrations hit a lock conflict (${code}); retrying in ${delay} ms (attempt ${attempt} of ${MIGRATION_ATTEMPTS}).`,
 				);
+				await sleep(delay);
 			}
-		} finally {
-			try {
-				await client.query("SELECT pg_advisory_unlock(721830451)");
-			} finally {
-				client.release();
-			}
+		}
+
+		// Post-migration verification is not a migration failure, so it gets its own log
+		// message. A drifted schema still lets the server boot; STRICT_SCHEMA_CHECK=true
+		// makes the drift fatal instead.
+		try {
+			await verifyMigratedSchema(pool);
+		} catch (error) {
+			console.error("Database schema verification failed", { error });
+			if (env.STRICT_SCHEMA_CHECK) throw error;
+			console.error(
+				"Continuing with a drifted database schema; set STRICT_SCHEMA_CHECK=true to refuse startup instead.",
+			);
 		}
 	} finally {
 		await pool.end();

@@ -65,7 +65,7 @@ export function SentDocuments({ application, disabled, variant = "detail" }: Sen
 	const invalidate = useInvalidateApplications();
 	const queryClient = useQueryClient();
 	const openDialog = useDialogStore((state) => state.openDialog);
-	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: documents } = useQuery(orpc.documents.choices.queryOptions());
 	const [attaching, setAttaching] = useState(Boolean(application.resumeFileUrl || application.coverLetterUrl));
 
 	const update = useMutation({

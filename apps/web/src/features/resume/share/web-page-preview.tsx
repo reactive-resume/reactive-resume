@@ -1,127 +1,34 @@
-import type { PageMap } from "@reactive-resume/pdf/page-map";
-import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
-import { useDebounceValue } from "usehooks-ts";
-import { renderResumeWebPage, webPageImageUrl } from "@reactive-resume/pdf/web-page";
-import { renderWebPageDocument, webPageMessages } from "@reactive-resume/pdf/web-page-document";
-import { removeContactDetails } from "@reactive-resume/resume/contact-details";
+import { useRouteContext } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
 import { publicResumeUrl } from "@reactive-resume/resume/sharing";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { cn } from "@reactive-resume/utils/style";
-import { useSharePreviewStore } from "./privacy-preview";
 import { useShareOrigin } from "./use-share-origin";
-import { useCurrentResume, useResumeData } from "@/features/resume/builder/draft";
+import { useCurrentBuilderResumeSelector } from "@/features/resume/builder/draft";
 import { ZoomBar } from "@/features/resume/editor/chrome";
 import { useEditorStore } from "@/features/resume/editor/store";
-import { createResumePdfBlob } from "@/features/resume/export/pdf-document";
-import { authClient } from "@/libs/auth/client";
-import { getFontMirrorUrl } from "@/libs/font-source";
-// The page's own text, declared for translators; see the module.
-import "./web-page-text";
+import { PublicPreview } from "@/features/resume/preview/client";
 
 type Device = "desktop" | "phone";
-
-type PreviewSettings = {
-	hideContactDetails: boolean;
-	showDownloadButtons: boolean;
-	allowWordDownload: boolean;
-	contactDetails: boolean;
-};
-
-/** The page a visitor gets, from the draft: same renderer as the server, contact details hidden as they'd be. */
-async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMirrorUrl: string | undefined) {
-	let visible = data;
-	if (settings.hideContactDetails) {
-		visible = structuredClone(data);
-		removeContactDetails(visible);
-	}
-	const page = await renderResumeWebPage({
-		data: visible,
-		imageUrl: webPageImageUrl(window.location.origin),
-		fontMirrorUrl,
-	});
-	return renderWebPageDocument({
-		page,
-		messages: webPageMessages(visible.metadata.page.locale),
-		// The preview is inert (no scripts, no requests); these only decide which controls show.
-		downloadUrl: settings.showDownloadButtons ? "#" : undefined,
-		wordDownloadUrl: settings.allowWordDownload ? "#" : undefined,
-		creditUrl: data.metadata.web?.showCredit === false ? undefined : window.location.origin,
-		css: data.metadata.web?.css,
-		// The visitor's bar would look live here (Copy link, Download PDF); the frame names the address instead.
-	}).replace(
-		"</head>",
-		`<style>.rr-bar{display:none!important}${settings.contactDetails ? `.rr [data-contact-detail]{outline:1px dashed ${getComputedStyle(document.documentElement).getPropertyValue("--warn-mark")};outline-offset:3px}` : ""}</style></head>`,
-	);
-}
 
 /**
  * Share's canvas: the web page as visitors see it, at a computer's width or a phone's. It follows the draft, so
  * Design changes show here before they're saved.
  */
 export function WebPagePreview() {
-	const data = useResumeData();
-	const resume = useCurrentResume();
-	const contactDetails = useSharePreviewStore((state) => state.contactDetails);
+	const id = useCurrentBuilderResumeSelector((resume) => resume.id);
+	const slug = useCurrentBuilderResumeSelector((resume) => resume.slug);
+	const isPublic = useCurrentBuilderResumeSelector((resume) => resume.isPublic ?? false);
 	const [device, setDevice] = useState<Device>("desktop");
-	const [document, setDocument] = useState<string>();
-
-	const hideContactDetails = resume.hideContactDetails ?? false;
-	const showDownloadButtons = resume.showDownloadButtons !== false;
-	const allowWordDownload = resume.allowWordDownload === true;
-
-	// Typing renders once it pauses, not on every keystroke.
-	const [debouncedData] = useDebounceValue(data, 200);
-	const fontMirrorUrl = getFontMirrorUrl();
-	useEffect(() => {
-		if (!debouncedData) return;
-		let current = true;
-		let pageMap: PageMap | undefined;
-		void createResumePdfBlob(debouncedData, undefined, {
-			onPageMap: (map) => {
-				pageMap = map;
-			},
-		})
-			.then((file) => {
-				if (current && pageMap)
-					useEditorStore.getState().setRendered({ pageCount: pageMap.pages.length, pageMap, file });
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [debouncedData]);
-
-	useEffect(() => {
-		if (!debouncedData) return;
-		let current = true;
-		void renderPreview(
-			debouncedData,
-			{ hideContactDetails, showDownloadButtons, allowWordDownload, contactDetails },
-			fontMirrorUrl,
-		)
-			.then((html) => {
-				if (current) setDocument(html);
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [debouncedData, hideContactDetails, showDownloadButtons, allowWordDownload, fontMirrorUrl, contactDetails]);
-
-	const { data: session } = authClient.useSession();
+	const { session } = useRouteContext({ from: "/builder/$resumeId" });
 	const origin = useShareOrigin();
-	const address = publicResumeUrl(origin, { username: session?.user.username ?? "", slug: resume.slug }).replace(
-		/^https?:\/\//,
-		"",
-	);
-	const isPublic = resume.isPublic ?? false;
+	const address = publicResumeUrl(origin, { username: session?.user.username ?? "", slug }).replace(/^https?:\/\//, "");
 	// Never published: Share shows only Publish, so there is no switch to point to.
-	const published = useEditorStore((state) => isPublic || state.publishedResumeId === resume.id);
+	const published = useEditorStore((state) => isPublic || state.publishedResumeId === id);
 	// The corner zoom, as on the page canvas; "fit" is the page at its own width.
 	const zoom = useEditorStore((state) => state.zoom);
 	const scale = zoom === "fit" ? 1 : zoom;
@@ -180,19 +87,16 @@ export function WebPagePreview() {
 								)}
 							</div>
 						</div>
-					) : document ? (
-						// Sandboxed without scripts: links open in a new tab, nothing on the page runs or calls out.
-						<iframe
-							title={t`Web page preview`}
-							srcDoc={document}
-							sandbox="allow-popups allow-popups-to-escape-sandbox"
-							className="origin-top-left border-0 rtl:origin-top-right"
-							style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}
-						/>
 					) : (
-						<div className="grid size-full place-items-center">
-							<Spinner className="size-6" />
-						</div>
+						<Suspense
+							fallback={
+								<div className="grid size-full place-items-center">
+									<Spinner className="size-6" />
+								</div>
+							}
+						>
+							<PublicPreview key={id} title={t`Web page preview`} scale={scale} />
+						</Suspense>
 					)}
 				</div>
 			</div>

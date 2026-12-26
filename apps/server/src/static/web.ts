@@ -4,12 +4,17 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { getFeatureFlags } from "@reactive-resume/api/features/flags";
+import { getHomepageStatistics } from "@reactive-resume/api/features/statistics/cache";
+import { getPublicAuthProviders } from "@reactive-resume/auth/providers";
 import { env } from "@reactive-resume/env/server";
 import { jsonLdScript, socialMetaTags } from "@reactive-resume/pdf/web-page-document";
 import { templateSchema } from "@reactive-resume/schema/templates";
 import { isAppSectionPath, isFeedbackPath, RESERVED_SEGMENTS } from "@reactive-resume/utils/app-paths";
 import { defaultLocale, getLocaleAlternates, languageTag, localizedUrl } from "@reactive-resume/utils/locale";
 import { escapeHtml } from "@reactive-resume/utils/string";
+import { cacheAssets, IMMUTABLE } from "./asset-cache";
+import { cachedBody } from "./cached-body";
 import { getPageLocale } from "./locale";
 import { CONTEXT7_ASK_URL } from "./seo";
 
@@ -134,13 +139,16 @@ function preloadLinks(html: string) {
  * An HTML page whose policy allows exactly the inline scripts of its template. Hashes come from the template before
  * any resume-derived markup goes in, so text that slipped past escaping could never allow itself.
  */
-function htmlResponse(html: string, headers: Record<string, string>, template = html) {
+function prepareHtml(html: string, headers: Record<string, string>, template = html) {
 	const verification = new URL(CONTEXT7_ASK_URL).searchParams.get("siteKey") ?? "";
+	const flags = escapeHtml(JSON.stringify({ ...getFeatureFlags(), providers: getPublicAuthProviders() }));
 	const body = html.replace(
 		"</head>",
-		() => `<meta name="context7-site-verification" content="${verification}"></head>`,
+		() =>
+			`<meta name="rr-flags" content="${flags}"><meta name="context7-site-verification" content="${verification}"></head>`,
 	);
-	return new Response(body, {
+	return {
+		body,
 		headers: {
 			...headers,
 			Link: [headers.Link, ...preloadLinks(template)].filter(Boolean).join(", "),
@@ -149,7 +157,7 @@ function htmlResponse(html: string, headers: Record<string, string>, template = 
 			"Cache-Tag": "html",
 			"Content-Security-Policy": contentSecurityPolicy(template),
 		},
-	});
+	};
 }
 
 const githubUrl = "https://github.com/reactive-resume/reactive-resume";
@@ -307,16 +315,16 @@ function readPageMeta(html: string, fallback: { title: string; description: stri
 
 const mediaFile = /\.(?:avif|gif|ico|jpe?g|mp3|png|svg|ttf|webp|woff2?)$/i;
 
-export const serveWebDistStatic = env.CLOUDFLARE
+const serveDist = env.CLOUDFLARE
 	? undefined
 	: serveStatic({
 			root: staticRoot,
-			// The Docker build writes brotli copies beside the text files and WASM (tooling/docker/precompress.mjs).
+			// The Docker build writes Brotli and gzip copies beside the text files and WASM (tooling/docker/precompress.mjs).
 			precompressed: true,
 			onFound: (_path, context) => {
 				// Vite fingerprints everything under /assets, so a file there never changes.
 				if (context.req.path.startsWith("/assets/")) {
-					context.header("Cache-Control", "public, max-age=31536000, immutable");
+					context.header("Cache-Control", IMMUTABLE);
 				} else {
 					// Other files keep their names when their content changes, so a release purges them from Cloudflare's
 					// cache by this tag. Browsers keep pictures, fonts and sounds for 30 days, the shortest lifetime Lighthouse
@@ -329,6 +337,8 @@ export const serveWebDistStatic = env.CLOUDFLARE
 					for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) context.header(name, value);
 			},
 		});
+
+export const serveWebDistStatic = serveDist && cacheAssets(serveDist);
 
 function getFallbackResponseHeaders(pathname: string) {
 	if (pathname === "/" || indexableAppPaths.has(pathname)) {
@@ -408,7 +418,48 @@ const prerenderedPages: Record<
 
 export type ReadWebFile = (path: string) => Promise<string>;
 
-export async function handleWebApp(request: Request, readFile: ReadWebFile = (path) => fs.readFile(path, "utf-8")) {
+// Only immutable build output goes here. Keep a small working set of locale variants and the
+// two shell policies. Never store request URLs, account state or public resume pages.
+type CachedPage = { respond: ReturnType<typeof cachedBody>; headers: HeadersInit };
+export type WebPageCache = Map<string, CachedPage | Promise<CachedPage>>;
+const MAX_PAGES = 8;
+
+function getPage(
+	cache: WebPageCache,
+	key: string,
+	prepare: () => Promise<ReturnType<typeof prepareHtml> & { cacheable: boolean }>,
+) {
+	const hit = cache.get(key);
+	if (hit) {
+		cache.delete(key);
+		cache.set(key, hit);
+		return hit;
+	}
+
+	// A cold burst shares one file read and one pass over the HTML. Keep the response factory,
+	// never a failed read, the fallback language, or the promise and its originating request.
+	const pending: Promise<CachedPage> = prepare()
+		.then(({ body, headers, cacheable }) => {
+			const page = { headers, respond: cachedBody(body) };
+			if (cacheable && cache.get(key) === pending) cache.set(key, page);
+			return page;
+		})
+		.finally(() => {
+			if (cache.get(key) === pending) cache.delete(key);
+		});
+	cache.set(key, pending);
+	if (cache.size > MAX_PAGES) {
+		const oldest = cache.keys().next().value;
+		if (oldest !== undefined) cache.delete(oldest);
+	}
+	return pending;
+}
+
+export async function handleWebApp(
+	request: Request,
+	readFile: ReadWebFile = (path) => fs.readFile(path, "utf-8"),
+	cache?: WebPageCache,
+) {
 	const requestUrl = new URL(request.url);
 	const requestedPath = requestUrl.pathname;
 	const pathname = requestedPath === "/index.html" ? "/" : requestedPath;
@@ -431,30 +482,43 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
 	// Hono drops HEAD bodies itself; returning early skips reading the shell and a public resume's DB lookup.
 	if (request.method === "HEAD") return new Response(null, { status: 200, headers });
 
-	const html = await readFile(indexHtmlPath);
-
 	const prerendered = prerenderedPages[pathname];
-	if (prerendered) {
-		const { locale, requested } = getPageLocale(request) ?? { locale: defaultLocale, requested: false };
-		const origin = new URL(env.APP_URL).origin;
-		// Without a prerendered page (a build that skipped it), the app shell titled for the page renders it in the browser.
-		let textLocale: Locale = locale;
-		const page = await readFile(`${prerenderRoot}/${prerendered.name}/${locale}.html`).catch(() => {
-			// The shell's title and description are English: the structured data says so too.
-			textLocale = defaultLocale;
-			return withMeta(html, prerendered.meta);
-		});
-		const meta = readPageMeta(page, prerendered.meta);
-		const markup = createPageSeoMarkup({
-			canonicalUrl: new URL(pathname, env.APP_URL).toString(),
-			locale,
-			requested,
-			...meta,
-			imageUrl: `${origin}${prerendered.image}`,
-			structuredData: prerendered.structuredData(origin, { locale: textLocale, ...meta }),
-		});
-		const body =
-			pathname === "/"
+	const { locale, requested } = (prerendered && getPageLocale(request)) ?? { locale: defaultLocale, requested: false };
+	// Only the home page copies additional search parameters into its language links. Those copies
+	// belong to that request alone. A locale-only search already matches the links in the file.
+	const rewriteLinks = pathname === "/" && [...requestUrl.searchParams.keys()].some((key) => key !== "locale");
+	const statistics = pathname === "/" ? getHomepageStatistics() : undefined;
+	const key = prerendered
+		? `${prerendered.name}:${locale}:${requested}:${statistics?.cachedAt ?? ""}`
+		: isFeedbackPath(pathname)
+			? "feedback"
+			: "app";
+	const prepare = async () => {
+		let prepared: ReturnType<typeof prepareHtml>;
+		let cacheable = !rewriteLinks;
+		if (prerendered) {
+			const origin = new URL(env.APP_URL).origin;
+			// Without a prerendered page (a build that skipped it), the app shell titled for the page renders it in the browser.
+			let textLocale: Locale = locale;
+			const page = await readFile(`${prerenderRoot}/${prerendered.name}/${locale}.html`).catch(async () => {
+				// The shell's title and description are English: the structured data says so too.
+				textLocale = defaultLocale;
+				cacheable = false;
+				return withMeta(await readFile(indexHtmlPath), prerendered.meta);
+			});
+			const meta = readPageMeta(page, prerendered.meta);
+			const markup = createPageSeoMarkup({
+				canonicalUrl: new URL(pathname, env.APP_URL).toString(),
+				locale,
+				requested,
+				...meta,
+				imageUrl: `${origin}${prerendered.image}`,
+				structuredData: prerendered.structuredData(origin, { locale: textLocale, ...meta }),
+			});
+			const numbers = statistics
+				? `<meta name="rr-statistics" content="${escapeHtml(JSON.stringify(statistics))}">`
+				: "";
+			const body = rewriteLinks
 				? page.replace(/href="\/\?locale=([^"#&]+)#languages"/g, (_match, language: string) => {
 						const search = new URLSearchParams(requestUrl.search);
 						search.set("locale", language);
@@ -462,13 +526,22 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
 					})
 				: page;
 
-		// The saved locale changes what this address shows, so caches have to key on the cookie.
-		return htmlResponse(
-			body.replace("</head>", () => `${markup}</head>`),
-			{ ...headers, Vary: "Cookie" },
-			page,
-		);
-	}
+			// The saved locale changes what this address shows, so caches have to key on the cookie.
+			prepared = prepareHtml(
+				body.replace("</head>", () => `${markup}${numbers}</head>`),
+				{ ...headers, Vary: "Cookie" },
+				page,
+			);
+		} else {
+			prepared = prepareHtml(await readFile(indexHtmlPath), headers);
+		}
+		return { ...prepared, cacheable };
+	};
 
-	return htmlResponse(html, headers);
+	if (!cache || rewriteLinks) {
+		const prepared = await prepare();
+		return new Response(prepared.body, { headers: prepared.headers });
+	}
+	const page = await getPage(cache, key, prepare);
+	return page.respond(request, new Headers(page.headers));
 }

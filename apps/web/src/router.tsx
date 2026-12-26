@@ -3,19 +3,19 @@ import { followStageWrites } from "@reactive-resume/schema/applications/stage-ba
 import { ErrorScreen } from "./components/layout/error-screen";
 import { LoadingScreen } from "./components/layout/loading-screen";
 import { NotFoundScreen } from "./components/layout/not-found-screen";
-import { listedApplication, STAGE_SCOPE } from "./features/applications/use-application-actions";
+import { listedApplication, STAGE_SCOPE } from "./features/applications/stage-scope";
 import { registerAccountReset } from "./libs/auth/account-scope";
 import { clearAccountState, syncAccountDataAcrossTabs } from "./libs/auth/clear-account-data";
 import { orpc } from "./libs/orpc/client";
 import { getQueryClient } from "./libs/query/client";
-import { loadRootContext } from "./libs/root-context";
+import { seedRootFlags } from "./libs/root-context";
 import { routeTree } from "./routeTree.gen";
 
 // A pathname change fades the page (styles in index.css). Search-param and hash changes (filters, views, editor
 // modes), the first load, and browsers without view-transition types swap instantly.
 const supportsTransitionTypes = globalThis.CSS?.supports?.("selector(:active-view-transition-type(a))") === true;
 
-export const getRouter = async () => {
+export const getRouter = () => {
 	const queryClient = getQueryClient();
 	// A bulk move chosen while a single stage change is on its way starts from what that change saved.
 	followStageWrites(
@@ -27,7 +27,14 @@ export const getRouter = async () => {
 	registerAccountReset(() => clearAccountState(queryClient));
 	syncAccountDataAcrossTabs(queryClient);
 
-	const { theme, locale, session, flags } = await loadRootContext(queryClient);
+	// The root route loads the account and locale once on the first navigation.
+	seedRootFlags(queryClient, document.head.querySelector<HTMLMetaElement>('meta[name="rr-flags"]')?.content);
+
+	// Warm only code. Route guards and loaders still run in order, with the active account and locale.
+	function preloadPage(pathname: string) {
+		const [routes] = router.getMatchedRoutes(pathname);
+		for (const route of routes) void router.loadRouteChunk(route)?.catch(() => {});
+	}
 
 	const router = createRouter({
 		routeTree,
@@ -45,7 +52,7 @@ export const getRouter = async () => {
 		defaultErrorComponent: ErrorScreen,
 		defaultPendingComponent: LoadingScreen,
 		defaultNotFoundComponent: () => <NotFoundScreen />,
-		context: { orpc, queryClient, theme, locale, session, flags },
+		context: { orpc, queryClient, preloadPage },
 	});
 
 	return router;

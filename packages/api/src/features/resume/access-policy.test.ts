@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { assertCanView, redactResumeForViewer, requiresPassword } from "./access-policy";
+import { assertCanView, publicResumeData, redactResumeForViewer, requiresPassword } from "./access-policy";
 
 describe("assertCanView", () => {
 	it("throws NOT_FOUND for private resume viewed by non-owner", () => {
@@ -86,6 +86,22 @@ describe("redactResumeForViewer", () => {
 		expect(shared.customSections).toEqual([]);
 		expect(shared.sections.education).toEqual(data.sections.education);
 	});
+});
+
+it("redacts a fresh parse of stored data without changing the owner's document", () => {
+	const data = structuredClone(sampleResumeData);
+	data.metadata.notes = "Private notes";
+	data.summary.hidden = true;
+	data.picture.hidden = true;
+	data.sections.experience.hidden = true;
+	const original = structuredClone(data);
+	const shared = publicResumeData({ data, hideContactDetails: true });
+	expect(shared.basics.email).toBe("");
+	expect(shared.metadata.notes).toBe("");
+	expect(shared.summary.content).toBe("");
+	expect(shared.sections.experience.items).toEqual([]);
+	expect(shared.picture.url).toBe("");
+	expect(data).toEqual(original);
 });
 
 describe("requiresPassword", () => {

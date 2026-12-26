@@ -1096,6 +1096,10 @@ msgstr "Свако ко има везу моћи ће да види ваш ре�
 msgid "API key"
 msgstr "Кључ API"
 
+#: src/features/settings/ProviderScreen.tsx
+msgid "API key (optional)"
+msgstr "API кључ (опционално)"
+
 #: src/features/settings/AccessScreens.tsx
 #: src/features/settings/AIScreen.tsx
 msgid "API keys"
@@ -1151,9 +1155,9 @@ msgstr "послато"
 msgid "Applied"
 msgstr "Пријављено"
 
-#. placeholder {0}: dayMonth(appliedOn, zone)
-#. placeholder {0}: dayMonth(new Date(app.appliedAt), zone)
-#. placeholder {0}: shortDay(new Date(app.appliedAt), zone)
+#. placeholder {0}: dayMonth(appliedOn, "UTC")
+#. placeholder {0}: dayMonth(new Date(app.appliedAt), "UTC")
+#. placeholder {0}: shortDay(new Date(app.appliedAt), "UTC")
 #: src/features/applications/DetailScreen.tsx
 #: src/features/applications/model.ts
 msgid "Applied {0}"
@@ -1363,6 +1367,10 @@ msgstr "Основна плата"
 #: src/features/settings/ProviderScreen.tsx
 msgid "Base URL"
 msgstr "Основни URL"
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Base URL (required)"
+msgstr "Основни URL (обавезно)"
 
 #. placeholder {0}: offers[0].data.period
 #: src/features/career/offers.tsx
@@ -2098,6 +2106,10 @@ msgstr "Копирање јавне везе није успело. Покуша
 msgid "Couldn't copy the resume. Try again."
 msgstr "Није могуће копирати резиме. Покушајте поново."
 
+#: src/features/workspace/ApplyScreen.tsx
+msgid "Couldn't copy to the clipboard. Try again."
+msgstr "Није могуће копирати у привремену меморију. Покушајте поново."
+
 #: src/features/documents/new.tsx
 msgid "Couldn't create the document. Try again."
 msgstr "Није могуће направити документ. Покушајте поново."
@@ -2334,6 +2346,10 @@ msgstr "Није могуће сачувати временску зону. По
 #: src/features/settings/ProviderScreen.tsx
 msgid "Couldn't save this provider. Test the connection and try again."
 msgstr "Чување добављача није успело. Тестирајте везу и покушајте поново."
+
+#: src/features/today/screen.tsx
+msgid "Couldn't save this role to Applications. Try again."
+msgstr "Није могуће сачувати ову улогу у Пријаве. Покушајте поново."
 
 #: src/features/career/schedules.tsx
 msgid "Couldn't save this schedule. Try again."
@@ -3058,8 +3074,13 @@ msgid "Enter the address you open Reactive Resume at in a browser. The app check
 msgstr "Унесите адресу на којој отварате Reactive Resume у прегледачу. Апликација потврђује да је то Reactive Resume сервер који дозвољава пријављивање у апликацију пре него што наставите."
 
 #: src/features/settings/providers.ts
+#: src/features/settings/ProviderScreen.tsx
 msgid "Enter the API base URL of your service and test again."
 msgstr "Унесите основни API URL ваше услуге и тестирајте поново."
+
+#: src/features/settings/ProviderScreen.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Унесите основни URL API-ја без података за пријаву, параметара упита и фрагмената."
 
 #: src/features/auth/TwoStepScreen.tsx
 msgid "Enter the code"
@@ -3643,6 +3664,7 @@ msgid "If web access is used, search terms go to your server's search service an
 msgstr "Ако се користи приступ вебу, термини за претрагу иду до услуге претраге вашег сервера и претраживача које користи, а везе иду до сајтова који се читају."
 
 #: src/api/ai-consent.ts
+#: src/features/career/coach-research.tsx
 msgid "If web access rejects its key or quota, this AI connection may retry the search using its own search service. This can add AI requests and charges."
 msgstr "Ако веб приступ одбије кључ или је квота потрошена, ова AI веза може поновити претрагу сопственом услугом. То може створити додатне AI захтеве и трошкове."
 
@@ -4325,6 +4347,10 @@ msgstr "Упореди моју биографију"
 msgid "Match the resume, write the letter, track it"
 msgstr "Прилагодите биографију, напишите писмо, пратите пријаву"
 
+#: src/features/today/screen.tsx
+msgid "Matching roles"
+msgstr "Одговарајући послови"
+
 #: src/features/workspace/shared.tsx
 msgid "Matching your facts"
 msgstr "Поклапање ваших чињеница"
@@ -4841,6 +4867,10 @@ msgstr "Нема резултата за „{debounced}“. Покушајте �
 #: src/features/documents/library.tsx
 msgid "No matching documents"
 msgstr "Нема одговарајућих докумената"
+
+#: src/features/today/screen.tsx
+msgid "No matching roles left to review."
+msgstr "Нема више одговарајућих послова за преглед."
 
 #: src/features/builder/share/activity-model.ts
 msgid "No new comments"
@@ -6210,7 +6240,7 @@ msgstr "Резиме"
 msgid "Resume + letter · 2 files"
 msgstr "Биографија + писмо · 2 датотеке"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume and letter sent {0}"
 msgstr "Биографија и писмо послати {0}"
@@ -6223,7 +6253,7 @@ msgstr "Биографија је измењена. Прегледајте пр�
 msgid "Resume language"
 msgstr "Језик биографије"
 
-#. placeholder {0}: dayMonth(sentOn, zone)
+#. placeholder {0}: dayMonth(sentOn, "UTC")
 #: src/features/applications/DetailScreen.tsx
 msgid "Resume sent {0}"
 msgstr "Биографија послата {0}"
@@ -6469,6 +6499,10 @@ msgstr "Сачувано {0}"
 msgid "Saved briefings, fit results and drafts"
 msgstr "Сачуване припреме, резултати подударности и нацрти"
 
+#: src/features/today/screen.tsx
+msgid "Saved to Applications"
+msgstr "Сачувано у Пријаве"
+
 #: src/features/documents/library.tsx
 #: src/features/settings/AccountScreen.tsx
 #: src/features/settings/SignOutDialog.tsx
@@ -6551,6 +6585,10 @@ msgstr "Претражи чињенице"
 msgid "Search postings"
 msgstr "Претражи огласе"
 
+#: src/features/career/coach-research.tsx
+msgid "Search the web"
+msgstr "Претражи веб"
+
 #: src/features/settings/TimezoneScreen.tsx
 msgid "Search timezones"
 msgstr "Претражи временске зоне"
@@ -6572,6 +6610,10 @@ msgstr "Одељци"
 msgid "Sections are found"
 msgstr "Одељци су пронађени"
 
+#: src/features/today/screen.tsx
+msgid "See all"
+msgstr "Прикажи све"
+
 #: src/features/public/ats.tsx
 msgid "See how hiring software reads any resume. Nothing is saved."
 msgstr "Погледајте како софтвер за запошљавање чита биографију. Ништа се не чува."
@@ -6579,6 +6621,10 @@ msgstr "Погледајте како софтвер за запошљавање
 #: src/features/builder/entry/EntryScreen.tsx
 msgid "See it on the page"
 msgstr "Погледај на страници"
+
+#: src/features/today/screen.tsx
+msgid "See matching roles"
+msgstr "Прикажи одговарајуће послове"
 
 #: src/features/applications/DetailScreen.tsx
 msgid "See which requirements your resume and Knowledge already cover."
@@ -6626,6 +6672,10 @@ msgstr "Пошаљи везу за ресетовање"
 msgid "Send the resume itself rather than a portfolio wrapper."
 msgstr "Пошаљите саму биографију, а не портфолио омот."
 
+#: src/features/career/coach-research.tsx
+msgid "Send this exact query to your web search provider?"
+msgstr "Послати баш овај упит добављачу веб-претраге?"
+
 #: src/features/settings/FirstSendSheet.tsx
 msgid "Send to {label}?"
 msgstr "Послати у {label}?"
@@ -6639,7 +6689,7 @@ msgstr "Шаље оглас и биографију у {0}, који може н
 msgid "Sent before"
 msgstr "Послато раније"
 
-#. placeholder {0}: longDay(sentOn, ws.zone)
+#. placeholder {0}: longDay(sentOn, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Sent on {0}"
 msgstr "Послато {0}"
@@ -6898,6 +6948,10 @@ msgstr "Ситуација"
 msgid "Skills"
 msgstr "Вештине"
 
+#: src/features/career/coach-research.tsx
+msgid "Skip"
+msgstr "Прескочи"
+
 #: src/ui/DevMenu.tsx
 msgid "Slow animations ×5"
 msgstr "Успорене анимације ×5"
@@ -7102,7 +7156,7 @@ msgstr "Предложи радна места из мог резимеа"
 msgid "Suggest the {0} edit again"
 msgstr "Поново предложи измену у {0}"
 
-#. placeholder {0}: longWeekday(followUp, ws.zone)
+#. placeholder {0}: longWeekday(followUp, "UTC")
 #: src/features/workspace/ApplyScreen.tsx
 msgid "Suggested for {0}"
 msgstr "Предложено за {0}"
@@ -7299,8 +7353,8 @@ msgid "Test failed"
 msgstr "Тест није успео"
 
 #: src/features/settings/ProviderScreen.tsx
-msgid "Test sends one short request to {host} with this key."
-msgstr "Тест шаље кратак захтев на {host} са овим кључем."
+msgid "Test sends one short request to {host}."
+msgstr "Тест шаље један кратак захтев на {host}."
 
 #: src/features/settings/AIScreen.tsx
 #: src/features/settings/ProviderScreen.tsx
@@ -8281,6 +8335,18 @@ msgstr "Веб-страница"
 #: src/features/builder/share/share-screen.tsx
 msgid "Web page settings"
 msgstr "Подешавања веб странице"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research"
+msgstr "Веб истраживање"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Retry"
+msgstr "Веб истраживање · Покушај поново"
+
+#: src/features/career/coach-research.tsx
+msgid "Web research · Set up"
+msgstr "Веб истраживање · Подеси"
 
 #: src/features/builder/basics/BasicsScreen.tsx
 #: src/features/builder/entry/EntryScreen.tsx

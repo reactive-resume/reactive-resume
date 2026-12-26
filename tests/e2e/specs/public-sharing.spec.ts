@@ -1,6 +1,35 @@
 import { readFile } from "node:fs/promises";
-import { createSampleResumeFromDashboard, makeResumePublic } from "../fixtures/resume";
+import { createSampleResumeFromDashboard, makeResumePublic, openSharePrivacy } from "../fixtures/resume";
 import { expect, test } from "../fixtures/test";
+
+test("highlights contact details without navigating away from the shared preview", async ({
+	authPage: owner,
+}, info) => {
+	await createSampleResumeFromDashboard(owner, info);
+	await makeResumePublic(owner);
+	await openSharePrivacy(owner);
+	const frame = owner.locator('iframe[title="Web page preview"]');
+	await expect(frame).toHaveAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
+	const contact = frame.contentFrame().locator("[data-contact-detail]").first();
+	const toggle = owner.getByRole("switch", { name: "Hide contact details", exact: true });
+	await expect(contact).toBeVisible();
+	const initial = await contact.evaluate(() => performance.timeOrigin);
+	const history = await owner.evaluate(() => window.history.length);
+
+	await toggle.hover();
+	await expect(contact).toHaveCSS("outline-style", "dashed");
+	await owner.mouse.move(1, 1);
+	await expect(contact).toHaveCSS("outline-style", "none");
+	await toggle.focus();
+	await expect(contact).toHaveCSS("outline-style", "dashed");
+	expect(await contact.evaluate(() => performance.timeOrigin)).toBe(initial);
+	expect(await owner.evaluate(() => window.history.length)).toBe(history);
+
+	await toggle.click();
+	await expect(toggle).toBeChecked();
+	await expect(frame.contentFrame().locator(".rr")).toBeVisible();
+	await expect(frame.contentFrame().locator("[data-contact-detail]")).toHaveCount(0);
+});
 
 test("counts a visitor's PDF download without counting the preview", async ({ browser, authPage: page }, testInfo) => {
 	test.setTimeout(60_000);

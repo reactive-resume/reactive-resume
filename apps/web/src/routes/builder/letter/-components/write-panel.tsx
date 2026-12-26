@@ -1,4 +1,4 @@
-import type { ApplicationSummary } from "@/features/applications/types";
+import type { ApplicationChoice, DocumentApplication } from "@/features/applications/types";
 import type { LetterDraft } from "@/features/letters/store";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
 import type { ReactElement, ReactNode } from "react";
@@ -36,7 +36,7 @@ import { templates } from "@/dialogs/resume/template/data";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { AiResultUsage } from "@/features/ai/usage";
 import { getDisplayLane, getLaneLabel } from "@/features/applications/lanes";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationChoices, useDocumentApplications } from "@/features/applications/queries";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { useLetterWords } from "@/features/letters/compose";
 import { countWords, LETTER_LENGTH, letterLength } from "@/features/letters/length";
@@ -51,9 +51,10 @@ import { useLetterMode } from "@/features/letters/use-letter-mode";
 import { PanelBody, PanelFoot } from "@/features/resume/editor/chrome/panel";
 import { ACCENTS, FONT_PAIRINGS, matchFontPairing, rgbaToHex } from "@/features/resume/editor/design/presets";
 import { useEditorStore } from "@/features/resume/editor/store";
-import { CustomFields } from "@/features/resume/editor/write/basics-card";
+import { CustomFields } from "@/features/resume/editor/write/custom-fields";
 import { TextField, validateEmail, WebsiteField } from "@/features/resume/editor/write/fields";
 import { RichTextEditor } from "@/features/resume/editor/write/rich-text-editor";
+import { useResumeLinkTarget } from "@/features/resume/use-resume-link-target";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
@@ -111,7 +112,8 @@ export function LetterWritePanel() {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const draft = useLetterEditorStore((state) => state.draft);
 	const status = useLetterEditorStore((state) => state.status);
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	// An unlinked letter only needs job choices once the linking menu opens.
+	const applications = useDocumentApplications(letter?.sourceApplicationId);
 	// While History shows an older version on the page, Write would edit the current letter beside it: hold it.
 	const viewingVersion = useEditorStore((state) => state.historyVersionId !== null);
 	if (!letter) return null;
@@ -137,7 +139,7 @@ export function LetterWritePanel() {
 					<Trans>This letter changed in another tab. Reload above to keep editing; your edits stay in a copy.</Trans>
 				</p>
 			)}
-			<ForSection letter={letter} application={application} applications={applications ?? []} disabled={disabled} />
+			<ForSection letter={letter} application={application} disabled={disabled} />
 			{/* While a draft is up, the panel holds only the decision (L4). */}
 			{draft.phase === "idle" && <ToSection letter={letter} application={application} disabled={disabled} />}
 			{draft.phase === "idle" && <FromSection letter={letter} disabled={disabled} />}
@@ -154,7 +156,7 @@ export function LetterWritePanel() {
 	);
 }
 
-type LockedLetterProps = { letter: CoverLetter; application: ApplicationSummary | null };
+type LockedLetterProps = { letter: CoverLetter; application: DocumentApplication | null };
 
 /**
  * L5: a locked letter reads as it went out. The note holds Unlock; the fields become five plain lines; the version
@@ -162,15 +164,17 @@ type LockedLetterProps = { letter: CoverLetter; application: ApplicationSummary 
  */
 function LockedLetter({ letter, application }: LockedLetterProps) {
 	const { i18n } = useLingui();
-	const { lanes } = useApplicationLanes();
+	const { lanes } = useApplicationLanes(!!letter.sourceApplicationId);
 	const { duplicate, setLocked } = useLetterActions();
 	const [unlocking, setUnlocking] = useState(false);
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
-	const { data: versions } = useQuery(orpc.coverLetters.listVersions.queryOptions({ input: { id: letter.id } }));
+	const resume = useResumeLinkTarget(letter.sourceResumeId);
+	const { data: versions } = useQuery({
+		...orpc.coverLetters.listVersions.queryOptions({ input: { id: letter.id } }),
+		enabled: !!application?.sentCoverLetterVersionId && application.coverLetterId === letter.id,
+	});
 	const lane = application ? getDisplayLane(lanes, application) : null;
 	const sent = application?.sentCoverLetterVersionId && application.coverLetterId === letter.id ? application : null;
 	const sentVersion = versions?.find((version) => version.id === sent?.sentCoverLetterVersionId);
-	const resume = resumes?.find((item) => item.id === letter.sourceResumeId);
 	const company = sent?.company ?? "";
 	const sentOn = sent?.appliedAt ? i18n.date(sent.appliedAt, { day: "numeric", month: "short" }) : "";
 	const dateLabel = letter.letterDate
@@ -299,64 +303,20 @@ const todayDate = () => new Date().toLocaleDateString("en-CA");
 
 type ForSectionProps = {
 	letter: CoverLetter;
-	application: ApplicationSummary | null;
-	applications: ApplicationSummary[];
+	application: DocumentApplication | null;
 	disabled: boolean;
 };
 
 /** FOR: the application the letter is for. Linking one fills the recipient; without one, drafting uses the resume. */
-function ForSection({ letter, application, applications, disabled }: ForSectionProps) {
-	const { lanes } = useApplicationLanes();
+function ForSection({ letter, application, disabled }: ForSectionProps) {
+	const { lanes } = useApplicationLanes(!!letter.sourceApplicationId);
 	const lane = application ? getDisplayLane(lanes, application) : null;
 	const submitted = Boolean(application?.sentCoverLetterVersionId && application.coverLetterId === letter.id);
-	const choices = applications.filter((item) => item.status !== "closed" || item.id === application?.id);
-
-	const choose = (next: ApplicationSummary | null) =>
-		void updateLetter({
-			applicationId: next?.id ?? null,
-			// The recipient comes from the application: its company, and its first contact when it has one.
-			...(next && letter.layout === "structured"
-				? { recipientCompany: next.company, recipientName: next.contacts[0]?.name ?? "" }
-				: {}),
-		}).catch(failed);
-
 	const menu = (trigger: ReactElement) => (
 		<DropdownMenu>
 			<DropdownMenuTrigger disabled={disabled || submitted} render={trigger} />
 			<DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
-				{choices.map((item) => (
-					<DropdownMenuItem
-						key={item.id}
-						disabled={Boolean(item.sentCoverLetterVersionId && item.coverLetterId !== letter.id)}
-						className="data-disabled:opacity-60"
-						onClick={() => choose(item)}
-					>
-						<Icon name="briefcase" />
-						<span className="grid min-w-0">
-							<span className="truncate">{item.role}</span>
-							<span className="truncate text-xs text-ink-3">{item.company}</span>
-							{item.sentCoverLetterVersionId && item.coverLetterId !== letter.id && (
-								<span className="text-xs text-ink-3">
-									<Trans>Letter already sent</Trans>
-								</span>
-							)}
-						</span>
-					</DropdownMenuItem>
-				))}
-				{choices.length === 0 && (
-					<p className="px-2 py-1.5 text-sm text-ink-2">
-						<Trans>No applications yet. Add one in Applications first.</Trans>
-					</p>
-				)}
-				{application && (
-					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem onClick={() => choose(null)}>
-							<Icon name="link-simple-horizontal-break" />
-							<Trans>No application</Trans>
-						</DropdownMenuItem>
-					</>
-				)}
+				<ApplicationChoices letter={letter} application={application} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -393,8 +353,72 @@ function ForSection({ letter, application, applications, disabled }: ForSectionP
 	);
 }
 
+type ApplicationChoicesProps = Pick<ForSectionProps, "letter" | "application">;
+
+function ApplicationChoices({ letter, application }: ApplicationChoicesProps) {
+	const { data: applications, isPending, isError } = useApplicationChoices();
+	if (isPending || (!applications && isError)) {
+		return (
+			<p role="status" className="px-2 py-1.5 text-sm text-ink-2">
+				{isError ? t`Couldn't load this. Your saved data hasn't changed.` : t`Loading…`}
+			</p>
+		);
+	}
+	const choices = (applications ?? []).filter((item) => item.status !== "closed" || item.id === application?.id);
+
+	const choose = (next: ApplicationChoice | null) =>
+		void updateLetter({
+			applicationId: next?.id ?? null,
+			// The recipient comes from the application: its company, and its first contact when it has one.
+			...(next && letter.layout === "structured"
+				? {
+						recipientCompany: next.company,
+						recipientName: ("firstContactName" in next ? next.firstContactName : next.contacts[0]?.name) ?? "",
+					}
+				: {}),
+		}).catch(failed);
+
+	return (
+		<>
+			{choices.map((item) => (
+				<DropdownMenuItem
+					key={item.id}
+					disabled={Boolean(item.sentCoverLetterVersionId && item.coverLetterId !== letter.id)}
+					className="data-disabled:opacity-60"
+					onClick={() => choose(item)}
+				>
+					<Icon name="briefcase" />
+					<span className="grid min-w-0">
+						<span className="truncate">{item.role}</span>
+						<span className="truncate text-xs text-ink-3">{item.company}</span>
+						{item.sentCoverLetterVersionId && item.coverLetterId !== letter.id && (
+							<span className="text-xs text-ink-3">
+								<Trans>Letter already sent</Trans>
+							</span>
+						)}
+					</span>
+				</DropdownMenuItem>
+			))}
+			{choices.length === 0 && (
+				<p className="px-2 py-1.5 text-sm text-ink-2">
+					<Trans>No applications yet. Add one in Applications first.</Trans>
+				</p>
+			)}
+			{application && (
+				<>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem onClick={() => choose(null)}>
+						<Icon name="link-simple-horizontal-break" />
+						<Trans>No application</Trans>
+					</DropdownMenuItem>
+				</>
+			)}
+		</>
+	);
+}
+
 type ApplicationRowProps = {
-	application: ApplicationSummary;
+	application: DocumentApplication;
 	letter: CoverLetter;
 	color: string | undefined;
 	stage: string | undefined;
@@ -455,7 +479,7 @@ function ApplicationRow({ application, letter, color, stage, change }: Applicati
 	);
 }
 
-type LetterSectionProps = { letter: CoverLetter; application: ApplicationSummary | null; disabled: boolean };
+type LetterSectionProps = { letter: CoverLetter; application: DocumentApplication | null; disabled: boolean };
 
 /** TO: name or team, company and date for structured letters; older (freeform) letters keep their recipient block. */
 function ToSection({ letter, application, disabled }: LetterSectionProps) {
@@ -586,11 +610,11 @@ function FromSection({ letter, disabled: readOnly }: FromSectionProps) {
 	const disabled = useLetterEditorStore((state) => state.changing) || readOnly;
 	const edit = useLetterEditorStore((state) => state.edit);
 	const id = useId();
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
-	const resume = resumes?.find((item) => item.id === letter.sourceResumeId);
+	const resume = useResumeLinkTarget(letter.sourceResumeId);
 	// A linked letter names its resume in the switch; the list opens from Change.
 	const [choosing, setChoosing] = useState(false);
 	const showResumes = choosing || !letter.sourceResumeId;
+	const { data: resumes } = useQuery({ ...orpc.resume.list.queryOptions({ input: {} }), enabled: showResumes });
 
 	const setResume = (resumeId: string | null) =>
 		void updateLetter({
@@ -764,8 +788,8 @@ function BodySection({ letter, application, disabled, lengthOf }: LetterSectionP
 	const showEditor = writing || countWords(letter.content) > 0;
 	const count = countWords(lengthOf);
 	const paragraphs = (lengthOf.match(/<p[\s>]/g) ?? []).length || (count > 0 ? 1 : 0);
-	const { hasUsableProvider } = useHasUsableAiProvider();
 	const canDraft = Boolean(letter.sourceResumeId || application);
+	const { hasUsableProvider } = useHasUsableAiProvider(canDraft && showEditor);
 
 	const keep = (text: string, aiOperationIds: string[]) => {
 		const current = useLetterEditorStore.getState();
@@ -980,17 +1004,17 @@ function LetterFramingField({ letter, field, defaultValue, disabled, compact = f
 
 type EmptyBodyProps = {
 	letter: CoverLetter;
-	application: ApplicationSummary | null;
+	application: DocumentApplication | null;
 	disabled: boolean;
 	onWrite: () => void;
 };
 
 function EmptyBody({ letter, application, disabled, onWrite }: EmptyBodyProps) {
-	const providerState = useHasUsableAiProvider();
-	const { hasUsableProvider } = providerState;
 	const hasResume = Boolean(letter.sourceResumeId);
 	const company = application?.company;
 	const canDraft = hasResume || Boolean(application);
+	const providerState = useHasUsableAiProvider(canDraft);
+	const { hasUsableProvider } = providerState;
 
 	return (
 		<div className="grid justify-items-start gap-3">
@@ -1039,7 +1063,7 @@ function EmptyBody({ letter, application, disabled, onWrite }: EmptyBodyProps) {
 type DraftBoxProps = {
 	draft: Exclude<LetterDraft, { phase: "idle" }>;
 	letter: CoverLetter;
-	application: ApplicationSummary | null;
+	application: DocumentApplication | null;
 	onKeep: (text: string, aiOperationIds: string[]) => void;
 };
 

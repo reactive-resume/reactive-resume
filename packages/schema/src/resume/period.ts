@@ -1,3 +1,5 @@
+import { byLocale } from "./locale-cache";
+
 export type PeriodEndpoint = { year: number; month?: number };
 
 export type ParsedPeriod = {
@@ -94,8 +96,6 @@ const DASH_CHARS = new Set(["-", "–", "—", "~"]);
 
 const SPACED_SEPARATOR = /\s(?:[-–—~]+|to|through|until)\s/;
 
-const monthLookupCache = new Map<string, ReadonlyMap<string, MonthName>>();
-
 const normalizeToken = (value: string) => value.trim().toLowerCase().replace(/\.$/, "");
 
 const normalizeWhitespace = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
@@ -130,14 +130,7 @@ function buildMonthLookup(locale: string): ReadonlyMap<string, MonthName> {
 	return lookup;
 }
 
-function getMonthLookup(locale: string): ReadonlyMap<string, MonthName> {
-	const cached = monthLookupCache.get(locale);
-	if (cached) return cached;
-
-	const lookup = buildMonthLookup(locale);
-	monthLookupCache.set(locale, lookup);
-	return lookup;
-}
+const getMonthLookup = byLocale(buildMonthLookup);
 
 function toEndpoint(year: number, month?: number): PeriodEndpoint | null {
 	if (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR) return null;

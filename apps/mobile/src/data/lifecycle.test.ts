@@ -1,15 +1,18 @@
 const mockRead = jest.fn();
+const mockNote = jest.fn();
 const mockUpdate = jest.fn(async (..._args: unknown[]) => ({}));
 jest.mock("./client", () => ({
 	dataClient: {
 		applications: {
 			getById: (...args: unknown[]) => mockRead(...args),
+			addNote: (...args: unknown[]) => mockNote(...args),
 			update: (...args: unknown[]) => mockUpdate(...args),
 		},
 	},
 }));
 jest.mock("./scope", () => ({ activeDataScope: () => "account", assertDataScope: jest.fn() }));
-import { reopenApplication } from "./lifecycle";
+import { setNow, setTimeZone } from "./clock";
+import { closeApplication, reopenApplication } from "./lifecycle";
 
 beforeEach(() => {
 	mockRead.mockReset();
@@ -39,4 +42,21 @@ test("recorded submission without documents reopens at Applied; changed open job
 	await reopenApplication("application");
 	expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: "applied" }), expect.anything());
 	await expect(reopenApplication("application")).rejects.toThrow("changed");
+});
+
+test("closing and the optional note keep the same account day when the write crosses midnight", async () => {
+	setNow("2026-11-30T03:59:59Z");
+	setTimeZone("UTC");
+	mockUpdate.mockImplementationOnce(async () => {
+		setNow("2026-11-30T04:00:00Z");
+		return {};
+	});
+	try {
+		await closeApplication("application", "withdrew", "Closed", "America/Halifax");
+		expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ stageEnteredAt: "2026-11-29" }));
+		expect(mockNote).toHaveBeenCalledWith({ id: "application", text: "Closed", date: "2026-11-29" });
+	} finally {
+		setNow();
+		setTimeZone();
+	}
 });

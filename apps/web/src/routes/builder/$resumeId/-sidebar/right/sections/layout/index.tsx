@@ -12,7 +12,7 @@ import {
 } from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
 import { DesignHeading } from "@/features/resume/editor/design/fields";
-import { SidebarPanel } from "@/features/resume/editor/design/template-group";
+import { SidebarPanel } from "@/features/resume/editor/design/sidebar-panel";
 import { resolveSection, getSectionObject } from "@/features/resume/editor/write/model";
 import { getSectionTitle } from "@/libs/resume/section";
 

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@reactive-resume/ui/components/alert";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -176,13 +176,13 @@ export function ArchivePage() {
 									leading={
 										// The checkbox takes the picture's place on hover and focus, and on every row while selecting.
 										<span className="relative flex w-8 shrink-0 items-center justify-center pointer-coarse:w-auto pointer-coarse:gap-3.5">
-											<Checkbox
+											<SelectionCheckbox
 												disabled={disabled}
 												checked={selected.has(key)}
 												onCheckedChange={(on) => select(item, on)}
 												aria-label={t`Select ${item.name}`}
 												className={cn(
-													"absolute z-10 pointer-coarse:static",
+													"absolute z-10 pointer-coarse:relative",
 													!selecting &&
 														"opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100",
 												)}

@@ -1,13 +1,23 @@
 import type { RouterOutput } from "@/api/client";
 // AI provider view-model shared by S1, S5, S6 and S7: names, short failure words and the test action.
-// Provider mutations (create, update, test, make default, delete) have no data hook yet (reported): on a real server
-// they finish on the server's AI settings page; the storyboard server answers here.
 import { t } from "@lingui/core/macro";
 import { AI_PROVIDER_DEFAULT_BASE_URLS, AI_PROVIDER_DISPLAY_NAMES, type AIProvider } from "@reactive-resume/ai/types";
 
 export type Provider = RouterOutput["aiProviders"]["list"][number];
 
 export const providerName = (provider: string) => AI_PROVIDER_DISPLAY_NAMES[provider as AIProvider] ?? provider;
+
+/** Omitting a key reuses the saved credential. A changed destination needs an explicit key, even when empty. */
+export function providerCredential(
+	saved: Pick<Provider, "provider" | "baseURL"> | undefined,
+	provider: AIProvider,
+	baseURL: string,
+	apiKey: string,
+) {
+	const changed = !!saved && (saved.provider !== provider || (saved.baseURL ?? "") !== baseURL.trim());
+	const key = apiKey.trim();
+	return { changed, key: changed || key ? key : undefined };
+}
 
 const localHosts = /^(localhost|127\.0\.0\.1|\[::1\]|[^.]+\.local)(:\d+)?$/i;
 
