@@ -9,7 +9,7 @@ import type {
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { applicationStageSince, getNextStep, latestOfferHints } from "@reactive-resume/schema/applications/next-step";
-import { computeOutcomes } from "@reactive-resume/schema/applications/outcomes";
+import { applicationSentAt, computeOutcomes } from "@reactive-resume/schema/applications/outcomes";
 
 export type Application = RouterOutput["applications"]["getById"];
 export type ApplicationRow = RouterOutput["applications"]["list"][number];
@@ -226,13 +226,20 @@ function sortTime(app: ApplicationRow, { now, offers }: ListContext) {
 }
 
 /** When the application entered a stage, from its stage history (the applied date for Applied). */
-export function stageDate(app: Pick<ApplicationRow, "activity" | "appliedAt" | "status">, status: ApplicationStatus) {
+export function stageDate(
+	app: Pick<ApplicationRow, "activity" | "appliedAt" | "status" | "closedReason" | "resumeId">,
+	status: ApplicationStatus,
+) {
+	// The applied date is the web's SentDocuments rule verbatim: a canonical, dated applied entry
+	// wins, and the stored appliedAt only back-fills rows that could own it — current Applied, or
+	// a timeline with no canonical entries. A sent row can still end up dateless; the screens
+	// render that as sent with no date, like the web's "—".
+	if (status === "applied") return applicationSentAt(app) ?? null;
 	const entry = app.activity
-		.filter((item) => item.type === "stage" && item.stage === status)
+		.filter((item) => item.type === "stage" && item.stage === status && item.canonicalTransition !== false)
 		.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
-	if (entry) return new Date(entry.at);
-	if (status === "applied" && app.status !== "saved") return new Date(app.appliedAt);
-	return null;
+	if (entry?.type === "stage" && entry.dateUnknown) return null;
+	return entry ? new Date(entry.at) : null;
 }
 
 export type AgendaItem = {

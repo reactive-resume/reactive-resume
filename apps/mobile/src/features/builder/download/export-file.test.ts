@@ -1,14 +1,31 @@
 jest.mock("@reactive-resume/utils/file", () => ({ sanitizeFileName: (value: string) => value }));
 jest.mock("uuid", () => ({ validate: () => false, v5: () => "test", v7: () => "test" }));
 jest.mock("@/render/page-renderer", () => ({ pageRenderer: { render: jest.fn() } }));
+jest.mock("@/data/client", () => ({ dataClient: { coverLetters: { getById: jest.fn() } } }));
+jest.mock("@/render/letter-words", () => ({
+	letterWords: jest.fn(async () => ({
+		greeting: (name: string) => `Dear ${name},`,
+		teamGreeting: "Dear hiring team,",
+		hiringTeam: "Hiring team",
+		signOff: "Kind regards,",
+		formatDate: (date: string) => date,
+	})),
+}));
 jest.mock("expo-file-system", () => ({
-	Directory: { pickDirectoryAsync: jest.fn() },
+	Directory: Object.assign(
+		jest.fn(() => ({ create: jest.fn() })),
+		{ pickDirectoryAsync: jest.fn() },
+	),
 	File: jest.fn(),
 	Paths: { cache: "file:///cache" },
 }));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
-import { Directory, type File } from "expo-file-system";
-import { deliverExports } from "./export-file";
+import { Directory, File } from "expo-file-system";
+import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
+import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { deliverExports, prepareExport } from "./export-file";
+import { dataClient } from "@/data/client";
 
 test("two-file export picks one folder and writes both files", async () => {
 	const createFile = jest.fn((name: string) => ({ uri: `file:///selected/${name}` }));
@@ -27,4 +44,176 @@ test("a cancelled folder picker never claims or writes a saved file", async () =
 		deliverExports([{ name: "Resume.pdf", type: "application/pdf", copy } as unknown as File], true),
 	).rejects.toThrow("cancelled");
 	expect(copy).not.toHaveBeenCalled();
+});
+
+const senderBasics = () => {
+	const sender = structuredClone(defaultResumeData);
+	Object.assign(sender.basics, {
+		name: "Ada Lovelace",
+		headline: "Analytical Engineer",
+		email: "ada@example.com",
+		phone: "+44 1234 567890",
+		location: "London",
+		website: { url: "https://example.com", label: "Portfolio" },
+		customFields: [{ id: "social", icon: "link", text: "Ada on GitHub", link: "https://github.com/example" }],
+	});
+	return sender;
+};
+
+const structuredLetter = (
+	style = copyCoverLetterStyle(senderBasics()),
+	links: { senderLinked?: boolean; designLinked?: boolean; sourceResumeId?: string | null } = {},
+) =>
+	coverLetterSchema.parse({
+		id: "letter-1",
+		name: "Engine letter",
+		recipient: "",
+		content: "<p>I build analytical engines.</p>",
+		greeting: null,
+		signOff: null,
+		layout: "structured",
+		recipientName: "Dana Reyes",
+		recipientCompany: "Acme Corp",
+		letterDate: "2026-12-18",
+		style,
+		sourceResumeId: links.sourceResumeId ?? null,
+		sourceApplicationId: null,
+		senderLinked: links.senderLinked ?? false,
+		designLinked: links.designLinked ?? false,
+		isLocked: false,
+		revision: 1,
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	});
+
+const captureMarkdown = async (document: Parameters<typeof prepareExport>[0]) => {
+	const written: string[] = [];
+	jest.mocked(File).mockImplementation(() => ({ write: (text: string) => written.push(text) }) as unknown as File);
+	await prepareExport(document, "letter", "md", "Engine letter");
+	expect(written).toHaveLength(1);
+	const [text] = written;
+	if (text === undefined) throw new Error("Missing exported Markdown");
+	return text;
+};
+
+test("a letter's Markdown export composes like the other formats: sender, recipient, greeting, body, sign-off", async () => {
+	const letter = structuredLetter();
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(letter);
+	const text = await captureMarkdown(letter);
+	expect(dataClient.coverLetters.getById).toHaveBeenCalledWith({ id: "letter-1" }, { signal: expect.any(AbortSignal) });
+	for (const value of [
+		"# Ada Lovelace",
+		"_Analytical Engineer_",
+		"ada@example.com",
+		"+44 1234 567890",
+		"London",
+		"Portfolio",
+		"Ada on GitHub",
+		"Dana Reyes",
+		"Acme Corp",
+		"2026-12-18",
+		"Dear Dana,",
+		"I build analytical engines.",
+		"Kind regards,",
+	]) {
+		expect(text).toContain(value);
+	}
+	const order = ["# Ada Lovelace", "Dana Reyes", "Dear Dana,", "I build analytical engines.", "Kind regards,"];
+	for (let index = 1; index < order.length; index++) {
+		expect(text.indexOf(order[index - 1] ?? "")).toBeLessThan(text.indexOf(order[index] ?? ""));
+	}
+});
+
+test("a linked letter's Markdown export takes the server's read, so a linked sender is never stale", async () => {
+	// A linked sender comes live from the source resume: the server resolves it on every read, and the
+	// letter's own revision does not move when the resume changes.
+	const stale = structuredLetter(copyCoverLetterStyle(senderBasics()), {
+		senderLinked: true,
+		sourceResumeId: "resume-1",
+	});
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	const fresh = structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" });
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(fresh);
+	const text = await captureMarkdown(stale);
+	expect(text).toContain("# Grace Hopper");
+	expect(text).not.toContain("Ada Lovelace");
+});
+
+test("a linked letter's Markdown export keeps the draft's sender while it points at another resume", async () => {
+	// The picker changes the draft's source resume before the save lands: the saved letter still resolves
+	// the previous resume, whose sender is not this letter's sender.
+	const draft = structuredLetter(copyCoverLetterStyle(senderBasics()), {
+		senderLinked: true,
+		sourceResumeId: "resume-2",
+	});
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	jest
+		.mocked(dataClient.coverLetters.getById)
+		.mockResolvedValue(structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" }));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
+});
+
+test("a letter that owns its sender keeps it even when the saved letter is linked", async () => {
+	const draft = structuredLetter();
+	const freshStyle = copyCoverLetterStyle(senderBasics());
+	freshStyle.basics.name = "Grace Hopper";
+	jest
+		.mocked(dataClient.coverLetters.getById)
+		.mockResolvedValue(structuredLetter(freshStyle, { senderLinked: true, sourceResumeId: "resume-1" }));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
+});
+
+test("a letter's Markdown export keeps this device's text, not the saved copy", async () => {
+	// The draft holds an edit the user has not saved: the export is the letter they are writing.
+	const draft = structuredLetter();
+	draft.content = "<p>What I typed and have not saved.</p>";
+	const saved = structuredLetter();
+	saved.content = "<p>The copy on the server.</p>";
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(saved);
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("What I typed and have not saved.");
+	expect(text).not.toContain("The copy on the server.");
+});
+
+test("a letter that owns its sender keeps this device's sender, not the saved copy", async () => {
+	const draft = structuredLetter();
+	const savedStyle = copyCoverLetterStyle(senderBasics());
+	savedStyle.basics.name = "Grace Hopper";
+	jest.mocked(dataClient.coverLetters.getById).mockResolvedValue(structuredLetter(savedStyle));
+	const text = await captureMarkdown(draft);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).not.toContain("Grace Hopper");
+});
+
+test("a letter's Markdown export falls back to the draft when the read fails", async () => {
+	const letter = structuredLetter();
+	jest.mocked(dataClient.coverLetters.getById).mockRejectedValue(new Error("offline"));
+	const text = await captureMarkdown(letter);
+	expect(text).toContain("# Ada Lovelace");
+	expect(text).toContain("Dana Reyes");
+});
+
+test("a letter's Markdown export falls back to the draft when the read never answers", async () => {
+	jest.useFakeTimers();
+	try {
+		const letter = structuredLetter();
+		jest.mocked(dataClient.coverLetters.getById).mockReturnValue(new Promise(() => {}));
+		const pending = captureMarkdown(letter);
+		await jest.advanceTimersByTimeAsync(10_000);
+		const text = await pending;
+		// The deadline also cancels the read, so repeated exports leave nothing pending.
+		const signal = jest.mocked(dataClient.coverLetters.getById).mock.calls.at(-1)?.[1]?.signal;
+		expect(signal?.aborted).toBe(true);
+		expect(text).toContain("# Ada Lovelace");
+		expect(text).toContain("Dana Reyes");
+	} finally {
+		jest.clearAllTimers();
+		jest.useRealTimers();
+	}
 });

@@ -457,6 +457,30 @@ describe("update", () => {
 		},
 	);
 
+	it("rejects an update without any fields before opening a transaction", async () => {
+		await expect(resumeService.update({ id: "r1", userId: "u1" })).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+			status: 400,
+			message: "Provide at least one field to update.",
+		});
+		await expect(
+			resumeService.update({
+				id: "r1",
+				userId: "u1",
+				expectedUpdatedAt: new Date(),
+				sessionId: "session-1",
+				proposalSafety: "v1",
+				proposalApplications: {},
+			}),
+		).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+			status: 400,
+			message: "Provide at least one field to update.",
+		});
+		expect(dbMock.transaction).not.toHaveBeenCalled();
+		expect(publishResumeUpdatedMock).not.toHaveBeenCalled();
+	});
+
 	it("throws RESUME_LOCKED when the pre-read reports the resume is locked", async () => {
 		const select = createLockedSelectChain([{ data: defaultResumeData, isLocked: true, updatedAt: new Date() }]);
 		dbMock.transaction.mockImplementationOnce(async (callback: (tx: unknown) => Promise<unknown>) =>

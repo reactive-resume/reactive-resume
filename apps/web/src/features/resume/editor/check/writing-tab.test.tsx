@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createEntry } from "@reactive-resume/resume/entries";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { collectPassages } from "@reactive-resume/resume/proposals";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -138,5 +139,28 @@ it("publishes only the document's saved review when an older unmounted request f
 	await waitFor(() => expect(useEditorStore.getState().proposals[0]?.aiOperationIds).toBeUndefined());
 	expect(useEditorStore.getState().proposals).toHaveLength(1);
 	expect(api.review).toHaveBeenCalledTimes(2);
+	client.clear();
+});
+
+it("reviews only the passages of entries that print", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const data = structuredClone(defaultResumeData);
+	const entry = createEntry("experience") as (typeof data.sections.experience.items)[number];
+	data.sections.experience.items = [
+		{ ...entry, id: "draft", description: "<p>Fictional draft</p>" },
+		{ ...entry, id: "named", company: "Fictional Studio", description: "<p>Fictional work</p>" },
+	];
+	api.read.mockResolvedValue(null);
+	render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={client}>
+				<WritingTab data={data} issues={[]} />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Review writing" }));
+	await waitFor(() => expect(api.review).toHaveBeenCalledTimes(1));
+	const input = api.review.mock.calls[0]?.[0] as { passages: { text: string }[] };
+	expect(input.passages.map((passage) => passage.text)).toEqual(["Fictional work"]);
 	client.clear();
 });

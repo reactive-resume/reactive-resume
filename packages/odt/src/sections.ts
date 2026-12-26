@@ -1,5 +1,6 @@
 import type { OdtBlock, OdtInline, SectionTitleResolver } from "./types";
 import type { EntryHeader, ResumeData, SectionType } from "@reactive-resume/schema/resume/data";
+import { printedEntries } from "@reactive-resume/resume/entries";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { htmlToOdtBlocks } from "./html-to-odt";
@@ -118,9 +119,9 @@ type HeadedSection = { title: string; showHeading?: boolean | undefined };
 const heading = (section: HeadedSection, title: string): OdtBlock[] =>
 	section.showHeading !== false && title ? [{ type: "heading", level: 1, children: [text(title)] }] : [];
 
-/** A built-in-typed section's heading and visible items; nothing when the section or every item is hidden. */
+/** A built-in-typed section's heading and printed entries; nothing when the section is hidden or prints none. */
 function renderItems<T extends SectionType>(type: T, section: Sections[T], title: string, lead: Lead): OdtBlock[] {
-	const items = (section.items as ItemOf<T>[]).filter((item) => !item.hidden);
+	const items = printedEntries(type, section.items as ItemOf<T>[]);
 	if (section.hidden || items.length === 0) return [];
 	const render = renderItem[type] as (item: ItemOf<T>, section: Sections[T], lead: Lead) => OdtBlock[];
 	return [...heading(section, title), ...items.flatMap((item) => render(item, section, lead))];

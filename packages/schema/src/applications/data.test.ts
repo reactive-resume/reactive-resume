@@ -28,6 +28,26 @@ describe("confirmed application submission", () => {
 		).toBe(false);
 		expect(hasApplicationSubmission({ status: "saved", activity: [stage("applied"), stage("saved")] })).toBe(false);
 	});
+	it("keeps a closed job sent when it still carries a recorded sent document", () => {
+		// The API locks a sent version once it exists and a timeline edit cannot remove it, so a
+		// closed job that was applied earlier stays sent even after the applied entry is deleted.
+		expect(
+			hasApplicationSubmission({
+				status: "closed",
+				activity: [stage("saved"), stage("closed")],
+				sentResumeVersionId: "version-sent",
+			}),
+		).toBe(true);
+		expect(
+			hasApplicationSubmission({
+				status: "closed",
+				activity: [stage("saved"), stage("closed")],
+				sentCoverLetterVersionId: "letter-sent",
+			}),
+		).toBe(true);
+		// Without a sent document, closing a saved job is still not a submission.
+		expect(hasApplicationSubmission({ status: "closed", activity: [stage("saved"), stage("closed")] })).toBe(false);
+	});
 });
 
 it("stage-write identity survives date edits, API sorting, legacy dates and same-clock moves", () => {

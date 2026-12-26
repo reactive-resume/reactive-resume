@@ -97,11 +97,20 @@ export function formatRelativeTime(value: Date | string, locale: string, style: 
 	const diffMs = date.getTime() - Date.now();
 	if (Number.isNaN(diffMs)) return formatter.format(0, "second");
 
-	const division = relativeTimeDivisions.find((candidate) => Math.abs(diffMs) >= candidate.amount);
+	const index = relativeTimeDivisions.findIndex((candidate) => Math.abs(diffMs) >= candidate.amount);
+	let division = relativeTimeDivisions[index];
+	if (!division) return formatter.format(0, "second");
 
-	return division
-		? formatter.format(Math.round(diffMs / division.amount), division.unit)
-		: formatter.format(0, "second");
+	const larger = relativeTimeDivisions[index - 1];
+	// 59.5 minutes rounds to 60 minutes, which is "1 hour ago", not "60 minutes ago". An edit earlier today is never "yesterday".
+	if (
+		larger &&
+		Math.abs(Math.round(diffMs / division.amount)) * division.amount >= larger.amount &&
+		(larger.unit !== "day" || date.toDateString() !== new Date().toDateString())
+	)
+		division = larger;
+
+	return formatter.format(Math.round(diffMs / division.amount), division.unit);
 }
 
 export const hasLocalePreference = () =>

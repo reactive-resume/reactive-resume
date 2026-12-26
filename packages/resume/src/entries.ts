@@ -46,3 +46,33 @@ export function createEntry(type: CustomSectionType): CustomSectionItem {
 	};
 	return { ...base, ...fields[type] } as CustomSectionItem;
 }
+
+/** The field an entry needs before it prints. Types without one always print. */
+const PRIMARY_FIELD: Partial<Record<CustomSectionType, string>> = {
+	profiles: "network",
+	experience: "company",
+	education: "school",
+	projects: "name",
+	skills: "name",
+	languages: "language",
+	interests: "name",
+	awards: "title",
+	certifications: "title",
+	publications: "title",
+	volunteer: "organization",
+	references: "name",
+};
+
+export const getPrimaryField = (type: CustomSectionType) => PRIMARY_FIELD[type];
+
+/** An entry without its primary field is a draft: it's kept, but not printed. */
+export function isDraftEntry(type: CustomSectionType, entry: object): boolean {
+	const field = PRIMARY_FIELD[type];
+	if (!field) return false;
+	const value = (entry as Record<string, unknown>)[field];
+	return typeof value !== "string" || !value.trim();
+}
+
+/** The entries every format prints: neither hidden nor drafts. */
+export const printedEntries = <T extends { hidden: boolean }>(type: CustomSectionType, items: T[]): T[] =>
+	items.filter((item) => !item.hidden && !isDraftEntry(type, item));

@@ -38,6 +38,7 @@ import { aiProvidersService } from "../ai-providers/service";
 import { assertAgentEnvironment } from "../ai/credentials";
 import { approvedAiProviderId } from "../ai/destination";
 import { extractDocxTextFromBytes, getAgentModel } from "../ai/service";
+import { isLocalAiBaseUrl } from "../ai/url-policy";
 import { createAiUsage, type AiUsage } from "../ai/usage";
 import { availableApplicationContext } from "../applications/access";
 import { assertApplicationVersion } from "../applications/service";
@@ -87,7 +88,7 @@ import { agentStreamLifecycle } from "./streams";
 import { buildAgentInstructions, buildAgentTools } from "./tools";
 
 const MAX_AGENT_STEPS = 30;
-const MAX_AGENT_OUTPUT_TOKENS = 8_192;
+const DEFAULT_AGENT_MAX_OUTPUT_TOKENS = 8_192;
 const AGENT_TIMEOUT_MESSAGE = "Time limit reached. Your progress is saved. Ask me to continue.";
 const MAX_ATTACHMENTS_PER_MESSAGE = 10;
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -906,6 +907,21 @@ async function supersedeEarlierEdits(
 	return rows.flatMap((row) => supersededEdits(toMessage(row), edits, held));
 }
 
+/**
+ * Local endpoints keep their model's own output limit, such as Ollama's `num_predict`; remote providers keep the
+ * Assistant's default guard. Local Anthropic endpoints keep the guard because the Anthropic SDK supplies a 4096
+ * fallback when no limit is sent. Setting AI_AGENT_MAX_OUTPUT_TOKENS overrides both.
+ */
+function agentMaxOutputTokens(provider: {
+	provider: Parameters<typeof getModel>[0]["provider"];
+	baseURL?: string | null;
+}) {
+	return (
+		env.AI_AGENT_MAX_OUTPUT_TOKENS ??
+		(isLocalAiBaseUrl(provider) && provider.provider !== "anthropic" ? undefined : DEFAULT_AGENT_MAX_OUTPUT_TOKENS)
+	);
+}
+
 function createAgent(input: {
 	/** Runs immediately before every SDK call and returns fresh instructions after re-projecting shared inputs. */
 	authorize: () => Promise<string | undefined>;
@@ -1107,6 +1123,8 @@ function createAgent(input: {
 				canReadPage: "read_page" in tools,
 			});
 
+	const maxOutputTokens = agentMaxOutputTokens(input.provider);
+
 	return new ToolLoopAgent({
 		// The SDK's default logs the whole error, with the provider's response body (which can echo request data). One
 		// line names the failure instead: its class and HTTP status, never its text or body.
@@ -1133,7 +1151,7 @@ function createAgent(input: {
 		instructions: instructionsFor(instructionsText, input.provider.provider),
 		repairToolCall: repairAgentToolCall,
 		stopWhen: isStepCount(MAX_AGENT_STEPS),
-		maxOutputTokens: MAX_AGENT_OUTPUT_TOKENS,
+		...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
 		maxRetries: 0,
 		// Self-hosted local models can need longer than the two-minute default per step.
 		timeout: { stepMs: env.AI_AGENT_STEP_TIMEOUT_MS },

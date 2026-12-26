@@ -57,6 +57,22 @@ describe("buildOdtFiles", () => {
 		expect(content).toContain("Ships games");
 	});
 
+	it("prints named entries without the drafts beside them in built-in and custom sections", () => {
+		const data = structuredClone(sampleResumeData);
+		const item = data.sections.projects.items[0];
+		if (!item) throw new Error("Missing project fixture");
+		data.sections.projects.items = [
+			{ ...item, id: "draft", name: " ", description: "<p>Draft text</p>" },
+			{ ...item, id: "named", name: "Named project", description: "<p>Finished text</p>" },
+		];
+		data.customSections.push({ ...data.sections.projects, id: "custom-projects", type: "projects" });
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["projects", "custom-projects"], sidebar: [] }];
+
+		const text = contentText(data);
+		expect(text).not.toContain("Draft text");
+		expect(text.split("Finished text")).toHaveLength(3);
+	});
+
 	it("prints only the letter, without the resume header, for a cover-letter export", () => {
 		const data = structuredClone(sampleResumeData);
 		data.customSections.push({
