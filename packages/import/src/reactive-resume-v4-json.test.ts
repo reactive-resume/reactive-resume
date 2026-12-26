@@ -124,44 +124,79 @@ function makeV4Base(overrides: Record<string, unknown> = {}) {
 	};
 }
 
+describe("parseReactiveResumeV4JSON – hand-edited values", () => {
+	it("imports the file when plain-text fields hold numbers, null or a single keyword string", () => {
+		const base = makeV4Base({
+			projects: {
+				items: [
+					{ id: "p1", name: "CLI", description: 2024, summary: "<p>Built it</p>", keywords: "Go, Rust" },
+					{ id: "p2", name: "App", description: null, summary: null, keywords: ["", "Go", null, " "] },
+				],
+			},
+			volunteer: { items: [{ id: "v1", organization: "Org", position: 7, summary: "" }] },
+		});
+		const v4 = { ...base, basics: { ...base.basics, customFields: [{ id: "c1", icon: "", name: "Age", value: 30 }] } };
+
+		const result = parseReactiveResumeV4JSON(JSON.stringify(v4));
+		expect(result.sections.projects.items.map((item) => item.description)).toEqual([
+			"<p>2024</p>\n<p>Built it</p>\n<p>Go, Rust</p>",
+			"<p>Go</p>",
+		]);
+		expect(result.sections.volunteer.items[0]?.description).toBe("<p>7</p>");
+		expect(result.basics.customFields[0]?.text).toBe("Age: 30");
+	});
+
+	it("keeps the text of a custom field that starts with a URL but isn't one", () => {
+		const base = makeV4Base();
+		const value = "https://a.example.com and https://b.example.com";
+		const v4 = { ...base, basics: { ...base.basics, customFields: [{ id: "c1", icon: "", name: "Sites", value }] } };
+
+		const result = parseReactiveResumeV4JSON(JSON.stringify(v4));
+		expect(result.basics.customFields[0]).toMatchObject({ text: `Sites: ${value}`, link: "" });
+	});
+});
+
 // ─── Bug #2726-A: Custom section items without a name ("description-only") ───
 
 describe("parseReactiveResumeV4JSON – custom section description-only items", () => {
-	it("puts description in the body (not the title) when item has no name", () => {
-		const v4 = makeV4Base({
-			custom: {
-				techstack: {
-					name: "Tech Stack",
-					columns: 1,
-					separateLinks: false,
-					visible: true,
-					id: "techstack",
-					items: [
-						{
-							id: "item-1",
-							visible: true,
-							// A description-only item: v4 exports the empty name and summary too
-							name: "",
-							description: "React, TypeScript & GraphQL",
-							summary: "",
-						},
-					],
+	it.each(["", "<p></p>"])(
+		"puts description in the body (not the title) when name is empty and summary is %j",
+		(summary) => {
+			const v4 = makeV4Base({
+				custom: {
+					techstack: {
+						name: "Tech Stack",
+						columns: 1,
+						separateLinks: false,
+						visible: true,
+						id: "techstack",
+						items: [
+							{
+								id: "item-1",
+								visible: true,
+								// A description-only item: v4 exports the empty name and summary too
+								name: "",
+								description: "React, TypeScript & GraphQL",
+								summary,
+							},
+						],
+					},
 				},
-			},
-		});
+			});
 
-		const result = parseReactiveResumeV4JSON(JSON.stringify(v4));
-		const section = result.customSections[0];
-		expect(section).toBeDefined();
+			const result = parseReactiveResumeV4JSON(JSON.stringify(v4));
+			const section = result.customSections[0];
+			expect(section).toBeDefined();
 
-		const item = section?.items[0] as { company: string; position: string; description: string };
-		// company is a required field on experience items; #1 is the expected fallback for nameless items
-		expect(item.company).toBe("#1");
-		// The description content must appear in the BODY field (not silently discarded)
-		expect(item.description).toBe("<p>React, TypeScript &amp; GraphQL</p>");
-		// position (subtitle) must be empty — description IS the whole content, not a subtitle
-		expect(item.position).toBe("");
-	});
+			const item = section?.items[0] as { company: string; position: string; description: string };
+			// company is a required field on experience items; #1 is the expected fallback for nameless items
+			expect(item.company).toBe("#1");
+			// The description content must appear in the BODY field (not silently discarded)
+			expect(item.description).toBe("<p>React, TypeScript &amp; GraphQL</p>");
+			// position (subtitle) must be empty — description IS the whole content, not a subtitle
+			expect(item.position).toBe("");
+		},
+	);
 
 	it("uses name as title and description as subtitle when item has a name", () => {
 		const v4 = makeV4Base({

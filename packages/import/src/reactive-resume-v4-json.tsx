@@ -237,26 +237,36 @@ const toWebsite = (url?: V4Url) => ({
 	inlineLink: false,
 });
 
+// The v4 fields below are plain strings, but the file is unvalidated: a hand-edited number or null must not fail the import.
+const toText = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value).trim() : "");
+
 // v4 linked a custom field whose value is a URL, with the name as its label, and printed the others as "name: value".
 const toCustomField = (field: V4ResumeData["basics"]["customFields"][number]) => {
-	const value = field.value?.trim() ?? "";
-	const isLink = /^https?:\/\//i.test(value);
+	const name = toText(field.name);
+	const value = toText(field.value);
+	const isLink = /^https?:\/\/\S+$/i.test(value);
 	return {
 		id: field.id ?? generateId(),
 		icon: field.icon ?? "",
-		text: isLink ? field.name?.trim() || value : [field.name?.trim(), value].filter(Boolean).join(": "),
+		text: isLink ? name || value : [name, value].filter(Boolean).join(": "),
 		link: isLink ? value : "",
 	};
 };
 
 // v4 always writes a summary; its editor leaves "" or "<p></p>" when there is none.
-const isEmptySummary = (summary?: string) => ["", "<p></p>"].includes(summary?.trim() ?? "");
+const isEmptySummary = (summary?: string) => ["", "<p></p>"].includes(toText(summary));
 
-const toParagraph = (text?: string) => (text?.trim() ? `<p>${escapeHtml(text.trim())}</p>` : "");
+const toParagraph = (value: unknown) => {
+	const text = toText(value);
+	return text ? `<p>${escapeHtml(text)}</p>` : "";
+};
+
+const joinKeywords = (keywords: unknown) =>
+	Array.isArray(keywords) ? keywords.map(toText).filter(Boolean).join(", ") : keywords;
 
 /** v4 printed a plain line above an item's summary and its keywords below it. Both go here when v5 has no field for them. */
 const toDescription = (item: { summary?: string; keywords?: string[] }, line?: string) =>
-	[toParagraph(line), isEmptySummary(item.summary) ? "" : item.summary, toParagraph(item.keywords?.join(", "))]
+	[toParagraph(line), isEmptySummary(item.summary) ? "" : item.summary, toParagraph(joinKeywords(item.keywords))]
 		.filter(Boolean)
 		.join("\n");
 
