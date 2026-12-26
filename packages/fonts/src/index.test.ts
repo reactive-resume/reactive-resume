@@ -1,5 +1,21 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { getFont, getPdfFallbackFontFamilies, resolveBoldFontWeight, resolveLegacyFontAlias } from "./index";
+import {
+	getFont,
+	getFontSearchKeywords,
+	getPdfFallbackFontFamilies,
+	resolveBoldFontWeight,
+	resolveLegacyFontAlias,
+} from "./index";
+
+// #4139: the picker lists the stand-in, so it has to answer to the name people search for.
+it.each([
+	["Calibri", "Carlito"],
+	["Arial", "Arimo"],
+	["Times New Roman", "Times-Roman"],
+])("finds %s's stand-in by its familiar name", (searched, family) => {
+	expect(getFontSearchKeywords(family)).toContain(searched);
+	expect(getFontSearchKeywords("Open Sans")).not.toContain(searched);
+});
 
 it("keeps catalog sources independent of the server mirror environment", async () => {
 	vi.stubEnv("WEB_FONT_BASE_URL", "https://fonts.example.com/cm");

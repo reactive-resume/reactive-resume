@@ -143,9 +143,11 @@ export function getFontDisplayName(family: string) {
 	return fontDisplayNames[family] ?? family;
 }
 
+/** Includes the names a font stands in for, so searching "Calibri" finds Carlito. */
 export function getFontSearchKeywords(family: string) {
+	const aliases = Object.keys(legacyFontAliases).filter((alias) => legacyFontAliases[alias] === family);
 	return unique(
-		[family, fontDisplayNames[family], chinesePrioritySet.has(family) ? "中文" : undefined].filter(
+		[family, fontDisplayNames[family], chinesePrioritySet.has(family) ? "中文" : undefined, ...aliases].filter(
 			(keyword): keyword is string => Boolean(keyword),
 		),
 	);

@@ -58,5 +58,9 @@ describe("FontFamilyCombobox", () => {
 		await act(async () => fireEvent.change(input, { target: { value: "bb" } }));
 
 		expect(screen.getByText("No results found.")).toBeTruthy();
+
+		// #4139: Calibri isn't in the list, but its stand-in is.
+		await act(async () => fireEvent.change(input, { target: { value: "calibri" } }));
+		expect(screen.queryByText("No results found.")).toBeNull();
 	});
 });
