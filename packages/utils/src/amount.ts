@@ -18,7 +18,10 @@ function parseLocalizedNumber(input: string, locale: string, maximumFractionDigi
 	)
 		return undefined;
 	if (group && whole.includes(group)) {
-		const expected = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(ungrouped));
+		// Several locales, such as es and pl, leave four-digit numbers ungrouped by default.
+		const expected = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: "always" }).format(
+			Number(ungrouped),
+		);
 		let normalized = expected;
 		for (let digit = 0; digit <= 9; digit++) normalized = normalized.replaceAll(digits.format(digit), String(digit));
 		if (whole !== normalized) return undefined;

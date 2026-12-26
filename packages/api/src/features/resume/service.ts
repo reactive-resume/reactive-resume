@@ -897,6 +897,24 @@ export const resumeService = {
 	}) => {
 		if (input.aiOperationIds !== undefined && input.data === undefined)
 			throw new ORPCError("BAD_REQUEST", { message: "Save AI request sources with the reviewed resume content." });
+		const hasUpdatableField =
+			input.name !== undefined ||
+			input.slug !== undefined ||
+			input.tags !== undefined ||
+			input.data !== undefined ||
+			input.aiOperationIds !== undefined ||
+			input.isPublic !== undefined ||
+			input.showDownloadButtons !== undefined ||
+			input.allowWordDownload !== undefined ||
+			input.showInSearchEngines !== undefined ||
+			input.hideContactDetails !== undefined ||
+			input.isPrimary !== undefined ||
+			Boolean(input.proposalApplications && Object.keys(input.proposalApplications).length > 0);
+		if (!hasUpdatableField)
+			throw new ORPCError("BAD_REQUEST", {
+				status: 400,
+				message: "Provide at least one field to update.",
+			});
 		const resume = await db
 			.transaction(async (tx) => {
 				if (input.aiOperationIds?.length) await lockUser(tx, input.userId);

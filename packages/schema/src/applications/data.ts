@@ -209,18 +209,30 @@ export const aiMetadataSchema = z.record(z.string(), z.unknown());
 
 export type AiMetadata = z.infer<typeof aiMetadataSchema>;
 
-/** Active post-submission stages confirm sending; closing a saved job alone does not. */
+/**
+ * Active post-submission stages confirm sending; closing a saved job alone does not.
+ *
+ * A recorded sent document confirms it as well: the API locks a sent version once it exists
+ * ("Recorded submitted documents cannot be replaced") and deleting a timeline entry cannot
+ * remove it, so a closed job that was applied earlier stays sent even after the applied
+ * entry is gone. Mirrors `hasSubmitted` in the API service, minus the server-only
+ * `submittedAt` marker, which the application DTO does not expose.
+ */
 export function hasApplicationSubmission(application: {
 	status: ApplicationStatus;
 	activity: readonly ApplicationTimelineEntry[];
+	sentResumeVersionId?: string | null;
+	sentCoverLetterVersionId?: string | null;
 }): boolean {
 	const sent = (status: ApplicationStatus) => status !== "saved" && status !== "closed";
 	return (
 		sent(application.status) ||
 		(application.status === "closed" &&
-			application.activity.some(
-				(entry) => entry.type === "stage" && entry.canonicalTransition !== false && sent(entry.stage),
-			))
+			(Boolean(application.sentResumeVersionId) ||
+				Boolean(application.sentCoverLetterVersionId) ||
+				application.activity.some(
+					(entry) => entry.type === "stage" && entry.canonicalTransition !== false && sent(entry.stage),
+				)))
 	);
 }
 

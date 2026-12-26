@@ -66,8 +66,8 @@ export async function createExportFile(
 	// Section titles are stored empty by default; DOCX, ODT and Markdown use the PDF's localized headings.
 	const { getResumeSectionTitle } = await import("@reactive-resume/pdf/section-title");
 	const resolveTitle = (sectionId: string) => getResumeSectionTitle(data, sectionId);
-	if (format === "md") return new Blob([buildMarkdown(data, resolveTitle)], { type: "text/markdown" });
 	const renderOptions = target === "cover-letter" ? options : undefined;
+	if (format === "md") return new Blob([buildMarkdown(data, resolveTitle, renderOptions)], { type: "text/markdown" });
 	if (format === "odt") return (await loadOdt()).buildOdt(data, resolveTitle, renderOptions);
 	return (await loadDocx()).buildDocx(data, resolveTitle, renderOptions);
 }

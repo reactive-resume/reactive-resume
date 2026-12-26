@@ -9,6 +9,7 @@ import type {
 import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career-defaults";
 import { assertResumeRenderBudget, assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
+import { printedEntries } from "./entries";
 import { isCoverLetterOnlyDocument } from "./export-sections";
 
 type Sections = ResumeData["sections"];
@@ -23,14 +24,22 @@ export type SectionTitleResolver = (sectionId: string) => string | undefined;
 /** The sections a page prints, in reading order. A full-width page prints no sidebar, as in the PDF, DOCX and ODT. */
 const printedSectionIds = (page: LayoutPage) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)];
 
+/** The same option the PDF, DOCX and ODT renderers take: a standalone letter export asks for the sender block. */
+export type MarkdownRenderOptions = { includeCoverLetterHeader?: boolean };
+
 /**
  * Serializes resume data to Markdown — a compact, readable format well suited for feeding
  * into AI agents. Scope the input first with `getResumeExportData(data, target)` to emit only
  * the resume or the cover letter.
  */
-export function buildMarkdown(data: ResumeData, resolveTitle?: SectionTitleResolver): string {
+export function buildMarkdown(
+	data: ResumeData,
+	resolveTitle?: SectionTitleResolver,
+	options?: MarkdownRenderOptions,
+): string {
 	assertResumeRenderBudget(data);
-	const blocks: string[] = isCoverLetterOnlyDocument(data) ? [] : [...renderHeader(data.basics)];
+	const blocks: string[] =
+		options?.includeCoverLetterHeader || !isCoverLetterOnlyDocument(data) ? [...renderHeader(data.basics)] : [];
 
 	for (const page of data.metadata.layout.pages) {
 		for (const sectionId of printedSectionIds(page)) {
@@ -184,7 +193,7 @@ type ResumeStructure = Pick<ResumeData, "basics" | "customSections"> & {
 	sections: { [K in keyof ResumeData["sections"]]?: ResumeData["sections"][K] | undefined };
 };
 
-/** Structured companion to Markdown: the same hidden-content policy, with no private document metadata. */
+/** Structured companion to Markdown, with no private document metadata. Hidden content is left out; drafts stay. */
 export function getVisibleResumeStructure(data: ResumeStructure) {
 	const sections: Record<string, unknown> = {};
 	for (const [id, section] of Object.entries(data.sections)) {
@@ -376,7 +385,8 @@ const sectionRenderers: Record<SectionType, (section: Sections[SectionType]) => 
 };
 
 function renderBuiltInSection(type: SectionType, section: Sections[SectionType]): string[] {
-	return sectionRenderers[type]?.(section) ?? [];
+	const items = printedEntries<Sections[SectionType]["items"][number]>(type, section.items);
+	return sectionRenderers[type]?.({ ...section, items } as Sections[SectionType]) ?? [];
 }
 
 function renderCustomSection(section: CustomSection): string[] {

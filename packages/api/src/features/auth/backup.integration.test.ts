@@ -128,6 +128,11 @@ it.skipIf(!databaseUrl)(
 					.values({ ...letterData, userId: ownerId })
 					.returning();
 				if (!letter) throw new Error("Letter fixture missing");
+				const [archivedLetter] = await db
+					.insert(tables.coverLetter)
+					.values({ ...letterData, userId: ownerId, name: "Archived letter", recipient: "", archivedAt: new Date() })
+					.returning();
+				if (!archivedLetter) throw new Error("Archived letter fixture missing");
 				const [letterVersion] = await db
 					.insert(tables.coverLetterVersion)
 					.values({
@@ -220,6 +225,9 @@ it.skipIf(!databaseUrl)(
 				const forgedInput = { includeUploads: true, userId: neighborId };
 				const exported = await call(authRouter.exportData, forgedInput, { context });
 				expect(exported.user.id).toBe(ownerId);
+				expect(exported.coverLetters.map((item) => item.id)).toEqual(
+					expect.arrayContaining([letter.id, archivedLetter.id]),
+				);
 				expect(reads.mock.calls.some(([key]) => key === foreign || key === erased)).toBe(false);
 				expect(exported.uploads?.files.map((file) => file.key).sort()).toEqual([photo, oldPhoto, attachment].sort());
 				expect(exported.uploads?.skipped).toEqual(
