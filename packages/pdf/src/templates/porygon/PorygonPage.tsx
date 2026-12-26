@@ -16,7 +16,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -141,10 +141,8 @@ const usePorygonTemplate = (): PorygonTemplate => {
 			...base,
 			page: {
 				...base.page,
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
-				paddingTop: metrics.page.paddingTop,
-				paddingBottom: metrics.page.paddingBottom,
+				...horizontalPadding(metrics.page),
+				...verticalPadding(metrics.page),
 				rowGap: metrics.sectionGap,
 			},
 			heading: { ...base.heading, fontWeight: heading.fontWeights.at(-1) ?? "700" },

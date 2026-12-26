@@ -15,7 +15,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -77,7 +77,7 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
+				verticalPadding(metrics.page),
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}

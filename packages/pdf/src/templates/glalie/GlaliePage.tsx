@@ -9,7 +9,7 @@ import { semanticNodeKeys } from "../../semantic/node-keys";
 import { getPrimaryTint } from "../shared/color-helpers";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { SemanticRegionView, SemanticTemplatePartView } from "../shared/primitives";
 import { Section } from "../shared/sections";
 import { composeStyles, headerNameLineHeight, resolvePlacementColor } from "../shared/styles";
@@ -63,7 +63,7 @@ export const GlaliePage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
+				verticalPadding(metrics.page),
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -179,8 +179,7 @@ const useGlalieTemplate = (): GlalieTemplate => {
 				minHeight: "100%",
 			},
 			sidebarColumn: {
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
+				...horizontalPadding(metrics.page),
 				paddingTop: metrics.page.paddingTop,
 				rowGap: metrics.sectionGap,
 			},
@@ -191,8 +190,7 @@ const useGlalieTemplate = (): GlalieTemplate => {
 				flex: 1,
 			},
 			mainContent: {
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
+				...horizontalPadding(metrics.page),
 				paddingTop: metrics.page.paddingTop,
 			},
 			header: {

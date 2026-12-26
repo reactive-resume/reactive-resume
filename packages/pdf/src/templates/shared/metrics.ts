@@ -1,3 +1,4 @@
+import type { Style } from "../../forme/style-types";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { pageMarginsOf } from "@reactive-resume/schema/resume/data";
 
@@ -40,3 +41,26 @@ export const getTemplateMetrics = (page: PageMetricsInput): TemplateMetrics => {
 		gapY: (factor) => gapY * factor,
 	};
 };
+
+/**
+ * Left and right padding, as `paddingHorizontal` when both are equal. A stylesheet's `padding: initial` clears a side
+ * but not the shorthand, so equal sides have to keep the shorthand for existing resumes to look the same.
+ */
+export const horizontalPadding = ({
+	paddingLeft,
+	paddingRight,
+}: {
+	paddingLeft: number;
+	paddingRight: number;
+}): Pick<Style, "paddingHorizontal" | "paddingLeft" | "paddingRight"> =>
+	paddingLeft === paddingRight ? { paddingHorizontal: paddingLeft } : { paddingLeft, paddingRight };
+
+/** Top and bottom padding, as `paddingVertical` when both are equal (see `horizontalPadding`). */
+export const verticalPadding = ({
+	paddingTop,
+	paddingBottom,
+}: {
+	paddingTop: number;
+	paddingBottom: number;
+}): Pick<Style, "paddingVertical" | "paddingTop" | "paddingBottom"> =>
+	paddingTop === paddingBottom ? { paddingVertical: paddingTop } : { paddingTop, paddingBottom };

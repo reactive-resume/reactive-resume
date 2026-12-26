@@ -17,7 +17,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -80,7 +80,7 @@ export const LeafishPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pa
 			size={semanticPageSize ?? pageSize}
 			style={composeStyles(
 				styles.page,
-				{ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.page.paddingBottom },
+				verticalPadding(metrics.page),
 				pageMinHeightStyle,
 				semanticPageStyle,
 			)}
@@ -185,10 +185,8 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			header: { marginTop: -metrics.page.paddingTop },
 			headerIntro: {
 				backgroundColor: primaryTintLight,
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
-				paddingTop: metrics.page.paddingTop,
-				paddingBottom: metrics.headerGap,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 			},
 			headerBody: {
 				flexDirection: r.row,
@@ -209,10 +207,8 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			},
 			headerContactBand: {
 				backgroundColor: primaryTintDark,
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
-				paddingTop: metrics.headerGap,
-				paddingBottom: metrics.headerGap,
+				...horizontalPadding(metrics.page),
+				paddingVertical: metrics.headerGap,
 			},
 			contactList: {
 				flexDirection: r.row,
@@ -228,8 +224,7 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			body: {
 				flexDirection: r.columns,
 				columnGap: metrics.columnGap,
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
+				...horizontalPadding(metrics.page),
 				paddingTop: metrics.page.paddingTop,
 			},
 			mainColumn: {

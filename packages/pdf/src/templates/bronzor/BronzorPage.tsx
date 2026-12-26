@@ -8,7 +8,7 @@ import { useRenderedSectionIds, useResolvedNode } from "../../semantic/context";
 import { semanticNodeKeys } from "../../semantic/node-keys";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { SemanticRegionView } from "../shared/primitives";
 import { Section } from "../shared/sections";
 import { composeStyles, headerNameLineHeight } from "../shared/styles";
@@ -118,10 +118,8 @@ const useBronzorTemplate = (): BronzorTemplate => {
 				...base.page,
 				flexDirection: "column",
 				rowGap: metrics.headerGap,
-				paddingLeft: metrics.page.paddingLeft,
-				paddingRight: metrics.page.paddingRight,
-				paddingTop: metrics.page.paddingTop,
-				paddingBottom: metrics.page.paddingBottom,
+				...horizontalPadding(metrics.page),
+				...verticalPadding(metrics.page),
 			},
 			section: {
 				flexDirection: r.row,
