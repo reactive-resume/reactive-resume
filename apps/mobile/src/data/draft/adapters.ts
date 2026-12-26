@@ -200,6 +200,10 @@ export const letterAdapter: DraftAdapter<LetterDocument, LetterDocument> = {
 			(page.format !== previousPage.format ||
 				page.marginX !== previousPage.marginX ||
 				page.marginY !== previousPage.marginY ||
+				page.marginTop !== previousPage.marginTop ||
+				page.marginRight !== previousPage.marginRight ||
+				page.marginBottom !== previousPage.marginBottom ||
+				page.marginLeft !== previousPage.marginLeft ||
 				page.hideIcons !== previousPage.hideIcons ||
 				page.gapX !== previousPage.gapX ||
 				page.gapY !== previousPage.gapY);

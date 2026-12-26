@@ -9,7 +9,12 @@ const baseV4 = () => ({
 		phone: "+1 555 0100",
 		location: "Berlin",
 		url: { label: "Site", href: "https://example.com" },
-		customFields: [{ id: "cf1", icon: "globe", text: "https://example.com" }],
+		customFields: [
+			{ id: "cf1", icon: "github-logo", name: "GitHub", value: "https://github.com/jane" },
+			{ id: "cf2", icon: "globe", name: "", value: "https://jane.example.com" },
+			{ id: "cf3", icon: "car", name: "Driving licence", value: "B" },
+			{ id: "cf4", icon: "house", name: "", value: "Open to relocation" },
+		],
 		picture: {
 			url: "https://example.com/pic.jpg",
 			size: 80,
@@ -95,7 +100,7 @@ const baseV4 = () => ({
 			visible: true,
 			id: "volunteer",
 			items: [
-				{ id: "v1", organization: "Org", location: "Berlin", date: "2022", summary: "" },
+				{ id: "v1", organization: "Org", position: "Mentor", location: "Berlin", date: "2022", summary: "" },
 				{ organization: "" }, // filtered
 			],
 		},
@@ -148,8 +153,10 @@ const baseV4 = () => ({
 				{
 					id: "pr1",
 					name: "Open CLI",
+					description: "Author & maintainer",
 					date: "2022",
-					summary: "Built a CLI",
+					summary: "<p>Built a CLI</p>",
+					keywords: ["Go", "Cobra"],
 					url: { label: "", href: "https://example.com" },
 				},
 				{ name: "" }, // filtered
@@ -215,8 +222,12 @@ describe("parseReactiveResumeV4JSON — broad section mapping", () => {
 		expect(result.basics.email).toBe("jane@example.com");
 		expect(result.basics.location).toBe("Berlin");
 		expect(result.basics.website.url).toBe("https://example.com");
-		expect(result.basics.customFields).toHaveLength(1);
-		expect(result.basics.customFields[0]).toMatchObject({ icon: "globe", text: "https://example.com" });
+		expect(result.basics.customFields).toEqual([
+			{ id: "cf1", icon: "github-logo", text: "GitHub", link: "https://github.com/jane" },
+			{ id: "cf2", icon: "globe", text: "https://jane.example.com", link: "https://jane.example.com" },
+			{ id: "cf3", icon: "car", text: "Driving licence: B", link: "" },
+			{ id: "cf4", icon: "house", text: "Open to relocation", link: "" },
+		]);
 	});
 
 	it("maps picture with border on", () => {
@@ -281,6 +292,13 @@ describe("parseReactiveResumeV4JSON — broad section mapping", () => {
 		expect(award.title).toBe("Hackathon Winner");
 		expect(award.awarder).toBe("Acme");
 		expect(award.date).toBe("2023");
+	});
+
+	it("keeps the project description and keywords and the volunteer position in the description", () => {
+		expect(result.sections.projects.items[0]?.description).toBe(
+			"<p>Author &amp; maintainer</p>\n<p>Built a CLI</p>\n<p>Go, Cobra</p>",
+		);
+		expect(result.sections.volunteer.items[0]?.description).toBe("<p>Mentor</p>");
 	});
 
 	it("maps certifications (renaming name → title) and references (description → position)", () => {

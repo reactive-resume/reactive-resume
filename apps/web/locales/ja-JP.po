@@ -658,7 +658,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.format(interview.at, { weekday: "short", day: "numeric", month: "short" })
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -3577,7 +3577,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "適用済み"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.date(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "応募済み · {0}"
@@ -4322,6 +4322,11 @@ msgstr "どちらも任意です。送信していない場合は未選択のま
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Both are optional. What you pick is kept as it was sent and never changes; your drafts stay editable."
 msgstr "どちらも任意です。選択したものは送信時のまま保管され、変更されません。下書きは引き続き編集できます。"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Bottom"
+msgstr "下"
 
 #: src/components/calm/crumb.tsx
 msgid "Breadcrumb"
@@ -11195,6 +11200,11 @@ msgid "Left"
 msgstr "左"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Left"
+msgstr "左"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left and right"
 msgstr "左右"
 
@@ -17081,6 +17091,11 @@ msgstr "「{name}」を取り消しました。これを使用しているアプ
 msgid "Right"
 msgstr "右"
 
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Right"
+msgstr "右"
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Right now"
 msgstr "今すぐ"
@@ -17258,6 +17273,10 @@ msgstr "Sam、Fieldnote"
 #: src/features/career/workspace/apply.tsx
 msgid "Same length"
 msgstr "同じ長さ"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Same on opposite sides"
+msgstr "向かい合う辺を同じにする"
 
 #: src/features/homepage/remember.tsx
 msgid "Same you. Less starting over."
@@ -18275,6 +18294,10 @@ msgstr "2段階認証を有効にするにはパスワードを設定してく�
 #: src/features/career/workspace/messages.tsx
 msgid "Set by you"
 msgstr "自分で設定"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Set each side"
+msgstr "各辺を個別に設定"
 
 #. Primary action button to add a password to an account without one
 #: src/dialogs/auth/set-password.tsx
@@ -21333,6 +21356,11 @@ msgstr "試行回数が多すぎます。少し待ってから再試行してく
 #: src/features/settings/ai/web-access.tsx
 msgid "Too many requests. Try again later."
 msgstr "リクエストが多すぎます。後でもう一度試してください。"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Top"
+msgstr "上"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"

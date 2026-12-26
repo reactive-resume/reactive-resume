@@ -1,4 +1,5 @@
 import type { BaseSettingsSnapshot, ResolvedPageDimensions } from "../types";
+import { pageMarginsOf } from "@reactive-resume/schema/resume/data";
 
 export type SystemVariableDefinition = {
 	description: string;
@@ -18,6 +19,10 @@ export const SYSTEM_VARIABLE_REGISTRY_V1 = {
 	"--resume-page-gap-y": { description: "Builder vertical page gap." },
 	"--resume-page-margin-x": { description: "Builder horizontal page margin." },
 	"--resume-page-margin-y": { description: "Builder vertical page margin." },
+	"--resume-page-margin-top": { description: "Builder top page margin." },
+	"--resume-page-margin-right": { description: "Builder right page margin." },
+	"--resume-page-margin-bottom": { description: "Builder bottom page margin." },
+	"--resume-page-margin-left": { description: "Builder left page margin." },
 	"--resume-page-width": { description: "Resolved authored page width." },
 	"--resume-page-height": { description: "Resolved authored page height." },
 	"--resume-sidebar-width": { description: "Builder sidebar width." },
@@ -35,6 +40,7 @@ export function createSystemVariables(
 	base: BaseSettingsSnapshot,
 	page: ResolvedPageDimensions,
 ): Readonly<Record<string, string>> {
+	const margins = pageMarginsOf(base.page);
 	return {
 		"--resume-primary-color": base.design.colors.primary,
 		"--resume-text-color": base.design.colors.text,
@@ -47,6 +53,10 @@ export function createSystemVariables(
 		"--resume-page-gap-y": `${base.page.gapY}pt`,
 		"--resume-page-margin-x": `${base.page.marginX}pt`,
 		"--resume-page-margin-y": `${base.page.marginY}pt`,
+		"--resume-page-margin-top": `${margins.top}pt`,
+		"--resume-page-margin-right": `${margins.right}pt`,
+		"--resume-page-margin-bottom": `${margins.bottom}pt`,
+		"--resume-page-margin-left": `${margins.left}pt`,
 		"--resume-page-width": `${page.width}pt`,
 		"--resume-page-height": `${page.height}pt`,
 		"--resume-sidebar-width": `${base.layout.sidebarWidth}%`,

@@ -17,7 +17,7 @@ import {
 import { TemplateProvider } from "../shared/context";
 import { getFeaturedSummaryLayout } from "../shared/featured-summary";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -88,12 +88,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors} features={ditgarFeatures}>
 				{showSidebar && (
@@ -106,7 +101,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 					<View
 						style={composeStyles(styles.sidebarColumn, {
 							width: `${metadata.layout.sidebarWidth}%`,
-							marginTop: -metrics.page.paddingVertical,
+							marginTop: -metrics.page.paddingTop,
 						})}
 					>
 						{showHeader && <Header styles={styles} colors={colors} />}
@@ -124,7 +119,7 @@ export const DitgarPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pag
 					</View>
 				)}
 
-				<View style={composeStyles(styles.mainColumn, { marginTop: -metrics.page.paddingVertical })}>
+				<View style={composeStyles(styles.mainColumn, { marginTop: -metrics.page.paddingTop })}>
 					{featuredSummarySection && (
 						<SemanticRegionTemplatePartView
 							region="featured"
@@ -248,26 +243,26 @@ const useDitgarTemplate = (): DitgarTemplate => {
 				backgroundColor: primaryTint,
 			},
 			sidebarContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingTop: metrics.page.paddingTop,
 			},
 			mainColumn: {
 				flex: 1,
 			},
 			mainContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingTop: metrics.page.paddingTop,
 			},
 			specialContainer: {
 				backgroundColor: primaryTint,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 			},
 			header: {
 				backgroundColor: primary,
 				color: background,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 				rowGap: metrics.gapY(0.5),
 			},
 			headerTitle: {},

@@ -15,7 +15,7 @@ const GAP = 2;
 const ITEM_H = 40;
 
 /** What tapping a segment does: `selection` and the change, nothing when it is already selected. */
-export function selectSegment<K extends string>(current: K, next: K, onChange: (key: K) => void) {
+export function selectSegment<K extends string>(current: K | null, next: K, onChange: (key: K) => void) {
 	if (next === current) return;
 	haptic("selection");
 	onChange(next);
@@ -25,7 +25,8 @@ export type SegmentedOption<K extends string> = { key: K; label: string };
 
 export type SegmentedProps<K extends string> = {
 	options: readonly SegmentedOption<K>[];
-	value: K;
+	/** Null when the current setting matches none of the options: nothing is selected. */
+	value: K | null;
 	onChange: (key: K) => void;
 	accessibilityLabel?: string;
 	/** Motion lab only: a literal colour for the thumb. */
@@ -43,13 +44,11 @@ export function Segmented<K extends string>({
 	const [width, setWidth] = useState(0);
 	const n = options.length;
 	const itemW = width > 0 ? (width - PAD * 2 - GAP * (n - 1)) / n : 0;
-	const index = Math.max(
-		0,
-		options.findIndex((o) => o.key === value),
-	);
-	const x = useSharedValue(index);
+	const index = options.findIndex((o) => o.key === value);
+	const x = useSharedValue(Math.max(0, index));
 
 	useEffect(() => {
+		if (index < 0) return;
 		x.set(withTiming(index, enter(motion.d2, curve.easeInOutStrong)));
 	}, [index, x]);
 
@@ -62,7 +61,7 @@ export function Segmented<K extends string>({
 			onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
 			style={[styles.track, { backgroundColor: colors.sunken }]}
 		>
-			{itemW > 0 && (
+			{itemW > 0 && index >= 0 && (
 				<Animated.View
 					pointerEvents="none"
 					style={[

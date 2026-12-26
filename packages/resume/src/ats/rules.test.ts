@@ -436,6 +436,19 @@ describe("typography rules", () => {
 				.map((item) => item.pointer),
 		).toEqual(["/metadata/page/marginX", "/metadata/page/marginY"]);
 	});
+
+	it("flags a tight side at its own field, and an axis only while a side still uses it", () => {
+		const data = makeResume((resume) => {
+			resume.metadata.page.marginX = 4;
+			Object.assign(resume.metadata.page, { marginLeft: 20, marginRight: 30, marginTop: 4 });
+		});
+
+		expect(
+			lint(data)
+				.findings.filter((item) => item.code === "TIGHT_PAGE_MARGINS")
+				.map((item) => item.pointer),
+		).toEqual(["/metadata/page/marginTop"]);
+	});
 });
 
 describe("sample resume", () => {

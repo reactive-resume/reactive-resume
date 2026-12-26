@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { act, createElement } from "react";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { templateSchema } from "@reactive-resume/schema/templates";
 import { ResumeDocument } from "../../document";
 import { renderToBuffer } from "../../forme/testing";
 import { rasterizePdf } from "../../semantic/test/rasterize-pdf";
@@ -137,4 +138,67 @@ describe("physical page margins (#3337, #3175)", () => {
 			expect(page.lines.some((line) => line.str.startsWith("Body line 0"))).toBe(true);
 		},
 	);
+});
+
+const renderSides = async (template: Template, locale: string) => {
+	const data = structuredClone(defaultResumeData);
+	data.basics.name = "Margin Audit";
+	data.metadata.template = template;
+	data.metadata.typography.body.fontFamily = "Helvetica";
+	data.metadata.typography.heading.fontFamily = "Helvetica";
+	data.metadata.page.locale = locale;
+	Object.assign(data.metadata.page, { marginTop: 60, marginRight: 20, marginBottom: 40, marginLeft: 72 });
+	data.metadata.layout.pages = [{ fullWidth: true, main: ["experience"], sidebar: [] }];
+	data.sections.experience.items = [
+		{
+			id: "experience",
+			hidden: false,
+			company: "Company",
+			position: "Engineer",
+			location: "City",
+			period: "2020",
+			roles: [],
+			website: { url: "", label: "", inlineLink: false },
+			description:
+				"<p>Body line with work details and sample content that is long enough to wrap across the full line width of the page.</p>",
+		},
+	];
+	const element = createElement(ResumeDocument, { data, template }) as unknown as Parameters<typeof renderToBuffer>[0];
+	let bytes: Uint8Array = new Uint8Array();
+	await act(async () => {
+		bytes = new Uint8Array(await renderToBuffer(element));
+	});
+	const loadingTask = getDocument({ data: bytes, useSystemFonts: true });
+	try {
+		const page = await (await loadingTask.promise).getPage(1);
+		const { width, height } = page.getViewport({ scale: 1 });
+		const lines = (await page.getTextContent()).items.filter(
+			(item): item is TextItem => "str" in item && Boolean(item.str.trim()),
+		);
+		return {
+			left: Math.min(...lines.map((line) => line.transform[4])),
+			right: width - Math.max(...lines.map((line) => line.transform[4] + line.width)),
+			top: Math.min(...lines.map((line) => height - line.transform[5] - line.height)),
+		};
+	} finally {
+		await loadingTask.destroy();
+	}
+};
+
+describe("individual page margins", () => {
+	// Margins of 60 top, 20 right, 40 bottom and 72 left points. Text may start a few points inside a template's own
+	// insets (Lapras' card, Porygon's frame); right-to-left runs report up to about 5pt of glyph overshoot.
+	it.each(templateSchema.options)("keeps text inside each margin and reaches the start one (%s)", async (template) => {
+		const ltr = await renderSides(template, "en-US");
+		expect(ltr.top).toBeGreaterThanOrEqual(55);
+		expect(ltr.left).toBeGreaterThanOrEqual(71.5);
+		expect(ltr.right).toBeGreaterThanOrEqual(19.5);
+		// Glalie centers its first-page header in a column beside the main one, so nothing starts at its left edge.
+		if (template !== "glalie") expect(ltr.left).toBeLessThanOrEqual(78);
+
+		const rtl = await renderSides(template, "ar-SA");
+		expect(rtl.left).toBeGreaterThanOrEqual(71.5);
+		expect(rtl.right).toBeGreaterThanOrEqual(15);
+		expect(rtl.right).toBeLessThanOrEqual(26);
+	});
 });

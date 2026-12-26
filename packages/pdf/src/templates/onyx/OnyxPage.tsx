@@ -8,7 +8,7 @@ import { useRenderedSectionIds, useResolvedNode } from "../../semantic/context";
 import { semanticNodeKeys } from "../../semantic/node-keys";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { SemanticRegionView } from "../shared/primitives";
 import { Section } from "../shared/sections";
 import { composeStyles, headerNameLineHeight } from "../shared/styles";
@@ -99,8 +99,8 @@ const useOnyxTemplate = (): OnyxTemplate => {
 			...base,
 			page: {
 				...base.page,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding(metrics.page),
 				rowGap: metrics.sectionGap,
 			},
 			section: {
@@ -125,7 +125,7 @@ const useOnyxTemplate = (): OnyxTemplate => {
 				columnGap: metrics.gapX(1),
 				borderBottomWidth: 1,
 				borderBottomColor: primary,
-				paddingBottom: metrics.page.paddingVertical,
+				paddingBottom: metrics.headerGap,
 			},
 			headerTitle: {
 				flex: 1,

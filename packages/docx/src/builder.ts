@@ -15,7 +15,7 @@ import {
 	WidthType,
 } from "docx";
 import { isCoverLetterOnlyDocument } from "@reactive-resume/resume/export-sections";
-import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
+import { entryHeaderOf, pageMarginsOf } from "@reactive-resume/schema/resume/data";
 import { assertResumeRenderBudget } from "@reactive-resume/schema/resume/limits";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { parseColorString } from "@reactive-resume/utils/color";
@@ -300,8 +300,7 @@ export function buildDocument(
 	const { page } = data.metadata;
 	const pageSize = page.format === "letter" ? LETTER_PAGE_SIZE : A4_PAGE_SIZE;
 	// Margins and gaps are defined in points (pt), not mm
-	const marginXTwips = ptToTwips(page.marginX);
-	const marginYTwips = ptToTwips(page.marginY);
+	const margins = pageMarginsOf(page);
 	const gapXTwips = ptToTwips(page.gapX);
 
 	const sidebarWidth = data.metadata.layout.sidebarWidth;
@@ -419,10 +418,10 @@ export function buildDocument(
 							height: convertMillimetersToTwip(pageSize.height),
 						},
 						margin: {
-							top: marginYTwips,
-							bottom: marginYTwips,
-							left: marginXTwips,
-							right: marginXTwips,
+							top: ptToTwips(margins.top),
+							bottom: ptToTwips(margins.bottom),
+							left: ptToTwips(margins.left),
+							right: ptToTwips(margins.right),
 						},
 					},
 				},

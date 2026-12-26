@@ -17,7 +17,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -78,12 +78,7 @@ export const LeafishPage = ({ page, pageSize, pageMinHeightStyle, showHeader, pa
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors}>
 				{showHeader && <Header styles={styles} />}
@@ -182,11 +177,11 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			levelItemActive: {
 				backgroundColor: primary,
 			},
-			header: { marginTop: -metrics.page.paddingVertical },
+			header: { marginTop: -metrics.page.paddingTop },
 			headerIntro: {
 				backgroundColor: primaryTintLight,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 			},
 			headerBody: {
 				flexDirection: r.row,
@@ -207,8 +202,8 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			},
 			headerContactBand: {
 				backgroundColor: primaryTintDark,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingVertical: metrics.headerGap,
 			},
 			contactList: {
 				flexDirection: r.row,
@@ -224,8 +219,8 @@ const useLeafishTemplate = (): LeafishTemplate => {
 			body: {
 				flexDirection: r.columns,
 				columnGap: metrics.columnGap,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingTop: metrics.page.paddingTop,
 			},
 			mainColumn: {
 				flex: 1,

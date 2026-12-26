@@ -17,7 +17,7 @@ import {
 import { TemplateProvider } from "../shared/context";
 import { getFeaturedSummaryLayout } from "../shared/featured-summary";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -229,29 +229,29 @@ const useGengarTemplate = (): GengarTemplate => {
 				backgroundColor: primaryTint,
 			},
 			sidebarContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
-				paddingBottom: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 				rowGap: metrics.sectionGap,
 			},
 			mainColumn: {
 				flex: 1,
 			},
 			mainContent: {
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
-				paddingBottom: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				paddingTop: metrics.page.paddingTop,
+				paddingBottom: metrics.page.paddingBottom,
 			},
 			specialContainer: {
 				backgroundColor: primaryTint,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 			},
 			header: {
 				backgroundColor: primary,
 				color: background,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding({ paddingTop: metrics.page.paddingTop, paddingBottom: metrics.headerGap }),
 				rowGap: metrics.gapY(0.5),
 			},
 			headerTitle: {},

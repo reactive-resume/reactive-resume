@@ -1,7 +1,10 @@
 import type { DensityId, MarginId } from "@/features/resume/editor/design/presets";
+import type { PageMargins } from "@reactive-resume/schema/resume/data";
 import type { DateFormat } from "@reactive-resume/schema/resume/dates";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useState } from "react";
+import { pageMarginsOf, setPageMargins } from "@reactive-resume/schema/resume/data";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
@@ -22,11 +25,48 @@ const DATE_FORMATS = (): { value: DateFormat; label: string }[] => [
 
 export function PageSectionBuilder() {
 	const { metadata, write } = useDesign();
+	const [eachSide, setEachSide] = useState(false);
 	if (!metadata) return null;
 	const { page } = metadata;
 	const margin = matchMargins(metadata);
 	const density = matchDensity(metadata);
-	const numbers = (names: readonly ("marginX" | "marginY" | "gapX" | "gapY")[], labels: string[]) => (
+	const sides = pageMarginsOf(page);
+	const uneven = sides.top !== sides.bottom || sides.left !== sides.right;
+	// Uneven margins always show every side; even ones show them once asked to.
+	const showSides = eachSide || uneven;
+	// Each field sets the sides it names, so even margins stay stored as marginX and marginY.
+	const marginFields: { key: string; label: string; value: number; sides: (keyof PageMargins)[] }[] = showSides
+		? [
+				{
+					key: "margin-left",
+					label: t({ message: "Left", context: "Page margin side" }),
+					value: sides.left,
+					sides: ["left"],
+				},
+				{
+					key: "margin-right",
+					label: t({ message: "Right", context: "Page margin side" }),
+					value: sides.right,
+					sides: ["right"],
+				},
+				{
+					key: "margin-top",
+					label: t({ message: "Top", context: "Page margin side" }),
+					value: sides.top,
+					sides: ["top"],
+				},
+				{
+					key: "margin-bottom",
+					label: t({ message: "Bottom", context: "Page margin side" }),
+					value: sides.bottom,
+					sides: ["bottom"],
+				},
+			]
+		: [
+				{ key: "marginX", label: t`Left and right`, value: sides.left, sides: ["left", "right"] },
+				{ key: "marginY", label: t`Top and bottom`, value: sides.top, sides: ["top", "bottom"] },
+			];
+	const numbers = (names: readonly ("gapX" | "gapY")[], labels: string[]) => (
 		<div className="mt-0.5 grid grid-cols-2 gap-2">
 			{names.map((name, index) => (
 				<PointField
@@ -34,7 +74,6 @@ export function PageSectionBuilder() {
 					label={labels[index] ?? name}
 					value={page[name]}
 					min={0}
-					max={name.startsWith("margin") ? 100 : undefined}
 					onValueChange={(next) =>
 						write(name, (draft) => {
 							draft.page[name] = next;
@@ -89,7 +128,49 @@ export function PageSectionBuilder() {
 						<Trans>Wide</Trans>
 					</SegmentedControlItem>
 				</SegmentedControl>
-				{numbers(["marginX", "marginY"], [t`Left and right`, t`Top and bottom`])}
+				<div className="mt-0.5 grid grid-cols-2 gap-2">
+					{marginFields.map((field) => (
+						<PointField
+							key={field.key}
+							label={field.label}
+							value={field.value}
+							min={0}
+							max={100}
+							onValueChange={(next) =>
+								write(field.key, (draft) => {
+									const margins = pageMarginsOf(draft.page);
+									for (const side of field.sides) margins[side] = next;
+									setPageMargins(draft.page, margins);
+								})
+							}
+						/>
+					))}
+				</div>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="-ms-2.5 self-start"
+					onClick={() => {
+						// Even margins stay as they are, without an undo step that changes nothing.
+						if (uneven) {
+							// Back to one value per axis: each takes the average of its two sides.
+							write(
+								"margins",
+								(draft) => {
+									const { top, right, bottom, left } = pageMarginsOf(draft.page);
+									const x = (left + right) / 2;
+									const y = (top + bottom) / 2;
+									setPageMargins(draft.page, { top: y, right: x, bottom: y, left: x });
+								},
+								true,
+							);
+						}
+						setEachSide(!showSides);
+					}}
+				>
+					<Icon name={showSides ? "link-simple-horizontal" : "link-simple-horizontal-break"} />
+					{showSides ? <Trans>Same on opposite sides</Trans> : <Trans>Set each side</Trans>}
+				</Button>
 			</Field>
 			<Field
 				label={<Trans>Density</Trans>}

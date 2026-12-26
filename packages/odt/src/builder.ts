@@ -1,6 +1,7 @@
 import type { InlineStyle, OdtBlock, OdtInline, OdtListItem, OdtRenderOptions, SectionTitleResolver } from "./types";
-import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import type { PageMargins, ResumeData } from "@reactive-resume/schema/resume/data";
 import { isCoverLetterOnlyDocument } from "@reactive-resume/resume/export-sections";
+import { pageMarginsOf } from "@reactive-resume/schema/resume/data";
 import { assertResumeRenderBudget } from "@reactive-resume/schema/resume/limits";
 import { toSafeLink } from "@reactive-resume/utils/link";
 import { isRTL } from "@reactive-resume/utils/locale";
@@ -186,13 +187,13 @@ function buildStylesXml(
 	page: {
 		width: number;
 		height: number;
-		marginX: number;
-		marginY: number;
+		/** In centimeters. */
+		margins: PageMargins;
 		background: string;
 		writingMode: "lr-tb" | "rl-tb";
 	},
 ): string {
-	const textWidth = page.width - page.marginX * 2;
+	const textWidth = page.width - page.margins.left - page.margins.right;
 	const { primary, textColor } = config;
 
 	const paragraphStyles = [
@@ -239,7 +240,7 @@ function buildStylesXml(
 	const pageLayout = [
 		"<office:automatic-styles>",
 		'<style:page-layout style:name="pm1">',
-		`<style:page-layout-properties fo:page-width="${page.width}cm" fo:page-height="${page.height}cm" style:print-orientation="portrait" fo:margin-top="${page.marginY}cm" fo:margin-bottom="${page.marginY}cm" fo:margin-left="${page.marginX}cm" fo:margin-right="${page.marginX}cm" style:writing-mode="${page.writingMode}" fo:background-color="#${page.background}"/>`,
+		`<style:page-layout-properties fo:page-width="${page.width}cm" fo:page-height="${page.height}cm" style:print-orientation="portrait" fo:margin-top="${page.margins.top}cm" fo:margin-bottom="${page.margins.bottom}cm" fo:margin-left="${page.margins.left}cm" fo:margin-right="${page.margins.right}cm" style:writing-mode="${page.writingMode}" fo:background-color="#${page.background}"/>`,
 		"</style:page-layout>",
 		"</office:automatic-styles>",
 	].join("");
@@ -317,6 +318,7 @@ export function buildOdtFiles(
 
 	const { page, typography } = data.metadata;
 	const pageSize = page.format === "letter" ? LETTER_PAGE_SIZE : A4_PAGE_SIZE;
+	const margins = pageMarginsOf(page);
 	const bodySize = typography.body.fontSize;
 	const headingSize = typography.heading.fontSize;
 
@@ -360,8 +362,12 @@ export function buildOdtFiles(
 		"styles.xml": buildStylesXml(config, {
 			width: pageSize.width,
 			height: pageSize.height,
-			marginX: ptToCm(page.marginX),
-			marginY: ptToCm(page.marginY),
+			margins: {
+				top: ptToCm(margins.top),
+				right: ptToCm(margins.right),
+				bottom: ptToCm(margins.bottom),
+				left: ptToCm(margins.left),
+			},
 			background,
 			writingMode: isRTL(page.locale) ? "rl-tb" : "lr-tb",
 		}),

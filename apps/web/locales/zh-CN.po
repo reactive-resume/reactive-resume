@@ -658,7 +658,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.format(interview.at, { weekday: "short", day: "numeric", month: "short" })
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -3577,7 +3577,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "已应用"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.date(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "已投递 · {0}"
@@ -4322,6 +4322,11 @@ msgstr "两者均为可选。如果您没有发送某一项，请不要选择。
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Both are optional. What you pick is kept as it was sent and never changes; your drafts stay editable."
 msgstr "两者均为可选。您选择的内容会按发送时保留，永不更改；您的草稿仍可编辑。"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Bottom"
+msgstr "下"
 
 #: src/components/calm/crumb.tsx
 msgid "Breadcrumb"
@@ -11195,6 +11200,11 @@ msgid "Left"
 msgstr "左边"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Left"
+msgstr "左"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left and right"
 msgstr "左右"
 
@@ -17081,6 +17091,11 @@ msgstr "撤销“{name}”。使用它的应用程序现在停止工作。"
 msgid "Right"
 msgstr "正确的"
 
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Right"
+msgstr "右"
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Right now"
 msgstr "现在"
@@ -17258,6 +17273,10 @@ msgstr "Sam，Fieldnote"
 #: src/features/career/workspace/apply.tsx
 msgid "Same length"
 msgstr "长度相同"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Same on opposite sides"
+msgstr "对边相同"
 
 #: src/features/homepage/remember.tsx
 msgid "Same you. Less starting over."
@@ -18275,6 +18294,10 @@ msgstr "设置密码以启用两步验证。"
 #: src/features/career/workspace/messages.tsx
 msgid "Set by you"
 msgstr "由您设置"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Set each side"
+msgstr "分别设置各边"
 
 #. Primary action button to add a password to an account without one
 #: src/dialogs/auth/set-password.tsx
@@ -21333,6 +21356,11 @@ msgstr "尝试次数过多。请稍等片刻后重试。"
 #: src/features/settings/ai/web-access.tsx
 msgid "Too many requests. Try again later."
 msgstr "请求太多。稍后再试。"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Top"
+msgstr "上"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"

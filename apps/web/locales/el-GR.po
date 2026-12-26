@@ -658,7 +658,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.format(interview.at, { weekday: "short", day: "numeric", month: "short" })
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -3577,7 +3577,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "Εφαρμόστηκε"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.date(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "Αίτηση · {0}"
@@ -4322,6 +4322,11 @@ msgstr "Και τα δύο είναι προαιρετικά. Αφήστε έν�
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Both are optional. What you pick is kept as it was sent and never changes; your drafts stay editable."
 msgstr "Και τα δύο είναι προαιρετικά. Ό,τι επιλέξετε διατηρείται όπως στάλθηκε και δεν αλλάζει ποτέ· τα προσχέδιά σας παραμένουν επεξεργάσιμα."
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Bottom"
+msgstr "Κάτω"
 
 #: src/components/calm/crumb.tsx
 msgid "Breadcrumb"
@@ -11195,6 +11200,11 @@ msgid "Left"
 msgstr "Αριστερά"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Left"
+msgstr "Αριστερά"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Left and right"
 msgstr "Αριστερά και δεξιά"
 
@@ -17081,6 +17091,11 @@ msgstr "Ανακλήθηκε το “{name}”. Οι εφαρμογές που �
 msgid "Right"
 msgstr "Δικαίωμα"
 
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Right"
+msgstr "Δεξιά"
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Right now"
 msgstr "Αυτή τη στιγμή"
@@ -17258,6 +17273,10 @@ msgstr "Sam, Fieldnote"
 #: src/features/career/workspace/apply.tsx
 msgid "Same length"
 msgstr "Ίδιο μήκος"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Same on opposite sides"
+msgstr "Ίδια στις απέναντι πλευρές"
 
 #: src/features/homepage/remember.tsx
 msgid "Same you. Less starting over."
@@ -18275,6 +18294,10 @@ msgstr "Ορίστε κωδικό πρόσβασης για να ενεργοπ�
 #: src/features/career/workspace/messages.tsx
 msgid "Set by you"
 msgstr "Ορίστηκε από εσάς"
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgid "Set each side"
+msgstr "Ορισμός κάθε πλευράς"
 
 #. Primary action button to add a password to an account without one
 #: src/dialogs/auth/set-password.tsx
@@ -21333,6 +21356,11 @@ msgstr "Πάρα πολλές προσπάθειες. Περιμένετε λί�
 #: src/features/settings/ai/web-access.tsx
 msgid "Too many requests. Try again later."
 msgstr "Πάρα πολλά αιτήματα. Δοκιμάστε ξανά αργότερα."
+
+#: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
+msgctxt "Page margin side"
+msgid "Top"
+msgstr "Πάνω"
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"

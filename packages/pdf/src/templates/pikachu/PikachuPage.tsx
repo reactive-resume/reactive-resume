@@ -16,7 +16,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, horizontalPadding, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -196,8 +196,8 @@ const usePikachuTemplate = (): PikachuTemplate => {
 			...base,
 			page: {
 				...base.page,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				...horizontalPadding(metrics.page),
+				...verticalPadding(metrics.page),
 			},
 			section: {
 				flexDirection: "column",
@@ -243,8 +243,8 @@ const usePikachuTemplate = (): PikachuTemplate => {
 				backgroundColor: primary,
 				color: background,
 				borderRadius: picture.borderRadius,
-				paddingHorizontal: metrics.page.paddingHorizontal,
-				paddingVertical: metrics.page.paddingVertical,
+				paddingHorizontal: metrics.columnGap,
+				paddingVertical: metrics.headerGap,
 			},
 			headerDivider: {
 				rowGap: metrics.gapY(0.125),

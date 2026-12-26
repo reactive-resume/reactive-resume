@@ -1,6 +1,6 @@
 import type { CustomSectionType } from "./data";
 import { describe, expect, it } from "vite-plus/test";
-import { customSectionSchema, parseResumeData, resumeDataSchema } from "./data";
+import { customSectionSchema, pageMarginsOf, parseResumeData, resumeDataSchema, setPageMargins } from "./data";
 import { defaultResumeData } from "./default";
 
 const representativeCustomSectionItemByType = {
@@ -81,4 +81,34 @@ it("defaults fields that resumes saved before they existed leave out", () => {
 	expect(resumeDataSchema.parse({ ...legacy, picture: { ...legacy.picture, fit: "stretch" } }).picture.fit).toBe(
 		"cover",
 	);
+});
+
+describe("page margins", () => {
+	it("reads resumes saved with only marginX and marginY as even margins", () => {
+		const { page } = parseResumeData(structuredClone(defaultResumeData)).metadata;
+
+		expect(page).not.toHaveProperty("marginTop");
+		expect(pageMarginsOf(page)).toEqual({ top: 12, right: 14, bottom: 12, left: 14 });
+	});
+
+	it("lets each saved side override its axis and drops an invalid one", () => {
+		const data = structuredClone(defaultResumeData);
+		Object.assign(data.metadata.page, { marginTop: 30, marginLeft: 20, marginBottom: -1 });
+		const { page } = parseResumeData(data).metadata;
+
+		expect(page.marginBottom).toBeUndefined();
+		expect(pageMarginsOf(page)).toEqual({ top: 30, right: 14, bottom: 12, left: 20 });
+	});
+
+	it("stores uneven sides with their averages for older clients, and even ones as marginX and marginY alone", () => {
+		const { page } = structuredClone(defaultResumeData).metadata;
+
+		setPageMargins(page, { top: 30, right: 10, bottom: 20, left: 40 });
+		expect(page).toMatchObject({ marginX: 25, marginY: 25, marginTop: 30, marginRight: 10, marginBottom: 20 });
+		expect(pageMarginsOf(page)).toEqual({ top: 30, right: 10, bottom: 20, left: 40 });
+
+		setPageMargins(page, { top: 16, right: 19, bottom: 16, left: 19 });
+		expect(page).toMatchObject({ marginX: 19, marginY: 16 });
+		expect(Object.keys(page).filter((key) => /^margin[A-Z][a-z]/.test(key))).toEqual([]);
+	});
 });

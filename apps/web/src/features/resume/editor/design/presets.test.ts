@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vite-plus/test";
-import { fitToPages, nextFitStep } from "./presets";
+import { pageMarginsOf } from "@reactive-resume/schema/resume/data";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { applyMargins, fitToPages, matchMargins, nextFitStep } from "./presets";
+
+describe("margin presets", () => {
+	it("matches the printed sides and replaces sides set one by one", () => {
+		const metadata = structuredClone(defaultResumeData.metadata);
+		expect(matchMargins(metadata)).toBe("normal");
+
+		// marginX and marginY still read Normal, but the left side overrides them.
+		metadata.page.marginLeft = 30;
+		expect(matchMargins(metadata)).toBeNull();
+
+		applyMargins(metadata, "wide");
+		expect(metadata.page.marginLeft).toBeUndefined();
+		expect(pageMarginsOf(metadata.page)).toEqual({ top: 16, right: 19, bottom: 16, left: 19 });
+		expect(matchMargins(metadata)).toBe("wide");
+	});
+});
 
 describe("Fit to one page", () => {
 	it("tightens density, then margins, then size, never below 9 pt", () => {

@@ -599,11 +599,39 @@ export const layoutSchema = z.object({
 	pages: z.array(pageLayoutSchema).describe("The pages to display in the layout."),
 });
 
+const pageSideMarginSchema = z.number().min(0).max(100).optional().catch(undefined);
+
 export const pageSchema = z.object({
 	gapX: z.number().min(0).describe("The horizontal gap between the sections of the page, defined in points (pt)."),
 	gapY: z.number().min(0).describe("The vertical gap between the sections of the page, defined in points (pt)."),
-	marginX: z.number().min(0).max(100).catch(14).describe("The horizontal margin of the page, defined in points (pt)."),
-	marginY: z.number().min(0).max(100).catch(12).describe("The vertical margin of the page, defined in points (pt)."),
+	marginX: z
+		.number()
+		.min(0)
+		.max(100)
+		.catch(14)
+		.describe(
+			"The horizontal margin of the page, defined in points (pt). marginLeft and marginRight override it when set.",
+		),
+	marginY: z
+		.number()
+		.min(0)
+		.max(100)
+		.catch(12)
+		.describe(
+			"The vertical margin of the page, defined in points (pt). marginTop and marginBottom override it when set.",
+		),
+	marginTop: pageSideMarginSchema.describe(
+		"The top margin of the page, defined in points (pt). When missing, the vertical margin (marginY) applies.",
+	),
+	marginRight: pageSideMarginSchema.describe(
+		"The right margin of the page, defined in points (pt). When missing, the horizontal margin (marginX) applies.",
+	),
+	marginBottom: pageSideMarginSchema.describe(
+		"The bottom margin of the page, defined in points (pt). When missing, the vertical margin (marginY) applies.",
+	),
+	marginLeft: pageSideMarginSchema.describe(
+		"The left margin of the page, defined in points (pt). When missing, the horizontal margin (marginX) applies.",
+	),
 	format: z
 		.enum(["a4", "letter", "free-form"])
 		.describe("The format of the page. Can be 'a4', 'letter', or 'free-form'.")
@@ -625,6 +653,38 @@ export const pageSchema = z.object({
 		.describe("Whether to hide the section heading icons displayed before section titles.")
 		.catch(true),
 });
+
+export type PageMargins = { top: number; right: number; bottom: number; left: number };
+
+type PageMarginFields = Pick<
+	z.infer<typeof pageSchema>,
+	"marginX" | "marginY" | "marginTop" | "marginRight" | "marginBottom" | "marginLeft"
+>;
+
+/** Resumes saved before per-side margins have only marginX and marginY; read the page margins through this. */
+export const pageMarginsOf = (page: PageMarginFields): PageMargins => ({
+	top: page.marginTop ?? page.marginY,
+	right: page.marginRight ?? page.marginX,
+	bottom: page.marginBottom ?? page.marginY,
+	left: page.marginLeft ?? page.marginX,
+});
+
+/**
+ * Writes the page margins. Equal opposite sides are stored as marginX and marginY alone; otherwise each side is stored
+ * and marginX and marginY keep their averages, so clients that predate per-side margins still render close margins.
+ */
+export function setPageMargins(page: PageMarginFields, { top, right, bottom, left }: PageMargins) {
+	page.marginX = (left + right) / 2;
+	page.marginY = (top + bottom) / 2;
+	if (top === bottom && left === right) {
+		delete page.marginTop;
+		delete page.marginRight;
+		delete page.marginBottom;
+		delete page.marginLeft;
+		return;
+	}
+	Object.assign(page, { marginTop: top, marginRight: right, marginBottom: bottom, marginLeft: left });
+}
 
 export const levelDesignSchema = z.object({
 	icon: iconSchema,

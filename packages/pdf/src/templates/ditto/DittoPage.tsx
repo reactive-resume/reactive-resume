@@ -15,7 +15,7 @@ import {
 } from "../shared/contact-item";
 import { TemplateProvider } from "../shared/context";
 import { filterSections } from "../shared/filtering";
-import { getTemplateMetrics } from "../shared/metrics";
+import { getTemplateMetrics, verticalPadding } from "../shared/metrics";
 import { hasTemplatePicture } from "../shared/picture";
 import {
 	Heading,
@@ -66,6 +66,7 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 	const { colors, styles } = useDittoTemplate();
 	const metrics = getTemplateMetrics(metadata.page);
 	const { r } = useTemplateBase();
+	const margins = r.columnMargins(metrics.page);
 	const hasPicture = hasTemplatePicture(picture);
 	const sidebarSections = useRenderedSectionIds(pageNodeKey, filterSections(page.sidebar, data));
 	const mainSections = useRenderedSectionIds(pageNodeKey, filterSections(page.main, data));
@@ -74,12 +75,7 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 		<Page
 			{...semanticPageProps}
 			size={semanticPageSize ?? pageSize}
-			style={composeStyles(
-				styles.page,
-				{ paddingVertical: metrics.page.paddingVertical },
-				pageMinHeightStyle,
-				semanticPageStyle,
-			)}
+			style={composeStyles(styles.page, verticalPadding(metrics.page), pageMinHeightStyle, semanticPageStyle)}
 		>
 			<TemplateProvider pageNodeKey={pageNodeKey} styles={styles} colors={colors}>
 				{showHeader && <Header styles={styles} />}
@@ -90,8 +86,8 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 						style={composeStyles(styles.sidebarColumn, {
 							display: page.fullWidth ? "none" : "flex",
 							width: `${metadata.layout.sidebarWidth}%`,
-							...r.columnInset(metrics.page.paddingHorizontal, 0),
-							paddingTop: showHeader && hasPicture ? metrics.page.paddingVertical : 0,
+							...r.columnInset(margins.start, 0),
+							paddingTop: showHeader && hasPicture ? metrics.headerGap : 0,
 							rowGap: metrics.sectionGap,
 						})}
 					>
@@ -105,7 +101,7 @@ export const DittoPage = ({ page, pageSize, pageMinHeightStyle, showHeader, page
 					<SemanticRegionView
 						region="main"
 						style={composeStyles(styles.mainColumn, {
-							...r.columnInset(metrics.columnGap, metrics.page.paddingHorizontal),
+							...r.columnInset(page.fullWidth ? margins.start : metrics.columnGap, margins.end),
 							rowGap: metrics.sectionGap,
 						})}
 					>
@@ -167,7 +163,7 @@ const useDittoTemplate = (): DittoTemplate => {
 			picture: {
 				...base.picture,
 				position: "absolute",
-				top: metrics.page.paddingVertical * 0.75,
+				top: metrics.page.paddingTop * 0.75,
 				left: "50%",
 				marginLeft: -picture.size / 2,
 			},
@@ -195,7 +191,7 @@ const useDittoTemplate = (): DittoTemplate => {
 				backgroundColor: primary,
 			},
 			header: {
-				marginTop: -metrics.page.paddingVertical,
+				marginTop: -metrics.page.paddingTop,
 				position: "relative",
 			},
 			headerBand: {
@@ -213,10 +209,10 @@ const useDittoTemplate = (): DittoTemplate => {
 				flex: 1,
 				justifyContent: "center",
 				rowGap: metrics.gapY(0.125),
-				paddingLeft: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
-				paddingRight: metrics.page.paddingHorizontal,
-				paddingBottom: metrics.page.paddingVertical,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingTop: metrics.page.paddingTop,
+				paddingRight: metrics.page.paddingRight,
+				paddingBottom: metrics.headerGap,
 				color: background,
 			},
 			headerIdentity: {
@@ -245,9 +241,9 @@ const useDittoTemplate = (): DittoTemplate => {
 				flexWrap: "wrap",
 				columnGap: metrics.gapX(2 / 3),
 				rowGap: metrics.gapY(0.125),
-				paddingLeft: metrics.page.paddingHorizontal,
-				paddingTop: metrics.page.paddingVertical,
-				paddingRight: metrics.page.paddingHorizontal,
+				paddingLeft: metrics.page.paddingLeft,
+				paddingTop: metrics.headerGap,
+				paddingRight: metrics.page.paddingRight,
 				paddingBottom: 0,
 			},
 			contactItem: {

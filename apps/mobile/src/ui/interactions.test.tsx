@@ -79,6 +79,25 @@ test("Segmented: choosing another view emits one selection", async () => {
 	expect(log()).toEqual(["selection"]);
 });
 
+test("Segmented: without a match nothing is selected and every option can be picked", async () => {
+	const change = jest.fn();
+	const screen = await render(
+		<Segmented
+			value={null}
+			options={[
+				{ key: "narrow", label: "Narrow" },
+				{ key: "normal", label: "Normal" },
+			]}
+			onChange={change}
+		/>,
+	);
+	for (const label of ["Narrow", "Normal"])
+		expect(screen.getByLabelText(label).props.accessibilityState).toMatchObject({ selected: false });
+	await fireEvent(screen.getByLabelText("Narrow"), "accessibilityTap");
+	expect(change.mock.calls).toEqual([["narrow"]]);
+	expect(log()).toEqual(["selection"]);
+});
+
 test("Radio: picking an unselected value emits one selection", async () => {
 	const pick = jest.fn();
 	const screen = await render(<Radio selected={false} onSelect={pick} accessibilityLabel="Applied" />);
