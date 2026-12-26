@@ -6,7 +6,7 @@ const envMock = vi.hoisted(() => ({
 
 vi.mock("@reactive-resume/env/server", () => ({ env: envMock }));
 
-const { resolveAiBaseUrl } = await import("./url-policy");
+const { isLocalAiBaseUrl, resolveAiBaseUrl } = await import("./url-policy");
 
 describe("AI provider base URL policy", () => {
 	it("allows public HTTPS provider URLs", () => {
@@ -47,5 +47,20 @@ describe("AI provider base URL policy", () => {
 		expect(() => resolveAiBaseUrl({ provider: "openai-compatible", baseURL: "ftp://example.com/v1" })).toThrow(
 			"INVALID_AI_BASE_URL",
 		);
+	});
+});
+
+describe("local AI endpoints", () => {
+	it("treats private, loopback and plain-HTTP endpoints as operator-managed", () => {
+		expect(isLocalAiBaseUrl({ provider: "openai-compatible", baseURL: "http://192.168.0.20:11434/v1" })).toBe(true);
+		expect(isLocalAiBaseUrl({ provider: "openai-compatible", baseURL: "http://ollama:11434/v1" })).toBe(true);
+		expect(isLocalAiBaseUrl({ provider: "openai-compatible", baseURL: "https://192.168.0.20:11434/v1" })).toBe(true);
+		expect(isLocalAiBaseUrl({ provider: "ollama", baseURL: "http://127.0.0.1:11434/api" })).toBe(true);
+	});
+
+	it("keeps public provider defaults and HTTPS gateways on the app-managed path", () => {
+		expect(isLocalAiBaseUrl({ provider: "ollama" })).toBe(false);
+		expect(isLocalAiBaseUrl({ provider: "openai", baseURL: "" })).toBe(false);
+		expect(isLocalAiBaseUrl({ provider: "openai-compatible", baseURL: "https://gateway.example.test/v1" })).toBe(false);
 	});
 });
