@@ -21,6 +21,7 @@ import { Switch } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
+import { defaultDiscoveryQuery } from "./discovery-query";
 import { CareerLoadError } from "./load-state";
 import { saveScheduleOptions } from "./schedule-mutations";
 import { Swap, useCareerTime, useNow } from "./shared";
@@ -183,8 +184,7 @@ function ScheduleForm({ schedule, onScheduleChange, onDelete, shown, onClosingCo
 			: fromZoned(toZoned(new Date(now.getTime() + 86_400_000), timeZone).date, "08:00", timeZone);
 		const initial: Draft = {
 			kind: existing ? (existing.kind as Kind) : (KINDS.find((item) => item === kind) ?? "discovery"),
-			query:
-				existing?.kind === "discovery" ? existing.query : [...profile.targetRoles, ...profile.locations].join(" · "),
+			query: existing?.kind === "discovery" ? existing.query : defaultDiscoveryQuery(profile),
 			followUpNote: existing?.kind === "follow-up" ? existing.query : null,
 			every: String(existing?.intervalDays ?? 1),
 			...toZoned(at, timeZone),
@@ -359,7 +359,13 @@ function ScheduleForm({ schedule, onScheduleChange, onDelete, shown, onClosingCo
 								<>
 									<Field
 										label={t`Look for`}
-										hint={t`Roles, places and companies. Starts from your preferences; this schedule keeps its own copy.`}
+										hint={
+											form.existing?.kind !== "discovery" &&
+											profile &&
+											(profile.targetRoles.length > 1 || profile.locations.length > 1)
+												? t`Starts with only your first target role and place. To search for the others, edit this or add another schedule.`
+												: t`Roles, places and companies. Starts from your preferences; this schedule keeps its own copy.`
+										}
 										error={shownError("query")}
 									>
 										{(props) => (
