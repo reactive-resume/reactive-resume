@@ -2,6 +2,8 @@ import z from "zod";
 import { protectedProcedure } from "../../context";
 import { documentsDto } from "../../dto/documents";
 import { resumeMutationRateLimit } from "../../middleware/rate-limit";
+import { setPaginationHeaders } from "../../pagination";
+import { listDocumentChoices, listTagSuggestions } from "./listing";
 import { suggestDuplicateName } from "./naming";
 import { documentsService } from "./service";
 
@@ -37,6 +39,17 @@ export const documentsRouter = {
 		.use(resumeMutationRateLimit)
 		.handler(({ context }) => documentsService.purgeExpired(context.user.id)),
 
+	tagSuggestions: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(documentsDto.tagSuggestions.input)
+		.output(documentsDto.tagSuggestions.output)
+		.handler(({ context, input }) => listTagSuggestions(context.user.id, input.type)),
+
+	choices: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.output(documentsDto.choices.output)
+		.handler(({ context }) => listDocumentChoices(context.user.id)),
+
 	list: protectedProcedure
 		.route(
 			route(
@@ -51,11 +64,7 @@ export const documentsRouter = {
 		.output(documentsDto.list.output)
 		.handler(async ({ context, input }) => {
 			const { items, total } = await documentsService.list({ ...input, userId: context.user.id });
-			context.resHeaders?.set("X-Total-Count", String(total));
-			if (input.limit !== undefined || input.offset !== undefined) {
-				context.resHeaders?.set("X-Limit", String(input.limit ?? 20));
-				context.resHeaders?.set("X-Offset", String(input.offset ?? 0));
-			}
+			setPaginationHeaders(input, total, context.resHeaders);
 			return items;
 		}),
 
@@ -86,6 +95,13 @@ export const documentsRouter = {
 		.input(z.object({}).optional())
 		.output(documentsDto.counts.output)
 		.handler(({ context }) => documentsService.counts({ userId: context.user.id })),
+
+	// The web sidebar includes job applications in Trash. The public document counts keep their existing shape.
+	navigationCounts: protectedProcedure
+		.route({ method: "GET", tags: ["Internal"] })
+		.input(z.object({}).optional())
+		.output(documentsDto.counts.output.extend({ trashedApplications: z.number() }))
+		.handler(({ context }) => documentsService.navigationCounts({ userId: context.user.id })),
 
 	suggestDuplicateName: protectedProcedure
 		.route(
@@ -123,6 +139,13 @@ export const documentsRouter = {
 		.output(documentsDto.setTags.output)
 		.handler(({ context, input }) => documentsService.setTags({ ...input, userId: context.user.id })),
 
+	editTags: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.input(documentsDto.editTags.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.editTags.output)
+		.handler(({ context, input }) => documentsService.editTags({ ...input, userId: context.user.id })),
+
 	setLocked: protectedProcedure
 		.route(
 			route(
@@ -137,6 +160,20 @@ export const documentsRouter = {
 		.use(resumeMutationRateLimit)
 		.output(documentsDto.setLocked.output)
 		.handler(({ context, input }) => documentsService.setLocked({ ...input, userId: context.user.id })),
+
+	setLockedMany: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.input(documentsDto.setLockedMany.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.setLockedMany.output)
+		.handler(({ context, input }) => documentsService.setLockedMany({ ...input, userId: context.user.id })),
+
+	trashMany: protectedProcedure
+		.route({ method: "DELETE", tags: ["Internal"] })
+		.input(documentsDto.trashMany.input)
+		.use(resumeMutationRateLimit)
+		.output(documentsDto.trashMany.output)
+		.handler(({ context, input }) => documentsService.trashMany({ ...input, userId: context.user.id })),
 
 	linkApplication: protectedProcedure
 		.route(

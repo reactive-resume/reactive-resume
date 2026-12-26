@@ -5,10 +5,20 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import z from "zod";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { readBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { EditorPending } from "./-components/editor-pending";
 import { EditorShell } from "./-components/editor-shell";
+import { PageCanvas, preloadMode } from "./-components/panels";
+import { AssistantPanel } from "@/features/assistant/lazy-panel";
 import { useBuilderResumeUpdateSubscription, useResumeCleanup, useResumeStore } from "@/features/resume/builder/draft";
 import { EDITOR_MODES } from "@/features/resume/editor/store";
+import { preloadWriteView } from "@/features/resume/editor/write/panels";
+import {
+	PublicPreview,
+	ResumePreviewClient,
+	startPreviewRenderer,
+	WebPagePreview,
+} from "@/features/resume/preview/client";
 import { orpc } from "@/libs/orpc/client";
 import { getPageTitle, createNoindexFollowMeta } from "@/libs/seo";
 
@@ -35,31 +45,56 @@ const searchSchema = z.object({
 	imported: z.string().max(255).optional().catch(undefined),
 });
 
+// Start only the requested panel alongside the document, using the same lazy component the editor mounts.
+function preloadPanel(search: z.infer<typeof searchSchema>) {
+	if (search.version) return;
+	if (search.assistant || search.ask) return AssistantPanel.preload?.();
+	if (search.mode && search.mode !== "write") return preloadMode(search.mode, search.designCategory);
+	return preloadWriteView(search);
+}
+
 export const Route = createFileRoute("/builder/$resumeId")({
 	component: RouteComponent,
 	pendingComponent: EditorPending,
 	validateSearch: searchSchema,
-	beforeLoad: ({ context, location }) => {
+	beforeLoad: ({ context, location, search, preload }) => {
 		if (!context.session) throw redirect({ to: "/auth/login", search: { callbackURL: location.href }, replace: true });
-		return { session: context.session };
+		return { session: context.session, panelReady: preload ? undefined : preloadPanel(search) };
 	},
-	loader: async ({ params, context }) => {
-		// The page canvas and the preview are chunks of their own, otherwise fetched one after another only once the editor
-		// has rendered: start them with the resume, so the first page can draw as soon as its PDF is ready.
-		void import("./-components/page-canvas");
-		void import("@/features/resume/preview/preview.browser");
+	loader: {
+		// A hover may have preloaded the editor before a document rename, lock or tag change.
+		// Refresh invalidated data before mounting the draft and its revision stream.
+		staleReloadMode: "blocking",
+		handler: async ({ params, context, preload, location, abortController }) => {
+			// The page canvas and the preview are chunks of their own, otherwise fetched one after another only once the editor
+			// has rendered: start them with the resume, so the first page can draw as soon as its PDF is ready.
+			const withCanvas = readBreakpoint() !== "mobile";
+			const web = "mode" in location.search && location.search.mode === "share";
+			if (withCanvas) {
+				void PageCanvas.preload?.();
+				const preview = web ? WebPagePreview : ResumePreviewClient;
+				void preview.preload?.();
+			}
 
-		const resume = await context.queryClient
-			.ensureQueryData(orpc.resume.getById.queryOptions({ input: { id: params.resumeId } }))
-			.catch((error: unknown) => {
-				// A stale or mistyped link: Documents, saying why, rather than an error page whose Try again can't help.
-				if (error instanceof ORPCError && error.code === "NOT_FOUND") {
-					return null;
-				}
-				throw error;
-			});
+			const resume = await context.queryClient
+				.fetchQuery(orpc.resume.getById.queryOptions({ input: { id: params.resumeId } }))
+				.catch((error: unknown) => {
+					// A stale or mistyped link: Documents, saying why, rather than an error page whose Try again can't help.
+					if (error instanceof ORPCError && error.code === "NOT_FOUND") {
+						return null;
+					}
+					throw error;
+				});
 
-		return resume ? { name: resume.name } : null;
+			if (resume && !preload && withCanvas && !abortController.signal.aborted) {
+				if (web && resume.isPublic) void PublicPreview.preload?.();
+				startPreviewRenderer(web ? "web" : "pdf");
+			}
+			// Don't mount the editor just to suspend again for the requested fields.
+			// Both the document read and the preview startup proceed independently.
+			if (resume && context.panelReady) await context.panelReady;
+			return resume ? { name: resume.name } : null;
+		},
 	},
 	head: ({ loaderData }) => ({
 		meta: loaderData

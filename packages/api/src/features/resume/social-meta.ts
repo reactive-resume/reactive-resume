@@ -1,27 +1,48 @@
-import type { ResumeData } from "@reactive-resume/schema/resume/data";
-import { eq, isNull } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
+import z from "zod";
 import * as schema from "@reactive-resume/db/schema";
+import {
+	basicsSchema,
+	colorDesignSchema,
+	pageSchema,
+	pictureSchema,
+	typographySchema,
+} from "@reactive-resume/schema/resume/data";
 import { verifiedDomainColumn } from "../custom-domain/service";
-import { publicResumeData } from "./access-policy";
 import { findResume } from "./slugs";
 
 export type PublicResumeCardInput = { username: string; slug: string };
 
+// Keep this allowlist narrower than a visitor's view. Cards never need contact details,
+// section content, notes or the owner's stylesheet, even on a cache hit.
+const cardSchema = z.object({
+	basics: basicsSchema.pick({ name: true, headline: true }),
+	picture: pictureSchema.pick({ hidden: true, url: true }),
+	metadata: z.object({
+		typography: typographySchema,
+		page: pageSchema.pick({ locale: true }),
+		design: z.object({ colors: colorDesignSchema.pick({ primary: true }) }),
+	}),
+});
+
 /**
- * What a public resume's link preview card shows: the resume as an anonymous visitor sees it, with hidden sections
- * and (when the owner hid them) contact details removed. `null` when it isn't public or needs a password.
- *
- * Only public, password-free resumes outside Trash with an unbanned owner are matched: a password-protected resume must
- * not leak its summary to a crawler. A card render is not a visit, so nothing is counted or gated here.
+ * Only public, password-free, live resumes with an unbanned owner get a preview.
+ * Check access on every request, including conditional requests. A card fetch is not a visit.
  */
-export async function getPublicResumeCardData(
-	input: PublicResumeCardInput,
-): Promise<{ data: ResumeData; isPrimary: boolean; customDomain: string | null; isReleasedUsername: boolean } | null> {
+export async function getPublicResumeCardData(input: PublicResumeCardInput) {
 	const resume = await findResume(
 		{ username: input.username, slug: input.slug },
 		{
-			data: schema.resume.data,
-			hideContactDetails: schema.resume.hideContactDetails,
+			// Extract the three subtrees together so a large stored document is decompressed once.
+			data: sql`(
+				select jsonb_build_object(
+					'basics', jsonb_build_object('name', r.basics->'name', 'headline', r.basics->'headline'),
+					'picture', r.picture,
+					'metadata', jsonb_build_object(
+						'typography', r.metadata->'typography', 'page', r.metadata->'page', 'design', r.metadata->'design'
+					)
+				) from jsonb_to_record(${schema.resume.data}) as r(basics jsonb, picture jsonb, metadata jsonb)
+			)`,
 			isPrimary: schema.resume.isPrimary,
 			customDomain: verifiedDomainColumn(),
 			username: schema.user.username,
@@ -30,8 +51,10 @@ export async function getPublicResumeCardData(
 		isNull(schema.resume.password),
 	);
 	if (!resume) return null;
+	const data = cardSchema.parse(resume.data);
+	if (data.picture.hidden) data.picture.url = "";
 	return {
-		data: publicResumeData(resume),
+		data,
 		isPrimary: resume.isPrimary,
 		customDomain: resume.isPrimary ? resume.customDomain : null,
 		isReleasedUsername: resume.username?.toLowerCase() !== input.username.toLowerCase(),

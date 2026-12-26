@@ -46,7 +46,7 @@ import {
 import { formatBonus, formatMoney } from "../offer-compare";
 import { OfferEntry, OfferForm, OfferSheet } from "../offer-entry";
 import { Swap, useCareerTime, GenerateNotice, Working, workingSteps } from "../shared";
-import { AiNotice } from "./fit";
+import { AiNotice } from "./ai-notice";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";

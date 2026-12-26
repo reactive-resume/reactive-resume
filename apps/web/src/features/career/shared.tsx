@@ -7,7 +7,7 @@ import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, motion as m } from "motion/react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
@@ -20,20 +20,13 @@ import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { deviceTimeZone } from "@/features/settings/use-save-timezone";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { getOrpcErrorMessage } from "@/libs/error-message";
+import { getDateTimeFormatter, getRelativeTimeFormatter } from "@/libs/formatters";
 import { D2, EASE, EXIT } from "@/libs/motion";
 import { invalidateMutationQueries } from "@/libs/query/client";
 
 // ---- Time: always in the user's timezone, "Thu 8 Oct, 17:58". Relative time is secondary text. ----
 
-/** The current time, ticking once a minute (countdowns, the Prepare switch to "10 minutes before"). */
-export function useNow(intervalMs = 60_000) {
-	const [now, setNow] = useState(() => new Date());
-	useEffect(() => {
-		const id = window.setInterval(() => setNow(new Date()), intervalMs);
-		return () => window.clearInterval(id);
-	}, [intervalMs]);
-	return now;
-}
+export { useNow } from "./use-now";
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
@@ -56,7 +49,7 @@ export function useCareerTime() {
 	// the page already said it once.
 	const labelled = differs && !zoneNamed;
 	const format = (value: Date | string, options: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(value));
+		getDateTimeFormatter(locale, { timeZone, ...options }).format(new Date(value));
 	// The locale decides 12- or 24-hour, as the interview dialog's own time field does.
 	const plain = (value: Date | string) => format(value, { hour: "2-digit", minute: "2-digit" });
 	const clock = (value: Date | string) =>
@@ -89,10 +82,18 @@ export function useCareerTime() {
 				["hour", 3600],
 				["minute", 60],
 			];
-			const [unit, size] = units.find(([, size]) => Math.abs(seconds) >= size) ?? ["minute", 60];
-			return capitalize(
-				new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(Math.round(seconds / size), unit),
-			);
+			const index = units.findIndex(([, size]) => Math.abs(seconds) >= size);
+			let [unit, size] = units[index] ?? ["minute", 60];
+			const larger = units[index - 1];
+			// 23.6 hours rounds to 24 hours, which is "Tomorrow", not "In 24 hours", unless it is still today
+			const dayOf = (date: Date | string) => format(date, { year: "numeric", month: "numeric", day: "numeric" });
+			if (
+				larger &&
+				Math.abs(Math.round(seconds / size)) * size >= larger[1] &&
+				(larger[0] !== "day" || dayOf(value) !== dayOf(now))
+			)
+				[unit, size] = larger;
+			return capitalize(getRelativeTimeFormatter(locale).format(Math.round(seconds / size), unit));
 		},
 	};
 }
@@ -187,6 +188,8 @@ function showUndo({ description, commit, onUndo }: LocalUndo) {
 type QueryUndoOptions<T> = {
 	queryClient: QueryClient;
 	queryKey: QueryKey;
+	/** Omit for a broad refresh. A self-contained change has no other affected queries. */
+	relatedKeys?: readonly QueryKey[];
 	description: string;
 	errorMessage: string;
 	prepare: () => Promise<PreparedRequest<T>>;
@@ -198,6 +201,7 @@ type QueryUndoOptions<T> = {
 export function withQueryUndo<T>({
 	queryClient,
 	queryKey,
+	relatedKeys,
 	description,
 	errorMessage,
 	prepare,
@@ -215,7 +219,11 @@ export function withQueryUndo<T>({
 			if (current()) restore();
 		} finally {
 			// A refreshed list can hydrate detail and cancel its read, so settle the canonical target first.
-			if (current()) void invalidateMutationQueries(queryClient, queryKey);
+			if (current()) {
+				if (relatedKeys) {
+					for (const key of relatedKeys) void queryClient.invalidateQueries({ queryKey: key });
+				} else void invalidateMutationQueries(queryClient, queryKey);
+			}
 		}
 	};
 	const report = (error: unknown, fallback = t`Couldn't load. Try again.`) => {

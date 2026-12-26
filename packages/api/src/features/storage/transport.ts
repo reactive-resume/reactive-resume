@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { del, get, issueSignedToken, list, presignUrl } from "@vercel/blob";
 import { z } from "zod";
 import { getTrustedOrigins } from "@reactive-resume/auth/trusted-origins";
 import { getRedis, redisKey } from "@reactive-resume/db/redis";
@@ -29,6 +28,7 @@ function authenticatedRequest(request: Request) {
 
 /** Bounded lazy cleanup on each prepare; upload credentials expire before an object becomes eligible. */
 async function cleanupExpiredBodies() {
+	const { del, list } = await import("@vercel/blob");
 	const page = await list({ ...blobOptions(), prefix: blobPath("_staging/"), limit: 100 });
 	const expired = page.blobs.filter((blob) => blob.uploadedAt.getTime() < Date.now() - TTL_SECONDS * 1000);
 	if (expired.length)
@@ -58,6 +58,7 @@ export async function prepareStagedBody(request: Request): Promise<Response> {
 	const id = randomUUID();
 	const pathname = blobPath(`_staging/${Date.now()}-${id}`);
 	const constraints = { maximumSizeInBytes: parsed.data.size, allowedContentTypes: ["application/octet-stream"] };
+	const { issueSignedToken, presignUrl } = await import("@vercel/blob");
 	const signed = await issueSignedToken({
 		...blobOptions(),
 		...constraints,
@@ -103,6 +104,7 @@ export async function withStagedBody(request: Request, handle: (request: Request
 	if (stored.userId !== user.id || stored.path !== `${url.pathname}${url.search}`) {
 		return new Response("Upload does not belong to this request", { status: 403 });
 	}
+	const { del, get } = await import("@vercel/blob");
 	// Atomically consume only after ownership validation; parallel finalizations cannot repeat a mutation.
 	if ((await redis?.getdel(key)) !== raw) return new Response("Upload already used", { status: 409 });
 	try {

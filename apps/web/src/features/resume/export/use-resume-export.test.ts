@@ -32,6 +32,32 @@ it.each(["docx", "odt"] as const)(
 	},
 );
 
+it("preserves explicit standalone header intent in browser md downloads", async () => {
+	const source = structuredClone(defaultResumeData);
+	source.basics.name = "Ada Lovelace";
+	source.basics.email = "ada@example.com";
+	const data = createCoverLetterResumeData({
+		name: "Letter",
+		recipient: "<p>Hiring team</p>",
+		content: "<p>I build analytical engines.</p>",
+		style: copyCoverLetterStyle(source),
+	});
+	const resume = { name: "Letter", slug: "", data };
+	for (const standalone of [true, false]) {
+		const blob = await createExportFile(resume, "md", "cover-letter", { includeCoverLetterHeader: standalone });
+		const text = await blob.text();
+		expect(text).toContain("Hiring team");
+		expect(text).toContain("I build analytical engines.");
+		if (standalone) {
+			expect(text).toContain("# Ada Lovelace");
+			expect(text).toContain("ada@example.com");
+		} else {
+			expect(text).not.toContain("Ada Lovelace");
+			expect(text).not.toContain("ada@example.com");
+		}
+	}
+});
+
 it("marks editor list paragraphs in browser Word downloads", async () => {
 	const data = structuredClone(defaultResumeData);
 	data.basics.name = "Ada Lovelace";

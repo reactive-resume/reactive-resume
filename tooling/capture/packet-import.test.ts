@@ -36,7 +36,7 @@ function deferred<T>() {
 }
 async function controller() {
 	document.body.innerHTML = (await readFile(resolve("capture/popup.html"), "utf8")).replace(
-		/<script[^>]*>[\s\S]*?<\/script>/g,
+		/<link[^>]*>|<script[^>]*>[\s\S]*?<\/script>/g,
 		"",
 	);
 	const stored: Record<string, unknown> = { installation: "https://resume.example.test" };
@@ -71,6 +71,9 @@ async function controller() {
 		if (!element) throw new Error(`Missing ${id}`);
 		return element as T;
 	};
+	get("open-packet").click();
+	// Previewing a job runs a separate, read-only script on popup open.
+	execute.mockClear();
 	const input = get<HTMLInputElement>("packet-file");
 	const approved = get<HTMLInputElement>("packet-reviewed");
 	const button = get<HTMLButtonElement>("fill-packet");
@@ -85,6 +88,7 @@ async function controller() {
 		await vi.waitFor(() => expect(summary.textContent).toContain(email));
 	};
 	const disconnect = async () => {
+		get("settings").click();
 		get("disconnect").click();
 		await vi.waitFor(() => expect(stored.installation).toBeUndefined());
 	};
@@ -92,6 +96,7 @@ async function controller() {
 		get<HTMLInputElement>("server").value = "https://resume.example.test";
 		get("connect").dispatchEvent(new Event("submit", { cancelable: true }));
 		await vi.waitFor(() => expect(stored.installation).toBe("https://resume.example.test"));
+		get("open-packet").click();
 	};
 	return { importRead, importPacket, approved, button, summary, report, disconnect, connect, query, execute };
 }
@@ -174,4 +179,14 @@ it.each(["disconnect", "replace"] as const)("pending active-tab lookup cannot fi
 	await lookup.promise;
 	expect(c.execute).not.toHaveBeenCalled();
 	expect(c.approved.checked).toBe(action === "replace");
+});
+
+it("requires an exact destination before showing approval", async () => {
+	const c = await controller();
+	c.query.mockResolvedValueOnce([{ id: 75, url: targetUrl + "/other" }]);
+	await c.importPacket("maya@example.test");
+	expect(c.report.textContent).toContain("doesn’t match");
+	c.approved.click();
+	expect(c.button.disabled).toBe(true);
+	expect(c.execute).not.toHaveBeenCalled();
 });

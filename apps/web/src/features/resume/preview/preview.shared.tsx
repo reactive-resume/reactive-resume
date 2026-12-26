@@ -27,10 +27,11 @@ export type ResumePreviewProps = {
 	renderPageOverlay?: (page: {
 		pageIndex: number;
 		pageMap: PageMap | undefined;
-		document: PDFDocumentProxy;
+		document: PDFDocumentProxy | null;
 		pageScale: number;
+		/** Pointer hit targets can wait. Keep keyboard controls and scroll destinations on distant pages. */
+		nearViewport: boolean;
 	}) => ReactNode;
-	/** Called whenever the render on screen changes, with its physical page count and page map. */
 	/** Each render on screen: its page count, page map and the PDF itself. */
 	onRender?: (render: { pageCount: number; pageMap: PageMap | undefined; file: Blob }) => void;
 };

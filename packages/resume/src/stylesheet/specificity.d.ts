@@ -1,10 +1,5 @@
-declare module "@bramus/specificity" {
-	type CalculatedSpecificity = {
+declare module "@bramus/specificity/core" {
+	export function calculateForAST(selector: object): {
 		toArray(): [number, number, number];
 	};
-	class Specificity {
-		static calculateForAST(selector: object): CalculatedSpecificity;
-	}
-
-	export default Specificity;
 }

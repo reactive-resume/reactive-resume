@@ -39,10 +39,7 @@ function describeAgent(agent: string | null | undefined): string | null {
 }
 
 /** Where this account is signed in: one row that opens the devices, newest first, each but this one with Sign out. */
-export function SessionsRow() {
-	const { i18n } = useLingui();
-	const queryClient = useQueryClient();
-	const { data: current } = authClient.useSession();
+export function SessionsRow({ accountId }: { accountId: string }) {
 	// Links to `#sessions` (the phone apps use it) land on the opened list.
 	const [open, setOpen] = useState(() => window.location.hash === "#sessions");
 	const { data: sessions = [] } = useQuery({
@@ -52,22 +49,6 @@ export function SessionsRow() {
 			return [...(data ?? [])].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 		},
 	});
-	const revoke = useMutation({
-		mutationFn: async (token: string) => {
-			const { error } = await authClient.revokeSession({ token });
-			if (error) throw error;
-		},
-		onSuccess: () => {
-			toast.add({ type: "success", description: t`Signed out of that device.` });
-			void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
-		},
-		onError: (error) =>
-			toast.add({
-				type: "error",
-				description: getReadableErrorMessage(error, t`Couldn't sign out of that device. Try again.`),
-			}),
-	});
-
 	if (sessions.length === 0) return null;
 	const count = sessions.length;
 	return (
@@ -89,36 +70,69 @@ export function SessionsRow() {
 					</TextAction>
 				)}
 			</SettingsRow>
-			{open && (
-				<ul className={subRowsClassName}>
-					{sessions.map((session) => {
-						const here = session.token === current?.session.token;
-						const name = describeAgent(session.userAgent) ?? t`Unknown device`;
-						const active = i18n.date(new Date(session.updatedAt), { dateStyle: "medium", timeStyle: "short" });
-						const phone = /iPhone|iPad|Android/.test(session.userAgent ?? "");
-						return (
-							<li key={session.id} className={subRowClassName}>
-								<Icon name={phone ? "device-mobile" : "desktop"} size={18} className="text-ink-2" />
-								<span className="flex min-w-0 flex-1 flex-col">
-									<span className="truncate font-medium">{name}</span>
-									<span className="text-[13px]/[18px] text-ink-3">
-										{here ? <Trans>This device · last active {active}</Trans> : <Trans>Last active {active}</Trans>}
-									</span>
-								</span>
-								{here ? null : (
-									<TextAction
-										disabled={revoke.isPending}
-										aria-label={t`Sign out of ${name}`}
-										onClick={() => revoke.mutate(session.token)}
-									>
-										<Trans>Sign out</Trans>
-									</TextAction>
-								)}
-							</li>
-						);
-					})}
-				</ul>
-			)}
+			{open && <SessionDevices sessions={sessions} accountId={accountId} />}
 		</>
+	);
+}
+
+type Device = NonNullable<Awaited<ReturnType<typeof authClient.listSessions>>["data"]>[number];
+
+// Only the open list needs to know which session is this device. Never offer to sign it out
+// while the live check is pending, failed or disagrees with the account or session list.
+function SessionDevices({ sessions, accountId }: { sessions: Device[]; accountId: string }) {
+	const { i18n } = useLingui();
+	const queryClient = useQueryClient();
+	const { data: current, error, isPending, isRefetching } = authClient.useSession();
+	const verified =
+		!isPending &&
+		!isRefetching &&
+		!error &&
+		current?.user.id === accountId &&
+		sessions.some((session) => session.token === current.session.token);
+	const revoke = useMutation({
+		mutationFn: async (token: string) => {
+			const { error } = await authClient.revokeSession({ token });
+			if (error) throw error;
+		},
+		onSuccess: () => {
+			toast.add({ type: "success", description: t`Signed out of that device.` });
+			void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+		},
+		onError: (error) =>
+			toast.add({
+				type: "error",
+				description: getReadableErrorMessage(error, t`Couldn't sign out of that device. Try again.`),
+			}),
+	});
+
+	return (
+		<ul className={subRowsClassName}>
+			{sessions.map((session) => {
+				const here = session.token === current?.session.token;
+				const name = describeAgent(session.userAgent) ?? t`Unknown device`;
+				const active = i18n.date(new Date(session.updatedAt), { dateStyle: "medium", timeStyle: "short" });
+				const phone = /iPhone|iPad|Android/.test(session.userAgent ?? "");
+				return (
+					<li key={session.id} className={subRowClassName}>
+						<Icon name={phone ? "device-mobile" : "desktop"} size={18} className="text-ink-2" />
+						<span className="flex min-w-0 flex-1 flex-col">
+							<span className="truncate font-medium">{name}</span>
+							<span className="text-[13px]/[18px] text-ink-3">
+								{here ? <Trans>This device · last active {active}</Trans> : <Trans>Last active {active}</Trans>}
+							</span>
+						</span>
+						{here || !verified ? null : (
+							<TextAction
+								disabled={revoke.isPending}
+								aria-label={t`Sign out of ${name}`}
+								onClick={() => revoke.mutate(session.token)}
+							>
+								<Trans>Sign out</Trans>
+							</TextAction>
+						)}
+					</li>
+				);
+			})}
+		</ul>
 	);
 }

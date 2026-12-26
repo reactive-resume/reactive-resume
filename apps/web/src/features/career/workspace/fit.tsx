@@ -1,7 +1,6 @@
 import type { SavedData, SavedItem } from "../hooks";
 import type { WorkspaceTabProps } from "./shell";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
-import type { ReactNode } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,14 +16,15 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { generateId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { latest, useDefaultProvider, useGenerate, useSavedItems, useWorkspace } from "../hooks";
+import { refreshFactSources } from "../knowledge/refresh";
 import { useCareerTime, GenerateNotice, Working, workingSteps } from "../shared";
+import { AiNotice } from "./ai-notice";
 import { LocalMatch } from "./fit-local";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { useDialogStore } from "@/dialogs/store";
-import { SetUpAi } from "@/features/ai/set-up-ai";
-import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
+import { useResumeLinkTarget } from "@/features/resume/use-resume-link-target";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
@@ -32,25 +32,35 @@ import { client, orpc } from "@/libs/orpc/client";
 type FitItem = SavedItem & { data: SavedData<"fit"> };
 type Requirement = SavedData<"fit">["requirements"][number];
 
-/** With no usable AI connection, where to add one; otherwise nothing. Tabs show their AI buttons only when one is set. */
-export function AiNotice({
-	needs = <Trans>This needs AI.</Trans>,
-	works,
-}: { needs?: ReactNode; works?: ReactNode } = {}) {
+/** W1–W3: each requirement from the posting against the user's evidence, with gaps closed in place. */
+export function FitTab(props: WorkspaceTabProps) {
+	const { application, version } = props;
+	const saved = useSavedItems(application.id);
 	const connection = useDefaultProvider();
-	if (connection.isUnavailable) return <AiProviderLoadState state={connection} />;
-	// N5–N9: the first row under the tab's title.
-	if (!connection.provider)
+	const readOnly = version?.data.kind === "fit";
+	const item = (readOnly ? version : latest(saved.data, "fit")) as FitItem | undefined;
+	if (saved.isPending || (!item && connection.isLoading))
 		return (
-			<div className="pt-3.5">
-				<SetUpAi needs={needs} works={works} />
+			<div className="grid gap-4">
+				<PageHeader title={t`Fit`} />
+				<Skeleton className="h-14 w-2/3" />
+				<Skeleton className="h-80 rounded-xl" />
 			</div>
 		);
-	return null;
+
+	// Local matching reads the posting, linked resume and Knowledge directly.
+	if (!item && !connection.isUnavailable && !connection.provider) return <LocalMatch application={application} />;
+	return <EvidenceFit {...props} item={item} readOnly={readOnly} provider={Boolean(connection.provider)} />;
 }
 
-/** W1–W3: each requirement from the posting against the user's evidence, with gaps closed in place. */
-export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
+function EvidenceFit({
+	application,
+	now,
+	go,
+	item,
+	readOnly,
+	provider,
+}: WorkspaceTabProps & { item: FitItem | undefined; readOnly: boolean; provider: boolean }) {
 	const navigate = useNavigate();
 	const time = useCareerTime();
 	const proposing = useRef<AbortController | null>(null);
@@ -74,7 +84,6 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 				})
 			: openDialog("document.new", { step: "copy", applicationId: application.id, destination: "job-match" });
 	const queryClient = useQueryClient();
-	const saved = useSavedItems(application.id);
 	const workspace = useWorkspace(application.id);
 	const proposeEvidence = async (factId: string) => {
 		if (proposing.current) return;
@@ -106,30 +115,26 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 		}
 	};
 	const generate = useGenerate(application.id);
-	const connection = useDefaultProvider();
-	const { provider } = connection;
-	const { data: facts } = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: application.id } }));
-	const evidenceState = useQuery(orpc.career.fitEvidence.queryOptions({ input: { applicationId: application.id } }));
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: facts } = useQuery({
+		...orpc.career.facts.queryOptions({ input: { applicationId: application.id } }),
+		enabled: Boolean(item),
+	});
+	const evidenceState = useQuery({
+		...orpc.career.fitEvidence.queryOptions({ input: { applicationId: application.id } }),
+		enabled: !readOnly && (provider || !item),
+	});
+	const resume = useResumeLinkTarget(item ? application.resumeId : null);
+	const needsPicker = !item && !evidenceState.isPending && !evidenceState.data?.usable;
+	const documents = useQuery({
+		...orpc.documents.choices.queryOptions(),
+		enabled: needsPicker,
+	});
 	const linkResume = useMutation(orpc.applications.update.mutationOptions());
 	const [resumeChoice, setResumeChoice] = useState("");
 	const [expanded, setExpanded] = useState<string | null>(null);
 	const [evidenceFailure, setEvidenceFailure] = useState(false);
 	const hasEvidence = evidenceState.data?.usable === true;
 	const forget = useMutation(orpc.career.forgetFact.mutationOptions());
-	const readOnly = version?.data.kind === "fit";
-	const item = (readOnly ? version : latest(saved.data, "fit")) as FitItem | undefined;
-
-	if (!item && !saved.isPending && !connection.isUnavailable && !connection.provider)
-		return <LocalMatch application={application} />;
-	if (saved.isPending)
-		return (
-			<div className="grid gap-4">
-				<PageHeader title={t`Fit`} />
-				<Skeleton className="h-14 w-2/3" />
-				<Skeleton className="h-80 rounded-xl" />
-			</div>
-		);
 
 	const check = () => {
 		if (!hasEvidence || evidenceState.isPending) return;
@@ -172,7 +177,7 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 							</Button>
 						</div>
 					)}
-					{!hasEvidence && (
+					{needsPicker && (
 						<div className="grid gap-2 text-sm">
 							<p>
 								<Trans>
@@ -249,7 +254,7 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 		// Called after the fact saves, so the evidence is read fresh rather than from this render.
 		const current = queryClient.getQueryData<CareerWorkspace>(workspaceKey)?.evidence ?? {};
 		workspace.save({ evidence: { ...current, [requirement.text]: factId } });
-		void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+		void refreshFactSources(queryClient);
 		// The fact is already saved, so Undo forgets it and reopens the gap.
 		toast.add({
 			description: t`Saved to Knowledge as a fact`,
@@ -259,16 +264,12 @@ export function FitTab({ application, version, now, go }: WorkspaceTabProps) {
 					const current = queryClient.getQueryData<CareerWorkspace>(workspaceKey)?.evidence ?? {};
 					const { [requirement.text]: _removed, ...rest } = current;
 					workspace.save({ evidence: rest });
-					forget.mutate(
-						{ id: factId },
-						{ onSettled: () => void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() }) },
-					);
+					forget.mutate({ id: factId }, { onSettled: () => void refreshFactSources(queryClient) });
 				},
 			},
 		});
 	};
 
-	const resume = documents.data?.find((document) => document.id === application.resumeId);
 	const checked =
 		time.date(item.createdAt) === time.date(now) ? t`today ${time.time(item.createdAt)}` : time.when(item.createdAt);
 	const factCount = item.evidence.factIds.length;

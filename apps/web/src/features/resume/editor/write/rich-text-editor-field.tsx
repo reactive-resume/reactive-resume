@@ -33,8 +33,6 @@ import { acceptImproveLine, improveSourceChanges } from "./improve-history";
 import { cleanPastedHtml } from "@/components/input/pasted-html";
 import { richTextExtensions } from "@/components/input/rich-text-extensions";
 import { hasUnsupportedTableMarkup, toPreviewHtml } from "@/components/input/rich-text-markup";
-import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
-import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { usePrompt } from "@/hooks/use-confirm";
 
 type ToolbarAction = {
@@ -243,7 +241,6 @@ export function RichTextEditor({
 	const actions = compact
 		? COMPACT_ACTIONS.flatMap((icon) => allActions.filter((action) => action.icon === icon))
 		: allActions;
-	const ai = useHasUsableAiProvider();
 	const mobile = useBreakpoint() === "mobile";
 	// Matches the loading preview in ./rich-text-editor.tsx, so the field keeps its size when the editor mounts.
 	const height = heightClassName ?? (mobile ? "max-h-[360px] min-h-11" : "max-h-[540px] min-h-50");
@@ -403,7 +400,7 @@ export function RichTextEditor({
 	};
 
 	const startImprove = () => {
-		if (!editor || ai.isUnavailable) return;
+		if (!editor) return;
 		// Without a provider, the assistant's inline setup connects one.
 		setImproving(lineAtCaret(editor));
 	};
@@ -440,7 +437,7 @@ export function RichTextEditor({
 				<Toolbar.Button
 					type="button"
 					aria-expanded={improving !== null}
-					disabled={ai.isUnavailable || !characters || (!state?.canImprove && improving === null)}
+					disabled={!characters || (!state?.canImprove && improving === null)}
 					title={state?.canImprove ? undefined : t`Put the caret in a line to improve it`}
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => (improving ? setImproving(null) : startImprove())}
@@ -536,7 +533,6 @@ export function RichTextEditor({
 					</Toolbar.Root>
 				)}
 
-				{editing && <AiProviderLoadState state={ai} />}
 				{/* Room for the docked toolbar, so the end of the text and its hints can scroll clear of it. */}
 				{editing && !readOnlyTable && mobile && <div aria-hidden="true" className="h-11" />}
 

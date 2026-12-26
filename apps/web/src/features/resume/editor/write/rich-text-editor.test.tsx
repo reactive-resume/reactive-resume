@@ -11,9 +11,6 @@ vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({
 	useBreakpoint: () => (mocks.mobile ? "mobile" : "desktop"),
 }));
 vi.mock("@reactive-resume/ui/hooks/use-keyboard-inset", () => ({ useKeyboardInset: () => 0 }));
-vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
-	useHasUsableAiProvider: () => ({ hasUsableProvider: false }),
-}));
 vi.mock("@/hooks/use-confirm", () => ({ usePrompt: () => vi.fn() }));
 vi.mock("./improve", () => ({ lineAtCaret: () => null, ImprovePanel: () => null }));
 

@@ -5,10 +5,8 @@ import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { useState } from "react";
-import { CustomFields } from "./basics-card";
+import { CustomFields } from "./custom-fields";
 
-vi.mock("./picture-settings", () => ({ PictureSettings: () => null }));
-vi.mock("./section-view", () => ({ SectionsCrumb: () => null }));
 vi.mock("@/components/input/icon-picker", () => ({ IconPicker: () => null }));
 
 it("edits a custom field link inline and returns focus on Escape without losing the address", () => {

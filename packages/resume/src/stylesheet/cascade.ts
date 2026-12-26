@@ -55,6 +55,10 @@ type VariableExpansionBudget = {
 	work: number;
 };
 
+const inheritableProperties = Object.keys(PROPERTY_REGISTRY_V1).filter(
+	(property) => PROPERTY_REGISTRY_V1[property]?.inheritable,
+);
+
 const absoluteUnitToPt = {
 	pt: 1,
 	px: 72 / 96,
@@ -598,14 +602,16 @@ export function resolveStylesheet(
 	const diagnostics: SemanticCssDiagnostic[] = [];
 
 	const matched = new Map<string, MatchedRule[]>();
-	const selectorMatches = createSelectorMatcher(tree);
-	for (const { node } of flatNodes) {
-		const rules: MatchedRule[] = [];
-		for (const rule of program.rules) {
-			const specificity = matchingSpecificity(rule, node.key, selectorMatches);
-			if (specificity) rules.push({ rule, specificity });
+	if (program.rules.length > 0) {
+		const selectorMatches = createSelectorMatcher(tree);
+		for (const { node } of flatNodes) {
+			const rules: MatchedRule[] = [];
+			for (const rule of program.rules) {
+				const specificity = matchingSpecificity(rule, node.key, selectorMatches);
+				if (specificity) rules.push({ rule, specificity });
+			}
+			matched.set(node.key, rules);
 		}
-		matched.set(node.key, rules);
 	}
 	const nodeKinds = new Map(flatNodes.map(({ node }) => [node.key, node.kind]));
 	const cascadeKinds = new Map<string, ReadonlySet<SemanticNode["kind"]>>();
@@ -656,7 +662,8 @@ export function resolveStylesheet(
 	const resolvedPageSizeValues = new Map<string, string>();
 	const preliminaryCustom = new Map<string, Map<string, string>>();
 
-	for (const node of flatNodes) {
+	const hasPageSize = program.rules.some((rule) => rule.declarations.some(({ property }) => property === "size"));
+	for (const node of hasPageSize ? flatNodes : []) {
 		const dimensions = pageFor(node, pages, fallbackDimensions);
 		const rawWinners = winnersFor(matched.get(node.node.key) ?? [], dimensions, rootFontSize, false);
 		const custom = customProperties(rawWinners, node.parent ? preliminaryCustom.get(node.parent.node.key) : undefined);
@@ -690,28 +697,35 @@ export function resolveStylesheet(
 	}
 
 	const customByNode = new Map<string, Map<string, string>>();
+	const variablesByPage = new Map<ResolvedPageDimensions, ReturnType<typeof createSystemVariables>>();
+	const noWinners: ReadonlyMap<string, Winner> = new Map();
 	const resolved: Record<string, ResolvedNodeStyle> = {};
+	// Style changes leave the source tree intact. Keep the existing projection for duplicate keys.
+	let projectTree = nodeKinds.size !== flatNodes.length;
 	for (const node of flatNodes) {
-		const dimensions = pageFor(node, pages, fallbackDimensions);
-		const rawWinners = winnersFor(matched.get(node.node.key) ?? [], dimensions, rootFontSize, true);
-		const custom = customProperties(rawWinners, node.parent ? customByNode.get(node.parent.node.key) : undefined);
-		customByNode.set(node.node.key, custom);
-		const system = createSystemVariables(context.baseSettings, dimensions);
-		const winners = expandedWinnersFor(
-			matched.get(node.node.key) ?? [],
-			dimensions,
-			rootFontSize,
-			custom,
-			system,
-			diagnostics,
-		);
+		const rules = matched.get(node.node.key);
+		const inherited = node.parent ? customByNode.get(node.parent.node.key) : undefined;
+		let winners = noWinners;
+		if (rules?.length) {
+			const dimensions = pageFor(node, pages, fallbackDimensions);
+			const rawWinners = winnersFor(rules, dimensions, rootFontSize, true);
+			const custom = customProperties(rawWinners, inherited);
+			customByNode.set(node.node.key, custom);
+			let system = variablesByPage.get(dimensions);
+			if (!system) {
+				system = createSystemVariables(context.baseSettings, dimensions);
+				variablesByPage.set(dimensions, system);
+			}
+			winners = expandedWinnersFor(rules, dimensions, rootFontSize, custom, system, diagnostics);
+		} else if (inherited) {
+			customByNode.set(node.node.key, inherited);
+		}
 
 		const base = context.baseStyles[node.node.key] ?? { style: {}, structural: {}, hidden: false, order: 0 };
 		const parent = node.parent ? resolved[node.parent.node.key] : undefined;
 		const style: Record<string, string | number> = { ...base.style };
 		const specifiedStyleProperties = new Set<string>();
-		for (const [property, definition] of Object.entries(PROPERTY_REGISTRY_V1)) {
-			if (!definition?.inheritable) continue;
+		for (const property of inheritableProperties) {
 			const inheritedFromAuthoredRule = parent?.specifiedStyleProperties?.includes(property) && !winners.has(property);
 			if (inheritedFromAuthoredRule) {
 				specifiedStyleProperties.add(property);
@@ -878,6 +892,7 @@ export function resolveStylesheet(
 			specifiedStyleProperties.add(property);
 			style[property] = normalized;
 		}
+		projectTree ||= hidden || order !== 0;
 		resolved[node.node.key] = {
 			style,
 			specifiedStyleProperties: [...specifiedStyleProperties],
@@ -890,5 +905,5 @@ export function resolveStylesheet(
 	if (diagnostics.some(isFatalStylesheetDiagnostic)) {
 		return { nodes: {}, renderTree: tree, diagnostics };
 	}
-	return { nodes: resolved, renderTree: createRenderTree(tree, flatNodes, resolved), diagnostics };
+	return { nodes: resolved, renderTree: projectTree ? createRenderTree(tree, flatNodes, resolved) : tree, diagnostics };
 }

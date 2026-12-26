@@ -4,7 +4,6 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { createHash } from "node:crypto";
 import { loadPublicWebPage, verifyWebPagePassword } from "@reactive-resume/api/features/resume/web-page";
 import { env } from "@reactive-resume/env/server";
-import { renderResumeWebPage, webPageImageUrl } from "@reactive-resume/pdf/web-page";
 import {
 	localeFromAcceptLanguage,
 	PASSWORD_PAGE_SCRIPT,
@@ -18,6 +17,7 @@ import { publicResumePath } from "@reactive-resume/resume/sharing";
 import { getResumeSocialMeta } from "@reactive-resume/resume/social-meta";
 import { mistypedAppPath } from "@reactive-resume/utils/app-paths";
 import { getPageLocale } from "./locale";
+import { createRenderCache } from "./render-cache";
 import { BASE_SECURITY_HEADERS, contentSecurityPolicy } from "./web";
 
 const origin = () => new URL(env.APP_URL).origin;
@@ -36,30 +36,27 @@ function html(body: string, status: number, headers: Record<string, string> = {}
 	});
 }
 
-// Rendered sheets by the content they draw (already redacted), so repeat visits skip React, HTML and CSS.
-// ponytail: per process, cleared at 100 entries; a shared cache if renders show up under load.
-const rendered = new Map<string, ResumeWebPage>();
+// Only the redacted sheet is reusable. Build links, metadata and response headers for every request.
+const rendered = createRenderCache<ResumeWebPage>({
+	entries: 100,
+	bytes: (env.CLOUDFLARE ? 2 : 8) * 1024 * 1024,
+	size: (page) => (page.html.length + page.css.length + page.lang.length) * 2,
+});
 
 async function renderSheet(data: ResumeData) {
+	// The templates and renderer are only needed for a page this visitor can actually read.
+	const { renderResumeWebPage, webPageImageUrl } = await import("@reactive-resume/pdf/web-page");
+	const imageUrl = webPageImageUrl(origin());
 	const key = createHash("sha256").update(JSON.stringify(data)).digest("hex");
-	const hit = rendered.get(key);
-	if (hit) return hit;
-	const page = await renderResumeWebPage({
-		data,
-		imageUrl: webPageImageUrl(origin()),
-		fontMirrorUrl: env.FONT_MIRROR_URL,
-	});
-	if (rendered.size >= 100) rendered.clear();
-	rendered.set(key, page);
-	return page;
+	const page = await rendered(key, () => renderResumeWebPage({ data, imageUrl, fontMirrorUrl: env.FONT_MIRROR_URL }));
+	return { page, image: data.picture.url ? imageUrl(data.picture.url) : undefined };
 }
 
 /** The resume as a person, for search engines: who it is, what they do, and where else they're found. */
-function structuredData(data: ResumeData, url: string, updatedAt: Date) {
+function structuredData(data: ResumeData, url: string, updatedAt: Date, image: string | undefined) {
 	const sameAs = [data.basics.website.url, ...data.sections.profiles.items.map((item) => item.website.url)].filter(
 		(link) => /^https?:\/\//i.test(link),
 	);
-	const image = data.picture.url ? webPageImageUrl(origin())(data.picture.url) : undefined;
 	return {
 		"@context": "https://schema.org",
 		"@type": "ProfilePage",
@@ -177,7 +174,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
 	}
 
 	const { data } = result;
-	const page = await renderSheet(data);
+	const { page, image } = await renderSheet(data);
 	const own = publicResumePath({ username: result.username, slug: result.slug });
 	// One address for search engines, whichever domain or path served it: the custom domain, the root, the primary
 	// resume's `/<username>`, or its own address, always on APP_URL.
@@ -201,7 +198,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
 			indexable: result.indexable,
 			// Password-protected pages show the generic banner; the card itself refuses them too.
 			imageUrl: result.hasPassword ? `${origin()}/opengraph/banner.jpg` : `${origin()}/cards${own}.png`,
-			structuredData: result.indexable ? structuredData(data, canonicalUrl, result.updatedAt) : undefined,
+			structuredData: result.indexable ? structuredData(data, canonicalUrl, result.updatedAt, image) : undefined,
 		},
 		downloadUrl: result.showDownloadButtons ? `/api/resumes${own}/pdf?download` : undefined,
 		wordDownloadUrl: result.allowWordDownload ? `/api/resumes${own}/docx` : undefined,

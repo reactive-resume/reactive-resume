@@ -45,14 +45,8 @@ function ruleSpans(text: string): RuleSpan[] {
 	return spans;
 }
 
-/** The node keys matched by the rule the cursor is in (innermost one), or none when it isn't in a rule. */
-export function matchedNodeKeys(text: string, offset: number, tree: SemanticNode): string[] {
-	const rule = ruleSpans(text)
-		.filter((span) => span.from <= offset && offset <= span.to)
-		.sort((left, right) => right.from - left.from)[0];
-	if (!rule) return [];
-
-	const { selector } = compileSelector(rule.selector);
+function matchingKeys(text: string, tree: SemanticNode): string[] {
+	const { selector } = compileSelector(text);
 	if (!selector) return [];
 	const matches = createSelectorMatcher(tree);
 	const keys: string[] = [];
@@ -62,4 +56,31 @@ export function matchedNodeKeys(text: string, offset: number, tree: SemanticNode
 	};
 	visit(tree);
 	return keys;
+}
+
+/** Cursor movement reuses the parsed spans. Typing inside a declaration also preserves the
+ * selector, so only a different selector or document tree needs another full traversal. */
+export function createRuleHighlighter(tree: SemanticNode) {
+	let previousText = "";
+	let spans: RuleSpan[] = [];
+	let previousSelector = "";
+	let keys: readonly string[] = [];
+
+	return (text: string, offset: number): readonly string[] => {
+		if (text !== previousText) {
+			spans = ruleSpans(text);
+			previousText = text;
+		}
+
+		let rule: RuleSpan | undefined;
+		for (const span of spans) {
+			if (span.from <= offset && offset <= span.to && (!rule || span.from > rule.from)) rule = span;
+		}
+		if (!rule) return [];
+		if (rule.selector !== previousSelector) {
+			keys = matchingKeys(rule.selector, tree);
+			previousSelector = rule.selector;
+		}
+		return keys;
+	};
 }

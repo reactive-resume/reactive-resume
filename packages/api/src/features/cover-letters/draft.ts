@@ -94,7 +94,7 @@ export async function draftLetterBody(
 		if (resume) await assertDocumentVersion(tx, userId, { kind: "resume", ...resume });
 		if (application) await assertApplicationVersion(tx, userId, application);
 	});
-	const model = getModel({
+	const model = await getModel({
 		usage,
 		provider: provider.provider,
 		model: aiModelForTask(provider, "capable"),

@@ -50,7 +50,7 @@ vi.mock("@/libs/orpc/client", () => ({
 			ai: { autofill: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.autofill }) } },
 		},
 		documents: {
-			list: { queryOptions: () => ({ queryKey: ["documents", "list"], queryFn: async () => mocks.documents }) },
+			choices: { queryOptions: () => ({ queryKey: ["documents", "choices"], queryFn: async () => mocks.documents }) },
 		},
 		aiProviders: { list: { queryOptions: () => ({ queryKey: ["aiProviders"], queryFn: async () => [] }) } },
 		storage: {
@@ -130,6 +130,19 @@ function renderSheet(app: Application | null = application, onOpenChange = vi.fn
 	);
 	return { onOpenChange };
 }
+
+it("does not fetch picker data while the application form is closed", () => {
+	const client = new QueryClient();
+	render(
+		<QueryClientProvider client={client}>
+			<I18nProvider i18n={i18n}>
+				<ApplicationFormSheet open={false} onOpenChange={vi.fn()} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	expect(client.isFetching()).toBe(0);
+	expect(client.getQueryState(["resume", "list"])).toBeUndefined();
+});
 
 it.each([
 	["America/Halifax", "2026-11-29"],

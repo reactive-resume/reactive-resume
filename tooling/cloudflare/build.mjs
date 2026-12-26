@@ -8,6 +8,11 @@ import release from "../../package.json" with { type: "json" };
 const root = resolve(import.meta.dirname, "../..");
 const output = resolve(root, "apps/server/dist-cloudflare");
 const require = createRequire(resolve(root, "apps/server/package.json"));
+const engines = new Map([
+	["@formepdf/core/pkg-web/forme_bg.wasm", "forme.wasm"],
+	["@resvg/resvg-wasm/index_bg.wasm", "resvg.wasm"],
+	["harfbuzzjs/dist/harfbuzz-subset.wasm", "harfbuzz-subset.wasm"],
+]);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await build({
@@ -34,15 +39,19 @@ await build({
 	},
 	plugins: [
 		{
-			name: "forme-wasm",
+			name: "worker-assets",
 			setup(builder) {
 				builder.onResolve({ filter: /^css-tree$/ }, () => ({ path: require.resolve("css-tree/dist/csstree.esm") }));
-				builder.onResolve({ filter: /\.wasm$/ }, () => ({ path: "./forme.wasm", external: true }));
+				builder.onResolve({ filter: /\.wasm$/ }, ({ path }) => {
+					const file = engines.get(path);
+					if (!file) throw new Error(`Unknown Worker Wasm module: ${path}`);
+					return { path: `./${file}`, external: true };
+				});
 			},
 		},
 	],
 });
-await cp(require.resolve("@formepdf/core/pkg-web/forme_bg.wasm"), `${output}/forme.wasm`);
+for (const [source, file] of engines) await cp(require.resolve(source), resolve(output, file));
 await mkdir(`${output}/prompts`);
 for (const name of await readdir(resolve(root, "packages/ai/src/prompts"))) {
 	if (name.endsWith(".md")) await cp(resolve(root, "packages/ai/src/prompts", name), `${output}/prompts/${name}`);

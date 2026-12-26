@@ -43,6 +43,7 @@ import {
 	resolveSection,
 	summarizeSection,
 } from "./model";
+import { BasicsView, SectionView } from "./panels";
 import { BASICS, openSection } from "./view";
 import { List, ListRow } from "@/components/calm/list-row";
 import { useCurrentBuilderResumeSelector, useResumeStore, useUpdateResumeData } from "@/features/resume/builder/draft";
@@ -347,16 +348,19 @@ function Grip({ label, className, ...props }: Omit<ComponentProps<"button">, "ar
 type OpenRowProps = {
 	label: string;
 	onOpen: () => void;
+	preload: () => void;
 	onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 };
 
 /** The row's one action, laid over the whole row and named by its title, so the grip stays a control of its own. */
-function OpenRow({ label, onOpen, onKeyDown }: OpenRowProps) {
+function OpenRow({ label, onOpen, preload, onKeyDown }: OpenRowProps) {
 	return (
 		<button
 			type="button"
 			aria-label={label}
 			onClick={onOpen}
+			onPointerEnter={preload}
+			onFocus={preload}
 			onKeyDown={onKeyDown}
 			className="absolute -inset-x-3 inset-y-0 rounded-md"
 		/>
@@ -379,7 +383,11 @@ function BasicsRow({ locked }: { locked: boolean }) {
 			subtitleContent
 			caret
 		>
-			<OpenRow label={getSectionTitle("basics")} onOpen={() => openSection(BASICS)} />
+			<OpenRow
+				preload={() => void BasicsView.preload?.()}
+				label={getSectionTitle("basics")}
+				onOpen={() => openSection(BASICS)}
+			/>
 		</ListRow>
 	);
 }
@@ -532,7 +540,12 @@ function SectionRowBody({ section, locked, hidden, dragGroup, position, onMove }
 			}
 			caret={!hidden}
 		>
-			<OpenRow label={title} onOpen={() => openSection(section.id)} onKeyDown={onKeyDown} />
+			<OpenRow
+				preload={() => void SectionView.preload?.()}
+				label={title}
+				onOpen={() => openSection(section.id)}
+				onKeyDown={onKeyDown}
+			/>
 		</ListRow>
 	);
 }

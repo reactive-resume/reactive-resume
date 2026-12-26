@@ -4,14 +4,13 @@ import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { cn } from "@reactive-resume/utils/style";
-import { LetterDesignPanel } from "./design-panel";
 import { LetterDownloadSheet, LetterHistoryPanel } from "./download-sheet";
 import { LetterBar, useDownloadLetter } from "./letter-bar";
 import { LetterPage } from "./letter-page";
+import { LetterDesignPanel } from "./panels";
 import { LetterWritePanel } from "./write-panel";
 import { LetterAssistant } from "@/features/assistant/dock";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
@@ -24,7 +23,7 @@ import {
 	useOpenLetterVersionFromUrl,
 } from "@/features/letters/use-letter-mode";
 import { useLetterWebMcpTools } from "@/features/letters/webmcp";
-import { usePreviewPausedStore } from "@/features/resume/builder/draft";
+import { MobilePreview } from "@/features/resume/editor/chrome/mobile-preview";
 import { EditorFrame, MobileTabBar, useEditorLayout } from "@/features/resume/editor/chrome/shell";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { switchModeInstantly } from "@/libs/motion";
@@ -70,7 +69,12 @@ export function LetterShell() {
 }
 
 function ModePanel({ mode }: { mode: LetterMode }) {
-	return mode === "design" ? <LetterDesignPanel /> : <LetterWritePanel />;
+	if (mode === "write") return <LetterWritePanel />;
+	return (
+		<Suspense>
+			<LetterDesignPanel />
+		</Suspense>
+	);
 }
 
 type MobileView = "write" | "page" | "design";
@@ -81,20 +85,12 @@ type MobileBodyProps = { mode: LetterMode; onModeChange: (mode: LetterMode) => v
 function MobileBody({ mode, onModeChange }: MobileBodyProps) {
 	const stored = useEditorStore((state) => state.mobileView);
 	const view: MobileView = stored === "page" || stored === "design" || stored === "write" ? stored : mode;
-	const setPreviewPaused = usePreviewPausedStore((state) => state.setPaused);
-
-	useEffect(() => {
-		// oxlint-disable-next-line react/set-state-in-effect -- a shared store the preview renderer reads, reset on unmount
-		setPreviewPaused(view !== "page");
-		return () => setPreviewPaused(false);
-	}, [view, setPreviewPaused]);
-
 	return (
 		<div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto]">
 			<div className="relative min-h-0">
-				<main id="main-content" className={cn("h-full", view !== "page" && "invisible")}>
+				<MobilePreview visible={view === "page"}>
 					<LetterPage />
-				</main>
+				</MobilePreview>
 				{view !== "page" && (
 					<TabsContent
 						key={mode}

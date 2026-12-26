@@ -1,14 +1,13 @@
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@reactive-resume/ui/components/alert";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -25,7 +24,7 @@ function useDocumentFacts() {
 	const id = useResumeStore((state) => state.resume?.id ?? "");
 	const isPublic = useResumeStore((state) => state.resume?.isPublic ?? false);
 	const applicationId = useResumeStore((state) => state.resume?.applicationId ?? null);
-	const { data: applications } = useQuery({ ...applicationsListQueryOptions(), enabled: !!applicationId });
+	const applications = useDocumentApplications(applicationId, applicationId ? id : undefined);
 	const application = applications?.find((item) => item.id === applicationId);
 	const pages = pageCount > 0 ? plural(pageCount, { one: "# page", other: "# pages" }) : null;
 	const company = application?.company;

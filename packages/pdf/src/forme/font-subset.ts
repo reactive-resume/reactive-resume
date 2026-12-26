@@ -33,8 +33,11 @@ export type FontSubsetter = (font: Uint8Array, text: string) => Uint8Array;
  * Cuts fonts down to the characters a document draws, with harfbuzz's subsetter. Forme takes every font as base64 in
  * the JSON of each render, so whole CJK faces (10–15 MB each) made every render of a CJK resume take seconds (#3593).
  */
-export async function createFontSubsetter(wasm: BufferSource): Promise<FontSubsetter> {
-	const { instance } = await WebAssembly.instantiate(wasm);
+export async function createFontSubsetter(wasm: BufferSource | WebAssembly.Module): Promise<FontSubsetter> {
+	const instance =
+		wasm instanceof WebAssembly.Module
+			? await WebAssembly.instantiate(wasm)
+			: (await WebAssembly.instantiate(wasm)).instance;
 	const hb = instance.exports as unknown as HarfBuzz;
 	hb._initialize();
 
@@ -85,16 +88,19 @@ const ALWAYS_KEPT = `${Array.from({ length: 95 }, (_, index) => String.fromCharC
 export function createFontPreparer(subsetFont: FontSubsetter | null) {
 	const prepared = new WeakMap<Uint8Array, { text: string; src: string }>();
 	return (bytes: Uint8Array, text: string): string => {
+		// The renderer passes sorted distinct characters. Adding a digit or a Latin letter that
+		// the font already includes must not repeat the subset and base64 work for every face.
+		const extra = subsetFont ? [...text].filter((character) => !ALWAYS_KEPT.includes(character)).join("") : "";
 		const cached = prepared.get(bytes);
-		if (cached?.text === text) return cached.src;
+		if (cached?.text === extra) return cached.src;
 		let font = bytes;
 		try {
-			if (subsetFont) font = subsetFont(bytes, text + ALWAYS_KEPT);
+			if (subsetFont) font = subsetFont(bytes, extra + ALWAYS_KEPT);
 		} catch {
 			// A font harfbuzz can't cut is embedded whole.
 		}
 		const src = `data:font/ttf;base64,${toBase64(font)}`;
-		prepared.set(bytes, { text, src });
+		prepared.set(bytes, { text: extra, src });
 		return src;
 	};
 }

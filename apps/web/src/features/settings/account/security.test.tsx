@@ -40,7 +40,7 @@ vi.mock("@/hooks/use-confirm", () => ({
 
 vi.mock("@/libs/auth/client", () => ({
 	authClient: {
-		useSession: () => ({ data: { user: { twoFactorEnabled: false } } }),
+		listSessions: async () => ({ data: [] }),
 		listAccounts: listAccountsMock,
 		unlinkAccount: unlinkMock,
 		linkSocial: linkMock,
@@ -82,7 +82,7 @@ it("passes internal account ID (account.id) when unlinking a social provider", a
 	render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={queryClient}>
-				<SecuritySection />
+				<SecuritySection user={{ id: "test", twoFactorEnabled: false, emailVerified: true }} />
 			</QueryClientProvider>
 		</I18nProvider>,
 	);
@@ -110,7 +110,7 @@ it("social linking returns to the opening account's linked-account section", asy
 	render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={queryClient}>
-				<SecuritySection />
+				<SecuritySection user={{ id: "test", twoFactorEnabled: false, emailVerified: true }} />
 			</QueryClientProvider>
 		</I18nProvider>,
 	);

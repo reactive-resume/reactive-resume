@@ -127,6 +127,32 @@ test("posting create and resume link reject foreign resources and mismatched acc
 	}
 });
 
+test("editor links open the requested panel without sending a draft", async ({ authPage: page }) => {
+	const resume = await page.request.post("/api/openapi/resumes", { data: { name: "Draft example", tags: [] } });
+	await expect(resume).toBeOK();
+	const resumeId = (await resume.json()) as string;
+	const letter = await page.request.post("/api/openapi/cover-letters", {
+		data: { name: "Letter example", resumeId, content: "Thank you for your consideration." },
+	});
+	await expect(letter).toBeOK();
+	const { id: letterId } = (await letter.json()) as { id: string };
+
+	await page.goto(`/builder/${resumeId}?assistant=new`);
+	await connectStub(page);
+	const requests = stub.requests.length;
+	const draft = "Does this sound like me?";
+	for (const path of [`/builder/${resumeId}`, `/builder/letter/${letterId}`]) {
+		await page.goto(`${path}?ask=${encodeURIComponent(draft)}`);
+		await expect(page.getByLabel("Message the assistant")).toHaveValue(draft);
+		await expect(page).toHaveURL((url) => url.pathname === path && !url.searchParams.has("ask"));
+	}
+
+	await page.goto(`/builder/letter/${letterId}?mode=design`);
+	await expect(page.getByText("Typography", { exact: true })).toBeVisible();
+	await expect(page.getByRole("region", { name: "Assistant" })).toBeHidden();
+	expect(stub.requests).toHaveLength(requests);
+});
+
 test("proposes edits that change nothing until accepted, asks before assuming, and stops", async ({
 	authPage: page,
 }, testInfo) => {

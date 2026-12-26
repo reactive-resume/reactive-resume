@@ -1,8 +1,8 @@
 import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
 import { auth } from "@reactive-resume/auth/config";
 import { env } from "@reactive-resume/env/server";
-import { buildMcpServerCard } from "@reactive-resume/mcp/server-card";
 import { appVersion } from "../app-version";
+import { publicJson } from "../static/public-json";
 
 const DOCS_URL = "https://docs.rxresu.me";
 
@@ -63,23 +63,18 @@ export function handleAgentCatalog() {
 	});
 }
 
-export function handleMcpServerCard() {
-	const card = buildMcpServerCard(appVersion, appUrl());
-
-	return Response.json(
-		{
+export const handleMcpServerCard = publicJson(
+	async () => {
+		const { buildMcpServerCard } = await import("@reactive-resume/mcp/server-card");
+		const card = buildMcpServerCard(appVersion, appUrl());
+		return {
 			...card,
 			url: `${appUrl()}/mcp`,
 			authentication: { ...card.authentication, type: "oauth2", authorization_server: authorizationServer() },
-		},
-		{
-			headers: {
-				"Content-Type": "application/json",
-				"Cache-Control": "public, max-age=60, stale-while-revalidate=120",
-			},
-		},
-	);
-}
+		};
+	},
+	{ "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+);
 
 export function handleOAuthProtectedResource() {
 	const metadata = {

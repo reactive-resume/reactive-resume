@@ -1,9 +1,5 @@
 import type { orpc } from "@/libs/orpc/client";
-import type { Theme } from "@/libs/theme";
 import type { IconProps } from "@phosphor-icons/react";
-import type { FeatureFlags } from "@reactive-resume/api/features/flags";
-import type { AuthSession } from "@reactive-resume/auth/types";
-import type { Locale } from "@reactive-resume/utils/locale";
 import type { QueryClient } from "@tanstack/react-query";
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { i18n } from "@lingui/core";
@@ -16,7 +12,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import { createRootRouteWithContext, HeadContent, Outlet, redirect } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { LazyMotion, MotionConfig } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
 import { Toaster } from "@reactive-resume/ui/components/toast";
 import { TooltipProvider } from "@reactive-resume/ui/components/tooltip";
@@ -31,23 +27,17 @@ import { useDocumentWebMcpTools } from "@/features/documents/webmcp";
 import { KeyboardShortcuts } from "@/features/keyboard-shortcuts";
 import { ThemeProvider } from "@/features/theme/provider";
 import { ConfirmDialogProvider } from "@/hooks/use-confirm";
+import { isLocaleReady } from "@/libs/locale";
 import { loadRootContext } from "@/libs/root-context";
 import { getHomepageMeta } from "@/libs/seo";
 
 type RouterContext = {
-	theme: Theme;
-	locale: Locale;
 	orpc: typeof orpc;
 	queryClient: QueryClient;
-	session: AuthSession | null;
-	flags: FeatureFlags;
+	preloadPage: (pathname: string) => void;
 };
 
 const iconContextValue: IconProps = { size: 16, weight: "regular" };
-
-// Requested now, while the route loads, so animations are ready by the first render without blocking it.
-const motionFeatures = import("@/libs/motion-features").then((module) => module.default);
-const loadMotionFeatures = () => motionFeatures;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootComponent,
@@ -57,8 +47,28 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 		const { title, description } = getHomepageMeta();
 		return { meta: [{ title }, { name: "description", content: description }] };
 	},
-	beforeLoad: async ({ context, location, preload }) => {
-		const root = await loadRootContext(context.queryClient, { commit: !preload });
+	beforeLoad: async ({ context, location, preload, matches }) => {
+		const root = await loadRootContext(context.queryClient, {
+			commit: !preload,
+			loginPage: location.pathname === "/auth/login",
+			redirectsSignedOut: matches.some(
+				({ routeId }) =>
+					routeId === "/dashboard" ||
+					routeId === "/agent" ||
+					routeId === "/builder/$resumeId" ||
+					routeId === "/builder/letter/$coverLetterId" ||
+					routeId === "/auth/" ||
+					routeId === "/auth/consent",
+			),
+			publicPage: /^\/(?:auth(?:\/.*)?|ats-checker\/?|resume-templates\/?)?$/.test(location.pathname),
+			onAuthenticated: (locale) => {
+				// Fetch the screen while its translations load, including upgrades from public pages. Signed-out
+				// redirects and hover preloads must not pull in an editor or dashboard they won't show.
+				if (!isLocaleReady(locale) && /^\/(dashboard|builder)(?:\/|$)/.test(location.pathname)) {
+					context.preloadPage(location.pathname);
+				}
+			},
+		});
 		const { aliasUrl, appUrl } = root.flags;
 		// Sign-in and the editor live on APP_URL; the alias (APP_ALIAS_URL) only serves the public pages. The server
 		// redirects full page loads; this catches links followed inside the app.
@@ -86,48 +96,47 @@ function RootComponent() {
 			<HeadContent />
 
 			<QueryClientProvider client={queryClient}>
+				{/* Only the motion preference is global. Animated features load their own components. */}
 				<MotionConfig reducedMotion="user">
-					<LazyMotion features={loadMotionFeatures}>
-						<I18nProvider i18n={i18n}>
-							<IconContext.Provider value={iconContextValue}>
-								<ThemeProvider theme={theme}>
-									<HotkeysProvider>
-										<DirectionProvider direction={dir}>
-											<TooltipProvider>
-												<ConfirmDialogProvider>
-													<NavigationFocus />
-													<Outlet />
-													<SessionRecovery />
+					<I18nProvider i18n={i18n}>
+						<IconContext.Provider value={iconContextValue}>
+							<ThemeProvider theme={theme}>
+								<HotkeysProvider>
+									<DirectionProvider direction={dir}>
+										<TooltipProvider>
+											<ConfirmDialogProvider>
+												<NavigationFocus />
+												<Outlet />
+												<SessionRecovery />
 
-													<DialogManager />
-													<CommandPalette />
-													<KeyboardShortcuts />
-													<LocalizedToaster />
+												<DialogManager />
+												<CommandPalette />
+												<KeyboardShortcuts />
+												<LocalizedToaster />
 
-													{import.meta.env.DEV && <BreakpointIndicator />}
-													{import.meta.env.DEV && (
-														<TanStackDevtools
-															config={{ position: "bottom-left" }}
-															plugins={[
-																{
-																	name: "TanStack Query",
-																	render: <ReactQueryDevtoolsPanel />,
-																},
-																{
-																	name: "TanStack Router",
-																	render: <TanStackRouterDevtoolsPanel />,
-																},
-															]}
-														/>
-													)}
-												</ConfirmDialogProvider>
-											</TooltipProvider>
-										</DirectionProvider>
-									</HotkeysProvider>
-								</ThemeProvider>
-							</IconContext.Provider>
-						</I18nProvider>
-					</LazyMotion>
+												{import.meta.env.DEV && <BreakpointIndicator />}
+												{import.meta.env.DEV && (
+													<TanStackDevtools
+														config={{ position: "bottom-left" }}
+														plugins={[
+															{
+																name: "TanStack Query",
+																render: <ReactQueryDevtoolsPanel />,
+															},
+															{
+																name: "TanStack Router",
+																render: <TanStackRouterDevtoolsPanel />,
+															},
+														]}
+													/>
+												)}
+											</ConfirmDialogProvider>
+										</TooltipProvider>
+									</DirectionProvider>
+								</HotkeysProvider>
+							</ThemeProvider>
+						</IconContext.Provider>
+					</I18nProvider>
 				</MotionConfig>
 			</QueryClientProvider>
 		</>

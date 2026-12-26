@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import type { ZodObject } from "zod";
 import { toJsonSchemaCompat } from "@modelcontextprotocol/sdk/server/zod-json-schema-compat.js";
 import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { API_GATEWAY_TOOL_META, apiToolsMode, GATEWAY_TOOL_NAMES, isApiTool } from "./gateway";
@@ -8,6 +9,16 @@ import { TOOL_META } from "./tool-meta";
 
 function buildToolDefinitions() {
 	const mode = apiToolsMode();
+	// The import tools alone share over 100 KB of JSON Schema. Convert each result type once.
+	type Output = NonNullable<Tool["outputSchema"]>;
+	const outputs = new Map<ZodObject, Output>();
+	function describeOutput(schema: ZodObject) {
+		const existing = outputs.get(schema);
+		if (existing) return existing;
+		const result = toJsonSchemaCompat(schema, { strictUnions: true, pipeStrategy: "output" }) as Output;
+		outputs.set(schema, result);
+		return result;
+	}
 	const parity =
 		mode === "all"
 			? PARITY_TOOL_META
@@ -21,9 +32,7 @@ function buildToolDefinitions() {
 				strictUnions: true,
 				pipeStrategy: "input",
 			}) as Tool["inputSchema"],
-			outputSchema: toJsonSchemaCompat(outputSchema, { strictUnions: true, pipeStrategy: "output" }) as NonNullable<
-				Tool["outputSchema"]
-			>,
+			outputSchema: describeOutput(outputSchema),
 			annotations,
 			// SDK registerTool declares ordinary callbacks as non-task tools.
 			execution: { taskSupport: "forbidden" as const },

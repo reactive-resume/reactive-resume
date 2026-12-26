@@ -7,7 +7,7 @@ import type {
 } from "@reactive-resume/schema/resume/data";
 import type { ResumeDates } from "@reactive-resume/schema/resume/dates";
 import type { WritableDraft } from "immer";
-import { createEntry } from "@reactive-resume/resume/entries";
+import { createEntry, isDraftEntry } from "@reactive-resume/resume/entries";
 import { nextFreeSectionTitle } from "@reactive-resume/resume/section-title";
 import { sectionTypeSchema } from "@reactive-resume/schema/resume/data";
 import { hasUnreadableDateText } from "@reactive-resume/schema/resume/dates";
@@ -87,33 +87,7 @@ export function findEntry(data: Data, sectionId: string, entryId: string): Entry
 	return section ? getEntries(data, section).find((entry) => entry.id === entryId) : undefined;
 }
 
-/** The field an entry needs before it prints, matching the PDF renderer's filter. Others always print. */
-const PRIMARY_FIELD: Partial<Record<CustomSectionType, string>> = {
-	profiles: "network",
-	experience: "company",
-	education: "school",
-	projects: "name",
-	skills: "name",
-	languages: "language",
-	interests: "name",
-	awards: "title",
-	certifications: "title",
-	publications: "title",
-	volunteer: "organization",
-	references: "name",
-};
-
-export const getPrimaryField = (type: CustomSectionType) => PRIMARY_FIELD[type];
-
-/** An entry without its primary field is a draft: it's kept, but not printed. */
-export function isDraftEntry(type: CustomSectionType, entry: Entry): boolean {
-	const field = PRIMARY_FIELD[type];
-	if (!field) return false;
-	const value = (entry as Record<string, unknown>)[field];
-	return typeof value !== "string" || !value.trim();
-}
-
-export { createEntry } from "@reactive-resume/resume/entries";
+export { createEntry, getPrimaryField, isDraftEntry } from "@reactive-resume/resume/entries";
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const join = (...parts: unknown[]) => parts.map(text).filter(Boolean).join(" · ");

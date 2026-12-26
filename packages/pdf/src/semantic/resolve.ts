@@ -90,11 +90,13 @@ export function resolveResumeRuntime({ data, template }: ResolveResumePresentati
 	}
 
 	const baseStyles = buildPdfBaseStyles({ data, template, tree: sourceTree });
-	const inventory = createBindingInventory(sourceTree, getTemplateSemanticBindingRegistry(template));
 	const aliases: Record<string, string[]> = {};
-	for (const [aliasKey, binding] of Object.entries(inventory.bindings)) {
-		if (binding.type !== "alias") continue;
-		aliases[binding.canonicalNodeKey] = [...(aliases[binding.canonicalNodeKey] ?? []), aliasKey];
+	if (compiled.program.rules.length > 0) {
+		const inventory = createBindingInventory(sourceTree, getTemplateSemanticBindingRegistry(template));
+		for (const [aliasKey, binding] of Object.entries(inventory.bindings)) {
+			if (binding.type !== "alias") continue;
+			aliases[binding.canonicalNodeKey] = [...(aliases[binding.canonicalNodeKey] ?? []), aliasKey];
+		}
 	}
 	const resolved = resolveStylesheet(compiled.program, sourceTree, {
 		baseStyles,

@@ -7,11 +7,11 @@ import { useLingui } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { EMPTY_WORKSPACE } from "@reactive-resume/schema/career-defaults";
 import { pendingCommits } from "./pending-commits";
 import { useRemoving } from "./removing";
-import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
+import { WorkspaceConnectionContext } from "./workspace-connection";
 import { getAccountGeneration } from "@/libs/auth/clear-account-data";
 import { getOrpcErrorMessage, toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
@@ -116,11 +116,6 @@ export function useWorkspace(applicationId: string) {
 	const queryClient = useQueryClient();
 	const queryKey = orpc.career.workspace.queryKey({ input: { applicationId } });
 	const query = useQuery(orpc.career.workspace.queryOptions({ input: { applicationId } }));
-	let byApplication = workspaceWrites.get(queryClient);
-	if (!byApplication) workspaceWrites.set(queryClient, (byApplication = new Map()));
-	let writes = byApplication.get(applicationId);
-	if (!writes) byApplication.set(applicationId, (writes = new Set()));
-	const pending = writes;
 	const workspaceMutation = orpc.career.saveWorkspace.mutationOptions({ context: owner ? { accountId: owner } : {} });
 	const mutation = useMutation({
 		...workspaceMutation,
@@ -150,6 +145,12 @@ export function useWorkspace(applicationId: string) {
 		void queryClient.cancelQueries({ queryKey });
 		queryClient.setQueryData(queryKey, { ...previous, ...defined });
 		const write = mutation.mutateAsync({ applicationId, ...defined, expected });
+		// Only in-flight saves need a queue. Readers can outlive a queue, so
+		// every control looks it up again when saving or waiting to submit.
+		const byApplication = workspaceWrites.get(queryClient) ?? new Map<string, Set<Promise<unknown>>>();
+		workspaceWrites.set(queryClient, byApplication);
+		const pending = byApplication.get(applicationId) ?? new Set<Promise<unknown>>();
+		byApplication.set(applicationId, pending);
 		pending.add(write);
 		void write
 			.then(() => {
@@ -172,7 +173,10 @@ export function useWorkspace(applicationId: string) {
 				// Preserve newer optimistic edits; recover the authoritative state once queued writes finish.
 				void Promise.allSettled(pending).then(() => queryClient.invalidateQueries({ queryKey }));
 			})
-			.finally(() => pending.delete(write));
+			.finally(() => {
+				pending.delete(write);
+				if (!pending.size) byApplication.delete(applicationId);
+			});
 		return write.then(
 			() => true,
 			() => false,
@@ -186,15 +190,18 @@ export function useWorkspace(applicationId: string) {
 		save,
 		/** Finish queued writes before an action that reads the authoritative workspace. */
 		settled: async () => {
-			while (pending.size > 0) await Promise.all(pending);
+			let pending = workspaceWrites.get(queryClient)?.get(applicationId);
+			while (pending?.size) {
+				await Promise.all(pending);
+				pending = workspaceWrites.get(queryClient)?.get(applicationId);
+			}
 			return queryClient.getQueryData<CareerWorkspace>(queryKey) ?? EMPTY_WORKSPACE;
 		},
 	};
 }
 
 /** Toggles one row of a ticked list in the workspace ("plan:{id}", "now:{interviewId}", "week:{id}"). */
-export function useTicks(applicationId: string, key: string) {
-	const workspace = useWorkspace(applicationId);
+export function workspaceTicks(workspace: ReturnType<typeof useWorkspace>, key: string) {
 	const ticked = workspace.data.ticks[key] ?? [];
 	return {
 		ticked,
@@ -232,10 +239,10 @@ export function latest<K extends SavedItem["data"]["kind"]>(
 	);
 }
 
-/** The connection tab AI uses: the explicit default or stable oldest usable fallback, as on the server. */
 export function useDefaultProvider() {
-	const state = useHasUsableAiProvider();
-	return { ...state, provider: state.usableProviders[0] ?? null };
+	const connection = useContext(WorkspaceConnectionContext);
+	if (!connection) throw new Error("useDefaultProvider requires a WorkspaceConnection");
+	return connection;
 }
 
 type GenerateInput = Parameters<typeof client.career.generate>[0];

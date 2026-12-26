@@ -6,12 +6,8 @@ import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import {
-	answerRelevance,
-	answerScopeAllows,
-	reviewedAnswerEvidence,
-} from "@reactive-resume/schema/application-answers";
+import { memo, useCallback, useId, useMemo, useState } from "react";
+import { answerRelevance, answerScopeAllows, selectAnswerEvidence } from "@reactive-resume/schema/application-answers";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@reactive-resume/ui/components/dialog";
@@ -29,6 +25,7 @@ import { Sheet, SheetContent, SheetTitle } from "@reactive-resume/ui/components/
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
+import { useClosingValue } from "@/hooks/use-closing-value";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
@@ -46,45 +43,169 @@ type Mode = "list" | "save" | "edit" | "reuse" | "delete";
 const scopeLabel = (scope: SavedAnswer["scope"]) =>
 	scope === "reusable" ? t`All employers` : scope === "employer" ? t`This employer` : t`This application`;
 
-export function AnswerLibrary({ applicationId, company, current, disabled, onUse, renderActions }: AnswerLibraryProps) {
+function RelevantCount({ applicationId, question }: { applicationId: string; question: string }) {
+	const { data } = useQuery(orpc.career.answers.list.queryOptions({ input: { applicationId } }));
+	const relevant = data?.filter((row) => row.canReuse && answerRelevance(row.question, question) >= 0.3).length;
+	if (!relevant) return null;
+	return (
+		<span className="self-center text-xs text-ink-2">
+			{plural(relevant, { one: "# relevant reviewed answer", other: "# relevant reviewed answers" })}
+		</span>
+	);
+}
+
+/** Every form question has a trigger. Only the open library needs observers, drafts and evidence controls. */
+export function AnswerLibrary(props: AnswerLibraryProps) {
+	const { applicationId, current, disabled, renderActions } = props;
+	const [mode, setMode] = useState<Mode | null>(null);
+	const [shown, onClosingComplete] = useClosingValue(mode);
+	return (
+		<>
+			{renderActions ? (
+				renderActions(setMode)
+			) : (
+				<div className="flex flex-wrap gap-2">
+					{current && (
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={disabled || !current.question.trim() || !current.answer.trim()}
+							onClick={() => setMode("save")}
+						>
+							<Trans>Save for other applications</Trans>
+						</Button>
+					)}
+					<Button
+						variant="link"
+						className="h-auto p-0 text-sm/5 text-accent-text"
+						disabled={disabled}
+						onClick={() => setMode("list")}
+					>
+						<Trans>Use a saved answer</Trans>
+					</Button>
+					{current?.question && <RelevantCount applicationId={applicationId} question={current.question} />}
+				</div>
+			)}
+			{shown && (
+				<AnswerDialogs
+					{...props}
+					mode={shown}
+					setMode={setMode}
+					visible={mode !== null}
+					onClosingComplete={onClosingComplete}
+				/>
+			)}
+		</>
+	);
+}
+
+type AnswerDialogsProps = AnswerLibraryProps & {
+	mode: Mode;
+	setMode: (mode: Mode | null) => void;
+	visible: boolean;
+	onClosingComplete: (open: boolean) => void;
+};
+
+type EvidenceOptionProps = {
+	fieldId: string;
+	kind: AnswerEvidence["kind"];
+	id: string;
+	title: string;
+	detail?: string;
+	checked: boolean;
+	onToggle: (kind: AnswerEvidence["kind"], id: string) => void;
+};
+
+// Typing in a long answer should not re-render hundreds of checkboxes.
+const EvidenceOption = memo(function EvidenceOption({
+	fieldId,
+	kind,
+	id,
+	title,
+	detail,
+	checked,
+	onToggle,
+}: EvidenceOptionProps) {
+	const control = `${fieldId}-${kind}-${id}`;
+	return (
+		<label htmlFor={control} className="flex gap-2">
+			<Checkbox id={control} checked={checked} onCheckedChange={() => onToggle(kind, id)} />
+			{title}
+			{detail !== undefined && <span className="text-xs whitespace-pre-wrap">{detail}</span>}
+		</label>
+	);
+});
+
+function AnswerDialogs({
+	applicationId,
+	company,
+	current,
+	onUse,
+	mode,
+	setMode,
+	visible,
+	onClosingComplete,
+}: AnswerDialogsProps) {
 	const { i18n } = useLingui();
 	const fieldId = useId();
 	const queryClient = useQueryClient();
-	const library = useQuery({ ...orpc.career.answers.list.queryOptions({ input: { applicationId } }), staleTime: 0 });
-	const [mode, setMode] = useState<Mode | null>(null);
-	const facts = useQuery({ ...orpc.career.facts.queryOptions({ input: { applicationId } }), enabled: mode !== null });
-	const stories = useQuery({
-		...orpc.career.stories.queryOptions({ input: { applicationId } }),
-		enabled: mode !== null,
-	});
-	const save = useMutation(orpc.career.answers.save.mutationOptions());
-	const reuse = useMutation(orpc.career.answers.reuse.mutationOptions());
-	const remove = useMutation(orpc.career.answers.delete.mutationOptions());
 	const [selected, setSelected] = useState<SavedAnswer | null>(null);
-	const [query, setQuery] = useState("");
-	const [question, setQuestion] = useState("");
-	const [answer, setAnswer] = useState("");
+	const editing = mode === "save" || mode === "edit";
+	const library = useQuery({
+		...orpc.career.answers.list.queryOptions({ input: { applicationId } }),
+		enabled: mode === "list",
+		staleTime: 0,
+	});
+	// Evidence also includes the facts behind a story, which are absent from the direct factIds list.
+	const references =
+		mode === "reuse" && selected
+			? {
+					factIds: selected.evidence.flatMap((ref) => (ref.kind === "fact" ? [ref.id] : [])),
+					storyIds: selected.storyIds,
+				}
+			: undefined;
+	const needsEvidence = editing || Boolean(references?.factIds.length || references?.storyIds.length);
+	const evidence = useQuery({
+		...orpc.career.answers.evidence.queryOptions({ input: { applicationId, selected: references } }),
+		enabled: needsEvidence,
+		staleTime: 0,
+	});
+	// The answer library owns its list. Reuse only returns a copy, and the workspace owns saving it.
+	const meta = { noInvalidate: true };
+	const save = useMutation({ ...orpc.career.answers.save.mutationOptions(), meta });
+	const reuse = useMutation({ ...orpc.career.answers.reuse.mutationOptions(), meta });
+	const remove = useMutation({ ...orpc.career.answers.delete.mutationOptions(), meta });
+	const [query, setQuery] = useState(current?.question ?? "");
+	const [question, setQuestion] = useState(current?.question ?? "");
+	const [answer, setAnswer] = useState(current?.answer ?? "");
 	const [scope, setScope] = useState<SavedAnswer["scope"]>("employer");
 	const [source, setSource] = useState<SavedAnswer["source"]>("application");
-	const [factIds, setFactIds] = useState<string[]>([]);
+	const [factIds, setFactIds] = useState<string[]>(current?.factIds ?? []);
 	const [storyIds, setStoryIds] = useState<string[]>([]);
 	const [reviewEvidence, setReviewEvidence] = useState<AnswerEvidence[]>([]);
 	const [reviewed, setReviewed] = useState(false);
 	const [noEmployerWording, setNoEmployerWording] = useState(false);
 	const busy = save.isPending || reuse.isPending || remove.isPending;
-	const change = (action: () => void) => {
+	const change = useCallback((action: () => void) => {
 		action();
 		setReviewed(false);
 		setNoEmployerWording(false);
-	};
-	const open = (next: Mode, row: SavedAnswer | null = null) => {
+	}, []);
+	const toggle = useCallback(
+		(kind: AnswerEvidence["kind"], id: string) => {
+			const update = (ids: string[]) => (ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]);
+			change(() => (kind === "fact" ? setFactIds(update) : setStoryIds(update)));
+		},
+		[change],
+	);
+	const open = (next: Mode, row: SavedAnswer) => {
 		setSelected(row);
-		setQuestion(row?.question ?? current?.question ?? "");
-		setAnswer(row?.answer ?? current?.answer ?? "");
-		setFactIds(row?.factIds ?? current?.factIds ?? []);
-		setStoryIds(row?.storyIds ?? []);
-		setScope(row?.scope ?? "employer");
-		setSource(row?.source ?? "application");
+		setQuestion(row.question);
+		setAnswer(row.answer);
+		setFactIds(row.factIds);
+		setStoryIds(row.storyIds);
+		setScope(row.scope);
+		setSource(row.source);
 		setReviewed(false);
 		setNoEmployerWording(false);
 		setQuery(current?.question ?? "");
@@ -94,6 +215,11 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 		try {
 			await action();
 		} catch (error) {
+			void refresh();
+			if (mode !== "delete") {
+				setReviewed(false);
+				void queryClient.invalidateQueries({ queryKey: orpc.career.answers.evidence.key() });
+			}
 			toastError(error, t`Couldn't update saved answers. Try again.`, { allowServerMessage: true });
 		}
 	};
@@ -142,17 +268,51 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 			}
 			setMode(null);
 		});
-	const availableFacts = (facts.data ?? []).filter(
-		(fact) => fact.status === "active" && (scope === "application" || fact.applicationId === null),
-	);
-	const availableStories = (stories.data ?? []).filter(
-		(story) =>
-			(scope === "application" || story.applicationId === null) &&
-			story.data.factIds.every((id) => availableFacts.some((fact) => fact.id === id)),
-	);
-	const missingFacts = factIds.filter((id) => !availableFacts.some((fact) => fact.id === id));
-	const missingStories = storyIds.filter((id) => !availableStories.some((story) => story.id === id));
-	const rows = (library.data ?? [])
+	const { options, missingFacts, missingStories } = useMemo(() => {
+		if (!editing) return { options: null, missingFacts: [], missingStories: [] };
+		const availableFacts = (evidence.data?.facts ?? []).filter(
+			(fact) => scope === "application" || fact.applicationId === null,
+		);
+		const availableFactIds = new Set(availableFacts.map((fact) => fact.id));
+		const availableStories = (evidence.data?.stories ?? []).filter(
+			(story) =>
+				(scope === "application" || story.applicationId === null) &&
+				story.data.factIds.every((id) => availableFactIds.has(id)),
+		);
+		const options = (
+			<>
+				{availableFacts.map(({ id, text }) => (
+					<EvidenceOption
+						key={id}
+						fieldId={fieldId}
+						kind="fact"
+						id={id}
+						title={text}
+						checked={factIds.includes(id)}
+						onToggle={toggle}
+					/>
+				))}
+				{availableStories.map(({ id, data }) => (
+					<EvidenceOption
+						key={id}
+						fieldId={fieldId}
+						kind="story"
+						id={id}
+						title={data.title}
+						detail={[data.situation, data.task, data.action, data.result, data.reflection].filter(Boolean).join("\n")}
+						checked={storyIds.includes(id)}
+						onToggle={toggle}
+					/>
+				))}
+			</>
+		);
+		return {
+			options,
+			missingFacts: factIds.filter((id) => !availableFactIds.has(id)),
+			missingStories: storyIds.filter((id) => !availableStories.some((story) => story.id === id)),
+		};
+	}, [editing, evidence.data, scope, fieldId, factIds, storyIds, toggle]);
+	const rows = (mode === "list" ? (library.data ?? []) : [])
 		.map((row) => ({
 			row,
 			score: Math.max(
@@ -162,15 +322,12 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 		}))
 		.filter(({ score }) => score > 0)
 		.sort((a, b) => b.score - a.score);
-	const relevant = current?.question
-		? (library.data?.filter((row) => row.canReuse && answerRelevance(row.question, current.question) >= 0.3).length ??
-			0)
-		: 0;
 	const confirmReview = (checked: boolean) => {
-		setReviewEvidence(reviewedAnswerEvidence(facts.data ?? [], stories.data ?? [], factIds, storyIds));
+		setReviewEvidence(
+			selectAnswerEvidence(evidence.data?.facts ?? [], evidence.data?.stories ?? [], factIds, storyIds),
+		);
 		setReviewed(checked);
 	};
-	const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]);
 	const title =
 		mode === "list"
 			? t`Use a saved answer`
@@ -182,36 +339,11 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 
 	return (
 		<>
-			{renderActions ? (
-				renderActions((mode) => open(mode))
-			) : (
-				<div className="flex flex-wrap gap-2">
-					{current && (
-						<Button
-							size="sm"
-							variant="ghost"
-							disabled={disabled || !current.question.trim() || !current.answer.trim()}
-							onClick={() => open("save")}
-						>
-							<Trans>Save for other applications</Trans>
-						</Button>
-					)}
-					<Button
-						variant="link"
-						className="h-auto p-0 text-sm/5 text-accent-text"
-						disabled={disabled}
-						onClick={() => open("list")}
-					>
-						<Trans>Use a saved answer</Trans>
-					</Button>
-					{relevant > 0 && (
-						<span className="self-center text-xs text-ink-2">
-							{plural(relevant, { one: "# relevant reviewed answer", other: "# relevant reviewed answers" })}
-						</span>
-					)}
-				</div>
-			)}
-			<Sheet open={mode === "list"} onOpenChange={(value) => !value && setMode(null)}>
+			<Sheet
+				open={visible && mode === "list"}
+				onOpenChange={(value) => !value && setMode(null)}
+				onOpenChangeComplete={onClosingComplete}
+			>
 				<SheetContent closeLabel={t`Close`} className="w-[440px] max-w-[calc(100vw-16px)] gap-0 overflow-y-auto p-6">
 					<header className="mb-4 flex items-center gap-3 pe-8">
 						<SheetTitle className="flex-1">{title}</SheetTitle>
@@ -331,7 +463,8 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 			</Sheet>
 
 			<Dialog
-				open={mode !== null && mode !== "list"}
+				open={visible && mode !== "list"}
+				onOpenChangeComplete={onClosingComplete}
 				onOpenChange={(value) => {
 					if (!value && !busy) setMode(null);
 				}}
@@ -411,33 +544,29 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 									<p className="t-label">
 										<Trans>Backed by</Trans>
 									</p>
-									{(facts.data ?? [])
-										.filter((fact) => selected?.evidence.some((ref) => ref.kind === "fact" && ref.id === fact.id))
-										.map((fact) => (
-											<span
-												key={fact.id}
-												className="inline-flex items-start gap-1.5 rounded-sm border border-line-2 px-2 py-1 text-xs/4 font-medium"
-											>
-												<Icon name="link-simple-horizontal" size={14} className="mt-px shrink-0" />
-												{fact.text}
-											</span>
-										))}
-									{(stories.data ?? [])
-										.filter((story) => selected?.storyIds.includes(story.id))
-										.map((story) => (
-											<p key={story.id}>
-												{[
-													story.data.title,
-													story.data.situation,
-													story.data.task,
-													story.data.action,
-													story.data.result,
-													story.data.reflection,
-												]
-													.filter(Boolean)
-													.join("\n")}
-											</p>
-										))}
+									{(evidence.data?.facts ?? []).map((fact) => (
+										<span
+											key={fact.id}
+											className="inline-flex items-start gap-1.5 rounded-sm border border-line-2 px-2 py-1 text-xs/4 font-medium"
+										>
+											<Icon name="link-simple-horizontal" size={14} className="mt-px shrink-0" />
+											{fact.text}
+										</span>
+									))}
+									{(evidence.data?.stories ?? []).map((story) => (
+										<p key={story.id}>
+											{[
+												story.data.title,
+												story.data.situation,
+												story.data.task,
+												story.data.action,
+												story.data.result,
+												story.data.reflection,
+											]
+												.filter(Boolean)
+												.join("\n")}
+										</p>
+									))}
 									{selected && (
 										<p className="text-xs/4 text-ink-3">{t`Written for ${selected.employer} on ${i18n.date(selected.createdAt, { day: "numeric", month: "short" })}. Saving sends nothing to AI and doesn't change Knowledge.`}</p>
 									)}
@@ -474,37 +603,7 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 									<p>
 										<Trans>Supporting Knowledge facts and stories</Trans>
 									</p>
-									{availableFacts.map((fact) => (
-										<label key={fact.id} htmlFor={`${fieldId}-fact-${fact.id}`} className="flex gap-2">
-											<Checkbox
-												id={`${fieldId}-fact-${fact.id}`}
-												checked={factIds.includes(fact.id)}
-												onCheckedChange={() => change(() => setFactIds(toggle(factIds, fact.id)))}
-											/>
-											{fact.text}
-										</label>
-									))}
-									{availableStories.map((story) => (
-										<label key={story.id} htmlFor={`${fieldId}-story-${story.id}`} className="flex gap-2">
-											<Checkbox
-												id={`${fieldId}-story-${story.id}`}
-												checked={storyIds.includes(story.id)}
-												onCheckedChange={() => change(() => setStoryIds(toggle(storyIds, story.id)))}
-											/>
-											{story.data.title}
-											<span className="text-xs whitespace-pre-wrap">
-												{[
-													story.data.situation,
-													story.data.task,
-													story.data.action,
-													story.data.result,
-													story.data.reflection,
-												]
-													.filter(Boolean)
-													.join("\n")}
-											</span>
-										</label>
-									))}
+									{options}
 									{missingFacts.map((id) => (
 										<Button
 											key={id}
@@ -549,12 +648,9 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 										!reviewed ||
 										!answer.trim() ||
 										!question.trim() ||
+										(needsEvidence && (evidence.isPending || evidence.isError)) ||
 										(mode !== "reuse" &&
-											(facts.isPending ||
-												stories.isPending ||
-												facts.isError ||
-												stories.isError ||
-												missingFacts.length > 0 ||
+											(missingFacts.length > 0 ||
 												missingStories.length > 0 ||
 												(scope === "reusable" && !noEmployerWording)))
 									}

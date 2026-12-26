@@ -17,7 +17,7 @@ const config: ExpoConfig = {
 	platforms: ["ios", "android"],
 	scheme: id,
 	owner: "reactive-resume",
-	version: "1.0.2",
+	version: "1.0.3",
 	icon: "./assets/icon.png",
 	orientation: "default",
 	userInterfaceStyle: "automatic",

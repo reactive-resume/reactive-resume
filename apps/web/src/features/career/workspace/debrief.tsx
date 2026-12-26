@@ -18,9 +18,10 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { cn } from "@reactive-resume/utils/style";
-import { latest, useDefaultProvider, useGenerate, useSavedItems, useTicks } from "../hooks";
+import { latest, useDefaultProvider, useGenerate, useSavedItems, useWorkspace, workspaceTicks } from "../hooks";
+import { refreshFactSources } from "../knowledge/refresh";
 import { FilterChip, MemoryProposal, tabLabel, useCareerTime, GenerateNotice, Working, workingSteps } from "../shared";
-import { AiNotice } from "./fit";
+import { AiNotice } from "./ai-notice";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -55,7 +56,8 @@ const afterRound = (kind: InterviewKind | undefined) =>
 
 export function DebriefTab({ application, version, now, go, interview }: WorkspaceTabProps) {
 	const saved = useSavedItems(application.id);
-	const { provider } = useDefaultProvider();
+	const connection = useDefaultProvider();
+	const { provider } = connection;
 	const time = useCareerTime();
 	const [fresh, setFresh] = useState<Review | null>(null);
 	const [newQuestion, setNewQuestion] = useState(0);
@@ -68,7 +70,6 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 	const plan = viewing ?? fresh ?? latest(saved.data, "debrief");
 	// A debrief is written after the round: before it starts, the form waits, and Interview prep is the place to go.
 	const upcoming = !viewing && !forRound && round && +new Date(round.at) > +now ? round : undefined;
-	const connection = useDefaultProvider();
 	const nextRound = interview && interview.id !== round?.id && +new Date(interview.at) > +now ? interview : undefined;
 	if (upcoming)
 		return (
@@ -428,7 +429,7 @@ function ReviewCard({ application, review, readOnly }: ReviewCardProps) {
 	const save = useMutation({
 		...orpc.career.saveFact.mutationOptions(),
 		onSuccess: (fact) => {
-			void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+			void refreshFactSources(queryClient);
 			if (!fact) {
 				toast.add({ description: t`You forgot this before, so it wasn't saved again.` });
 				setDismissed(true);
@@ -558,7 +559,7 @@ type WeekPlanProps = { application: Application; review: Review; now: Date; read
 
 function WeekPlan({ application, review, now, readOnly }: WeekPlanProps) {
 	const { format, timeZone } = useCareerTime();
-	const ticks = useTicks(application.id, `week:${review.id}`);
+	const ticks = workspaceTicks(useWorkspace(application.id), `week:${review.id}`);
 	const rows = review.data.plan.map((row, index) => ({
 		...row,
 		key: String(index),

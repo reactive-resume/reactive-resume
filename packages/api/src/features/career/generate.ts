@@ -150,7 +150,7 @@ export async function generateCareer(input: GenerateInput) {
 			message: "The scheduled AI connection changed. Review and enable the schedule again.",
 		});
 	const usage = createAiUsage(input.userId, task.task, provider, (reader) => assertCurrent(reader));
-	const model = getModel({
+	const model = await getModel({
 		usage,
 		provider: provider.provider,
 		model: provider.model,

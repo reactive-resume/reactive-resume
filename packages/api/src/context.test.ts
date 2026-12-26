@@ -4,6 +4,7 @@ import { createProcedureClient } from "@orpc/server";
 import { env } from "@reactive-resume/env/server";
 
 const authMock = vi.hoisted(() => ({
+	$context: Promise.resolve<{ secondaryStorage?: object }>({}),
 	api: {
 		getSession: vi.fn(),
 		verifyApiKey: vi.fn(),
@@ -41,6 +42,7 @@ const setupDbResolves = (userResult: unknown) => {
 };
 
 const reset = () => {
+	authMock.$context = Promise.resolve({});
 	authMock.api.getSession.mockReset();
 	authMock.api.verifyApiKey.mockReset();
 	verifyOAuthTokenMock.mockReset();
@@ -298,5 +300,84 @@ describe("per-item account binding", () => {
 	it("does not block a read item carrying another page's account", async () => {
 		reset();
 		await expect(itemOperation("bob", "alice", "GET")(undefined)).resolves.toBe("executed");
+	});
+});
+
+describe("fresh cookie user lookups", () => {
+	const headers = new Headers({ cookie: "session=test" });
+
+	it("uses an uncached session's joined active user and observes a ban on the next request", async () => {
+		reset();
+		const user = { id: "owner", banned: false };
+		authMock.api.getSession.mockResolvedValueOnce({ user });
+		await expect(resolveUserFromRequestHeaders(headers)).resolves.toEqual(user);
+		expect(authMock.api.getSession).toHaveBeenCalledWith({ headers, query: { disableCookieCache: true } });
+		expect(dbMock.select).not.toHaveBeenCalled();
+
+		const blocked = { ...user, banned: true, banExpires: null };
+		authMock.api.getSession.mockResolvedValueOnce({ user: blocked });
+		setupDbResolves(blocked);
+		await expect(resolveUserFromRequestHeaders(headers)).resolves.toBeNull();
+		expect(dbMock.select).toHaveBeenCalledOnce();
+	});
+
+	it("checks the database if a session could be from secondary storage", async () => {
+		reset();
+		authMock.$context = Promise.resolve({ secondaryStorage: {} });
+		authMock.api.getSession.mockResolvedValueOnce({ user: { id: "owner", banned: false } });
+		setupDbResolves({ id: "owner", banned: true, banExpires: new Date("2999-01-01") });
+		await expect(resolveUserFromRequestHeaders(headers)).resolves.toBeNull();
+		expect(dbMock.select).toHaveBeenCalledOnce();
+	});
+
+	it("still recognizes expired bans", async () => {
+		reset();
+		const user = { id: "owner", banned: true, banExpires: new Date("2000-01-01") };
+		authMock.api.getSession.mockResolvedValueOnce({ user });
+		setupDbResolves(user);
+		await expect(resolveUserFromRequestHeaders(headers)).resolves.toEqual(user);
+	});
+});
+
+describe("cookie authentication within an RPC batch", () => {
+	it("shares the lookup only for one envelope and still checks each item's account", async () => {
+		reset();
+		authMock.api.getSession.mockResolvedValue({ user: { id: "owner" } });
+		setupDbResolves({ id: "owner" });
+		const request = {
+			locale: "en-US" as const,
+			reqHeaders: new Headers({ cookie: "session=test" }),
+			sessionLookup: {},
+		};
+		const write = protectedProcedure.route({ method: "POST" }).handler(({ context }) => context.user.id);
+		const send = (rpcItemAccountId: string) =>
+			createProcedureClient(write, { context: { ...request, rpcItemAccountId } })(undefined);
+
+		const results = await Promise.allSettled([send("owner"), send("other"), send("owner")]);
+		expect(results).toMatchObject([
+			{ status: "fulfilled", value: "owner" },
+			{ status: "rejected", reason: { code: "CONFLICT" } },
+			{ status: "fulfilled", value: "owner" },
+		]);
+		expect(authMock.api.getSession).toHaveBeenCalledTimes(1);
+		expect(dbMock.select).toHaveBeenCalledTimes(1);
+
+		authMock.api.getSession.mockResolvedValue(null);
+		const later = createProcedureClient(write, { context: { ...request, sessionLookup: {} } });
+		await expect(later(undefined)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+		expect(authMock.api.getSession).toHaveBeenCalledTimes(2);
+	});
+
+	it("meters API key credentials separately for every operation", async () => {
+		reset();
+		authMock.api.verifyApiKey.mockResolvedValue({ valid: false });
+		const read = createProcedureClient(
+			publicProcedure.handler(() => true),
+			{
+				context: { locale: "en-US" as const, reqHeaders: new Headers({ "x-api-key": "test" }), sessionLookup: {} },
+			},
+		);
+		await Promise.all([read(undefined), read(undefined)]);
+		expect(authMock.api.verifyApiKey).toHaveBeenCalledTimes(2);
 	});
 });

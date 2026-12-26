@@ -1,10 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { broadcastAccountChange, invalidateAccountScope, subscribeAccountChange } from "./account-scope";
+import { resetEditors } from "./editor-state";
 import { useSessionRecovery } from "./session-recovery";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import { clearStoredThumbnails } from "@/features/documents/thumbnail-store";
-import { useLetterEditorStore } from "@/features/letters/store";
-import { clearResumeDrafts } from "@/features/resume/builder/draft";
 
 export { getAccountGeneration } from "./account-scope";
 
@@ -39,8 +38,7 @@ export function syncAccountDataAcrossTabs(queryClient: QueryClient) {
 
 function forgetAccountState(queryClient: QueryClient) {
 	useSessionRecovery.setState({ accountId: null });
-	clearResumeDrafts();
-	useLetterEditorStore.getState().reset();
+	resetEditors();
 	queryClient.clear();
 	useNewDocumentsStore.setState({ ids: [] });
 	for (const kind of ["localStorage", "sessionStorage"] as const) {

@@ -63,6 +63,8 @@ async function getRunnableProvider(userId: string, aiProviderId?: string) {
 	return provider;
 }
 
+const parsedResumeSchema = resumeDataSchema.extend({ aiOperationIds: aiOperationIdsSchema.optional() });
+
 export const aiRouter = {
 	usage: protectedProcedure
 		.route({
@@ -129,7 +131,7 @@ export const aiRouter = {
 		)
 		.use(aiRequestRateLimit)
 		.errors(aiErrors)
-		.output(resumeDataSchema.extend({ aiOperationIds: aiOperationIdsSchema.optional() }))
+		.output(parsedResumeSchema)
 		.handler(async ({ context, input, signal }) => {
 			try {
 				const provider = await getRunnableProvider(context.user.id, input.aiProviderId);
@@ -175,7 +177,7 @@ export const aiRouter = {
 		)
 		.use(aiRequestRateLimit)
 		.errors(aiErrors)
-		.output(resumeDataSchema.extend({ aiOperationIds: aiOperationIdsSchema.optional() }))
+		.output(parsedResumeSchema)
 		.handler(async ({ context, input, signal }) => {
 			try {
 				const provider = await getRunnableProvider(context.user.id, input.aiProviderId);

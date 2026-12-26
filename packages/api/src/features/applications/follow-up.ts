@@ -7,6 +7,44 @@ import { isCareerSchedulingEnabled } from "../career/runner";
 import { assertScheduleCapacity } from "../career/schedule-limit";
 
 type Application = typeof tables.application.$inferSelect;
+
+async function ownerTimezone(tx: DbOrTx, userId: string) {
+	const [user] = await tx
+		.select({ timezone: tables.user.timezone })
+		.from(tables.user)
+		.where(eq(tables.user.id, userId));
+	return user?.timezone ?? "UTC";
+}
+
+function followUpTime(application: Pick<Application, "followUpAt" | "followUpDateOnly">, timezone: string) {
+	const at = followUpInstant(application, timezone);
+	if (!at) throw new ORPCError("BAD_REQUEST", { message: "This follow-up date does not exist in your timezone." });
+	return at;
+}
+
+/** New imports have no previous schedule to reconcile. The importer holds the owner's lock. */
+export async function insertFollowUps(
+	tx: DbOrTx,
+	userId: string,
+	rows: (Pick<Application, "id" | "followUpDateOnly"> & {
+		followUpAt?: Date | null | undefined;
+		followUpNote?: string | null | undefined;
+	})[],
+) {
+	if (!rows.some((row) => row.followUpAt)) return;
+	const timezone = await ownerTimezone(tx, userId);
+	const enabled = isCareerSchedulingEnabled();
+	const values = rows.flatMap((row) => {
+		if (!row.followUpAt) return [];
+		const nextRunAt = followUpTime({ followUpAt: row.followUpAt, followUpDateOnly: row.followUpDateOnly }, timezone);
+		return [
+			{ userId, applicationId: row.id, kind: "follow-up", query: row.followUpNote ?? "", timezone, enabled, nextRunAt },
+		];
+	});
+	await assertScheduleCapacity(tx, userId, values.length);
+	await tx.insert(tables.careerSchedule).values(values);
+}
+
 /** Caller holds user → application locks. Application fields own the follow-up; schedule is its delivery index. */
 export async function syncFollowUp(
 	tx: DbOrTx,
@@ -27,16 +65,8 @@ export async function syncFollowUp(
 		.for("update");
 	const [current, ...duplicates] = rows;
 	let timezone = application.followUpDateOnly ? undefined : (options?.timezone ?? rows[0]?.timezone);
-	if (!timezone) {
-		const [user] = await tx
-			.select({ timezone: tables.user.timezone })
-			.from(tables.user)
-			.where(eq(tables.user.id, application.userId));
-		timezone = user?.timezone ?? "UTC";
-	}
-	const at = followUpInstant(application, timezone);
-	if (application.followUpAt && !at)
-		throw new ORPCError("BAD_REQUEST", { message: "This follow-up date does not exist in your timezone." });
+	timezone ||= await ownerTimezone(tx, application.userId);
+	const at = application.followUpAt ? followUpTime(application, timezone) : null;
 
 	const ids = rows.map((row) => row.id);
 	const changed = !current || current.nextRunAt.getTime() !== at?.getTime();

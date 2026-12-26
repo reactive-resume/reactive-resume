@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/server";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { createPublicResumePdf } from "./public-pdf";
 
@@ -224,6 +225,45 @@ describe("createPublicResumePdf", () => {
 
 		expect(await result.body?.text()).toBe("%PDF");
 		expect(mocks.files.size).toBe(0);
+	});
+
+	it("checks each visitor, then shares a cold render even while the first budget check is pending", async () => {
+		found(buildResume());
+		const gate = Promise.withResolvers<void>();
+		mocks.consume.mockReturnValue(gate.promise);
+		const visitors = Array.from({ length: 8 }, (_, index) =>
+			createPublicResumePdf({ ...input, trustedClient: `192.0.2.${index + 1}` }),
+		);
+		await vi.waitFor(() => expect(mocks.consume).toHaveBeenCalled());
+		gate.resolve();
+		const files = await Promise.all(visitors);
+		expect(mocks.resolveAuthentication).toHaveBeenCalledTimes(visitors.length);
+		expect(mocks.renderPdf).toHaveBeenCalledOnce();
+		expect(mocks.consume).toHaveBeenCalledOnce();
+		expect(await Promise.all(files.map((file) => file.body?.text()))).toEqual(Array.from({ length: 8 }, () => "%PDF"));
+	});
+
+	it("keeps a quota denial local to its visitor and lets a waiting visitor render", async () => {
+		found(buildResume());
+		const gate = Promise.withResolvers<void>();
+		mocks.consume.mockReturnValueOnce(gate.promise);
+		const denied = createPublicResumePdf(input);
+		await vi.waitFor(() => expect(mocks.consume).toHaveBeenCalledOnce());
+		const other = createPublicResumePdf({ ...input, trustedClient: "192.0.2.35" });
+		await vi.waitFor(() => expect(mocks.resolveAuthentication).toHaveBeenCalledTimes(2));
+		gate.reject(new ORPCError("RATE_LIMIT_EXCEEDED", { status: 429 }));
+		await expect(denied).rejects.toMatchObject({ status: 429 });
+		expect(await (await other).body?.text()).toBe("%PDF");
+		expect(mocks.consume).toHaveBeenLastCalledWith({ trustedClient: "192.0.2.35", resumeId: "resume-1" });
+		expect(mocks.renderPdf).toHaveBeenCalledOnce();
+	});
+
+	it("clears a failed render so the next visit can retry", async () => {
+		found(buildResume());
+		mocks.renderPdf.mockRejectedValueOnce(new Error("Font offline"));
+		await expect(createPublicResumePdf(input)).rejects.toThrow("Font offline");
+		expect(await (await createPublicResumePdf(input)).body?.text()).toBe("%PDF");
+		expect(mocks.renderPdf).toHaveBeenCalledTimes(2);
 	});
 
 	it("renders a resume once per version: repeat visits get the stored file without spending the render budget", async () => {

@@ -59,6 +59,9 @@ it("keeps editor list markers in the Word export used by API and native clients"
 	expect(plainParagraph).not.toContain("<w:numPr>");
 	expect(plainParagraph).not.toContain("ListParagraph");
 	expect(xml.match(/<w:numPr>/g)).toHaveLength(2);
+	// docx resolves bullet references to numeric IDs when it packs the document.
+	expect(xml.match(/<w:numId w:val="1"\/>/g)).toHaveLength(2);
+	expect(strFromU8(numberingXml)).toContain('<w:num w:numId="1">');
 	expect(xml).toContain("Editor bullet");
 	expect(xml).toContain("Plain bullet");
 	expect(strFromU8(numberingXml)).toContain('<w:numFmt w:val="bullet"/>');
@@ -147,6 +150,29 @@ it.each(["docx", "odt"] as const)(
 		expect(getLetter).toHaveBeenCalledWith({ id: "letter-1", userId: "owner" });
 	},
 );
+
+it("preserves standalone sender and letter content in md for API exports", async () => {
+	// getById returns resolved style for linked senders and stored style for copied senders.
+	for (const senderLinked of [true, false]) {
+		const letter = letterFixture(senderLinked);
+		getLetter.mockResolvedValue(letter);
+		const response = await call(documentExports.letter, { id: letter.id, format: "md" }, { context });
+		const text = await response.body.text();
+		for (const value of [
+			"ada@example.com",
+			"Analytical Engineer",
+			"+44 1234 567890",
+			"London",
+			"Portfolio",
+			"Ada on GitHub",
+		]) {
+			expect(text).toContain(value);
+		}
+		expect(text.split("Ada Lovelace")).toHaveLength(3); // Header and automatic signature.
+		expect(text).toContain("Dear Dana,\n\nI build analytical engines.\n\nKind regards,\nAda Lovelace");
+		expect(text).not.toContain("## Engine letter"); // No cover-letter section heading.
+	}
+});
 
 it.each(["docx", "odt"] as const)("keeps absent sender fields absent in standalone %s", async (format) => {
 	const letter = letterFixture();

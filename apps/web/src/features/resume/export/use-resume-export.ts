@@ -18,11 +18,13 @@ import { getLostCharactersMessage, getReadableErrorMessage } from "@/libs/error-
 const loadDocx = () => import("@reactive-resume/docx");
 const loadOdt = () => import("@reactive-resume/odt");
 
-/** Starts loading the DOCX and ODT builders, for controls that lead to those formats. */
-export const preloadDocumentExport = () => {
-	void loadDocx();
-	void loadOdt();
-	void import("@reactive-resume/pdf/section-title");
+/** Load just the chosen writer. A failed speculative request can still be retried on download. */
+export const preloadDocumentExport = (format: string) => {
+	if (format === "docx") void loadDocx().catch(() => {});
+	if (format === "odt") void loadOdt().catch(() => {});
+	if (format === "docx" || format === "odt" || format === "md") {
+		void import("@reactive-resume/pdf/section-title").catch(() => {});
+	}
 };
 
 type ExportableResume = {
@@ -64,8 +66,8 @@ export async function createExportFile(
 	// Section titles are stored empty by default; DOCX, ODT and Markdown use the PDF's localized headings.
 	const { getResumeSectionTitle } = await import("@reactive-resume/pdf/section-title");
 	const resolveTitle = (sectionId: string) => getResumeSectionTitle(data, sectionId);
-	if (format === "md") return new Blob([buildMarkdown(data, resolveTitle)], { type: "text/markdown" });
 	const renderOptions = target === "cover-letter" ? options : undefined;
+	if (format === "md") return new Blob([buildMarkdown(data, resolveTitle, renderOptions)], { type: "text/markdown" });
 	if (format === "odt") return (await loadOdt()).buildOdt(data, resolveTitle, renderOptions);
 	return (await loadDocx()).buildDocx(data, resolveTitle, renderOptions);
 }
@@ -94,10 +96,12 @@ function printPdf(blob: Blob) {
 }
 
 /** One-click exports that report their own progress and failures in toasts (the bar, ⌘P). */
-export function useResumeExport(resume: ExportableResume) {
+export function useResumeExport(readResume: () => ExportableResume | undefined) {
 	const [isExporting, setIsExporting] = useState(false);
 
 	const onDownloadPDF = async () => {
+		const resume = readResume();
+		if (!resume) return;
 		const toastId = toast.add({
 			type: "loading",
 			description: t`Generating PDF…`,
@@ -117,6 +121,8 @@ export function useResumeExport(resume: ExportableResume) {
 	};
 
 	const onPrint = async () => {
+		const resume = readResume();
+		if (!resume) return;
 		const toastId = toast.add({ type: "loading", description: t`Preparing resume for printing…` });
 		setIsExporting(true);
 		try {

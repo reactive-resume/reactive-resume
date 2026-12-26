@@ -10,15 +10,18 @@ const pool = vi.hoisted(() => ({
 const database = vi.hoisted(() => ({ pool: undefined as unknown }));
 
 vi.mock("@reactive-resume/db/client", () => ({ getPool: () => database.pool ?? pool }));
+const coordination = vi.hoisted(() => ({ getCoordination: vi.fn() }));
+vi.mock("@reactive-resume/db/coordination", () => coordination);
 const redis = vi.hoisted(() => ({ getRedis: vi.fn(), publish: vi.fn(), duplicate: vi.fn() }));
 vi.mock("@reactive-resume/db/redis", () => ({
 	getRedis: redis.getRedis,
-	redisKey: (key: string) => `reactive-resume:preview:${key}`,
+	redisKey: (...parts: string[]) => ["reactive-resume", "preview", ...parts].join(":"),
 }));
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	redis.getRedis.mockReturnValue(null);
+	coordination.getCoordination.mockReturnValue(undefined);
 });
 
 const { publishResumeUpdated, subscribeResumeUpdated } = await import("./events");
@@ -32,6 +35,33 @@ const exampleEvent = {
 };
 
 describe("publishResumeUpdated", () => {
+	it("publishes distinct events in one PostgreSQL statement and skips empty batches", async () => {
+		const pair = [exampleEvent, { ...exampleEvent, resumeId: "r2" }];
+		await publishResumeUpdated([]);
+		await publishResumeUpdated(pair);
+		expect(pool.query).toHaveBeenCalledOnce();
+		expect(pool.query).toHaveBeenCalledWith(expect.stringContaining("unnest($2::text[])"), [
+			"resume_updated",
+			pair.map((event) => JSON.stringify(event)),
+		]);
+	});
+
+	it("uses one Redis pipeline and reports command failures without retrying successful publishes", async () => {
+		const exec = vi.fn().mockResolvedValue([
+			[null, 1],
+			[new Error("failed publish"), null],
+		]);
+		const publish = vi.fn();
+		redis.getRedis.mockReturnValue({ pipeline: () => ({ publish, exec }) });
+		const pair = [exampleEvent, { ...exampleEvent, resumeId: "r2" }];
+		await expect(publishResumeUpdated(pair)).rejects.toThrow("failed publish");
+		expect(exec).toHaveBeenCalledOnce();
+		expect(publish.mock.calls).toEqual(
+			pair.map((event) => ["reactive-resume:preview:resume_updated", JSON.stringify(event)]),
+		);
+		expect(pool.query).not.toHaveBeenCalled();
+	});
+
 	it("publishes through namespaced Redis when configured without querying Postgres", async () => {
 		redis.getRedis.mockReturnValue(redis);
 		await publishResumeUpdated(exampleEvent);
@@ -125,6 +155,69 @@ const makeFakeClient = () => {
 };
 
 describe("subscribeResumeUpdated", () => {
+	it("parses each notification once and routes it to matching tabs only", async () => {
+		const client = makeFakeClient();
+		pool.connect.mockResolvedValueOnce(client);
+		const stop = new AbortController();
+		const event = { ...exampleEvent, userId: "owner:one", resumeId: "error" };
+		const separate = { ...exampleEvent, userId: "owner", resumeId: "one:error" };
+		const tabs = [event, event, separate].map(({ userId, resumeId }) =>
+			subscribeResumeUpdated({ userId, resumeId, signal: stop.signal }),
+		);
+		const pending = tabs.map((tab) => tab.next());
+		await vi.waitFor(() => expect(client.query).toHaveBeenCalledWith("LISTEN resume_updated"));
+
+		const payload = JSON.stringify(event);
+		const parse = vi.spyOn(JSON, "parse");
+		try {
+			client.__notify("resume_updated", JSON.stringify({ ...event, userId: "other" }));
+			client.__notify("resume_updated", payload);
+			client.__notify("resume_updated", JSON.stringify(separate));
+			const values = (await Promise.all(pending)).map((item) => item.value);
+			expect(values).toEqual([event, event, separate]);
+			expect(values[0]).not.toBe(values[1]);
+			expect(parse.mock.calls.filter(([source]) => source === payload)).toHaveLength(1);
+		} finally {
+			parse.mockRestore();
+			stop.abort();
+			await Promise.all(tabs.map((tab) => tab.return()));
+		}
+		expect(client.release).toHaveBeenCalledTimes(1);
+	});
+
+	it("drops updates queued for a tab that has disconnected", async () => {
+		const subscriber = makeSubscriber();
+		redis.getRedis.mockReturnValue(redis);
+		redis.duplicate.mockReturnValue(subscriber);
+		const controller = new AbortController();
+		const stream = subscribeResumeUpdated({ resumeId: "r1", userId: "u1", signal: controller.signal });
+		const first = stream.next();
+		for (let index = 0; index < 3; index++) {
+			subscriber.send("reactive-resume:preview:resume_updated", JSON.stringify(exampleEvent));
+		}
+		expect((await first).value).toEqual(exampleEvent);
+		controller.abort();
+		expect((await stream.next()).done).toBe(true);
+		expect(subscriber.disconnect).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps checking the document and owner on per-document platform channels", async () => {
+		const subscribe = vi.fn(async function* () {
+			yield "not json";
+			yield JSON.stringify({ ...exampleEvent, userId: "other" });
+			yield JSON.stringify({ ...exampleEvent, resumeId: "other" });
+			yield JSON.stringify(exampleEvent);
+		});
+		coordination.getCoordination.mockReturnValue({ subscribe });
+		const signal = new AbortController().signal;
+		const stream = subscribeResumeUpdated({ resumeId: "r1", userId: "u1", signal });
+		expect((await stream.next()).value).toEqual(exampleEvent);
+		expect((await stream.next()).done).toBe(true);
+		expect(subscribe).toHaveBeenCalledWith("reactive-resume:preview:resume_updated:r1", signal);
+		expect(pool.connect).not.toHaveBeenCalled();
+		expect(redis.getRedis).not.toHaveBeenCalled();
+	});
+
 	it.each(["postgres", "redis"] as const)(
 		"preserves %s connection errors during setup for every subscriber",
 		async (backend) => {

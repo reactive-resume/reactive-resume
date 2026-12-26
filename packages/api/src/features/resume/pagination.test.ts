@@ -27,13 +27,30 @@ it("paginates the owner's filtered list without changing legacy array responses"
 		createdAt: new Date(),
 		updatedAt: new Date(),
 	}));
-	list.mockResolvedValue(rows);
+	list.mockResolvedValueOnce({ items: rows.slice(1, 2), total: rows.length }).mockResolvedValueOnce({
+		items: rows,
+		total: rows.length,
+	});
 	const resHeaders = new Headers();
 	const context = { locale: "en-US" as const, reqHeaders: new Headers(), resHeaders };
 	const result = await call(crudRouter.list, { tags: ["engineering"], limit: 1, offset: 1 }, { context });
 	expect(result.map((row) => row.id)).toEqual(["b"]);
 	expect(resHeaders.get("X-Total-Count")).toBe("3");
-	expect(list).toHaveBeenCalledWith({ userId: "owner", tags: ["engineering"], sort: "lastUpdatedAt" });
-	expect(await call(crudRouter.list, {}, { context })).toEqual(rows);
+	expect(resHeaders.get("X-Limit")).toBe("1");
+	expect(resHeaders.get("X-Offset")).toBe("1");
+	expect(list).toHaveBeenCalledWith({
+		userId: "owner",
+		tags: ["engineering"],
+		sort: "lastUpdatedAt",
+		limit: 1,
+		offset: 1,
+	});
+	const legacy = { ...context, resHeaders: new Headers() };
+	expect(await call(crudRouter.list, {}, { context: legacy })).toEqual(rows);
+	expect(list).toHaveBeenLastCalledWith({ userId: "owner", tags: [], sort: "lastUpdatedAt" });
+	expect(legacy.resHeaders.get("X-Total-Count")).toBe("3");
+	expect(legacy.resHeaders.has("X-Limit")).toBe(false);
+	expect(legacy.resHeaders.has("X-Offset")).toBe(false);
 	await expect(call(crudRouter.list, { limit: 101 }, { context })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+	expect(list).toHaveBeenCalledTimes(2);
 });

@@ -1,4 +1,5 @@
 import type { CoverLetterListInput, CoverLetterUpdateInput } from "../../dto/cover-letter";
+import type { DocumentRead } from "../documents/batch-read";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type {
 	CoverLetter,
@@ -18,7 +19,6 @@ import {
 	coverLetterDocumentSchema,
 	coverLetterSchema,
 } from "@reactive-resume/schema/cover-letter/data";
-import { resumeDataSchema } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { coverLetterDto } from "../../dto/cover-letter";
 import {
@@ -28,7 +28,8 @@ import {
 } from "../agent/proposal-applications";
 import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { activeApplications } from "../applications/access";
-import { isLive } from "../documents/live";
+import { createDocumentRead } from "../documents/batch-read";
+import { isLive, readableByOwner } from "../documents/live";
 import { suggestDuplicateName } from "../documents/naming";
 import { lockUser } from "../documents/ownership";
 import { resumeService } from "../resume/service";
@@ -61,21 +62,19 @@ function toLetter(row: typeof schema.coverLetter.$inferSelect): CoverLetter {
 	return letter.sourceResumeId ? letter : { ...letter, senderLinked: false, designLinked: false };
 }
 
+const readLetter = createDocumentRead((reader, userId, ids) =>
+	reader
+		.select()
+		.from(schema.coverLetter)
+		.where(readableByOwner(schema.coverLetter, userId, ids)),
+);
+
 /**
  * The stored letter, with the copies in `style` as they are. Letters in Trash stay readable for their thumbnails;
  * archived letters read as not found until they are unarchived.
  */
-async function getRow(input: OwnedId, reader: DbOrTx = db): Promise<CoverLetter> {
-	const [row] = await reader
-		.select()
-		.from(schema.coverLetter)
-		.where(
-			and(
-				eq(schema.coverLetter.id, input.id),
-				eq(schema.coverLetter.userId, input.userId),
-				isNull(schema.coverLetter.archivedAt),
-			),
-		);
+async function getRow(input: DocumentRead, reader: DbOrTx = db): Promise<CoverLetter> {
+	const row = await readLetter(input, reader);
 	if (!row) throw new ORPCError("NOT_FOUND");
 	return toLetter(row);
 }
@@ -84,13 +83,25 @@ async function getRow(input: OwnedId, reader: DbOrTx = db): Promise<CoverLetter>
  * A letter as it reads now: linked sender details and design come from its source resume as the resume is today.
  * If the resume is gone, the copies the letter keeps stand in.
  */
-async function resolveLinks(stored: CoverLetter, userId: string, reader: DbOrTx = db): Promise<CoverLetter> {
+async function resolveLinks(
+	stored: CoverLetter,
+	userId: string,
+	reader: DbOrTx = db,
+	batch?: object,
+): Promise<CoverLetter> {
 	const letter = { ...stored, aiUsage: await readAiUsage(userId, stored.aiOperationIds ?? [], reader) };
 	if (!(letter.senderLinked || letter.designLinked) || !letter.sourceResumeId) return letter;
 
 	let linked: CoverLetterStyle;
 	try {
-		linked = await getResumeStyle(userId, letter.sourceResumeId, letter.style.sectionId, letter.style.itemId, reader);
+		linked = await getResumeStyle(
+			userId,
+			letter.sourceResumeId,
+			letter.style.sectionId,
+			letter.style.itemId,
+			reader,
+			batch,
+		);
 	} catch {
 		return letter;
 	}
@@ -113,8 +124,8 @@ async function resolveLinks(stored: CoverLetter, userId: string, reader: DbOrTx 
 	};
 }
 
-async function getById(input: OwnedId, reader: DbOrTx = db): Promise<CoverLetter> {
-	return resolveLinks(await getRow(input, reader), input.userId, reader);
+async function getById(input: DocumentRead, reader: DbOrTx = db): Promise<CoverLetter> {
+	return resolveLinks(await getRow(input, reader), input.userId, reader, input.batch);
 }
 
 /** Today as YYYY-MM-DD, the date a new letter starts with. */
@@ -126,9 +137,10 @@ async function getResumeStyle(
 	sectionId?: string,
 	itemId?: string,
 	reader: DbOrTx = db,
+	batch?: object,
 ) {
 	const data = resumeId
-		? resumeDataSchema.parse((await resumeService.getById({ userId, id: resumeId }, reader)).data)
+		? (await resumeService.getById({ userId, id: resumeId, batch }, reader)).data
 		: defaultResumeData;
 	return copyCoverLetterStyle(data, sectionId, itemId);
 }
@@ -800,6 +812,12 @@ export const coverLetterService = {
 	export: async (input: OwnedId): Promise<CoverLetterDocument> => {
 		const letter = await getById(input);
 		return coverLetterDocumentSchema.parse({ ...letter, format: "reactive-resume-cover-letter", version: 1 });
+	},
+	/** Every cover letter owned by the account, including trashed and archived ones, for the data export. */
+	exportData: async (userId: string): Promise<CoverLetter[]> => {
+		const rows = await db.select().from(schema.coverLetter).where(eq(schema.coverLetter.userId, userId));
+		const batch = {};
+		return Promise.all(rows.map((row) => resolveLinks(toLetter(row), userId, db, batch)));
 	},
 	/** "Name this version": a named version of the letter as it is now. */
 	createVersion: async (input: OwnedId & { name: string }) => {

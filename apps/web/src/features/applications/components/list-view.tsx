@@ -13,7 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -40,13 +40,13 @@ import {
 import { offerHintFor, useOfferHints } from "../queries";
 import { getStageLabel, PIPELINE } from "../stages";
 import {
-	useApplicationActions,
+	useLogFollowUp,
 	useInvalidateApplications,
 	useMoveWithUndo,
 	useTrashWithUndo,
 } from "../use-application-actions";
 import { useApplicationLanes } from "../use-application-lanes";
-import { ApplicationActionsMenu, ClosedLaneItems, LaneDot } from "./application-actions-menu";
+import { ApplicationActionsMenu, ApplicationMenuGroup, ClosedLaneItems, LaneDot } from "./application-actions-menu";
 import { TagChips } from "./tag-chips";
 import {
 	DataTable,
@@ -60,6 +60,7 @@ import { IconTile, List, ListRow, revealOnRowClassName, rowLinkClassName } from 
 import { SelectionBar } from "@/components/calm/selection-bar";
 import { StageDot } from "@/components/calm/stage-dot";
 import { useCareerTime, useNow } from "@/features/career/shared";
+import { getRelativeTimeFormatter } from "@/libs/formatters";
 import { orpc } from "@/libs/orpc/client";
 
 type SortKey = "company" | "next" | "updated";
@@ -83,11 +84,8 @@ const compareValues = (a: SortValue, b: SortValue, aId: string, bId: string, dir
 	return sign * (Number(a) - Number(b));
 };
 
-/** "OH" for Orbital Health, "PC" for Parcel & Co., "LU" for Lumen: the one monogram rule people use too. */
-export const companyInitials = getInitials;
-
 const relativeDay = (days: number, locale: string) => {
-	const text = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+	const text = getRelativeTimeFormatter(locale).format(days, "day");
 	return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 };
 
@@ -114,15 +112,15 @@ type ListViewProps = {
  */
 export function ApplicationList({ applications, showClosed, onTagSelect, footer }: ListViewProps) {
 	const breakpoint = useBreakpoint();
-	const { timeZone } = useCareerTime();
+	const { timeZone, relative } = useCareerTime();
 	const phone = breakpoint === "mobile";
 	const { lanes, isPending: lanesPending, error: lanesError } = useApplicationLanes();
 	const moveWithUndo = useMoveWithUndo();
-	const { logFollowUp } = useApplicationActions();
+	const logFollowUp = useLogFollowUp();
 	const rowLinks = useRef(new Map<string, HTMLAnchorElement>());
 	const restoreFocus = useRef<string | null>(null);
 	const now = useNow();
-	const hints = useOfferHints();
+	const hints = useOfferHints(applications.some((application) => application.status === "offer"));
 	// Next step first: what's dated soonest, then whatever has waited longest in its stage.
 	const [sort, setSort] = useState<Sort>({ key: "next", direction: "asc" });
 	const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
@@ -193,6 +191,8 @@ export function ApplicationList({ applications, showClosed, onTagSelect, footer 
 			return next;
 		});
 
+	const listRef = useRowHotkeys({ step, move, followedUp, toggleRow });
+
 	const sortBy = (key: SortKey) =>
 		setSort((current) =>
 			current.key === key
@@ -219,17 +219,17 @@ export function ApplicationList({ applications, showClosed, onTagSelect, footer 
 		<ApplicationRow
 			key={application.id}
 			application={application}
-			lane={getDisplayLane(lanes, application)}
+			lanes={lanes}
+			hint={offerHintFor(hints, application.id)}
+			now={now}
+			timeZone={timeZone}
+			relative={relative}
 			phone={phone}
 			wide={breakpoint === "desktop" || breakpoint === "wide"}
-			selecting={selecting}
 			checked={checked.has(application.id)}
 			onCheck={toggleRow}
 			onTagSelect={onTagSelect}
 			rowRef={rowRef}
-			onStep={step}
-			onMove={move}
-			onFollowUp={followedUp}
 		/>
 	);
 
@@ -244,69 +244,73 @@ export function ApplicationList({ applications, showClosed, onTagSelect, footer 
 
 	return (
 		<>
-			{phone ? (
-				<>
-					<List className="mt-3">{open.map(row)}</List>
-					{closed.length > 0 && (
-						<>
-							<h2 className="flex items-baseline gap-2.5 pt-4 pb-1 text-sm font-semibold">{closedHeading}</h2>
-							<List>{closed.map(row)}</List>
-						</>
-					)}
-				</>
-			) : (
-				<DataTable
-					aria-label={t`Applications`}
-					columns={breakpoint === "tablet" ? COLUMNS.narrow : COLUMNS.full}
-					className="mt-3"
-				>
-					<DataTableHead>
-						<DataTableRow variant="header" className="group/row">
-							<DataTableHeaderCell className="justify-center">
-								<Checkbox
-									checked={ordered.length > 0 && checkedIds.length === ordered.length}
-									indeterminate={selecting && checkedIds.length < ordered.length}
-									disabled={ordered.length === 0}
-									onCheckedChange={(on) =>
-										setChecked(on ? new Set(ordered.map((application) => application.id)) : new Set())
-									}
-									aria-label={t`Select all visible applications`}
-									className={cn(!selecting && revealOnRowClassName)}
-								/>
-							</DataTableHeaderCell>
-							{header("company", t`Application`)}
-							<DataTableHeaderCell>
-								<Trans>Stage</Trans>
-							</DataTableHeaderCell>
-							{header("next", t`Next step`)}
-							{breakpoint !== "tablet" && (
-								<>
-									<DataTableHeaderCell>
-										<Trans>Sent</Trans>
+			<div ref={listRef} className="group/applications contents" data-selecting={selecting || undefined}>
+				{phone ? (
+					<>
+						<List className="mt-3">{open.map(row)}</List>
+						{closed.length > 0 && (
+							<>
+								<h2 className="flex items-baseline gap-2.5 pt-4 pb-1 text-sm font-semibold">{closedHeading}</h2>
+								<List>{closed.map(row)}</List>
+							</>
+						)}
+					</>
+				) : (
+					<ApplicationMenuGroup applications={ordered}>
+						<DataTable
+							aria-label={t`Applications`}
+							columns={breakpoint === "tablet" ? COLUMNS.narrow : COLUMNS.full}
+							className="mt-3"
+						>
+							<DataTableHead>
+								<DataTableRow variant="header" className="group/row">
+									<DataTableHeaderCell className="justify-center">
+										<SelectionCheckbox
+											checked={ordered.length > 0 && checkedIds.length === ordered.length}
+											indeterminate={selecting && checkedIds.length < ordered.length}
+											disabled={ordered.length === 0}
+											onCheckedChange={(on) =>
+												setChecked(on ? new Set(ordered.map((application) => application.id)) : new Set())
+											}
+											aria-label={t`Select all visible applications`}
+											className={cn(!selecting && revealOnRowClassName)}
+										/>
 									</DataTableHeaderCell>
-									{header("updated", t`Updated`)}
-								</>
+									{header("company", t`Application`)}
+									<DataTableHeaderCell>
+										<Trans>Stage</Trans>
+									</DataTableHeaderCell>
+									{header("next", t`Next step`)}
+									{breakpoint !== "tablet" && (
+										<>
+											<DataTableHeaderCell>
+												<Trans>Sent</Trans>
+											</DataTableHeaderCell>
+											{header("updated", t`Updated`)}
+										</>
+									)}
+									<DataTableHeaderCell>
+										<span className="sr-only">
+											<Trans>More</Trans>
+										</span>
+									</DataTableHeaderCell>
+								</DataTableRow>
+							</DataTableHead>
+							<DataTableBody>{open.map(row)}</DataTableBody>
+							{closed.length > 0 && (
+								<DataTableBody>
+									<DataTableRow variant="group" className="items-start">
+										<DataTableCell header full className="items-baseline gap-2.5 font-semibold">
+											{closedHeading}
+										</DataTableCell>
+									</DataTableRow>
+									{closed.map(row)}
+								</DataTableBody>
 							)}
-							<DataTableHeaderCell>
-								<span className="sr-only">
-									<Trans>More</Trans>
-								</span>
-							</DataTableHeaderCell>
-						</DataTableRow>
-					</DataTableHead>
-					<DataTableBody>{open.map(row)}</DataTableBody>
-					{closed.length > 0 && (
-						<DataTableBody>
-							<DataTableRow variant="group" className="items-start">
-								<DataTableCell header full className="items-baseline gap-2.5 font-semibold">
-									{closedHeading}
-								</DataTableCell>
-							</DataTableRow>
-							{closed.map(row)}
-						</DataTableBody>
-					)}
-				</DataTable>
-			)}
+						</DataTable>
+					</ApplicationMenuGroup>
+				)}
+			</div>
 
 			{footer}
 
@@ -324,57 +328,43 @@ export function ApplicationList({ applications, showClosed, onTagSelect, footer 
 	);
 }
 
-type ApplicationRowProps = {
-	application: ApplicationSummary;
-	lane: ApplicationLane;
-	phone: boolean;
-	/** Wide enough for the Sent and Updated columns. */
-	wide: boolean;
-	/** A selection exists: every row shows its checkbox. */
-	selecting: boolean;
-	checked: boolean;
-	rowRef: (id: string, node: HTMLAnchorElement | null) => void;
-	onStep: (id: string, direction: number) => void;
-	onMove: (id: string, status: ApplicationStatus) => void;
-	onFollowUp: (id: string) => void;
-	onCheck: (id: string) => void;
-	onTagSelect?: ((tag: string) => void) | undefined;
+type RowCommands = {
+	step: (id: string, direction: number) => void;
+	move: (id: string, status: ApplicationStatus) => void;
+	followedUp: (id: string) => void;
+	toggleRow: (id: string) => void;
 };
 
-// Memoized with id-taking callbacks, so one row's change doesn't re-render the other rows.
-const ApplicationRow = memo(function ApplicationRow({
-	application,
-	lane,
-	phone,
-	wide,
-	selecting,
-	checked,
-	rowRef,
-	onStep,
-	onMove,
-	onFollowUp,
-	onCheck,
-	onTagSelect,
-}: ApplicationRowProps) {
-	const openRef = useRef<HTMLAnchorElement>(null);
-	const open = (event: KeyboardEvent) => (event.target as HTMLElement).closest("a")?.click();
+function useRowHotkeys({ step, move, followedUp, toggleRow }: RowCommands) {
+	// One set of bindings per list. Leave the header, checkboxes, tag chips and menus to their own controls.
+	const listRef = useRef<HTMLDivElement>(null);
 	useHotkeys(
 		[
-			{ hotkey: "J" as const, callback: () => onStep(application.id, 1), meta: { name: t`Next application` } },
-			{ hotkey: "K" as const, callback: () => onStep(application.id, -1), meta: { name: t`Previous application` } },
+			{ hotkey: "J" as const, callback: (id: string) => step(id, 1), meta: { name: t`Next application` } },
+			{ hotkey: "K" as const, callback: (id: string) => step(id, -1), meta: { name: t`Previous application` } },
 			// The link's own Enter is taken by the binding, so it follows the link itself.
-			{ hotkey: "Enter" as const, callback: open, meta: { name: t`Open` } },
-			{ hotkey: "X" as const, callback: () => onCheck(application.id), meta: { name: t`Select` } },
-			{ hotkey: "F" as const, callback: () => onFollowUp(application.id), meta: { name: t`Mark as followed up` } },
+			{
+				hotkey: "Enter" as const,
+				callback: (_id: string, link: HTMLAnchorElement) => link.click(),
+				meta: { name: t`Open` },
+			},
+			{ hotkey: "X" as const, callback: toggleRow, meta: { name: t`Select` } },
+			{ hotkey: "F" as const, callback: followedUp, meta: { name: t`Mark as followed up` } },
 			...PIPELINE.map((status, index) => ({
 				hotkey: `${index + 1}` as "1" | "2" | "3" | "4" | "5",
-				callback: () => onMove(application.id, status),
+				callback: (id: string) => move(id, status),
 				meta: { name: t`Move to ${getStageLabel(status)}` },
 			})),
 		].map(({ callback, meta, ...binding }) => ({
 			...binding,
 			options: { meta },
 			callback: (event: KeyboardEvent) => {
+				const link = event.target;
+				if (!(link instanceof HTMLAnchorElement) || !link.hasAttribute("data-application-open")) return;
+				const id = link.closest<HTMLElement>("[data-application-id]")?.dataset.applicationId;
+				if (!id) return;
+				event.preventDefault();
+				event.stopPropagation();
 				if (
 					!event.repeat &&
 					!event.isComposing &&
@@ -384,28 +374,54 @@ const ApplicationRow = memo(function ApplicationRow({
 					!event.altKey &&
 					!event.shiftKey
 				)
-					callback(event);
+					callback(id, link);
 			},
 		})),
-		{ target: openRef, requireReset: true, ignoreInputs: true },
+		{ target: listRef, preventDefault: false, stopPropagation: false, requireReset: true, ignoreInputs: true },
 	);
+	return listRef;
+}
+
+type ApplicationRowProps = {
+	application: ApplicationSummary;
+	lanes: readonly ApplicationLane[];
+	hint: OfferHint | null | undefined;
+	now: Date;
+	timeZone: string;
+	relative: ReturnType<typeof useCareerTime>["relative"];
+	phone: boolean;
+	/** Wide enough for the Sent and Updated columns. */
+	wide: boolean;
+	checked: boolean;
+	rowRef: (id: string, node: HTMLAnchorElement | null) => void;
+	onCheck: (id: string) => void;
+	onTagSelect?: ((tag: string) => void) | undefined;
+};
+
+// Memoized with id-taking callbacks, so one row's change doesn't re-render the other rows.
+const ApplicationRow = memo(function ApplicationRow({
+	application,
+	lanes,
+	hint,
+	now,
+	timeZone,
+	relative,
+	phone,
+	wide,
+	checked,
+	rowRef,
+	onCheck,
+	onTagSelect,
+}: ApplicationRowProps) {
 	const { i18n } = useLingui();
-	const { timeZone, relative } = useCareerTime();
-	const now = useNow();
-	const hints = useOfferHints(application.status === "offer");
-	const { lanes } = useApplicationLanes();
 	const stage = getStageDisplay(lanes, application);
 	const next = describeNextStepLine(
-		getNextStep(application, now, timeZone, offerHintFor(hints, application.id)),
+		getNextStep(application, now, timeZone, hint),
 		application,
 		i18n.locale,
 		timeZone,
 		now,
 	);
-	const sent = describeSent(application, i18n.locale, timeZone);
-	const updated = new Date(application.updatedAt);
-	// By the calendar, as people say it: "2 hours ago" today, "Yesterday", "3 days ago", then the date.
-	const daysAgo = Math.round((Date.parse(dayKey(now, timeZone)) - Date.parse(dayKey(updated, timeZone))) / 86_400_000);
 	const badge = next.needsYou && (
 		<Badge variant="warn">
 			<Trans>Needs you</Trans>
@@ -416,11 +432,9 @@ const ApplicationRow = memo(function ApplicationRow({
 		<Link
 			to="/dashboard/applications/$applicationId/{-$tab}"
 			params={{ applicationId: application.id }}
-			ref={(node) => {
-				openRef.current = node;
-				rowRef(application.id, node);
-			}}
+			ref={(node) => rowRef(application.id, node)}
 			data-application-open
+			preload={false}
 			aria-keyshortcuts="j k Enter 1 2 3 4 5 x f"
 			title={application.company}
 			dir="auto"
@@ -432,11 +446,14 @@ const ApplicationRow = memo(function ApplicationRow({
 	const place = [application.role, application.location].filter(Boolean).join(" · ");
 
 	if (phone) {
+		// Keep every link available to Find and keyboard navigation. Defer offscreen
+		// layout only on phones, where rows don't participate in the table subgrid.
 		return (
 			<ListRow
 				data-application-id={application.id}
+				className="[contain-intrinsic-block-size:auto_4.125rem] [content-visibility:auto] [overflow-clip-margin:0.75rem]"
 				interactive
-				leading={<IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>}
+				leading={<IconTile aria-hidden="true">{getInitials(application.company)}</IconTile>}
 			>
 				<span className="flex min-w-0 flex-1 flex-col gap-1">
 					<span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -458,6 +475,13 @@ const ApplicationRow = memo(function ApplicationRow({
 		);
 	}
 
+	const sent = wide ? describeSent(application, i18n.locale, timeZone) : null;
+	const updated = new Date(application.updatedAt);
+	// By the calendar, as people say it: "2 hours ago" today, "Yesterday", "3 days ago", then the date.
+	const daysAgo = wide
+		? Math.round((Date.parse(dayKey(now, timeZone)) - Date.parse(dayKey(updated, timeZone))) / 86_400_000)
+		: 0;
+
 	return (
 		<DataTableRow
 			data-application-id={application.id}
@@ -466,22 +490,14 @@ const ApplicationRow = memo(function ApplicationRow({
 		>
 			{/* Initials until the row is pointed at or focused; the checkbox for every row while a selection exists. */}
 			<DataTableCell className="relative z-10 justify-center">
-				{!selecting && (
-					<IconTile
-						aria-hidden="true"
-						className="group-focus-within/row:hidden group-hover/row:hidden pointer-coarse:hidden"
-					>
-						{companyInitials(application.company)}
-					</IconTile>
-				)}
-				<span
-					className={cn(
-						"flex",
-						!selecting &&
-							"sr-only group-focus-within/row:not-sr-only group-hover/row:not-sr-only pointer-coarse:not-sr-only",
-					)}
+				<IconTile
+					aria-hidden="true"
+					className="group-focus-within/row:hidden group-hover/row:hidden group-data-selecting/applications:hidden pointer-coarse:hidden"
 				>
-					<Checkbox
+					{getInitials(application.company)}
+				</IconTile>
+				<span className="sr-only flex group-focus-within/row:not-sr-only group-hover/row:not-sr-only group-data-selecting/applications:not-sr-only pointer-coarse:not-sr-only">
+					<SelectionCheckbox
 						checked={checked}
 						onCheckedChange={() => onCheck(application.id)}
 						aria-label={t`Select ${application.role} at ${application.company}`}
@@ -509,7 +525,7 @@ const ApplicationRow = memo(function ApplicationRow({
 			<DataTableCell>
 				<StageDot
 					status={stage.accepted ? "offer" : application.status}
-					color={stage.accepted ? undefined : laneDotColor(lane)}
+					color={stage.accepted ? undefined : laneDotColor(getDisplayLane(lanes, application))}
 					className="min-w-0 gap-2 text-sm"
 				>
 					{stage.accepted && <Icon name="check" size={14} className="shrink-0 text-accent-text" />}
@@ -533,7 +549,7 @@ const ApplicationRow = memo(function ApplicationRow({
 					)}
 				</span>
 			</DataTableCell>
-			{wide && (
+			{sent && (
 				<>
 					<DataTableCell>
 						<span className={cn("text-sm whitespace-nowrap", !sent.sent && "text-ink-3")}>{sent.text}</span>
@@ -579,7 +595,7 @@ function BulkBar({ ids, total, onSelectAll, onDone }: BulkBarProps) {
 	const count = ids.length;
 
 	const bulkUpdate = useMutation({
-		...orpc.applications.bulkUpdate.mutationOptions(),
+		...orpc.applications.bulkUpdate.mutationOptions({ meta: { noInvalidate: true } }),
 		onSuccess: (result) => {
 			invalidate();
 			onDone();

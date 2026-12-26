@@ -1,14 +1,11 @@
 import type { ApplicationStatus, ApplicationTimelineEntry, InterviewTimelineEntry } from "./data";
 import type { OfferHint } from "./next-step";
-import { followUpInstant } from "./follow-up";
+import { type FollowUp, followUpInstant } from "./follow-up";
 
-type ApplicationDates = {
+type ApplicationDates = FollowUp & {
 	id: string;
 	status: ApplicationStatus;
 	activity: readonly ApplicationTimelineEntry[];
-	followUpAt: Date | string | null;
-	followUpDateOnly?: boolean | undefined;
-	followUpNote: string | null;
 };
 
 export type UpcomingApplicationEvent<T> = { key: string; application: T; at: Date } & (

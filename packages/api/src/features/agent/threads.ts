@@ -56,6 +56,31 @@ export const threadsRouter = {
 		.output(agentThreadSchema)
 		.handler(({ context, input }) => agentService.threads.start({ userId: context.user.id, ...input })),
 
+	coachHistory: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.input(z.object({ id: z.string() }))
+		.use(mapAgentEnvironmentError)
+		.output(agentConversationSchema.pick({ history: true, interrupted: true }))
+		.handler(({ context, input }) => agentService.threads.coachHistory({ id: input.id, userId: context.user.id })),
+
+	recipient: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.input(z.object({ id: z.string() }))
+		.use(mapAgentEnvironmentError)
+		.output(agentThreadSchema.pick({ aiProviderId: true }))
+		.handler(({ context, input }) => agentService.threads.recipient({ id: input.id, userId: context.user.id })),
+
+	destination: protectedProcedure
+		.route({ tags: ["Internal"] })
+		.input(z.object({ id: z.string() }))
+		.use(mapAgentEnvironmentError)
+		.output(
+			agentThreadSchema.pick({ scope: true, applicationId: true }).extend({
+				document: z.object({ kind: z.enum(["resume", "letter"]), id: z.string() }).nullable(),
+			}),
+		)
+		.handler(({ context, input }) => agentService.threads.destination({ id: input.id, userId: context.user.id })),
+
 	get: protectedProcedure
 		.route({
 			method: "GET",

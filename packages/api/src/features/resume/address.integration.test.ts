@@ -102,6 +102,40 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 	const opensAt = async (match: { slug: string } | { primary: true }) =>
 		(await findResume({ username: "priya", ...match }, { id: tables.resume.id }, eq(tables.resume.isPublic, true)))?.id;
 
+	it("paginates a filtered library in stable order without changing its full-list response", async () => {
+		const time = new Date("2025-08-09T12:00:00Z");
+		await db()
+			.insert(tables.resume)
+			.values(
+				Array.from({ length: 28 }, (_, index) => ({
+					id: `cv-${index}`,
+					userId: index === 27 ? "other" : "priya",
+					name: `Role ${index % 3}`,
+					slug: `resume-${index}`,
+					data: defaultResumeData,
+					tags: index === 26 ? ["one"] : ["one", "two"],
+					trashedAt: index === 25 ? time : null,
+					archivedAt: index === 24 ? time : null,
+					createdAt: time,
+					updatedAt: time,
+				})),
+			);
+		for (const sort of ["lastUpdatedAt", "createdAt", "name"] as const) {
+			const input = { userId: "priya", tags: ["one", "two"], sort };
+			const all = await resumes.list(input);
+			expect(all.total).toBe(24);
+			expect(all.items).toHaveLength(24);
+			expect(all.items[0]).not.toHaveProperty("data");
+			const head = await resumes.list({ ...input, limit: 4 });
+			const rest = await resumes.list({ ...input, offset: 4 });
+			expect(head.items).toHaveLength(4);
+			expect(head.total).toBe(24);
+			expect([...head.items, ...rest.items]).toEqual(all.items);
+			expect(await resumes.list({ ...input, offset: 100 })).toEqual({ items: [], total: 24 });
+			expect(await resumes.list({ ...input, tags: ["absent"], limit: 5 })).toEqual({ items: [], total: 0 });
+		}
+	});
+
 	const waitForLocks = async (count: number) => {
 		for (let attempt = 0; attempt < 400; attempt++) {
 			const { rows } = await admin.query<{ count: number }>(
@@ -328,6 +362,29 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 			await expect(resumes.update({ id, userId: "priya", isPublic: false })).resolves.toMatchObject({
 				isPrimary: true,
 			});
+		});
+
+		it("shows only the owner's live short link target, even when it is unpublished", async () => {
+			const primary = () => resumes.getLinkTarget({ userId: "priya", primary: true });
+			const other = await create("Other account", { userId: "other" });
+			await resumes.update({ id: other, userId: "other", isPublic: true });
+			expect(await resumes.getLinkTarget({ userId: "priya", id: other })).toBeNull();
+			expect(await primary()).toBeNull();
+
+			const first = await create("First");
+			const second = await create("Second");
+			await publish(first);
+			await resumes.update({ id: first, userId: "priya", isPublic: false });
+			expect(await primary()).toEqual({ id: first, name: "First", isPublic: false });
+			await publish(second, { isPrimary: true });
+			expect(await primary()).toEqual({ id: second, name: "Second", isPublic: true });
+			expect(await resumes.getLinkTarget({ userId: "priya", id: first })).toEqual({
+				id: first,
+				name: "First",
+				isPublic: false,
+			});
+			await documents.trash({ type: "resume", id: second, userId: "priya" });
+			expect(await primary()).toBeNull();
 		});
 
 		it("leaves an existing primary in place, published or not", async () => {

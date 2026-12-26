@@ -1,65 +1,137 @@
 <!doctype html>
 <html lang="en">
-	<meta charset="utf-8" />
-	<title>Save job</title>
-	<style>
-		body {
-			width: 320px;
-			padding: 16px;
-			font: 15px system-ui;
-			color: #202820;
-			background: #f8f7f3;
-		}
-		label,
-		input,
-		button {
-			display: block;
-			margin: 12px 0;
-		}
-		input {
-			box-sizing: border-box;
-			width: 100%;
-			padding: 8px;
-		}
-		button {
-			padding: 9px 16px;
-		}
-		p {
-			line-height: 1.5;
-		}
-		#status {
-			white-space: pre-wrap;
-		}
-	</style>
-	<h1>Save job</h1>
-	<p id="connection"></p>
-	<form id="connect">
-		<label for="server">Reactive Resume installation</label
-		><input id="server" type="url" placeholder="https://rxresu.me" required /><button>Connect</button>
-	</form>
-	<button id="capture" hidden>Capture this posting</button
-	><button id="fallback" hidden>Import URL or paste text</button
-	><button id="disconnect" hidden>Disconnect</button>
-	<p>
-		Only this posting's fields or selected text are captured. Review and correct before saving. No AI request is made.
-		Unsupported page? Select the posting text, or paste its URL/text in Applications.
-	</p>
-	<p id="status" role="status"></p>
-	<section id="packet-section" hidden>
-		<h2>Fill a reviewed packet (prototype)</h2>
-		<p>
-			Greenhouse, Lever and Ashby native-control candidates only; verified on synthetic forms. Framework/custom
-			controls, account/captcha and next pages are manual. No AI or submission. Imported copies can be stale.
-		</p>
-		<label for="packet-file">Reviewed application packet JSON</label
-		><input id="packet-file" type="file" accept="application/json,.json" />
-		<pre id="packet-summary" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
-		<label
-			><input id="packet-reviewed" type="checkbox" />I reviewed this file's fields, answers, documents and exact
-			destination. Fill this page only.</label
-		>
-		<button id="fill-packet" disabled>Fill this page</button>
-		<pre id="fill-report" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
-	</section>
-	<script type="module" src="popup.js"></script>
+	<head>
+		<meta charset="utf-8" />
+		<title>Reactive Resume</title>
+		<link rel="stylesheet" href="popup.css" />
+	</head>
+	<body>
+		<header>
+			<img width="26" height="26" src="icons/48.png" alt="" />
+			<strong>Reactive Resume</strong>
+			<a id="applications" target="_blank" rel="noreferrer"
+				>Applications <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" /></svg
+			></a>
+			<button
+				class="icon"
+				id="settings"
+				disabled
+				aria-label="Server settings"
+				title="Server settings"
+				aria-expanded="false"
+				aria-controls="preferences"
+			>
+				<svg viewBox="0 0 24 24">
+					<path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+					<circle cx="9.5" cy="7" r="2.5" />
+					<circle cx="14.5" cy="17" r="2.5" />
+				</svg>
+			</button>
+		</header>
+		<main>
+			<section id="preferences" hidden>
+				<h1>Where do you use Reactive Resume?</h1>
+				<p>
+					Use rxresu.me or enter your own server address. Sign in on the website. The extension only remembers this
+					address.
+				</p>
+				<form id="connect">
+					<label for="server">Server address</label>
+					<input
+						id="server"
+						type="url"
+						placeholder="https://resume.example.org"
+						required
+						autocomplete="off"
+						spellcheck="false"
+					/>
+					<p role="alert" id="server-error"></p>
+					<button class="primary">Use this server</button>
+					<button type="button" id="disconnect" class="secondary">Switch back to rxresu.me</button>
+				</form>
+			</section>
+			<section id="posting">
+				<div id="loading" role="status">Looking for a job posting…</div>
+				<div id="preview" hidden>
+					<h1 id="role" dir="auto"></h1>
+					<div class="metadata"><span id="company" dir="auto"></span><span id="location" dir="auto"></span></div>
+				</div>
+				<div id="empty" hidden>
+					<img src="magnifier.webp" alt="" width="70" height="70" />
+					<h1 id="empty-title">Save a job</h1>
+					<p id="status" role="status"></p>
+				</div>
+				<div id="draft" hidden>
+					<div class="line">
+						<label for="description">Job description</label><button id="restore" hidden>Restore original</button
+						><span id="count"></span>
+					</div>
+					<textarea
+						id="description"
+						rows="5"
+						dir="auto"
+						placeholder="Paste the job description here"
+						spellcheck="false"
+					></textarea>
+					<p class="warning" id="warning" role="status"></p>
+					<div id="link-row" hidden>
+						<label class="check"><input id="include-link" type="checkbox" checked />Include job link</label>
+						<details>
+							<summary id="host"></summary>
+							<div id="address" dir="ltr"></div>
+						</details>
+					</div>
+					<p class="hint" id="next"></p>
+					<button class="primary" id="capture">
+						Review job in Applications <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+					</button>
+					<button class="primary" id="fallback" hidden>
+						Review link only <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+					</button>
+					<p id="transfer-error" role="alert"></p>
+				</div>
+			</section>
+			<section id="packet-section" hidden>
+				<button class="text" id="back">
+					<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Back to job
+				</button>
+				<h1>Fill an application</h1>
+				<p id="packet-help">
+					In Reactive Resume, open the job’s Apply tab and download a reviewed application packet. Choose that file on
+					the employer’s form.
+				</p>
+				<p class="hint">
+					Experimental support for Greenhouse, Lever and Ashby. Always check the form and submit it yourself.
+				</p>
+				<div id="packet-consent" hidden>
+					<p>
+						To fill forms, allow Firefox to share your approved contact details, answers and files with the employer’s
+						page. You can save jobs without this permission.
+					</p>
+					<button class="primary" id="grant">Allow form filling</button>
+					<p id="consent-error" role="alert"></p>
+				</div>
+				<label id="packet-picker" class="secondary file"
+					><span id="choose">Choose packet (.json)</span
+					><input id="packet-file" type="file" accept="application/json,.json"
+				/></label>
+				<div id="packet-summary" role="region" aria-label="Packet details" tabindex="0"></div>
+				<div id="approval" hidden>
+					<label class="check"
+						><input id="packet-reviewed" type="checkbox" />I checked the destination, answers and files. Fill this page
+						only.</label
+					>
+					<button class="primary" id="fill-packet" disabled>Fill this page</button>
+				</div>
+				<div id="fill-report" role="status"></div>
+			</section>
+		</main>
+		<footer>
+			<button id="connection" disabled class="text" title="Change server"></button>
+			<button id="open-packet" class="text" hidden>
+				Fill a form <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+			</button>
+		</footer>
+		<script type="module" src="popup.js"></script>
+	</body>
 </html>

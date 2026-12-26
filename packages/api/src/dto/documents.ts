@@ -18,11 +18,8 @@ const documentBatchSchema = z
 	.max(5000)
 	.describe("The loaded documents the user selected, not every document in Trash.");
 
-const archiveBatchSchema = z
-	.array(documentRefSchema)
-	.min(1)
-	.max(5000)
-	.describe("The loaded documents the user selected.");
+const selectionSchema = z.array(documentRefSchema).min(1).max(5000).describe("The loaded documents the user selected.");
+const tagsSchema = z.array(z.string().trim().min(1).max(40)).max(20);
 
 const documentSchema = z.object({
 	type: documentTypeSchema,
@@ -83,6 +80,17 @@ const documentFiltersSchema = z.object({
 export type DocumentFilters = z.infer<typeof documentFiltersSchema>;
 
 export const documentsDto = {
+	tagSuggestions: {
+		input: z.object({ type: documentTypeSchema }),
+		output: z.array(z.string()),
+	},
+	choices: {
+		output: z.array(
+			documentSchema
+				.pick({ type: true, id: true, name: true, isLocked: true, updatedAt: true, editedAt: true, trashedAt: true })
+				.extend({ application: z.object({ id: z.string(), company: z.string() }).nullable() }),
+		),
+	},
 	list: {
 		input: documentFiltersSchema.extend(paginationShape).prefault({}),
 		output: z.array(documentSchema),
@@ -117,12 +125,24 @@ export const documentsDto = {
 		output: z.void(),
 	},
 	setTags: {
-		input: documentRefSchema.extend({ tags: z.array(z.string().trim().min(1).max(40)).max(20) }),
+		input: documentRefSchema.extend({ tags: tagsSchema }),
 		output: z.void(),
+	},
+	editTags: {
+		input: z.object({ documents: selectionSchema, added: tagsSchema, removed: tagsSchema }),
+		output: z.object({ updated: z.number().int().nonnegative() }),
 	},
 	setLocked: {
 		input: documentRefSchema.extend({ isLocked: z.boolean() }),
 		output: z.void(),
+	},
+	setLockedMany: {
+		input: z.object({ documents: selectionSchema, isLocked: z.boolean() }),
+		output: z.object({ documents: z.array(documentRefSchema) }),
+	},
+	trashMany: {
+		input: z.object({ documents: selectionSchema }),
+		output: z.object({ documents: z.array(documentRefSchema) }),
 	},
 	linkApplication: {
 		input: documentRefSchema.extend({
@@ -145,7 +165,7 @@ export const documentsDto = {
 	},
 	unarchive: { input: documentRefSchema, output: z.void() },
 	archiveMany: {
-		input: z.object({ documents: archiveBatchSchema }),
+		input: z.object({ documents: selectionSchema }),
 		output: z.object({
 			archived: z.number().int().nonnegative(),
 			documents: z
@@ -154,7 +174,7 @@ export const documentsDto = {
 		}),
 	},
 	unarchiveMany: {
-		input: z.object({ documents: archiveBatchSchema }),
+		input: z.object({ documents: selectionSchema }),
 		output: z.object({ unarchived: z.number().int().nonnegative() }),
 	},
 	restore: { input: documentRefSchema, output: z.void() },

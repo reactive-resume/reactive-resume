@@ -1,10 +1,9 @@
-import type { DesignSource } from "@/features/resume/editor/design/style-groups";
+import type { DesignSource } from "@/features/resume/editor/design/source";
 import type { Template } from "@reactive-resume/schema/templates";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { produce } from "immer";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -17,15 +16,17 @@ import { cn } from "@reactive-resume/utils/style";
 import { Crumb, CrumbButton } from "@/components/calm/crumb";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
-import { templates } from "@/dialogs/resume/template/data";
+import { templates, templateSample } from "@/dialogs/resume/template/data";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { PanelBody, PanelHeader } from "@/features/resume/editor/chrome/panel";
 import { ACCENTS, matchDensity, matchMargins, rgbaToHex } from "@/features/resume/editor/design/presets";
-import { ColorGroup, DesignSourceProvider, PageGroup, TypeGroup } from "@/features/resume/editor/design/style-groups";
+import { DesignSourceProvider } from "@/features/resume/editor/design/source";
+import { ColorGroup, PageGroup, TypeGroup } from "@/features/resume/editor/design/style-groups";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { useResumeLinkTarget } from "@/features/resume/use-resume-link-target";
 import { getOrpcErrorMessage } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { client } from "@/libs/orpc/client";
 
 const failed = (error: unknown) =>
 	toast.add({
@@ -71,12 +72,11 @@ export function LetterDesignPanel() {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const designSource = useLetterDesignSource();
 	const [view, setView] = useState<DesignView>("design");
-	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
+	const resume = useResumeLinkTarget(letter?.sourceResumeId);
 	// Leaving Design never leaves a preview on the page.
 	useEffect(() => () => useEditorStore.setState({ previewTemplate: null }), []);
 	if (!letter) return null;
 
-	const resume = resumes?.find((item) => item.id === letter.sourceResumeId);
 	const disabled = letter.isLocked;
 	const locked = letter.designLinked && Boolean(letter.sourceResumeId);
 	const { metadata } = letter.style;
@@ -344,7 +344,14 @@ function TemplateGrid({ current, disabled }: { current: Template; disabled: bool
 									: "border-line group-hover/template:shadow-e2",
 							)}
 						>
-							<img src={templates[id].imageUrl} alt="" loading="lazy" className="size-full object-cover object-top" />
+							<img
+								{...templateSample(id)}
+								sizes="(min-width: 768px) 160px, 45vw"
+								alt=""
+								loading="lazy"
+								decoding="async"
+								className="size-full object-cover object-top"
+							/>
 							{selected && (
 								<span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-xs bg-accent text-on-accent">
 									<Icon name="check" size={14} />

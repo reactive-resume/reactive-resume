@@ -6,7 +6,6 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { EXPORT_FILE_NAME_MAX_LENGTH } from "@reactive-resume/schema/resume/data";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -17,7 +16,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { cn } from "@reactive-resume/utils/style";
 import { useResumeFileName } from "./file-name";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { createLetterFile, letterFileName } from "@/features/letters/export";
 import { useCurrentResume } from "@/features/resume/builder/draft";
 import { useOpenIssueCount } from "@/features/resume/editor/check/use-check";
@@ -87,15 +86,14 @@ export function FormatRadioGroup<Id extends string>({ formats, value, onChange }
 			aria-label={t`Format`}
 			value={value}
 			onValueChange={(next) => onChange(next as Id)}
-			// Picking a format usually comes next: start loading the DOCX and ODT builders.
-			onPointerEnter={preloadDocumentExport}
-			onFocus={preloadDocumentExport}
 			className="grid gap-1.5"
 		>
 			{formats.map((option) => (
 				<Radio.Root
 					key={option.id}
 					value={option.id}
+					onPointerEnter={() => preloadDocumentExport(option.id)}
+					onFocus={() => preloadDocumentExport(option.id)}
 					disabled={option.disabled}
 					className="group/format flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-start transition-colors duration-quick hover:border-control-border data-checked:border-accent data-checked:bg-accent-soft data-disabled:cursor-not-allowed data-disabled:opacity-45"
 				>
@@ -243,7 +241,7 @@ export function DownloadActions({ state, label, onDownload, onDownloadPdf }: Dow
 
 /** The letter written for this resume's application, which can be downloaded along with it. */
 export function useLinkedLetter(resume: Resume) {
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const applications = useDocumentApplications(resume.applicationId, resume.id);
 	const application = applications?.find(
 		(item) => item.coverLetterId && (item.id === resume.applicationId || item.resumeId === resume.id),
 	);

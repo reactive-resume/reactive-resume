@@ -9,6 +9,9 @@ import { RichTextEditor } from "./rich-text-editor-field";
 import { richTextExtensions } from "@/components/input/rich-text-extensions";
 
 const fixture = vi.hoisted(() => ({
+	readProviders: vi.fn(),
+	retry: vi.fn(),
+	connection: "ready" as "ready" | "loading" | "error",
 	requests: [] as unknown[],
 	result: {} as { text: string; why: string; addsFacts: boolean; aiOperationIds?: string[]; aiUsage?: unknown },
 }));
@@ -17,10 +20,20 @@ vi.mock("@reactive-resume/ui/hooks/use-keyboard-inset", () => ({ useKeyboardInse
 vi.mock("@/hooks/use-confirm", () => ({ usePrompt: () => vi.fn() }));
 vi.mock("@/features/assistant/provider-setup", () => ({ SetUpAi: () => null }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
-	useHasUsableAiProvider: () => ({
-		hasUsableProvider: true,
-		usableProviders: [{ id: "current-provider", label: "Current AI", model: "main", fastModel: "fast" }],
-	}),
+	useHasUsableAiProvider: () => {
+		fixture.readProviders();
+		return {
+			isLoading: fixture.connection === "loading",
+			isUnavailable: fixture.connection !== "ready",
+			error: fixture.connection === "error" ? new Error("Offline") : null,
+			retry: fixture.retry,
+			hasUsableProvider: fixture.connection === "ready",
+			usableProviders:
+				fixture.connection === "ready"
+					? [{ id: "current-provider", label: "Current AI", model: "main", fastModel: "fast" }]
+					: [],
+		};
+	},
 }));
 vi.mock("@/libs/orpc/client", () => ({ orpc: { ai: { improve: { mutationOptions: () => ({}) } } } }));
 vi.mock("@tanstack/react-query", async (importOriginal) => {
@@ -48,6 +61,9 @@ beforeEach(() => {
 	i18n.load("en", {});
 	i18n.activate("en");
 	fixture.requests = [];
+	fixture.readProviders.mockClear();
+	fixture.retry.mockClear();
+	fixture.connection = "ready";
 	fixture.result = {
 		text: "Reviewed replacement",
 		why: "Clearer",
@@ -56,6 +72,31 @@ beforeEach(() => {
 		aiUsage: { requests: 2, models: [{ label: "Original AI", provider: "openai-compatible", model: "actual-fast" }] },
 	};
 });
+
+it.each(["loading", "error"] as const)(
+	"waits for Improve before looking up providers and handles %s without setup",
+	async (state) => {
+		fixture.connection = state;
+		render(
+			<I18nProvider i18n={i18n}>
+				<RichTextEditor label="Summary" value="<p>A line</p>" onChange={vi.fn()} />
+			</I18nProvider>,
+		);
+		const field = await screen.findByRole("textbox", { name: "Summary" });
+		await act(async () => field.focus());
+		expect(fixture.readProviders).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Improve" }));
+		expect(fixture.readProviders).toHaveBeenCalled();
+		expect(screen.queryByText("Improve needs AI.")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Stronger verb" })).toBeNull();
+		if (state === "loading") expect(screen.getByText("Loading AI connections…")).toBeVisible();
+		else {
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+			expect(fixture.retry).toHaveBeenCalledOnce();
+		}
+		expect(fixture.requests).toHaveLength(0);
+	},
+);
 
 async function review() {
 	const onChange = vi.fn();

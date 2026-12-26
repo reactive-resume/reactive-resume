@@ -16,20 +16,29 @@ const canvasToBlob = (canvas: HTMLCanvasElement) =>
 	});
 
 /** The PDF's first page as a PNG, drawn to fit `targetSize`. */
-export const createPdfFirstPageImage = async (file: Blob, targetSize: ResumeThumbnailSize, signal?: AbortSignal) => {
+export const createPdfFirstPageImage = async (
+	pdf: Promise<Blob>,
+	targetSize: ResumeThumbnailSize,
+	signal?: AbortSignal,
+) => {
+	// Only a storage miss pays for PDF.js. Fetch and initialize it while the render worker makes the PDF.
+	const [file, { AnnotationMode, openPdfDocument }] = await Promise.all([
+		pdf,
+		import("./pdfjs").then(async (reader) => {
+			signal?.throwIfAborted();
+			await reader.preparePdfReader();
+			return reader;
+		}),
+	]);
 	signal?.throwIfAborted();
-	const { AnnotationMode, getDocument, getPdfWorker } = await import("./pdfjs");
-
 	const arrayBuffer = await file.arrayBuffer();
 	signal?.throwIfAborted();
-	const loadingTask = getDocument({ data: new Uint8Array(arrayBuffer), worker: getPdfWorker() });
+	const loadingTask = openPdfDocument({ data: new Uint8Array(arrayBuffer) });
 	let pdfDocument: Awaited<typeof loadingTask.promise> | undefined;
 	let renderTask: { cancel: () => void } | undefined;
-	let destruction: Promise<void> | undefined;
-	const destroy = () => (destruction ??= loadingTask.destroy());
 	const abort = () => {
 		renderTask?.cancel();
-		void destroy();
+		void loadingTask.destroy();
 	};
 	signal?.addEventListener("abort", abort, { once: true });
 
@@ -38,6 +47,7 @@ export const createPdfFirstPageImage = async (file: Blob, targetSize: ResumeThum
 		pdfDocument = await loadingTask.promise;
 		signal?.throwIfAborted();
 		const page = await pdfDocument.getPage(1);
+		const canvas = document.createElement("canvas");
 
 		try {
 			signal?.throwIfAborted();
@@ -45,7 +55,6 @@ export const createPdfFirstPageImage = async (file: Blob, targetSize: ResumeThum
 			const pageSize: PreviewPageSize = { height: baseViewport.height, width: baseViewport.width };
 			const renderSize = getResumeThumbnailRenderSize(pageSize, targetSize);
 
-			const canvas = document.createElement("canvas");
 			const canvasContext = canvas.getContext("2d");
 
 			if (!canvasContext) throw new Error("Failed to create resume thumbnail canvas context.");
@@ -70,6 +79,7 @@ export const createPdfFirstPageImage = async (file: Blob, targetSize: ResumeThum
 			signal?.throwIfAborted();
 			return image;
 		} finally {
+			canvas.width = canvas.height = 0;
 			page.cleanup();
 		}
 	} catch (error) {
@@ -77,7 +87,7 @@ export const createPdfFirstPageImage = async (file: Blob, targetSize: ResumeThum
 		throw error;
 	} finally {
 		signal?.removeEventListener("abort", abort);
-		void destroy();
+		void loadingTask.destroy();
 	}
 };
 

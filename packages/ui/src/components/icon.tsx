@@ -1,3 +1,4 @@
+import type { FilledIconName } from "../icon-weights";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type * as React from "react";
 import {
@@ -455,12 +456,9 @@ const DIRECTIONAL_ICONS = new Set<IconName>([
 ]);
 
 type IconProps = Omit<React.ComponentProps<"span">, "children"> & {
-	name: IconName;
-	/** The filled glyph. The design system reserves it for the selected navigation item. */
-	filled?: boolean | undefined;
 	/** Glyph size in CSS pixels. Left out, the icon takes its container's `--icon-size` (20 by default). */
 	size?: number | undefined;
-};
+} & ({ name: IconName; filled?: false | undefined } | { name: FilledIconName; filled?: boolean | undefined });
 
 /**
  * A Phosphor glyph sized by the span's font size, so containers can resize it with `text-*` like text.

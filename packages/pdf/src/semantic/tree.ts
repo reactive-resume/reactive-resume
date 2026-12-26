@@ -1,4 +1,5 @@
 import type { StandardFieldRole } from "./binding-inventory";
+import type { ItemRecord, RegionSection } from "./section-layout";
 import type {
 	TemplateSemanticChildSelector,
 	TemplateSemanticManifest,
@@ -8,23 +9,23 @@ import type {
 	TemplateSemanticRegion,
 } from "./template-manifest";
 import type { SemanticNode, SemanticNodeKind } from "@reactive-resume/resume/stylesheet/types";
-import type { CustomSectionType, LayoutPage, ResumeData, SectionType } from "@reactive-resume/schema/resume/data";
+import type { CustomSectionType, LayoutPage, ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import type { HTMLElement, Node } from "node-html-parser";
 import { NodeType } from "node-html-parser";
 import { entryHeaderOf } from "@reactive-resume/schema/resume/data";
-import { assertResumeRenderBudget } from "@reactive-resume/schema/resume/limits";
 import { isRTL } from "@reactive-resume/utils/locale";
 import { getResumeSectionIcon } from "../section-icon";
 import { shouldUseSectionTimeline } from "../templates/shared/columns";
 import { getCustomFieldLinkUrl } from "../templates/shared/contact";
 import { entryLayoutOf, leadsWithRole } from "../templates/shared/entry-header";
-import { filterItems, filterSections } from "../templates/shared/filtering";
+import { filterItems } from "../templates/shared/filtering";
 import { hasTemplatePicture } from "../templates/shared/picture";
 import { parseNormalizedRichTextHtml, richTextMarkClassName } from "../templates/shared/rich-text-html";
 import { STANDARD_FIELD_REGISTRY } from "./binding-inventory";
 import { semanticNodeKeys } from "./node-keys";
 import { getRichTextSemanticKind } from "./rich-text-keys";
+import { getPageRegions, resolveSection } from "./section-layout";
 import { INLINE_LEADING_PART } from "./shared-parts";
 import { getTemplateSemanticManifest } from "./template-manifest";
 
@@ -34,26 +35,6 @@ export type BuildSemanticTreeInput = {
 	page: LayoutPage;
 	pageNumber: number;
 	showHeader: boolean;
-};
-
-type ItemRecord = {
-	id: string;
-	hidden: boolean;
-	[key: string]: unknown;
-};
-
-type SectionRecord = {
-	title: string;
-	icon: string;
-	hidden: boolean;
-	columns?: number;
-	items: ItemRecord[];
-};
-
-type SectionDescriptor = {
-	id: string;
-	type: CustomSectionType;
-	section: SectionRecord;
 };
 
 const ITEM_HEADER_FIELDS = {
@@ -371,44 +352,6 @@ const buildItem = ({
 	});
 };
 
-const resolveSection = (data: ResumeData, sectionId: string): SectionDescriptor | undefined => {
-	if (sectionId === "summary") {
-		return {
-			id: "summary",
-			type: "summary",
-			section: {
-				title: data.summary.title,
-				icon: data.summary.icon,
-				hidden: data.summary.hidden,
-				items: [
-					{
-						id: "content",
-						hidden: data.summary.hidden,
-						content: data.summary.content,
-					},
-				],
-			},
-		};
-	}
-
-	if (sectionId in data.sections) {
-		return {
-			id: sectionId,
-			type: sectionId as SectionType,
-			section: data.sections[sectionId as SectionType] as SectionRecord,
-		};
-	}
-
-	const section = data.customSections.find((candidate) => candidate.id === sectionId);
-	if (!section) return undefined;
-
-	return {
-		id: section.id,
-		type: section.type,
-		section: section as SectionRecord,
-	};
-};
-
 const buildSection = ({
 	data,
 	sectionId,
@@ -484,11 +427,6 @@ const buildSection = ({
 		roles: featured ? ["featured-summary"] : [],
 		children: [...(heading ? [heading] : []), semanticNode({ key: itemsKey, kind: "section-items", children: items })],
 	});
-};
-
-type RegionSection = {
-	id: string;
-	origin: TemplateSemanticPlacement;
 };
 
 const buildRegion = ({
@@ -651,26 +589,6 @@ const buildHeader = (
 		attributes: { placement, region: "header" },
 		children: [header],
 	});
-};
-
-const getRegionSections = (
-	region: TemplateSemanticRegion,
-	sectionsByOrigin: Readonly<Record<TemplateSemanticPlacement, readonly string[]>>,
-): RegionSection[] => {
-	if (region.flow !== "interleaved") {
-		return region.origins.flatMap((origin) => sectionsByOrigin[origin].map((id) => ({ id, origin })));
-	}
-
-	const sections: RegionSection[] = [];
-	const count = Math.max(...region.origins.map((origin) => sectionsByOrigin[origin].length));
-	for (let index = 0; index < count; index += 1) {
-		for (const origin of region.origins) {
-			const id = sectionsByOrigin[origin][index];
-			if (id) sections.push({ id, origin });
-		}
-	}
-
-	return sections;
 };
 
 const findSectionAncestor = (ancestors: readonly SemanticNode[]): SemanticNode | undefined =>
@@ -955,66 +873,34 @@ export function buildSemanticTree({
 	pageNumber,
 	showHeader,
 }: BuildSemanticTreeInput): SemanticNode {
-	assertResumeRenderBudget({
-		...data,
-		metadata: { ...data.metadata, layout: { ...data.metadata.layout, pages: [page] } },
-	});
 	const pageKey = semanticNodeKeys.page(pageNumber);
 	const manifest = getTemplateSemanticManifest(template);
-	const mainSections = filterSections(page.main, data);
-	const sidebarSections = page.fullWidth ? [] : filterSections(page.sidebar, data);
-	const featuredSummary =
-		manifest.specialSummary?.source === "main-with-header" && showHeader && mainSections.includes("summary");
-	const headerSummary =
-		manifest.specialSummary?.source === "always" && showHeader && filterSections(["summary"], data).includes("summary");
-	const removeSummary = featuredSummary || manifest.specialSummary?.source === "always";
-	const sectionsByOrigin = {
-		main: removeSummary ? mainSections.filter((section) => section !== "summary") : mainSections,
-		sidebar: removeSummary ? sidebarSections.filter((section) => section !== "summary") : sidebarSections,
-	} satisfies Readonly<Record<TemplateSemanticPlacement, readonly string[]>>;
-	const regions = manifest.regions.flatMap((region) => {
+	const regions = getPageRegions(data, page, manifest, showHeader).map(({ region, sections }) => {
 		if (region.name === "header") {
-			if (!showHeader) return [];
-			const summary = headerSummary
-				? buildSection({
-						data,
-						sectionId: "summary",
-						placement: manifest.specialSummary?.placement ?? "main",
-						origin: "main",
-						regionKey: semanticNodeKeys.region(pageKey, "header"),
-						keyIncludesOrigin: false,
-						manifest,
-						featured: true,
-					})
-				: undefined;
-			return [buildHeader(data, pageKey, manifest.header.placement, summary)];
+			const summary =
+				sections.length > 0
+					? buildSection({
+							data,
+							sectionId: "summary",
+							placement: manifest.specialSummary?.placement ?? "main",
+							origin: "main",
+							regionKey: semanticNodeKeys.region(pageKey, "header"),
+							keyIncludesOrigin: false,
+							manifest,
+							featured: true,
+						})
+					: undefined;
+			return buildHeader(data, pageKey, manifest.header.placement, summary);
 		}
 
-		if (region.name === "featured") {
-			if (!featuredSummary) return [];
-			return [
-				buildRegion({
-					data,
-					pageKey,
-					region,
-					sectionDescriptors: [{ id: "summary", origin: "main" }],
-					manifest,
-					featured: true,
-				}),
-			];
-		}
-
-		const keepEmptySidebar = region.name === "sidebar" && manifest.header.placement === "sidebar" && showHeader;
-		if (region.name === "sidebar" && page.fullWidth && !keepEmptySidebar) return [];
-		return [
-			buildRegion({
-				data,
-				pageKey,
-				region,
-				sectionDescriptors: getRegionSections(region, sectionsByOrigin),
-				manifest,
-			}),
-		];
+		return buildRegion({
+			data,
+			pageKey,
+			region,
+			sectionDescriptors: sections,
+			manifest,
+			featured: region.name === "featured",
+		});
 	});
 
 	const tree = semanticNode({

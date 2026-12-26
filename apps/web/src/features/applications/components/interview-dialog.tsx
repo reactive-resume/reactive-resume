@@ -4,7 +4,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { m } from "motion/react";
+import { motion as m } from "motion/react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { interviewDetailsSchema, nextInterviewKind } from "@reactive-resume/schema/applications/data";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -139,6 +139,7 @@ const draftFrom = (applicationId: string, interview: InterviewTimelineEntry, fal
 
 type InterviewDialogProps = {
 	open: boolean;
+	onOpenChangeComplete?: (open: boolean) => void;
 	onOpenChange: (open: boolean) => void;
 	// The application the interview belongs to. When omitted, an application picker is shown
 	// (used by the calendar, where no application is selected yet).
@@ -159,6 +160,7 @@ type InterviewDialogProps = {
 /** W20: type, time, length, people and what they asked for. Date and time are wall-clock in the interview's timezone. */
 export function InterviewDialog({
 	open,
+	onOpenChangeComplete,
 	onOpenChange,
 	application,
 	applications = [],
@@ -170,7 +172,7 @@ export function InterviewDialog({
 	const { when, timeZone: preferredZone } = useCareerTime();
 	const id = useId();
 	// Held through the closing animation, so the title and Delete don't flip while it fades.
-	const [closingInterview, onOpenChangeComplete] = useClosingValue(interview ?? null);
+	const [closingInterview, releaseInterview] = useClosingValue(interview ?? null);
 	// In place there is no closing animation to hold through.
 	const editing = inline ? (interview ?? null) : closingInterview;
 	const [draft, setDraft] = useState<Draft>(() =>
@@ -604,7 +606,14 @@ export function InterviewDialog({
 		) : null;
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
+		<Dialog
+			open={open}
+			onOpenChange={onOpenChange}
+			onOpenChangeComplete={(next) => {
+				releaseInterview(next);
+				onOpenChangeComplete?.(next);
+			}}
+		>
 			<DialogContent
 				closeLabel={t`Close`}
 				className={cn("flex max-h-[min(820px,calc(100svh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]")}

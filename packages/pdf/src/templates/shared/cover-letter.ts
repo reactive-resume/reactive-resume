@@ -10,6 +10,7 @@ const isCoverLetterSection = (data: ResumeData, sectionId: string) =>
 	data.customSections.some((section) => section.id === sectionId && section.type === "cover-letter");
 
 const isCoverLetterOnlyDocument = (data: ResumeData) => {
+	if (!data.customSections.some((section) => section.type === "cover-letter")) return false;
 	const visibleSections = data.metadata.layout.pages.flatMap((page) =>
 		filterSections([...page.main, ...page.sidebar], data),
 	);

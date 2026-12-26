@@ -25,6 +25,38 @@ async function prepareNavigationTest(page: Page, testInfo: TestInfo) {
 	return page.url();
 }
 
+test("reuses the library page after reading and refreshes it after an autosave", async ({ authPage: page }) => {
+	const name = "Library navigation";
+	const created = await page.request.post("/api/openapi/resumes", { data: { name, tags: [], withSampleData: true } });
+	await expect(created).toBeOK();
+	let reads = 0;
+	page.on("request", (request) => {
+		const path = new URL(request.url()).pathname;
+		const list = "/api/rpc/documents/page";
+		if (path === list || (path.endsWith("/__batch__") && request.postData()?.includes(list))) reads++;
+	});
+
+	const options = page.getByRole("button", { name: `Options for ${name}`, exact: true });
+	const editor = page.locator("[data-document-key]").filter({ has: options }).getByRole("link").first();
+	const back = page.getByRole("link", { name: "Back to documents", exact: true });
+	await page.goto("/dashboard/documents?view=list");
+	await expect(editor).toBeVisible();
+	expect(reads).toBe(1);
+	await editor.click();
+	await back.click();
+	await expect(editor).toBeVisible();
+	expect(reads).toBe(1);
+
+	await editor.click();
+	await openSidebarSection(page, "Basics");
+	const saved = waitSave(page);
+	await page.getByLabel("Headline", { exact: true }).fill("Changed while the library was closed");
+	await saved;
+	await back.click();
+	await expect(editor).toBeVisible();
+	expect(reads).toBe(2);
+});
+
 test("retains the current draft when saving during navigation fails", async ({ authPage: page }, testInfo) => {
 	const url = await prepareNavigationTest(page, testInfo);
 	let attempts = 0;

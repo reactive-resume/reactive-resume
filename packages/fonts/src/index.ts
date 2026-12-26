@@ -103,18 +103,16 @@ const punctuationFallbackFonts = {
 	sansSerif: "Noto Sans",
 } as const;
 
-const webFontList = webFontListJSON as WebFont[];
-const webFontMap = new Map<string, WebFont>(webFontList.map((font) => [font.family, font]));
-
 const fontMap = new Map<string, FontRecord>();
+for (const font of standardFontList) fontMap.set(font.family, font);
+for (const font of webFontListJSON as WebFont[]) fontMap.set(font.family, font);
+
 const chinesePrioritySet = new Set<string>(preferredChineseFontFamilies);
 
-export const fontList = [...standardFontList, ...webFontList].sort((a, b) =>
-	a.family.localeCompare(b.family, undefined, { sensitivity: "base" }),
-);
-
-for (const font of fontList) {
-	fontMap.set(font.family, font);
+/** PDF workers need direct lookups. Only sort when enumerating the catalog. */
+export function getFontList() {
+	const { compare } = new Intl.Collator();
+	return [...fontMap.values()].sort((a, b) => compare(a.family, b.family));
 }
 
 // Compatibility aliases for fonts that v5.0.x resolved via the browser
@@ -179,7 +177,8 @@ export function isStandardPdfFontFamily(family: string) {
 }
 
 export function getWebFont(family: string) {
-	return webFontMap.get(family);
+	const font = fontMap.get(family);
+	return font?.type === "web" ? font : undefined;
 }
 
 /** Resolves a catalog font file with weight/style fallbacks. */

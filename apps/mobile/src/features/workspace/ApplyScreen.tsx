@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { View } from "react-native";
+import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { useWorkspace } from "./shared";
 import { useApplicationWorkspace, useLetter, useResumeVersions } from "@/data";
 import { sentStepHref } from "@/features/applications/actions";
@@ -42,7 +43,7 @@ export function ApplyScreen() {
 	const answers = workspace.data?.answers ?? [];
 	if (!app) return <PushScreen title={t`Apply`}>{null}</PushScreen>;
 
-	const sent = app.status !== "saved";
+	const sent = hasApplicationSubmission(app);
 	const sentOn = stageDate(app, "applied");
 	const sentVersion =
 		versions.data?.find((v) => v.id === app.sentResumeVersionId) ?? versions.data?.find((v) => v.kind === "sent");
@@ -68,7 +69,7 @@ export function ApplyScreen() {
 				title={t`Apply`}
 				subtitle={
 					<PageSubtitle status>
-						{sent && sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Before you apply`}
+						{sent ? (sentOn ? t`Sent on ${longDay(sentOn, "UTC")}` : t`Sent`) : t`Before you apply`}
 					</PageSubtitle>
 				}
 				footer={

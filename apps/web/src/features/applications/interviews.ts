@@ -2,9 +2,12 @@ import type { ApplicationSummary } from "./types";
 import type { InterviewKind, InterviewTimelineEntry } from "@reactive-resume/schema/applications/data";
 import { t } from "@lingui/core/macro";
 import { INTERVIEW_KINDS } from "@reactive-resume/schema/applications/data";
+import { getDateTimeFormatter } from "@/libs/formatters";
 
-export type ScheduledInterview = {
-	application: ApplicationSummary;
+type InterviewSource = Pick<ApplicationSummary, "activity">;
+
+export type ScheduledInterview<T extends InterviewSource = ApplicationSummary> = {
+	application: T;
 	interview: InterviewTimelineEntry;
 	start: Date;
 	end: Date;
@@ -30,7 +33,7 @@ export const isInterview = (entry: ApplicationSummary["activity"][number]): entr
 	entry.type === "interview";
 
 // Every interview across the given applications, soonest first.
-export function collectInterviews(applications: ApplicationSummary[]): ScheduledInterview[] {
+export function collectInterviews<T extends InterviewSource>(applications: T[]): ScheduledInterview<T>[] {
 	return applications
 		.flatMap((application) =>
 			application.activity.filter(isInterview).map((interview) => {
@@ -47,14 +50,14 @@ export function collectInterviews(applications: ApplicationSummary[]): Scheduled
 }
 
 // Interviews that haven't finished yet, soonest first.
-export function upcomingInterviews(interviews: ScheduledInterview[], now = new Date()) {
+export function upcomingInterviews<T extends InterviewSource>(interviews: ScheduledInterview<T>[], now = new Date()) {
 	return interviews.filter((item) => item.end.getTime() >= now.getTime());
 }
 
 // Calendar day key (YYYY-MM-DD). Pass the account timezone when bucketing interview instants.
 export function dayKey(date: Date, timeZone?: string) {
 	const parts = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
+		getDateTimeFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
 			.formatToParts(date)
 			.map(({ type, value }) => [type, value]),
 	);

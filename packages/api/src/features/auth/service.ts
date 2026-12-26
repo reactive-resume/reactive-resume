@@ -1,11 +1,10 @@
-import type { AuthProvider } from "@reactive-resume/auth/types";
 import { ORPCError } from "@orpc/client";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
-import { auth, isCustomOAuthProviderEnabled } from "@reactive-resume/auth/config";
+import { auth } from "@reactive-resume/auth/config";
+import { getPublicAuthProviders } from "@reactive-resume/auth/providers";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
-import { env } from "@reactive-resume/env/server";
 import { isLocale } from "@reactive-resume/utils/locale";
 import { applicationProfileService } from "../application-profile/service";
 import { applicationLaneService } from "../applications/lanes";
@@ -16,24 +15,8 @@ import { reportStorageCleanupSummary, runStorageCleanup } from "../storage/clean
 import { revokeAppleAuthorization } from "./apple-revocation";
 import { exportAccountUploads } from "./export-uploads";
 
-type ProviderList = Partial<Record<AuthProvider, string>>;
-
-const providers = {
-	list: (): ProviderList => {
-		const providers: ProviderList = { credential: "Password", passkey: "Passkey" };
-
-		if (env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET) providers.apple = "Apple";
-		if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) providers.google = "Google";
-		if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) providers.github = "GitHub";
-		if (env.LINKEDIN_CLIENT_ID && env.LINKEDIN_CLIENT_SECRET) providers.linkedin = "LinkedIn";
-		if (isCustomOAuthProviderEnabled()) providers.custom = env.OAUTH_PROVIDER_NAME ?? "Custom OAuth";
-
-		return providers;
-	},
-};
-
 export const authService = {
-	providers,
+	providers: { list: getPublicAuthProviders },
 	getProfile: async (userId: string) => {
 		const [user] = await db
 			.select({
@@ -102,7 +85,6 @@ export const authService = {
 			.from(schema.resume)
 			.where(eq(schema.resume.userId, input.userId));
 
-		const coverLetters = await db.select().from(schema.coverLetter).where(eq(schema.coverLetter.userId, input.userId));
 		const applications = await db.select().from(schema.application).where(eq(schema.application.userId, input.userId));
 		const resumeVersions = await db
 			.select()
@@ -116,9 +98,7 @@ export const authService = {
 			exportedAt: new Date().toISOString(),
 			user: userRecord,
 			resumes,
-			coverLetters: await Promise.all(
-				coverLetters.map(({ id }) => coverLetterService.getById({ id, userId: input.userId })),
-			),
+			coverLetters: await coverLetterService.exportData(input.userId),
 			applicationPipeline: await applicationLaneService.get(input.userId),
 			applications: applications.map(({ userId: _userId, ...application }) => application),
 			documentVersions: {

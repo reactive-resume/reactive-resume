@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as fc from "fast-check";
-import { getCachedStylesheet, setCachedStylesheet } from "./cache";
+import { createStylesheetCache } from "./cache";
 import { compileStylesheet } from "./compile";
 import { SEMANTIC_CSS_LIMITS_V1 } from "./limits";
 
@@ -196,13 +196,29 @@ describe("Semantic CSS value compilation", () => {
 	it("uses a bounded least-recently-used cache by entry count", () => {
 		const result = compileStylesheet({ languageVersion: 1, text: "@version 1;" });
 
-		setCachedStylesheet("first", result);
-		for (let index = 0; index < 128; index++) setCachedStylesheet(`next-${index}`, result);
+		const cache = createStylesheetCache();
+		cache.set("first", result);
+		for (let index = 0; index < 128; index++) cache.set(`next-${index}`, result);
 
-		expect(getCachedStylesheet("first")).toBeUndefined();
-		expect(getCachedStylesheet("next-0")).toBe(result);
-		setCachedStylesheet("last", result);
-		expect(getCachedStylesheet("next-1")).toBeUndefined();
+		expect(cache.get("first")).toBeUndefined();
+		expect(cache.get("next-0")).toBe(result);
+		cache.set("last", result);
+		expect(cache.get("next-1")).toBeUndefined();
+	});
+
+	it("bounds total cached source length across revisions, including replacements and reads", () => {
+		const cache = createStylesheetCache();
+		const result = compileStylesheet({ languageVersion: 1, text: "" });
+		const a = "a".repeat(64 * 1024);
+		const b = "b".repeat(64 * 1024);
+		cache.set(a, result);
+		cache.set(b, result);
+		cache.set(b, result);
+		expect(cache.get(a)).toBe(result);
+		cache.set("c", result);
+		expect(cache.get(b)).toBeUndefined();
+		expect(cache.get(a)).toBe(result);
+		expect(cache.get("c")).toBe(result);
 	});
 
 	it("never throws for malformed Unicode or case/escape-varied attack values", () => {

@@ -184,7 +184,7 @@ msgstr "{0, plural, one {# odpověď} few {# odpovědi} many {# odpovědi} other
 msgid "{0, plural, one {# application closed as Accepted another offer} other {# applications closed as Accepted another offer}}"
 msgstr "{0, plural, one {# žádost byla uzavřena jako „Přijata jiná nabídka“} few {# žádosti byly uzavřeny jako „Přijata jiná nabídka“} other {# žádostí bylo uzavřeno jako „Přijata jiná nabídka“}}"
 
-#. placeholder {0}: ids.length
+#. placeholder {0}: items.length
 #: src/features/applications/use-application-actions.ts
 msgid "{0, plural, one {# application moved to Trash} other {# applications moved to Trash}}"
 msgstr "{0, plural, one {# žádost přesunuta do koše} few {# žádosti přesunuty do koše} many {# žádostí přesunuto do koše} other {# žádostí přesunuto do koše}}"
@@ -279,7 +279,7 @@ msgstr "{0, plural, one {# položka} few {# položky} other {# položek}}"
 
 #. placeholder {0}: backing.length
 #. placeholder {0}: knowledge.facts.length
-#. placeholder {0}: knowledge.kept
+#. placeholder {0}: props.kept
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -381,7 +381,7 @@ msgstr "{0, plural, one {Řádek # nemá žádnou společnost ani roli a bude p�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# řádek} few {# řádky} many {# řádků} other {# řádků}}"
 
-#. placeholder {0}: fact.usedBy.savedItems
+#. placeholder {0}: usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
 msgstr "{0, plural, one {# uložená položka} few {# uložené položky} many {# uložených položek} other {# uložených položek}}"
@@ -412,8 +412,8 @@ msgid "{0, plural, one {# section} other {# sections}} · {1, plural, one {# ent
 msgstr "{0, plural, one {# sekce} few {# sekce} many {# sekcí} other {# sekcí}} · {1, plural, one {# položka} few {# položky} many {# položek} other {# položek}}"
 
 #. placeholder {0}: briefing.data.stories.length
-#. placeholder {0}: fact.usedBy.stories
 #. placeholder {0}: knowledge.stories.length
+#. placeholder {0}: knowledge?.storyCount ?? 0
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -689,7 +689,7 @@ msgstr "{0} · přidejte, jen pokud je to pravda"
 
 #. placeholder {0}: connected.provider.model
 #. placeholder {1}: i18n.number(Math.round(connected.milliseconds))
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Připojeno · {1} ms"
 
@@ -1039,7 +1039,7 @@ msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "Dnes {0} · hledání pozic běží denně v {clock}"
 
 #. placeholder {0}: i18n.number(done)
-#. placeholder {1}: i18n.number(failed.length)
+#. placeholder {1}: i18n.number(failed.size)
 #: src/features/career/today.tsx
 msgid "{0} updated; {1} failed. The failed roles stay selected."
 msgstr "Aktualizováno: {0}; selhalo: {1}. Neúspěšné pozice zůstávají vybrané."
@@ -1872,8 +1872,7 @@ msgid "{title} is on"
 msgstr "{title}: zapnuto"
 
 #. placeholder {0}: when(saved.nextRunAt)
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} is on · next {0}"
 msgstr "{title} je zapnuto · další {0}"
 
@@ -1886,8 +1885,7 @@ msgstr "{title} přesunuto: {place}"
 msgid "{title} moved to position {position} of {0}"
 msgstr "{title} přesunuto na pozici {position} z {0}"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "{title} paused"
 msgstr "{title} pozastaveno"
 
@@ -2632,7 +2630,7 @@ msgstr "Přidat práci…"
 msgid "Add a keyword…"
 msgstr "Přidejte klíčové slovo…"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add a link"
 msgstr "Přidejte odkaz"
 
@@ -2759,7 +2757,7 @@ msgstr "Přidejte pohovor, abyste se na něj mohli připravit"
 msgid "Add an offer"
 msgstr "Přidat nabídku"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Add another connection"
 msgstr "Přidat další připojení"
 
@@ -2806,7 +2804,7 @@ msgstr "Přidat fakty"
 msgid "Add facts about your work"
 msgstr "Přidejte fakta o své práci"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Add field"
 msgstr "Přidat pole"
 
@@ -3072,7 +3070,7 @@ msgstr "Připojení k AI"
 msgid "AI connections are unavailable."
 msgstr "Připojení k AI nejsou k dispozici."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "AI connections aren't available on this server until ENCRYPTION_SECRET is set."
 msgstr "Připojení AI nejsou na tomto serveru dostupná, dokud není nastaven ENCRYPTION_SECRET."
@@ -3093,11 +3091,11 @@ msgstr "AI nemohla vyplnit podrobnosti. Nabídka práce je zachována; vyplňte 
 msgid "AI edit"
 msgstr "AI upravit"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "AI features use your own provider. The key is encrypted on the server and never shown again."
 msgstr "Funkce AI používají vašeho vlastního poskytovatele. Klíč je na serveru zašifrován a už se nikdy nezobrazí."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "AI is ready"
 msgstr "AI je připravena"
@@ -4531,7 +4529,7 @@ msgstr "Nedaří se skenovat? Zadejte tento klíč v aplikaci:"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5196,7 +5194,7 @@ msgstr "zavřít"
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/dialogs/auth/set-password.tsx
 #: src/dialogs/resume/index.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -5955,8 +5953,7 @@ msgstr "Email se nepodařilo změnit. Zkuste to znovu."
 msgid "Couldn't change the schedule. Try again."
 msgstr "Plán se nepodařilo změnit. Zkuste to znovu."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't change this schedule. Try again."
 msgstr "Tento plán se nepodařilo změnit. Zkuste to znovu."
 
@@ -5999,7 +5996,7 @@ msgstr "Přesun žádosti se nepodařilo potvrdit. Před dalším pokusem žádo
 msgid "Couldn't connect your {providerName} account. Try again."
 msgstr "Váš účet {providerName} se nepodařilo připojit. Zkuste to znovu."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Couldn't connect. Check the key and try again."
 msgstr "Připojení se nezdařilo. Zkontrolujte klíč a zkuste to znovu."
 
@@ -6084,8 +6081,7 @@ msgstr "Vybrané dokumenty se nepodařilo odstranit. Zkuste to znovu."
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Tuto konverzaci se nepodařilo smazat. Zkuste to znovu."
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Couldn't delete this schedule. Try again."
 msgstr "Tento plán se nepodařilo smazat. Zkuste to znovu."
 
@@ -6227,6 +6223,7 @@ msgstr "Tento odkaz se nepodařilo načíst."
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/workspace/practise.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load this. Your saved data hasn't changed."
 msgstr "Nepodařilo se načíst. Vaše uložená data se nezměnila."
@@ -7245,7 +7242,7 @@ msgstr "Rozhodněte se o nabídce"
 msgid "Deep breath."
 msgstr "Zhluboka se nadechněte."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/chat-chrome.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
@@ -7699,7 +7696,7 @@ msgstr "hotovo"
 
 #. Final action button after saving backup codes
 #: src/dialogs/auth/enable-two-factor.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
@@ -7945,7 +7942,7 @@ msgstr "Vynechte zájmena a začněte slovesem. To je konvence na většině trh
 msgid "Drop to check"
 msgstr "Pusťte pro kontrolu"
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "Drop to import"
 msgstr "Přetažením importujte"
@@ -8003,7 +8000,7 @@ msgstr "Každý požadavek z inzerátu se porovnává s fakty a příběhy ve va
 msgid "Each requirement, with the evidence for it"
 msgstr "Každý požadavek s doklady, které ho podporují"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Each task asks before it shares your data."
 msgstr "Každá úloha se zeptá, než sdílí vaše data."
 
@@ -8131,7 +8128,7 @@ msgstr "Upravit v Reactive Resume"
 msgid "Edit keyword"
 msgstr "Upravit klíčové slovo"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Edit link"
 msgstr "Upravit odkaz"
 
@@ -8852,7 +8849,7 @@ msgid "Fewer support tickets isn’t backed by a number yet. Say it as something
 msgstr "Méně požadavků na podporu zatím nedokládá žádné číslo. Podejte to jako něco, čeho jste si všimli."
 
 #. placeholder {0}: i18n.number(index + 1)
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Field {0}"
 msgstr "Pole {0}"
 
@@ -10881,7 +10878,7 @@ msgid "Kept yours"
 msgstr "Ponechána vaše verze"
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Key ends in {0} · saved, encrypted"
 msgstr "Klíč končí na {0} · uložen, šifrován"
 
@@ -10976,8 +10973,8 @@ msgstr "Znalosti jsou pro tuto zprávu vypnuté: kouč je nečte a nic, co řekn
 msgid "Knowledge that's switched on"
 msgstr "Zapnuté znalosti"
 
-#. placeholder {0}: active.length
-#. placeholder {1}: stories.data?.length ?? 0
+#. placeholder {0}: knowledge.data?.activeCount ?? 0
+#. placeholder {1}: knowledge.data?.storyCount ?? 0
 #: src/features/career/schedule-sheet.tsx
 msgid "Knowledge that's switched on: {0, plural, one {# fact} other {# facts}}, {1, plural, one {# story} other {# stories}} and your preferences"
 msgstr "Zapnuté znalosti: {0, plural, one {# fakt} few {# fakty} many {# faktů} other {# faktů}}, {1, plural, one {# příběh} few {# příběhy} many {# příběhů} other {# příběhů}} a vaše preference"
@@ -11189,7 +11186,7 @@ msgstr "Vedl jsem <0>uživatelský výzkum</0> pro přepracování úvodního na
 msgid "Led research for the onboarding redesign; activation rose from 31% to 44%."
 msgstr "Vedení výzkumu pro redesign onboardingu; aktivace vzrostla z 31 % na 44 %."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Left"
 msgstr "Vlevo"
 
@@ -11426,7 +11423,7 @@ msgstr "Propojit Reactive Resume (doporučeno)"
 msgid "Link a Reactive Resume to use a fit check against each requirement and tailoring."
 msgstr "Propojte životopis v Reactive Resume a využijte kontrolu vhodnosti pro každý požadavek i přizpůsobení textu."
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Link address"
 msgstr "Adresa odkazu"
@@ -11594,6 +11591,8 @@ msgid "Load your stages before importing named stages. Your CSV data is kept."
 msgstr "Před importem pojmenovaných fází načtěte své fáze. Data CSV zůstanou zachována."
 
 #: src/components/layout/loading-screen.tsx
+#: src/components/ui/deferred-overlay.tsx
+#: src/features/resume/editor/write/write-panel.tsx
 #: src/routes/builder/$resumeId/-components/editor-pending.tsx
 msgid "Loading"
 msgstr "Načítání"
@@ -11692,12 +11691,14 @@ msgstr "Načítání pracovního prostoru…"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/attachment-preview.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/command-palette/index.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/profile.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Loading…"
 msgstr "Načítání…"
 
@@ -12352,7 +12353,7 @@ msgstr "Přesuňte veškerý obsah dovnitř hranic stránky a znovu exportujte."
 msgid "Move down"
 msgstr "Posuňte se dolů"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Move field up"
 msgstr "Posuňte pole nahoru"
 
@@ -12619,7 +12620,7 @@ msgstr "Užší"
 msgid "near-black text on white"
 msgstr "téměř černý text na bílé"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Near-black text on white prints cleanly and is what applicant tracking systems expect."
 msgstr "Téměř černý text na bílé se čistě tiskne a systémy pro sledování uchazečů (ATS) ho očekávají."
 
@@ -13187,6 +13188,7 @@ msgstr "Žádná odezva"
 
 #: src/components/typography/combobox.tsx
 #: src/components/ui/combobox.tsx
+#: src/features/career/coach-chat.tsx
 msgid "No results found."
 msgstr "Nebyly nalezeny žádné výsledky."
 
@@ -14332,7 +14334,7 @@ msgstr "Nebo vlastními slovy…"
 msgid "Or paste its rows."
 msgstr "Nebo vložte jeho řádky."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Or try it on"
 msgstr "Nebo to vyzkoušejte na"
 
@@ -14761,7 +14763,7 @@ msgstr "Soubory PDF, JSON a z LinkedIn se importují na tomto zařízení i bez 
 msgid "PDF, Word (DOCX), Markdown and JSON. The JSON export imports back into any Reactive Resume, including one you host yourself, so your data is never locked in."
 msgstr "PDF, Word (DOCX), Markdown a JSON. Export JSON se importuje zpět do libovolného Reactive Resume, včetně toho, který hostujete sami, takže vaše data nejsou nikdy uzamčena."
 
-#: src/features/documents/documents-page.tsx
+#: src/features/documents/drop-to-import.tsx
 #: src/features/documents/import/import-page.tsx
 msgid "PDF, Word or JSON. A resume is built from it."
 msgstr "PDF, Word nebo JSON. Vytvoří se z něj životopis."
@@ -15481,7 +15483,7 @@ msgstr "Prototypování"
 msgid "Provided by your server: {connectedProvider}. Ask your administrator about changes."
 msgstr "Poskytuje váš server: {connectedProvider}. O změnách se poraďte se správcem."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/provider-fields.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Provider"
@@ -16314,7 +16316,7 @@ msgstr "Odebrat připojení…"
 msgid "Remove domain"
 msgstr "Odebrat doménu"
 
-#: src/features/resume/editor/write/basics-card.tsx
+#: src/features/resume/editor/write/custom-fields.tsx
 msgid "Remove field"
 msgstr "Odebrat pole"
 
@@ -17071,7 +17073,7 @@ msgstr "Odvolat {0}"
 msgid "Revoked “{name}”. Apps using it stop working now."
 msgstr "Odvoláno „{name}“. Aplikace, které jej používají, nyní přestávají fungovat."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Right"
 msgstr "Právo"
 
@@ -17313,7 +17315,7 @@ msgstr "Uložte nechráněnou kopii, bez hesla a bez omezení oprávnění."
 msgid "Save and link this resume"
 msgstr "Uložit a propojit tento životopis"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Save and test"
 msgstr "Uložit a otestovat"
@@ -17643,7 +17645,7 @@ msgstr "Ukládání {0}/{username}/{slug}… Po uložení je k dispozici kopie."
 msgid "Saving is taking longer than expected. Your changes are still open."
 msgstr "Ukládání trvá déle, než se očekávalo. Vaše změny jsou stále otevřené."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Saving sends one test prompt. Your provider may charge for requests made with your key."
 msgstr "Uložení odešle jeden testovací prompt. Váš poskytovatel může za požadavky s vaším klíčem účtovat poplatky."
 
@@ -17694,8 +17696,7 @@ msgstr "Naplánovat pohovor na {0}"
 msgid "Schedule an interview…"
 msgstr "Naplánujte si pohovor…"
 
-#: src/features/career/schedules.tsx
-#: src/features/career/today.tsx
+#: src/features/career/schedule-actions.ts
 msgid "Schedule deleted"
 msgstr "Plán smazán"
 
@@ -18288,7 +18289,7 @@ msgid "Set up"
 msgstr "Nastavit"
 
 #: src/components/calm/set-up-ai-line.tsx
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/assistant/provider-setup.tsx
 msgid "Set up AI"
 msgstr "Nastavit AI"
@@ -18629,7 +18630,7 @@ msgstr "Zobrazeno na stránce, jen ke čtení."
 msgid "Shown on Today and in the list as the next step. Times are in {zone}."
 msgstr "Zobrazuje se v Dnes a v seznamu jako další krok. Časy jsou v pásmu {zone}."
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Side"
 msgstr "Strana"
 
@@ -18645,11 +18646,11 @@ msgstr "Postranní panel"
 msgid "Sidebar is read after the main column"
 msgstr "Postranní panel se čte za hlavním sloupcem"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar side"
 msgstr "Strana bočního panelu"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Sidebar width"
 msgstr "Šířka postranního panelu"
 
@@ -18871,7 +18872,6 @@ msgid "Skip to content"
 msgstr "Přejít na obsah"
 
 #: src/features/homepage/marketing-layout.tsx
-#: src/routes/_home/route.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Skip to main content"
 msgstr "Přeskočit na hlavní obsah"
@@ -19831,7 +19831,7 @@ msgstr "Otestovat znovu"
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Testování vyhledávání a čtení pomocí {connectedProvider}…"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Testing the connection…"
 msgstr "Testování připojení…"
@@ -19862,7 +19862,7 @@ msgstr "Text"
 msgid "Text alignment"
 msgstr "Zarovnání textu"
 
-#: src/routes/builder/$resumeId/-components/design-panel.tsx
+#: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Text and background"
 msgstr "Text a pozadí"
 
@@ -19941,7 +19941,7 @@ msgstr "Heslo toho účtu se změnilo a všude bylo odhlášeno. Tento prohlíž
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kód nesouhlasí. Zkontrolujte jej a zkuste to znovu."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "That connection isn't valid. Check the base URL."
 msgstr "Toto připojení není platné. Zkontrolujte základní URL."
@@ -20228,7 +20228,7 @@ msgstr "Exportovaný PDF nelze zkontrolovat. Zkuste to znovu."
 msgid "The file couldn't be read as a resume."
 msgstr "Soubor nelze číst jako resumé."
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "The first connection is the default. Each task asks before it shares your data."
 msgstr "První připojení je výchozí. Každá úloha se zeptá, než sdílí vaše data."
 
@@ -20913,7 +20913,7 @@ msgstr "Tento seznam"
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
 msgstr "Měří se, jak věrně dokáže software z tohoto souboru vytáhnout text. Nepředpovídá to, zda bude žádost odmítnuta, a nedokáže to žádný nástroj. Váš soubor byl přečten v tomto prohlížeči a nikdy nebyl nahrán."
 
-#: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/ai-notice.tsx
 msgid "This needs AI."
 msgstr "Toto vyžaduje AI."
 
@@ -22276,7 +22276,7 @@ msgstr "Používá vaše preference a nalezené pozice"
 msgid "Uses your stories and applications"
 msgstr "Používá vaše příběhy a žádosti"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: labels.join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Používá: {0}"
@@ -23075,7 +23075,7 @@ msgstr "široké okraje"
 msgid "Wider"
 msgstr "Širší"
 
-#: src/features/resume/editor/design/template-group.tsx
+#: src/features/resume/editor/design/sidebar-panel.tsx
 msgid "Width"
 msgstr "Šířka"
 
@@ -23870,7 +23870,7 @@ msgstr "Váš životopis, live at"
 msgid "Your resumes and cover letters live here"
 msgstr "Zde jsou vaše životopisy a motivační dopisy"
 
-#: src/features/ai/set-up-ai.tsx
+#: src/features/ai/set-up-ai-dialog.tsx
 msgid "Your saved connections need attention. Fix them in <0>Settings › AI</0>, or add one here."
 msgstr "Vaše uložená připojení vyžadují pozornost. Opravte je v <0>Nastavení › AI</0>, nebo zde přidejte nové."
 

@@ -4,7 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career";
+import { MAX_RESUME_FACT_CHARACTERS } from "@reactive-resume/schema/career-defaults";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import {
@@ -19,6 +19,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { CATEGORIES, categoryLabel } from "./fact-categories";
+import { refreshFactSources } from "./refresh";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
@@ -63,7 +64,7 @@ function ReviewResumeFacts({ onClose }: ReviewResumeFactsProps) {
 		account.id !== null &&
 		account.id === getAccountId() &&
 		account.generation === getAccountGeneration();
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const documents = useQuery(orpc.documents.choices.queryOptions());
 	const [resumeId, setResumeId] = useState("");
 	const [review, setReview] = useState<Review | null>(null);
 	const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -102,7 +103,7 @@ function ReviewResumeFacts({ onClose }: ReviewResumeFactsProps) {
 				setReceipt(
 					t`Saved: ${result.saved}. Skipped: ${result.skipped}. Existing, corrected or switched-off facts stay unchanged.`,
 				);
-				void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
+				void refreshFactSources(queryClient);
 				void queryClient.invalidateQueries({ queryKey: orpc.career.forgottenFacts.key() });
 			}
 		},

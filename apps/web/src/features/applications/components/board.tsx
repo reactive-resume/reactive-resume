@@ -33,7 +33,8 @@ import { getDisplayLane, getLaneLabel, laneDotColor } from "../lanes";
 import { CLOSED_REASONS, getClosedReasonLabel } from "../stages";
 import { useApplicationActions } from "../use-application-actions";
 import { useApplicationLanes } from "../use-application-lanes";
-import { ApplicationCard } from "./application-card";
+import { ApplicationMenuGroup } from "./application-actions-menu";
+import { ApplicationCard, ApplicationCardGroup } from "./application-card";
 import { StageDot } from "@/components/calm/stage-dot";
 import { dndContextProps } from "@/libs/dnd";
 import { DRAG_SETTLE } from "@/libs/motion";
@@ -113,58 +114,62 @@ export function ApplicationBoard({ applications, showClosed, onSaveJob }: BoardP
 	};
 
 	return (
-		<DndContext
-			{...dndContextProps(false)}
-			sensors={sensors}
-			collisionDetection={pointerWithin}
-			onDragStart={onDragStart}
-			onDragEnd={onDragEnd}
-		>
-			<div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,176px),1fr))] items-stretch gap-3">
-				{columns.map((lane) => (
-					<Column
-						key={lane.id}
-						lane={lane}
-						applications={byLane.get(lane.id) ?? []}
-						onSaveJob={lane.systemKey === "saved" ? onSaveJob : undefined}
-					/>
-				))}
-			</div>
-
-			{/* The overlay settles into the card's new slot (or back where it came from); the drop itself shows at once, see pendingMove. */}
-			<DragOverlay dropAnimation={reduceMotion ? null : { ...DRAG_SETTLE, sideEffects: dropSideEffects }}>
-				{active ? <ApplicationCard application={active} dragging /> : null}
-			</DragOverlay>
-			<Dialog open={Boolean(closing)} onOpenChange={(open) => !open && setClosing(null)}>
-				<DialogContent closeLabel={t`Close`}>
-					<DialogHeader>
-						<DialogTitle>
-							<Trans>Mark as closed</Trans>
-						</DialogTitle>
-						<DialogDescription>
-							{closing?.application.company} · {closing?.application.role}
-						</DialogDescription>
-					</DialogHeader>
-					<div className="grid gap-2">
-						{CLOSED_REASONS.map((reason) => (
-							<Button
-								key={reason}
-								variant="secondary"
-								onClick={() => {
-									if (!closing) return;
-									const { application, lane } = closing;
-									setPendingMove({ id: application.id, from: laneIdOf(application), to: lane.id });
-									moveTo(application, lane, reason);
-									setClosing(null);
-								}}
-							>
-								{getClosedReasonLabel(reason)}
-							</Button>
+		<ApplicationMenuGroup applications={applications}>
+			<ApplicationCardGroup applications={applications}>
+				<DndContext
+					{...dndContextProps(false)}
+					sensors={sensors}
+					collisionDetection={pointerWithin}
+					onDragStart={onDragStart}
+					onDragEnd={onDragEnd}
+				>
+					<div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,176px),1fr))] items-stretch gap-3">
+						{columns.map((lane) => (
+							<Column
+								key={lane.id}
+								lane={lane}
+								applications={byLane.get(lane.id) ?? []}
+								onSaveJob={lane.systemKey === "saved" ? onSaveJob : undefined}
+							/>
 						))}
 					</div>
-				</DialogContent>
-			</Dialog>
-		</DndContext>
+
+					{/* The overlay settles into the card's new slot (or back where it came from); the drop itself shows at once, see pendingMove. */}
+					<DragOverlay dropAnimation={reduceMotion ? null : { ...DRAG_SETTLE, sideEffects: dropSideEffects }}>
+						{active ? <ApplicationCard application={active} dragging /> : null}
+					</DragOverlay>
+					<Dialog open={Boolean(closing)} onOpenChange={(open) => !open && setClosing(null)}>
+						<DialogContent closeLabel={t`Close`}>
+							<DialogHeader>
+								<DialogTitle>
+									<Trans>Mark as closed</Trans>
+								</DialogTitle>
+								<DialogDescription>
+									{closing?.application.company} · {closing?.application.role}
+								</DialogDescription>
+							</DialogHeader>
+							<div className="grid gap-2">
+								{CLOSED_REASONS.map((reason) => (
+									<Button
+										key={reason}
+										variant="secondary"
+										onClick={() => {
+											if (!closing) return;
+											const { application, lane } = closing;
+											setPendingMove({ id: application.id, from: laneIdOf(application), to: lane.id });
+											moveTo(application, lane, reason);
+											setClosing(null);
+										}}
+									>
+										{getClosedReasonLabel(reason)}
+									</Button>
+								))}
+							</div>
+						</DialogContent>
+					</Dialog>
+				</DndContext>
+			</ApplicationCardGroup>
+		</ApplicationMenuGroup>
 	);
 }
 

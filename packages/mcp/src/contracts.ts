@@ -118,7 +118,13 @@ export function toWireSchema(schema: z.ZodType, io: "input" | "output" = "output
 	return z.fromJSONSchema(wireJsonSchema(schema, io));
 }
 
+// Multiple tools return the same DTO. Reuse its converted validator, including all nested
+// schemas. Key by the exact output schema so refinements and descriptions stay distinct.
+const outputSchemas = new WeakMap<z.ZodType, z.ZodObject>();
+
 export function toWireObjectSchema(schema: z.ZodType): z.ZodObject {
+	const existing = outputSchemas.get(schema);
+	if (existing) return existing;
 	let wire = toWireSchema(schema);
 	while (
 		wire instanceof z.ZodDefault ||
@@ -127,6 +133,12 @@ export function toWireObjectSchema(schema: z.ZodType): z.ZodObject {
 		wire instanceof z.ZodReadonly
 	)
 		wire = wire.unwrap() as z.ZodType;
-	if (wire instanceof z.ZodObject) return wire;
-	return wire instanceof z.ZodArray ? z.object({ items: wire }) : z.object({ result: wire });
+	const result =
+		wire instanceof z.ZodObject
+			? wire
+			: wire instanceof z.ZodArray
+				? z.object({ items: wire })
+				: z.object({ result: wire });
+	outputSchemas.set(schema, result);
+	return result;
 }

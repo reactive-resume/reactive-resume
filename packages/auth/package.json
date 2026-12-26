@@ -5,6 +5,7 @@
 	"private": true,
 	"exports": {
 		"./config": "./src/config.ts",
+		"./providers": "./src/providers.ts",
 		"./trusted-origins": "./src/trusted-origins.ts",
 		"./types": "./src/types.ts"
 	},
@@ -16,6 +17,7 @@
 	},
 	"dependencies": {
 		"@better-auth/api-key": "catalog:",
+		"@better-auth/core": "catalog:",
 		"@better-auth/drizzle-adapter": "catalog:",
 		"@better-auth/infra": "catalog:",
 		"@better-auth/oauth-provider": "catalog:",

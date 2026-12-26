@@ -2,7 +2,7 @@ import { expect, it, vi } from "vite-plus/test";
 
 vi.mock("@reactive-resume/db/client", () => ({ db: {} }));
 const saveStory = vi.fn();
-vi.mock("./service", () => ({ careerService: { saveStory }, modelFact: vi.fn() }));
+vi.mock("./service", () => ({ careerService: { saveStory } }));
 const { buildCareerInstructions, buildCareerTools } = await import("./tools");
 
 it("names the application's role and company only when the user shares the application", () => {

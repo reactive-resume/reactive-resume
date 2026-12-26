@@ -1,20 +1,17 @@
 import type { ApplicationStatus, ApplicationTimelineEntry, InterviewTimelineEntry } from "./data";
 import { latestStageEntryId } from "./data";
-import { followUpInstant } from "./follow-up";
+import { type FollowUp, followUpInstant } from "./follow-up";
 
 const DAY_MS = 86_400_000;
 const FOLLOW_UP_AFTER_DAYS = 10;
+const timestamp = (value: Date | string) => (value instanceof Date ? value.getTime() : Date.parse(value));
 
 export type ApplicationStageSource = {
 	status: ApplicationStatus;
 	activity: readonly ApplicationTimelineEntry[];
-	appliedAt: Date | string;
+	appliedAt: Date | string | number;
 };
-type NextStepSource = ApplicationStageSource & {
-	followUpAt: Date | string | null;
-	followUpNote: string | null;
-	followUpDateOnly?: boolean | undefined;
-};
+type NextStepSource = ApplicationStageSource & FollowUp;
 
 /**
  * What an application needs next: an offer decision or deadline at Offer; otherwise the earliest upcoming
@@ -57,21 +54,40 @@ export type NextStep =
 
 /** The latest canonical category entry. Lane-only moves never restart the employer-reply clock. */
 export function applicationStageSince(application: ApplicationStageSource): Date | null {
-	const entries = application.activity.filter(
-		(entry) => entry.type === "stage" && entry.stage === application.status && entry.canonicalTransition !== false,
-	);
-	const latest = entries.toSorted((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
-	if (latest?.type === "stage" && latest.dateUnknown) return null;
-	return new Date(latest?.at ?? application.appliedAt);
+	let latest: number | undefined;
+	let unknown = false;
+	for (const entry of application.activity) {
+		if (entry.type !== "stage" || entry.stage !== application.status || entry.canonicalTransition === false) continue;
+		const at = timestamp(entry.at);
+		// Keep the first entry on equal dates, matching the stable timeline order.
+		if (latest === undefined || at > latest) {
+			latest = at;
+			unknown = !!entry.dateUnknown;
+		}
+	}
+	return unknown ? null : new Date(latest ?? application.appliedAt);
 }
 
-const daysBetween = (from: Date, to: Date) => Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));
+const daysBetween = (from: number, to: Date) => Math.max(0, Math.floor((to.getTime() - from) / DAY_MS));
 
 /** Whole days since the application entered its current stage; moving between lanes of that stage doesn't count. */
-const daysInStage = (application: ApplicationStageSource, now: Date) => {
-	const since = applicationStageSince(application);
-	return since ? daysBetween(since, now) : null;
-};
+const daysInStage = (since: number | undefined, now: Date) => (since === undefined ? null : daysBetween(since, now));
+
+// Write order identifies a visit even when its display date is backdated.
+function stageVisit(application: ApplicationStageSource, since: number | undefined) {
+	const stageEntryId = latestStageEntryId(
+		application.activity.filter((entry) => entry.type === "stage" && entry.canonicalTransition !== false),
+	);
+	const visit = application.activity.find((entry) => entry.id === stageEntryId);
+	const visitSince = visit?.type === "stage" ? (visit.dateUnknown ? undefined : timestamp(visit.at)) : since;
+	return { stageEntryId, visitSince };
+}
+
+/** When an application with just stage history becomes due for its first follow-up, in epoch milliseconds. */
+export function firstReplyDueAt(application: ApplicationStageSource) {
+	const { visitSince } = stageVisit(application, applicationStageSince(application)?.getTime());
+	return visitSince === undefined ? undefined : visitSince + FOLLOW_UP_AFTER_DAYS * DAY_MS;
+}
 
 export function getNextStep(
 	application: NextStepSource,
@@ -88,19 +104,27 @@ export function getNextStep(
 		const respondBy = offer?.respondBy ? new Date(offer.respondBy) : null;
 		return {
 			kind: "offer",
-			days: daysInStage(application, now),
+			days: daysInStage(applicationStageSince(application)?.getTime(), now),
 			respondBy,
 			overdue: respondBy !== null && respondBy.getTime() < now.getTime(),
 			terms: offer !== null,
 		};
 	}
 
-	const upcoming = application.activity
-		.filter((entry): entry is InterviewTimelineEntry => entry.type === "interview")
-		.map((interview) => ({ interview, at: new Date(interview.at) }))
-		.filter(({ interview, at }) => at.getTime() + interview.durationMinutes * 60_000 >= now.getTime())
-		.sort((a, b) => a.at.getTime() - b.at.getTime())[0];
-	if (upcoming) return { kind: "interview", ...upcoming };
+	let upcoming: InterviewTimelineEntry | undefined;
+	let earliest = Infinity;
+	let lastEnd = -Infinity;
+	for (const entry of application.activity) {
+		if (entry.type !== "interview") continue;
+		const start = timestamp(entry.at);
+		const end = start + entry.durationMinutes * 60_000;
+		if (end > lastEnd) lastEnd = end;
+		if (end >= now.getTime() && start < earliest) {
+			upcoming = entry;
+			earliest = start;
+		}
+	}
+	if (upcoming) return { kind: "interview", interview: upcoming, at: new Date(earliest) };
 
 	if (application.followUpAt) {
 		const at = followUpInstant(application, timeZone) ?? new Date(application.followUpAt);
@@ -109,17 +133,12 @@ export function getNextStep(
 
 	if (application.status === "saved") return { kind: "not-applied" };
 
-	const days = daysInStage(application, now);
 	const since = applicationStageSince(application)?.getTime();
-	const stageEntryId = latestStageEntryId(
-		application.activity.filter((entry) => entry.type === "stage" && entry.canonicalTransition !== false),
-	);
-	// Write order identifies a visit even when its display date is backdated.
-	const visit = application.activity.find((entry) => entry.id === stageEntryId);
-	const visitSince = visit?.type === "stage" ? (visit.dateUnknown ? undefined : new Date(visit.at).getTime()) : since;
+	const days = daysInStage(since, now);
+	const { stageEntryId, visitSince } = stageVisit(application, since);
 	const contacted = application.activity.reduce((latest, entry) => {
 		if (entry.type !== "note" || entry.followedUp?.stageEntryId !== stageEntryId) return latest;
-		const at = new Date(entry.at).getTime();
+		const at = timestamp(entry.at);
 		// Whole-day stage dates use noon UTC; contact earlier that day still has its exact instant.
 		return at <= now.getTime() &&
 			(visitSince === undefined || Math.floor(at / DAY_MS) >= Math.floor(visitSince / DAY_MS))
@@ -127,7 +146,7 @@ export function getNextStep(
 			: latest;
 	}, -Infinity);
 	const replySince = Number.isFinite(contacted) ? contacted : (visitSince ?? -Infinity);
-	const quietDays = Number.isFinite(replySince) ? daysBetween(new Date(replySince), now) : null;
+	const quietDays = Number.isFinite(replySince) ? daysBetween(replySince, now) : null;
 	// Going quiet after a screen is as common as after applying: both get the same nudge.
 	if (
 		(application.status === "applied" || application.status === "screening") &&
@@ -137,16 +156,9 @@ export function getNextStep(
 		return { kind: "no-reply", days: quietDays };
 	if (application.status === "interview") {
 		// Interviews of this stage, by when they ended (one that began before the stage still counts if it ended after).
-		const ended =
-			visitSince === undefined
-				? []
-				: application.activity
-						.filter((entry): entry is InterviewTimelineEntry => entry.type === "interview")
-						.map((entry) => new Date(entry.at).getTime() + entry.durationMinutes * 60_000)
-						.filter((end) => end >= visitSince);
-		if (ended.length === 0) return { kind: "no-interview", days };
+		if (visitSince === undefined || lastEnd < visitSince) return { kind: "no-interview", days };
 		// No word since the last interview ended, counted from then.
-		const quiet = daysBetween(new Date(Math.max(...ended, contacted)), now);
+		const quiet = daysBetween(Math.max(lastEnd, contacted), now);
 		return quiet >= FOLLOW_UP_AFTER_DAYS
 			? { kind: "no-reply", days: quiet, after: "interview" }
 			: { kind: "interview-feedback", days };
@@ -189,7 +201,11 @@ export function nextStepSortKey(
 	timeZone = "UTC",
 	offer?: OfferHint | null,
 ): [rank: number, time: number] {
-	const step = getNextStep(application, now, timeZone, offer);
+	return sortKeyForStep(application, getNextStep(application, now, timeZone, offer));
+}
+
+/** Lists that already evaluated the next step can reuse it for ordering. */
+export function sortKeyForStep(application: ApplicationStageSource, step: NextStep): [rank: number, time: number] {
 	if (step.kind === "interview" || step.kind === "follow-up") return [0, step.at.getTime()];
 	if (step.kind === "offer" && step.respondBy) return [0, step.respondBy.getTime()];
 	return [1, applicationStageSince(application)?.getTime() ?? Infinity];

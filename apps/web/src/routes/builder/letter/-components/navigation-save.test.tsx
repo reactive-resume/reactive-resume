@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({ useBlocker: vi.fn(), toast: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
 	createFileRoute: () => (options: object) => ({ options, useParams: () => ({ coverLetterId: "letter-1" }) }),
 	redirect: vi.fn(),
+	lazyRouteComponent: () => () => null,
 	useBlocker: mocks.useBlocker,
 }));
 vi.mock("@tanstack/react-query", () => ({

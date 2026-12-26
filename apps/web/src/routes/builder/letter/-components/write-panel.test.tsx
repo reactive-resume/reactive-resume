@@ -2,13 +2,14 @@
 import type { LetterDraft } from "@/features/letters/store";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { getQueryClient } from "@/libs/query/client";
 
 const state = vi.hoisted(() => ({
 	letter: null as CoverLetter | null,
@@ -18,6 +19,15 @@ const state = vi.hoisted(() => ({
 	sessionId: "session",
 	edit: vi.fn(),
 	start: vi.fn(),
+	listJobs: vi.fn(async (): Promise<unknown[]> => []),
+	change: vi.fn(async (update: (letter: CoverLetter) => Promise<unknown>) => {
+		if (!state.letter) throw new Error("Missing test letter");
+		return update(state.letter);
+	}),
+	update: vi.fn(async () => undefined),
+	documentLinks: vi.fn(async () => []),
+	listResumes: vi.fn(async () => []),
+	getLinkTarget: vi.fn(async () => ({ id: "resume", name: "Source CV", isPublic: false })),
 	changeBody: undefined as
 		| ((
 				html: string,
@@ -33,8 +43,9 @@ vi.mock("@/features/letters/store", () => ({
 	discardLetterDraft: vi.fn(),
 	startLetterDraft: state.start,
 }));
-vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
+	Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
 vi.mock("@/features/applications/lanes", () => ({
 	getDisplayLane: () => null,
@@ -96,10 +107,23 @@ vi.mock("@/dialogs/resume/template/data", () => ({
 	templates: new Proxy({}, { get: () => ({ name: "Template" }) }),
 }));
 vi.mock("@/libs/orpc/client", () => ({
-	client: { coverLetters: { update: vi.fn(), getById: vi.fn() } },
+	client: { coverLetters: { update: state.update, getById: vi.fn() } },
 	orpc: {
+		applications: {
+			listSummary: { queryOptions: () => ({ queryKey: ["applications"], queryFn: state.listJobs }) },
+			choices: { queryOptions: () => ({ queryKey: ["choices"], queryFn: state.listJobs }) },
+			documentLinks: {
+				queryOptions: ({ input }: { input: unknown }) => ({
+					queryKey: ["document-links", input],
+					queryFn: state.documentLinks,
+				}),
+			},
+		},
 		aiProviders: { list: { queryOptions: () => ({ queryKey: ["providers"], queryFn: async () => [] }) } },
-		resume: { list: { queryOptions: () => ({ queryKey: ["resumes"], queryFn: async () => [] }) } },
+		resume: {
+			list: { queryOptions: () => ({ queryKey: ["resumes"], queryFn: state.listResumes }) },
+			getLinkTarget: { queryOptions: () => ({ queryKey: ["link-target"], queryFn: state.getLinkTarget }) },
+		},
 		documents: { list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) } },
 	},
 }));
@@ -142,8 +166,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-function renderPanel() {
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderPanel(client = getQueryClient()) {
 	return render(
 		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
@@ -152,6 +175,83 @@ function renderPanel() {
 		</QueryClientProvider>,
 	);
 }
+
+it("reuses a library title without confusing same-ID letters or making an old snapshot fresh", () => {
+	const client = getQueryClient();
+	const updatedAt = Date.now() - 10_000;
+	client.setQueryData(
+		["documents"],
+		[
+			{ type: "letter", id: "resume", name: "The letter", isPublic: false },
+			{ type: "resume", id: "resume", name: "Library CV", isPublic: true },
+		],
+		{ updatedAt },
+	);
+	renderPanel(client);
+	expect(screen.getByText(/Use details from “Library CV”/)).toBeTruthy();
+	expect(client.getQueryState(["link-target"])?.dataUpdatedAt).toBe(updatedAt);
+	expect(state.listResumes).not.toHaveBeenCalled();
+	expect(state.getLinkTarget).not.toHaveBeenCalled();
+});
+
+it("loads the linked title on its own until the resume chooser opens", async () => {
+	renderPanel();
+	expect(await screen.findByText(/Use details from “Source CV”/)).toBeTruthy();
+	expect(state.listResumes).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("button", { name: "Change resume" }));
+	await waitFor(() => expect(state.listResumes).toHaveBeenCalledTimes(1));
+});
+
+it("shows the chooser without fetching a title when no resume is linked", () => {
+	state.letter = { ...letter, sourceResumeId: null, designLinked: false };
+	renderPanel();
+	expect(state.getLinkTarget).not.toHaveBeenCalled();
+	expect(state.listResumes).toHaveBeenCalledTimes(1);
+});
+
+it("only loads jobs for an unlinked letter when the linking menu opens", async () => {
+	renderPanel();
+	expect(state.listJobs).not.toHaveBeenCalled();
+	expect(state.documentLinks).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("button", { name: "Link an application" }));
+	await waitFor(() => expect(state.listJobs).toHaveBeenCalledTimes(1));
+	expect(await screen.findByText("No applications yet. Add one in Applications first.")).toBeTruthy();
+});
+
+it("prefills the recipient with the first contact from compact choices", async () => {
+	state.listJobs.mockResolvedValueOnce([
+		{ id: "job", company: "Lumen", role: "Lead", status: "saved", firstContactName: "Sam" },
+	]);
+	renderPanel();
+	fireEvent.click(screen.getByRole("button", { name: "Link an application" }));
+	fireEvent.click(await screen.findByText("Lumen"));
+	await waitFor(() =>
+		expect(state.update).toHaveBeenCalledWith(
+			expect.objectContaining({
+				applicationId: "job",
+				recipientCompany: "Lumen",
+				recipientName: "Sam",
+			}),
+		),
+	);
+});
+
+it("loads the current job immediately for a linked letter", () => {
+	state.letter = { ...letter, sourceApplicationId: "job" };
+	renderPanel();
+	expect(state.documentLinks).toHaveBeenCalledTimes(1);
+	expect(state.listJobs).not.toHaveBeenCalled();
+});
+
+it("follows the board cache for linked jobs without an additional read", () => {
+	const client = getQueryClient();
+	state.letter = { ...letter, sourceApplicationId: "job" };
+	client.setQueryData(["applications"], [{ id: "job", company: "Lumen", role: "Lead", status: "saved" }]);
+	renderPanel(client);
+	expect(screen.getByRole("button", { name: /For Lumen/ })).toBeTruthy();
+	expect(state.documentLinks).not.toHaveBeenCalled();
+	expect(state.listJobs).not.toHaveBeenCalled();
+});
 
 it("stops accepting typing while the letter changed elsewhere, without hiding the existing fields", () => {
 	state.status = "conflict";

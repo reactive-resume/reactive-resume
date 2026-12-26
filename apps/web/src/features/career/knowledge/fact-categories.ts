@@ -1,12 +1,17 @@
 import type { FactCategory } from "@reactive-resume/schema/career";
 import { t } from "@lingui/core/macro";
-import { factCategorySchema } from "@reactive-resume/schema/career";
+import { factCategorySchema } from "@reactive-resume/schema/career-knowledge";
 export const CATEGORIES = factCategorySchema.options;
 
-export const categoryLabel = (category: FactCategory) =>
-	({
-		accomplishment: t`Accomplishment`,
-		experience: t`Experience`,
-		skill: t`Skill`,
-		preference: t`Preference`,
-	})[category];
+export function categoryLabel(category: FactCategory) {
+	switch (category) {
+		case "accomplishment":
+			return t`Accomplishment`;
+		case "experience":
+			return t`Experience`;
+		case "skill":
+			return t`Skill`;
+		case "preference":
+			return t`Preference`;
+	}
+}

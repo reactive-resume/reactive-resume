@@ -22,10 +22,12 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
 import { CareerLoadError } from "./load-state";
+import { saveScheduleOptions } from "./schedule-mutations";
 import { Swap, useCareerTime, useNow } from "./shared";
+import { useKnowledgeSummary } from "./use-knowledge-summary";
 import { List, ListRow } from "@/components/calm/list-row";
 import { collectInterviews, interviewKindOf } from "@/features/applications/interviews";
-import { applicationDetailQueryOptions, applicationsListQueryOptions } from "@/features/applications/queries";
+import { applicationDetailQueryOptions, useApplicationAgenda } from "@/features/applications/queries";
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { SetUpWebAccess } from "@/features/settings/ai/web-access";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
@@ -128,33 +130,40 @@ type ScheduleSheetProps = {
 	schedule: string | undefined;
 	onScheduleChange: (schedule: string | undefined) => void;
 	/** Hides the schedule and offers Undo; the page owns it so its list hides the row too. */
-	onDelete: (id: string) => void;
+	onDelete: (row: Schedule) => void;
 };
 
 /**
  * One schedule, from the right (a bottom sheet on phones). `schedule` is an id, or "new" optionally followed by
  * ":kind" and ":applicationId" ("new:follow-up:abc") to preselect what runs.
  */
-export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: ScheduleSheetProps) {
+export function ScheduleSheet(props: ScheduleSheetProps) {
+	// A closed sheet needs no provider, schedule or Knowledge queries. Keep the form through its exit animation.
+	const [shown, onClosingComplete] = useClosingValue(props.schedule ?? null);
+	if (shown === null) return null;
+	return <ScheduleForm {...props} shown={shown} onClosingComplete={onClosingComplete} />;
+}
+
+type ScheduleFormProps = ScheduleSheetProps & { shown: string; onClosingComplete: (open: boolean) => void };
+
+function ScheduleForm({ schedule, onScheduleChange, onDelete, shown, onClosingComplete }: ScheduleFormProps) {
 	const phone = useBreakpoint() === "mobile";
 	const now = useNow();
-	const [shown, onClosingComplete] = useClosingValue(schedule ?? null);
 	const { when, format, plainTime, timeZone: accountTimeZone, locale } = useCareerTime();
 	const context = useRouteContext({ strict: false });
 	const user = context.session?.user;
 	const { data: schedules } = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	const timeZone = schedules?.find((row) => row.id === shown)?.timezone ?? accountTimeZone;
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const { data: agenda } = useApplicationAgenda("career");
+	const applications = agenda?.items;
 	const { data: webAccess } = useQuery(orpc.webAccess.status.queryOptions());
 	// Only counted, for the line that says what a briefing sends.
-	const knowledge = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
-	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
+	const knowledge = useKnowledgeSummary();
 	const providerState = useHasUsableAiProvider();
 	const { usableProviders: providers, isLoading: providersLoading } = providerState;
 	const close = () => onScheduleChange(undefined);
-	// Every mutation refetches all queries (MutationCache), so Today's list follows a save.
-	const save = useMutation(orpc.career.saveSchedule.mutationOptions());
+	const save = useMutation(saveScheduleOptions());
 
 	const open = (applications ?? []).filter((application) => application.status !== "closed");
 	const interviews = collectInterviews(open);
@@ -281,7 +290,6 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 		? webAccess.provider.charAt(0).toUpperCase() + webAccess.provider.slice(1)
 		: null;
 	const providerLabel = providers.find((provider) => provider.id === draft?.aiProviderId)?.label;
-	const active = (knowledge.data ?? []).filter((fact) => fact.status === "active" && fact.applicationId === null);
 
 	return (
 		<Sheet
@@ -289,10 +297,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 			onOpenChange={(next) => {
 				if (!next) requestClose();
 			}}
-			onOpenChangeComplete={(next) => {
-				onClosingComplete(next);
-				if (!next) setForm(null);
-			}}
+			onOpenChangeComplete={onClosingComplete}
 		>
 			<SheetContent side={phone ? "bottom" : "right"} showCloseButton={false} className="gap-0">
 				<div className="flex shrink-0 items-center gap-2 ps-6 pe-4 pt-5 pb-3 max-sm:pt-2">
@@ -497,8 +502,9 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 											</SentLine>
 											<SentLine icon="books">
 												<Trans>
-													Knowledge that's switched on: <Plural value={active.length} one="# fact" other="# facts" />,{" "}
-													<Plural value={stories.data?.length ?? 0} one="# story" other="# stories" /> and your
+													Knowledge that's switched on:{" "}
+													<Plural value={knowledge.data?.activeCount ?? 0} one="# fact" other="# facts" />,{" "}
+													<Plural value={knowledge.data?.storyCount ?? 0} one="# story" other="# stories" /> and your
 													preferences
 												</Trans>
 											</SentLine>
@@ -663,7 +669,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 									<Button
 										variant="danger-text"
 										onClick={() => {
-											if (form.existing) onDelete(form.existing.id);
+											if (form.existing) onDelete(form.existing);
 											close();
 										}}
 									>

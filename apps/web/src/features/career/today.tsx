@@ -1,5 +1,5 @@
-import type { Kind, Lead, Schedule } from "./schedule-sheet";
-import type { ApplicationSummary } from "@/features/applications/types";
+import type { Schedule } from "./schedule-sheet";
+import type { AgendaApplication } from "@/features/applications/types";
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { NextStep } from "@reactive-resume/schema/applications/next-step";
 import type { IconName } from "@reactive-resume/ui/components/icon";
@@ -10,12 +10,12 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
-import { useId, useState } from "react";
-import { latestOfferHints } from "@reactive-resume/schema/applications/next-step";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { upcomingApplicationEvents } from "@reactive-resume/schema/applications/upcoming";
+import { OPPORTUNITY_BATCH_SIZE } from "@reactive-resume/schema/career-schedule";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
+import { SelectionCheckbox } from "@reactive-resume/ui/components/checkbox";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
@@ -28,8 +28,10 @@ import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { useRoleReview } from "./opportunity-review";
-import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
+import { useToggleSchedule, useRemoveSchedule } from "./schedule-actions";
+import { ScheduleSheet, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "./shared";
+import { todayNotifications, recentDocuments } from "./today-queries";
 import { DocumentThumb } from "@/components/calm/document-thumb";
 import { HeroCard } from "@/components/calm/hero-card";
 import { DateColumn, IconTile, List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
@@ -38,21 +40,26 @@ import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
 import { interviewCalendarAction } from "@/features/applications/calendar";
 import { interviewStepTitle } from "@/features/applications/next-step";
-import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
-import { useApplicationActions } from "@/features/applications/use-application-actions";
+import { useApplicationAgenda } from "@/features/applications/queries";
+import { useLogFollowUp } from "@/features/applications/use-application-actions";
 import { DocumentStatusBadge } from "@/features/documents/document-status";
-import { DropToImport } from "@/features/documents/documents-page";
+import { DropToImport } from "@/features/documents/drop-to-import";
 import { formatEdited } from "@/features/documents/filter";
 import { useStartDocument } from "@/features/documents/use-start-document";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { useSaveTimezone } from "@/features/settings/use-save-timezone";
-import { getAccountGeneration } from "@/libs/auth/account-scope";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
+import { getDateTimeFormatter, getRelativeTimeFormatter } from "@/libs/formatters";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
 type Notification = RouterOutput["career"]["notifications"][number];
-type Opportunity = RouterOutput["career"]["opportunities"][number];
+type Opportunity = RouterOutput["career"]["pendingOpportunities"][number];
 type RoleReview = ReturnType<typeof useRoleReview>;
+
+function useTodaySchedules(enabled: boolean) {
+	return useQuery({ ...orpc.career.schedules.queryOptions({ input: {} }), enabled });
+}
 
 type TodayPageProps = { schedule: string | undefined; onScheduleChange: (schedule: string | undefined) => void };
 
@@ -60,7 +67,7 @@ type TodayPageProps = { schedule: string | undefined; onScheduleChange: (schedul
 function useDayDistance() {
 	const { timeZone } = useCareerTime();
 	// en-CA writes the calendar date as YYYY-MM-DD, which parses as that day's UTC midnight.
-	const ymd = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+	const ymd = getDateTimeFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 	return (value: Date | string, now: Date) => {
 		const key = (date: Date | string) => Date.parse(ymd.format(new Date(date)));
 		return Math.round((key(value) - key(now)) / 86_400_000);
@@ -74,7 +81,7 @@ function useStamp() {
 	return (value: Date | string, now: Date) => {
 		const days = distance(value, now);
 		if (days !== 0 && days !== -1) return day(value);
-		return `${new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")}, ${time(value)}`;
+		return `${getRelativeTimeFormatter(locale).format(days, "day")}, ${time(value)}`;
 	};
 }
 
@@ -87,37 +94,21 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	useShortcutsPage(t`Today`);
 	const { session } = useRouteContext({ strict: false });
 	const now = useNow();
-	const queryClient = useQueryClient();
-	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
-	const documents = useQuery(orpc.documents.list.queryOptions({ input: { sort: "edited", limit: 2 } }));
-	const applications = useQuery(applicationsListQueryOptions());
+	const { deleted, remove } = useRemoveSchedule();
+	const notifications = useQuery(todayNotifications());
+	const documents = useQuery(recentDocuments());
+	const applications = useApplicationAgenda("today");
+	const { timeZone } = useCareerTime();
+	const { hints, attention } = useApplicationsNeedingAttention(now, applications.data?.items);
 	const [showRead, setShowRead] = useState(false);
 	const [pending, setPending] = useState<string[]>([]);
-	const review = useRoleReview(
-		Boolean(notifications.data?.length || documents.data?.length || applications.data?.length),
-	);
-	// Deleted schedules stay hidden locally until the Undo toast closes; any mutation refetches every query.
-	const [deleted, setDeleted] = useState<string[]>([]);
-
-	const deleteSchedule = (id: string) => {
-		withQueryUndo({
-			queryClient,
-			queryKey: orpc.career.schedules.key(),
-			description: t`Schedule deleted`,
-			errorMessage: t`Couldn't delete this schedule. Try again.`,
-			prepare: () => prepareRpc(client.career.deleteSchedule, { id }),
-			hide: () => setDeleted((current) => [...current, id]),
-			restore: () => setDeleted((current) => current.filter((item) => item !== id)),
-		});
-	};
-
+	// The first-run hero needs neither query. On other visits let schedules and opportunities
+	// share a streaming batch as soon as we know there is activity.
+	const hasActivity = Boolean(notifications.data?.length || documents.data?.length || applications.data?.total);
+	const review = useRoleReview(hasActivity);
+	const schedules = useTodaySchedules(hasActivity);
 	const sheet = (
-		<ScheduleSheet
-			key={session?.user.id}
-			schedule={schedule}
-			onScheduleChange={onScheduleChange}
-			onDelete={deleteSchedule}
-		/>
+		<ScheduleSheet key={session?.user.id} schedule={schedule} onScheduleChange={onScheduleChange} onDelete={remove} />
 	);
 
 	if (notifications.isError || documents.isError || applications.isError)
@@ -147,7 +138,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const results = showRead ? notifications.data.filter((row) => !pending.includes(row.id)) : unread;
 	const readCount = notifications.data.length - unread.length;
 
-	if (documents.data.length === 0 && applications.data.length === 0 && notifications.data.length === 0)
+	if (documents.data.length === 0 && applications.data.total === 0 && notifications.data.length === 0)
 		return (
 			<>
 				<FirstRun />
@@ -156,17 +147,19 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 		);
 
 	const resultsLead = results.length > 0;
+	// Both the hero and Coming up use the same chronological interview list.
+	const events = resultsLead ? [] : upcomingApplicationEvents(applications.data.items, hints, now, timeZone);
 
 	return (
 		<>
-			{!resultsLead && <InterviewHero now={now} />}
+			{!resultsLead && <InterviewHero now={now} events={events} />}
 			{resultsLead ? (
 				<Columns
 					className="mt-1"
 					aside={
 						<>
-							<NeedsYou now={now} compact first />
-							<SchedulesPanel deleted={deleted} onOpenSchedule={onScheduleChange} />
+							<NeedsYou owed={attention} compact first />
+							<SchedulesPanel query={schedules} deleted={deleted} onOpenSchedule={onScheduleChange} />
 						</>
 					}
 				>
@@ -182,18 +175,18 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 						onHide={(id) => setPending((current) => [...current, id])}
 						onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
 					/>
-					<NewRoles now={now} selecting accent review={review} />
+					<NewRoles schedules={schedules} now={now} selecting accent review={review} />
 				</Columns>
 			) : (
 				<div className="grid items-start gap-x-12 xl:grid-cols-[minmax(0,1fr)_360px]">
 					<div className="min-w-0">
-						<NeedsYou now={now} readCount={readCount} onShowRead={() => setShowRead(true)} />
+						<NeedsYou owed={attention} readCount={readCount} onShowRead={() => setShowRead(true)} />
 					</div>
 					<aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-						<ComingUp now={now} />
+						<ComingUp agenda={events} />
 					</aside>
 					<div className="min-w-0 xl:col-start-1">
-						<NewRoles now={now} selecting={false} accent={false} review={review} />
+						<NewRoles schedules={schedules} now={now} selecting={false} accent={false} review={review} />
 						<PickUp documents={documents.data} />
 					</div>
 				</div>
@@ -238,18 +231,18 @@ export function TodayTimezoneNote() {
 // calm: request to lead — Button size="lg" sets no line height; the boards draw its label on a 20px line.
 const LG = "leading-5";
 
-function InterviewHero({ now }: { now: Date }) {
-	const { format, plainTime, locale, timeZone } = useCareerTime();
+type Agenda = ReturnType<typeof upcomingApplicationEvents<AgendaApplication>>;
+
+function InterviewHero({ now, events }: { now: Date; events: Agenda }) {
+	const { format, plainTime, locale } = useCareerTime();
 	const distance = useDayDistance();
-	const applications = useQuery(applicationsListQueryOptions());
-	const offers = useQuery(savedOffersQueryOptions());
-	const briefings = useQuery(orpc.career.savedItems.queryOptions({ input: { kind: "briefing" } }));
-	const interviews = upcomingApplicationEvents(
-		applications.data ?? [],
-		offers.data ? latestOfferHints(offers.data) : undefined,
-		now,
-		timeZone,
-	).flatMap((event) => (event.kind === "interview" && distance(event.at, now) <= 7 ? [event] : []));
+	const interviews = events.flatMap((event) =>
+		event.kind === "interview" && distance(event.at, now) <= 7 ? [event] : [],
+	);
+	const briefings = useQuery({
+		...orpc.career.savedItems.queryOptions({ input: { kind: "briefing" } }),
+		enabled: interviews.length > 0,
+	});
 	const ready = (id: string) => briefings.data?.some((item) => item.interviewId === id) ?? false;
 	// The interview you're ready for leads; otherwise the soonest one.
 	const next = interviews.find((event) => ready(event.interview.id)) ?? interviews[0];
@@ -259,7 +252,7 @@ function InterviewHero({ now }: { now: Date }) {
 	const hasBriefing = ready(interview.id);
 	const days = distance(at, now);
 	const when = `${format(at, { weekday: "long", day: "numeric", month: "short" })}, ${plainTime(at)}`;
-	const inDays = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+	const inDays = getRelativeTimeFormatter(locale).format(days, "day");
 	const calendar = interviewCalendarAction(application, interview, "PUBLISH", getAccountGeneration());
 	// Isolated, so a name keeps its own direction and punctuation inside a translated sentence (Arabic: "Parcel & Co.").
 	const company = isolate(application.company);
@@ -312,7 +305,7 @@ function InterviewHero({ now }: { now: Date }) {
 /** What the next step asks of you, in Today's words: "Reply to Parcel & Co." / "Offer · by Friday 13 Nov". */
 function useNeedLine() {
 	const { format } = useCareerTime();
-	return (application: ApplicationSummary, step: NextStep, compact: boolean) => {
+	return (application: AgendaApplication, step: NextStep, compact: boolean) => {
 		const company = isolate(application.company);
 		const sentAt = applicationSentAt(application);
 		const sent = sentAt ? format(sentAt, { day: "numeric", month: "short" }) : null;
@@ -343,7 +336,7 @@ function useNeedLine() {
 }
 
 type NeedsYouProps = {
-	now: Date;
+	owed: ReturnType<typeof useApplicationsNeedingAttention>["attention"];
 	compact?: boolean;
 	first?: boolean;
 	/** Resting Today with nothing owed and nothing new: the caught-up block offers the read results back. */
@@ -352,11 +345,10 @@ type NeedsYouProps = {
 };
 
 /** The steps you owe on your applications: replies to offers and follow-ups. Interviews are in Coming up. */
-function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRead }: NeedsYouProps) {
-	const { attention: owed } = useApplicationsNeedingAttention(now);
+function NeedsYou({ owed, compact = false, first = false, readCount = 0, onShowRead }: NeedsYouProps) {
 	// Offers lead: they carry a deadline the other side set. The rest keep Applications' order.
 	const attention = owed.toSorted((a, b) => Number(b.step.kind === "offer") - Number(a.step.kind === "offer"));
-	const actions = useApplicationActions();
+	const logFollowUp = useLogFollowUp();
 	const line = useNeedLine();
 	// Phones keep the whole title and its line, one caret: the row opens Messages to draft a note, and Done stays on the application's row in Applications.
 	const phone = useBreakpoint() === "mobile";
@@ -427,8 +419,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 									<Button
 										size="sm"
 										variant="ghost"
-										disabled={actions.logFollowUp.isPending}
-										onClick={() => actions.logFollowUp.mutate({ id: application.id })}
+										disabled={logFollowUp.isPending}
+										onClick={() => logFollowUp.mutate({ id: application.id })}
 									>
 										<Trans>Done</Trans>
 									</Button>
@@ -528,6 +520,7 @@ function ScheduleResults({
 		withQueryUndo({
 			queryClient,
 			queryKey: orpc.career.notifications.key(),
+			relatedKeys: [],
 			description: t`Marked as read`,
 			errorMessage: t`Couldn't mark this as read. Try again.`,
 			prepare: () => prepareRpc(client.career.markNotificationRead, { id: row.id }),
@@ -635,6 +628,7 @@ const initialsOf = (name: string) => getInitials(name.replace(/[^\p{L}\p{N}\s]/g
 const companyOf = (row: Opportunity) => row.company || new URL(row.url).hostname.replace(/^www\./, "");
 
 type NewRolesProps = {
+	schedules: ReturnType<typeof useTodaySchedules>;
 	now: Date;
 	/** Every role, with a checkbox each: after the morning runs. Resting Today shows two. */
 	selecting: boolean;
@@ -643,13 +637,11 @@ type NewRolesProps = {
 	review: RoleReview;
 };
 
-function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRolesProps) {
+function NewRoles({ schedules, now, selecting: selectingByDefault, accent, review }: NewRolesProps) {
 	const queryClient = useQueryClient();
-	const { time } = useCareerTime();
-	const distance = useDayDistance();
+	const { time, timeZone } = useCareerTime();
 	const { rows, isError, refetch, setHidden, roles: visible, revision, target } = review;
 	const filtered = review.query !== null;
-	const schedules = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	const [expanded, setExpanded] = useState(false);
 	const [open, setOpen] = useState<string | null>(null);
 	const [selectionState, setSelectionState] = useState<{ revision: number; ids: string[] }>({ revision, ids: [] });
@@ -657,22 +649,31 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 	const allId = useId();
 	const selecting = selectingByDefault || expanded || filtered;
 	const selected = new Set(selectionState.revision === revision ? selectionState.ids : []);
-	const toggleSelected = (id: string) =>
-		setSelectionState((current) => {
-			const ids = current.revision === revision ? current.ids : [];
-			return { revision, ids: ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id] };
-		});
-	const invalidateRoles = () => queryClient.invalidateQueries({ queryKey: orpc.career.opportunities.key() });
+	const toggleSelected = useCallback(
+		(id: string) =>
+			setSelectionState((current) => {
+				const ids = current.revision === revision ? current.ids : [];
+				return { revision, ids: ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id] };
+			}),
+		[revision],
+	);
+	const invalidateRoles = () =>
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: orpc.career.pendingOpportunities.key() }),
+			queryClient.invalidateQueries({ queryKey: orpc.career.knowledgeSummary.key() }),
+		]);
+	const refreshTracked = () =>
+		Promise.all([invalidateRoles(), queryClient.invalidateQueries({ queryKey: orpc.applications.key() })]);
 
 	const untrack = useMutation({
 		...orpc.applications.delete.mutationOptions(),
-		onSuccess: () => invalidateRoles(),
 		onError: (error) =>
 			toastError(error, t`Couldn't remove it from Applications. Try again.`, { allowServerMessage: true }),
 	});
 	// Callbacks live on the hook, not on mutate(), so each of several quick calls gets its own.
 	const track = useMutation({
-		...orpc.career.trackOpportunity.mutationOptions(),
+		...orpc.career.trackOpportunity.mutationOptions({ meta: { noInvalidate: true } }),
+		onSettled: () => void refreshTracked(),
 		onSuccess: ({ applicationId }, { id }) => {
 			const row = rows?.find((item) => item.id === id);
 			toast.add({
@@ -683,6 +684,30 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 		onError: (error) =>
 			toastError(error, t`Couldn't save this role to Applications. Try again.`, { allowServerMessage: true }),
 	});
+
+	const onOpen = useCallback((id: string) => setOpen((current) => (current === id ? null : id)), []);
+	const { mutate: trackRole } = track;
+	const onTrack = useCallback((id: string) => trackRole({ id }), [trackRole]);
+	const today = useMemo(() => {
+		const day = getDateTimeFormatter("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+		const date = day.format(now);
+		return visible.filter((row) => day.format(row.firstSeenAt) === date).length;
+	}, [visible, now, timeZone]);
+	const onDismiss = useCallback(
+		(row: Opportunity) => {
+			withQueryUndo({
+				queryClient,
+				queryKey: orpc.career.pendingOpportunities.key(),
+				relatedKeys: [orpc.career.knowledgeSummary.key()],
+				description: t`Hidden from New roles`,
+				errorMessage: t`Couldn't hide this role. Try again.`,
+				prepare: () => prepareRpc(client.career.dismissOpportunity, { id: row.id }),
+				hide: () => setHidden((current) => [...current, row.id]),
+				restore: () => setHidden((current) => current.filter((id) => id !== row.id)),
+			});
+		},
+		[queryClient, setHidden],
+	);
 
 	if (isError || (!visible.length && !filtered && schedules.isError))
 		return (
@@ -702,41 +727,34 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data?.find((row) => row.kind === "discovery" && row.enabled);
-	const today = visible.filter((row) => distance(row.firstSeenAt, now) === 0).length;
 	const selection = visible.filter((row) => selected.has(row.id)).map((row) => row.id);
-
-	const onDismiss = (row: Opportunity) => {
-		withQueryUndo({
-			queryClient,
-			queryKey: orpc.career.opportunities.key(),
-			description: t`Hidden from New roles`,
-			errorMessage: t`Couldn't hide this role. Try again.`,
-			prepare: () => prepareRpc(client.career.dismissOpportunity, { id: row.id }),
-			hide: () => setHidden((current) => [...current, row.id]),
-			restore: () => setHidden((current) => current.filter((id) => id !== row.id)),
-		});
-	};
 
 	const bulk = async (kind: "track" | "dismiss") => {
 		if (bulkPending || !selection.length) return;
+		const accountId = getAccountId();
+		if (!accountId) return;
+		const generation = getAccountGeneration();
 		setBulkPending(true);
-		const failed: string[] = [];
-		// Each write takes the owner's mutex; send one at a time instead of flooding the server's queue.
-		for (const id of selection) {
+		const failed = new Set<string>();
+		const send = kind === "track" ? client.career.trackOpportunities : client.career.dismissOpportunities;
+		// Each batch takes the owner lock once. Keep independent batches in order and bound to this account.
+		for (let index = 0; index < selection.length; index += OPPORTUNITY_BATCH_SIZE) {
+			const ids = selection.slice(index, index + OPPORTUNITY_BATCH_SIZE);
 			try {
-				if (kind === "track") await client.career.trackOpportunity({ id });
-				else await client.career.dismissOpportunity({ id });
+				const result = await send({ ids }, { context: { accountId } });
+				for (const id of result.failed) failed.add(id);
 			} catch {
-				failed.push(id);
+				for (const id of ids) failed.add(id);
 			}
+			if (generation !== getAccountGeneration()) return;
 		}
-		const done = selection.length - failed.length;
-		setHidden((current) => [...new Set([...current, ...selection.filter((id) => !failed.includes(id))])]);
-		setSelectionState((current) => (current.revision > revision ? current : { revision, ids: failed }));
-		if (failed.length)
+		const done = selection.length - failed.size;
+		setHidden((current) => [...new Set([...current, ...selection.filter((id) => !failed.has(id))])]);
+		setSelectionState((current) => (current.revision > revision ? current : { revision, ids: [...failed] }));
+		if (failed.size)
 			toast.add({
 				type: "error",
-				description: t`${i18n.number(done)} updated; ${i18n.number(failed.length)} failed. The failed roles stay selected.`,
+				description: t`${i18n.number(done)} updated; ${i18n.number(failed.size)} failed. The failed roles stay selected.`,
 			});
 		else
 			toast.add({
@@ -745,8 +763,8 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 						? plural(done, { one: "# role saved to Applications", other: "# roles saved to Applications" })
 						: plural(done, { one: "# role hidden", other: "# roles hidden" }),
 			});
-		await Promise.all([invalidateRoles(), queryClient.invalidateQueries({ queryKey: orpc.applications.key() })]);
-		setBulkPending(false);
+		await (kind === "track" ? refreshTracked() : invalidateRoles());
+		if (generation === getAccountGeneration()) setBulkPending(false);
 	};
 
 	const clock = discovery ? time(discovery.nextRunAt) : "";
@@ -823,7 +841,7 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 					{selecting && (
 						<div className="flex items-center gap-3.5 pb-1.5 text-[13px]/[18px] text-ink-3">
 							<span className="flex items-center gap-2.5">
-								<Checkbox
+								<SelectionCheckbox
 									id={allId}
 									checked={all}
 									indeterminate={selection.length > 0 && !all}
@@ -847,20 +865,18 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 					<List>
 						<AnimatePresence initial={false}>
 							{shown.map((row) => (
-								<CollapseRow key={row.id} className={COLLAPSE_ROW}>
-									<RoleRow
-										row={row}
-										now={now}
-										selecting={selecting}
-										selected={selected.has(row.id)}
-										open={open === row.id}
-										pending={(track.isPending && track.variables?.id === row.id) || bulkPending}
-										onOpen={() => setOpen((current) => (current === row.id ? null : row.id))}
-										onSelect={() => toggleSelected(row.id)}
-										onTrack={() => track.mutate({ id: row.id })}
-										onDismiss={() => onDismiss(row)}
-									/>
-								</CollapseRow>
+								<RoleRow
+									key={row.id}
+									row={row}
+									selecting={selecting}
+									selected={selected.has(row.id)}
+									open={open === row.id}
+									pending={(track.isPending && track.variables?.id === row.id) || bulkPending}
+									onOpen={onOpen}
+									onSelect={toggleSelected}
+									onTrack={onTrack}
+									onDismiss={onDismiss}
+								/>
 							))}
 						</AnimatePresence>
 					</List>
@@ -872,20 +888,28 @@ function NewRoles({ now, selecting: selectingByDefault, accent, review }: NewRol
 
 type RoleRowProps = {
 	row: Opportunity;
-	now: Date;
 	selecting: boolean;
 	selected: boolean;
 	open: boolean;
 	pending: boolean;
-	onOpen: () => void;
-	onSelect: () => void;
-	onTrack: () => void;
-	onDismiss: () => void;
+	onOpen: (id: string) => void;
+	onSelect: (id: string) => void;
+	onTrack: (id: string) => void;
+	onDismiss: (row: Opportunity) => void;
 };
 
 /** A role as one row; its detail (how it was found, what a match means) opens under it, one at a time. */
-function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelect, onTrack, onDismiss }: RoleRowProps) {
-	const stamp = useStamp();
+const RoleRow = memo(function RoleRow({
+	row,
+	selecting,
+	selected,
+	open,
+	pending,
+	onOpen,
+	onSelect,
+	onTrack,
+	onDismiss,
+}: RoleRowProps) {
 	const company = companyOf(row);
 	const why = row.matches.length
 		? t`matches ${row.matches.join(", ")}`
@@ -894,11 +918,10 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 			: row.unknowns.includes("office")
 				? t`workplace not stated`
 				: t`no preference phrase matches`;
-	const host = new URL(row.url).hostname.replace(/^www\./, "");
 	const detailId = `role-detail-${row.id}`;
 
 	return (
-		<>
+		<CollapseRow className={COLLAPSE_ROW}>
 			<ListRow
 				interactive
 				selected={selected}
@@ -906,10 +929,10 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 				leading={
 					<>
 						{selecting && (
-							<Checkbox
+							<SelectionCheckbox
 								checked={selected}
 								disabled={pending}
-								onCheckedChange={onSelect}
+								onCheckedChange={() => onSelect(row.id)}
 								aria-label={t`Select ${row.role}`}
 								className="relative z-10"
 							/>
@@ -931,7 +954,7 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 						type="button"
 						aria-expanded={open}
 						aria-controls={detailId}
-						onClick={onOpen}
+						onClick={() => onOpen(row.id)}
 						className={cn("truncate text-start t-row-title", rowLinkClassName)}
 					>
 						{row.role}
@@ -943,10 +966,10 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 				{!selecting && (
 					<>
 						<HoverActions>
-							<Button size="sm" variant="ghost" disabled={pending} onClick={onDismiss}>
+							<Button size="sm" variant="ghost" disabled={pending} onClick={() => onDismiss(row)}>
 								<Trans>Not for me</Trans>
 							</Button>
-							<Button size="sm" variant="secondary" loading={pending} onClick={onTrack}>
+							<Button size="sm" variant="secondary" loading={pending} onClick={() => onTrack(row.id)}>
 								<Icon name="bookmark-simple" />
 								<Trans>Track</Trans>
 							</Button>
@@ -963,21 +986,7 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 						selecting ? "ps-[76px]" : "ps-[54px]",
 					)}
 				>
-					<p>
-						{row.discoverySource ? (
-							<>
-								{t`Found for “${row.discoverySource.query}” · posting checked ${stamp(row.discoverySource.checkedAt, now)}`}
-								{" · "}
-								<span className="t-mono">{host}</span>
-							</>
-						) : (
-							<>
-								{t`Earlier discovery result · last seen ${stamp(row.lastSeenAt, now)}`}
-								{" · "}
-								<span className="t-mono">{host}</span>
-							</>
-						)}
-					</p>
+					<RoleSource row={row} />
 					<p className="text-ink-3">
 						<Trans>
 							Matches are words your preferences share with the posting, not a checked salary, workplace or eligibility.
@@ -994,17 +1003,40 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 							<Icon name="arrow-square-out" />
 							<Trans>Read posting</Trans>
 						</Button>
-						<Button size="sm" variant="ghost" loading={pending} onClick={onTrack}>
+						<Button size="sm" variant="ghost" loading={pending} onClick={() => onTrack(row.id)}>
 							<Icon name="bookmark-simple" />
 							<Trans>Track</Trans>
 						</Button>
-						<Button size="sm" variant="ghost" disabled={pending} onClick={onDismiss}>
+						<Button size="sm" variant="ghost" disabled={pending} onClick={() => onDismiss(row)}>
 							<Trans>Not for me</Trans>
 						</Button>
 					</div>
 				</div>
 			)}
-		</>
+		</CollapseRow>
+	);
+});
+
+function RoleSource({ row }: { row: Opportunity }) {
+	const stamp = useStamp();
+	const now = useNow();
+	const host = new URL(row.url).hostname.replace(/^www\./, "");
+	return (
+		<p>
+			{row.discoverySource ? (
+				<>
+					{t`Found for “${row.discoverySource.query}” · posting checked ${stamp(row.discoverySource.checkedAt, now)}`}
+					{" · "}
+					<span className="t-mono">{host}</span>
+				</>
+			) : (
+				<>
+					{t`Earlier discovery result · last seen ${stamp(row.lastSeenAt, now)}`}
+					{" · "}
+					<span className="t-mono">{host}</span>
+				</>
+			)}
+		</p>
 	);
 }
 
@@ -1047,16 +1079,9 @@ function PickUp({ documents }: { documents: DocumentSummary[] }) {
 
 // ---- Coming up ----
 
-function ComingUp({ now }: { now: Date }) {
-	const { format, plainTime, timeZone } = useCareerTime();
-	const applications = useQuery(applicationsListQueryOptions());
-	const offers = useQuery(savedOffersQueryOptions());
-	const events = upcomingApplicationEvents(
-		applications.data ?? [],
-		offers.data ? latestOfferHints(offers.data) : undefined,
-		now,
-		timeZone,
-	)
+function ComingUp({ agenda }: { agenda: Agenda }) {
+	const { format, plainTime } = useCareerTime();
+	const events = agenda
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
 		.filter((event) => event.kind !== "follow-up")
 		.slice(0, 4);
@@ -1123,47 +1148,18 @@ function ComingUp({ now }: { now: Date }) {
 
 // ---- Schedules, beside the results ----
 
-type SchedulesPanelProps = { deleted: string[]; onOpenSchedule: (schedule: string) => void };
+type SchedulesPanelProps = {
+	query: ReturnType<typeof useTodaySchedules>;
+	deleted: string[];
+	onOpenSchedule: (schedule: string) => void;
+};
 
 const KIND_ORDER = ["discovery", "prepare", "follow-up"];
 
-function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
-	const queryClient = useQueryClient();
+function SchedulesPanel({ query, deleted, onOpenSchedule }: SchedulesPanelProps) {
+	const toggle = useToggleSchedule();
 	const { day, time, when } = useCareerTime();
-	const queryKey = orpc.career.schedules.queryKey({ input: {} });
-	const { data: schedules, isError, refetch } = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
-	const save = useMutation({
-		...orpc.career.saveSchedule.mutationOptions(),
-		onMutate: (input) => {
-			const previous = queryClient.getQueryData(queryKey)?.find((item) => item.id === input.id);
-			queryClient.setQueryData(queryKey, (current) =>
-				current?.map((item) =>
-					item.id === input.id
-						? {
-								...item,
-								enabled: input.enabled ?? item.enabled,
-								nextRunAt: input.nextRunAt instanceof Date ? input.nextRunAt : item.nextRunAt,
-							}
-						: item,
-				),
-			);
-			return { previous };
-		},
-		onSuccess: (saved, input) => {
-			const { title } = scheduleKind(input.kind);
-			toast.add({
-				description: input.enabled ? t`${title} is on · next ${when(saved.nextRunAt)}` : t`${title} paused`,
-			});
-		},
-		onError: (error, _input, context) => {
-			const previous = context?.previous;
-			if (previous)
-				queryClient.setQueryData(queryKey, (current) =>
-					current?.map((item) => (item.id === previous.id ? previous : item)),
-				);
-			toastError(error, t`Couldn't change this schedule. Try again.`, { allowServerMessage: true });
-		},
-	});
+	const { data: schedules, isError, refetch } = query;
 	// A stable order (kind, then newest): an update must not reshuffle rows that share a creation time.
 	const rows = schedules
 		?.filter((row) => !deleted.includes(row.id))
@@ -1200,28 +1196,6 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 			line = `${lead} · ${line}`;
 		}
 		return row.enabled ? line : t`Paused · ${line}`;
-	};
-
-	const toggle = (row: Schedule, enabled: boolean) => {
-		// Turning a repeating schedule back on starts from its next future run, at the same time of day.
-		const nextRunAt =
-			enabled && row.intervalDays
-				? rollForward(new Date(row.nextRunAt), row.intervalDays, row.timezone)
-				: new Date(row.nextRunAt);
-		save.mutate({
-			id: row.id,
-			kind: row.kind as Kind,
-			applicationId: row.applicationId,
-			query: row.query,
-			interviewId: row.interviewId,
-			lead: row.lead as Lead | null,
-			enabled,
-			email: row.email,
-			nextRunAt,
-			timezone: row.timezone,
-			intervalDays: row.intervalDays,
-			aiProviderId: row.aiProviderId,
-		});
 	};
 
 	return (

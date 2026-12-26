@@ -11,23 +11,24 @@ catalogMode: prefer
 catalog:
   "@babel/plugin-transform-parameters": ^7.29.20
   "@babel/plugin-transform-unicode-sets-regex": ^7.29.17
-  "@better-auth/api-key": "1.7.30"
-  "@better-auth/drizzle-adapter": "1.7.30"
+  "@better-auth/api-key": "1.7.31"
+  "@better-auth/core": "1.7.31"
+  "@better-auth/drizzle-adapter": "1.7.31"
   "@better-auth/infra": ^0.4.36
-  "@better-auth/oauth-provider": "1.7.30"
-  "@better-auth/passkey": "1.7.30"
-  "@cloudflare/workers-types": ^5.20261216.1
-  "@formatjs/intl-displaynames": ^8.0.6
+  "@better-auth/oauth-provider": "1.7.31"
+  "@better-auth/passkey": "1.7.31"
+  "@cloudflare/workers-types": ^5.20261217.1
+  "@formatjs/intl-displaynames": ^8.0.7
   "@orpc/client": ^1.17.4
   "@orpc/server": ^1.17.4
   "@types/node": ^26.6.12
   "@types/pg": "^8.23.1"
   "@types/react": "^19.3.4"
   "@types/react-dom": "^19.3.0"
-  "@uiw/color-convert": ^2.10.9
-  "ai": ^7.1.10
+  "@uiw/color-convert": ^2.10.11
+  "ai": ^7.1.18
   "bcryptjs": "^3.0.3"
-  "better-auth": "1.7.30"
+  "better-auth": "1.7.31"
   "drizzle-orm": "1.0.0-rc.6"
   "es-toolkit": ^1.54.0
   esbuild: ^0.28.2
@@ -39,10 +40,10 @@ catalog:
   # Expo 58 uses React 19.3; keep shared packages on one copy.
   "react": "19.3.1"
   "ts-pattern": ^5.9.2
-  "typescript": "^7.0.2"
-  "tsrs": "7.1.0-rc.5"
-  "vite-plus": 1.11.0
-  wrangler: ^4.175.0
+  "typescript": "^7.1.2"
+  "tsrs": "7.1.0"
+  "vite-plus": 1.11.1
+  wrangler: ^4.177.0
   "zod": ^4.6.7
   "@fontsource-variable/figtree": ^5.3.1
   "@fontsource-variable/geist-mono": ^5.3.1
@@ -53,15 +54,16 @@ catalog:
   htmlparser2: 12.0.0
   mdast-util-from-markdown: 2.1.0
   "@reactive-resume/utils": workspace:*
-  "@formatjs/intl-relativetimeformat": ^13.0.6
-  expo-background-task: ~58.0.15
+  "@formatjs/intl-relativetimeformat": ^13.0.7
+  expo-background-task: ~58.0.16
   expo-quick-actions: ^6.0.2
-  expo-task-manager: ~58.0.16
+  expo-task-manager: ~58.0.17
   "@testing-library/react-native": ^14.1.1
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
   pdf-lib: 1.17.1
+  tinypool: ^2.2.0
 allowBuilds:
   # jest-expo (apps/mobile) pulls it through jest-haste-map; its prebuilt binary needs no build script.
   "@parcel/watcher": false
@@ -75,6 +77,15 @@ packageExtensions:
     peerDependencies:
       ioredis: "*"
 overrides:
+  # Only the mobile app uses Expo and React Native. Resolving optional peers
+  # from the workspace otherwise includes their toolchains in the Node deployment.
+  "@better-auth/infra>react-native:peer": "-"
+  "@better-auth/infra>expo-constants:peer": "-"
+  "@better-auth/infra>expo-crypto:peer": "-"
+  "drizzle-orm>expo-sqlite:peer": "-"
+  # These optional peers are used by test helpers or type checking only.
+  "better-auth>vitest:peer": "-"
+  "@t3-oss/env-core>typescript:peer": "-"
   # Keep the Harness MCP client and its shared protocol types on the same release.
   "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/client": 2.5.0
   "@deepseek-ai/dsh-mcp-client>@modelcontextprotocol/core": 2.5.0
@@ -96,7 +107,7 @@ overrides:
   "vite:peer": "*"
   "vitest:peer": "*"
   # react-native-worklets peers on any version; keep Metro config on the React Native release.
-  "@react-native/metro-config": 0.89.1
+  "@react-native/metro-config": 0.88.2
   # drizzle-orm peers on the Workers types; one version keeps a single drizzle-orm instance across packages.
   "@cloudflare/workers-types": "catalog:"
   # expo-quick-actions still pulls the SDK 55 require-utils, which already handles TypeScript 7 (SDK 58's declares it).
@@ -108,12 +119,10 @@ overrides:
   jest-environment-jsdom>jsdom: ^31.1.0
   cloudflare>formdata-node: ^6.0.3
 patchedDependencies:
+  "@orpc/client@1.17.4": patches/@orpc__client@1.17.4.patch
   deepmerge@4.3.1: patches/deepmerge@4.3.1.patch
-  expo-sharing@58.0.24: patches/expo-sharing@58.0.24.patch
+  expo-sharing@58.0.25: patches/expo-sharing@58.0.25.patch
   react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
-skills:
-  dirs:
-    - .agents/skills
 permissions:
   "@tanstack/devtools-vite":
     skills: true

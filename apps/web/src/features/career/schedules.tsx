@@ -1,27 +1,25 @@
-import type { Kind, Lead, Schedule } from "./schedule-sheet";
+import type { Kind, Schedule } from "./schedule-sheet";
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { Switch } from "@reactive-resume/ui/components/switch";
-import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerCrumb } from "./career-crumb";
 import { CareerLoadError } from "./load-state";
-import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
-import { useCareerTime, withQueryUndo } from "./shared";
+import { useToggleSchedule, useRemoveSchedule } from "./schedule-actions";
+import { ScheduleSheet, scheduleKind } from "./schedule-sheet";
+import { useCareerTime } from "./shared";
 import { IconTile, List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { Page, PageBody, PageHeader } from "@/components/calm/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { interviewKindOf } from "@/features/applications/interviews";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
-import { toastError } from "@/libs/error-message";
-import { client, orpc, prepareRpc } from "@/libs/orpc/client";
+import { useApplicationAgenda } from "@/features/applications/queries";
+import { orpc } from "@/libs/orpc/client";
 
 const KIND_ORDER = ["discovery", "prepare", "follow-up"];
 
@@ -32,46 +30,12 @@ type ScheduleUrl = { schedule: string | undefined; onScheduleChange: (schedule: 
  * schedules stay hidden until their Undo toast closes.
  */
 export function useSchedules() {
-	const queryClient = useQueryClient();
+	const toggle = useToggleSchedule();
 	const { day, time, when } = useCareerTime();
-	const queryKey = orpc.career.schedules.queryKey({ input: {} });
 	const query = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
-	const applicationQuery = useQuery(applicationsListQueryOptions());
-	const applications = applicationQuery.data;
-	const [deleted, setDeleted] = useState<string[]>([]);
-
-	const save = useMutation({
-		...orpc.career.saveSchedule.mutationOptions(),
-		onMutate: (input) => {
-			const previous = queryClient.getQueryData(queryKey)?.find((item) => item.id === input.id);
-			queryClient.setQueryData(queryKey, (current) =>
-				current?.map((item) =>
-					item.id === input.id
-						? {
-								...item,
-								enabled: input.enabled ?? item.enabled,
-								nextRunAt: input.nextRunAt instanceof Date ? input.nextRunAt : item.nextRunAt,
-							}
-						: item,
-				),
-			);
-			return { previous };
-		},
-		onSuccess: (saved, input) => {
-			const { title } = scheduleKind(input.kind);
-			toast.add({
-				description: input.enabled ? t`${title} is on · next ${when(saved.nextRunAt)}` : t`${title} paused`,
-			});
-		},
-		onError: (error, _input, context) => {
-			const previous = context?.previous;
-			if (previous)
-				queryClient.setQueryData(queryKey, (current) =>
-					current?.map((item) => (item.id === previous.id ? previous : item)),
-				);
-			toastError(error, t`Couldn't change this schedule. Try again.`, { allowServerMessage: true });
-		},
-	});
+	const applicationQuery = useApplicationAgenda("career");
+	const applications = applicationQuery.data?.items;
+	const { deleted, remove } = useRemoveSchedule();
 
 	// A stable order (kind, then newest): an update must not reshuffle rows that share a creation time.
 	const rows = query.data
@@ -141,41 +105,6 @@ export function useSchedules() {
 		const name = company(row);
 		return name ? t`${title} for ${name}` : title;
 	};
-
-	const toggle = (row: Schedule, enabled: boolean, open: (id: string) => void) => {
-		// A finished one-off reminder has nothing left to run: switching it on means picking a new time.
-		if (enabled && done(row) && new Date(row.nextRunAt).getTime() <= Date.now()) return open(row.id);
-		// Turning a repeating schedule back on starts from its next future run, at the same time of day.
-		const nextRunAt =
-			enabled && row.intervalDays
-				? rollForward(new Date(row.nextRunAt), row.intervalDays, row.timezone)
-				: new Date(row.nextRunAt);
-		save.mutate({
-			id: row.id,
-			kind: row.kind as Kind,
-			applicationId: row.applicationId,
-			query: row.query,
-			interviewId: row.interviewId,
-			lead: row.lead as Lead | null,
-			enabled,
-			email: row.email,
-			nextRunAt,
-			timezone: row.timezone,
-			intervalDays: row.intervalDays,
-			aiProviderId: row.aiProviderId,
-		});
-	};
-
-	const remove = (id: string) =>
-		withQueryUndo({
-			queryClient,
-			queryKey: orpc.career.schedules.key(),
-			description: t`Schedule deleted`,
-			errorMessage: t`Couldn't delete this schedule. Try again.`,
-			prepare: () => prepareRpc(client.career.deleteSchedule, { id }),
-			hide: () => setDeleted((current) => [...current, id]),
-			restore: () => setDeleted((current) => current.filter((item) => item !== id)),
-		});
 
 	return {
 		rows,
@@ -307,7 +236,7 @@ export function ScheduleSheetFor({
 	schedule,
 	onScheduleChange,
 	onDelete,
-}: ScheduleUrl & { onDelete: (id: string) => void }) {
+}: ScheduleUrl & { onDelete: (row: Schedule) => void }) {
 	const { session } = useRouteContext({ strict: false });
 	return (
 		<ScheduleSheet key={session?.user.id} schedule={schedule} onScheduleChange={onScheduleChange} onDelete={onDelete} />

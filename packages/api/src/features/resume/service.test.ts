@@ -81,7 +81,8 @@ vi.mock("drizzle-orm", () => ({
 	}),
 }));
 // Live means neither in Trash nor in Archive; the marker keeps the flattened where clauses readable.
-vi.mock("../documents/live", () => ({
+vi.mock("../documents/live", async (original) => ({
+	...(await original<typeof import("../documents/live")>()),
 	isLive: (table: { trashedAt: string; archivedAt: string }) => [table.trashedAt, table.archivedAt],
 }));
 vi.mock("bcryptjs", () => ({ hash: vi.fn(async () => "hashed-password"), compare: compareMock }));
@@ -418,6 +419,30 @@ describe("update", () => {
 			expect(recordSlugChangeMock).not.toHaveBeenCalled();
 		},
 	);
+
+	it("rejects an update without any fields before opening a transaction", async () => {
+		await expect(resumeService.update({ id: "r1", userId: "u1" })).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+			status: 400,
+			message: "Provide at least one field to update.",
+		});
+		await expect(
+			resumeService.update({
+				id: "r1",
+				userId: "u1",
+				expectedUpdatedAt: new Date(),
+				sessionId: "session-1",
+				proposalSafety: "v1",
+				proposalApplications: {},
+			}),
+		).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+			status: 400,
+			message: "Provide at least one field to update.",
+		});
+		expect(dbMock.transaction).not.toHaveBeenCalled();
+		expect(publishResumeUpdatedMock).not.toHaveBeenCalled();
+	});
 
 	it("throws RESUME_LOCKED when the pre-read reports the resume is locked", async () => {
 		const select = createLockedSelectChain([{ data: defaultResumeData, isLocked: true, updatedAt: new Date() }]);
@@ -877,5 +902,7 @@ describe("getById", () => {
 		});
 		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(where.mock.calls[0]?.[0]).toContainEqual(["archived_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["id", "r1"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["user_id", "u1"]);
 	});
 });

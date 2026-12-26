@@ -27,7 +27,6 @@ import { ListRow } from "@/components/calm/list-row";
 import { SetUpAiLine } from "@/components/calm/set-up-ai-line";
 import { useDialogStore } from "@/dialogs/store";
 import { useSetUpAi } from "@/features/ai/set-up-ai";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
@@ -347,11 +346,13 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const [openingRevision] = useState(document.proposalRevision);
 	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
 		refetchOnMount: "always",
 		refetchOnWindowFocus: false,
+		gcTime: 0,
 	});
 	// The assistant never edits a resume a conversation started on: its first accepted edit makes a copy and lands there.
 	const summary = thread.data?.thread;
@@ -407,6 +408,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 	return (
 		<Conversation
 			threadId={threadId}
+			openingRevision={openingRevision}
 			initialMessages={thread.data.messages}
 			interrupted={thread.data.interrupted ?? []}
 			initialAttachments={(thread.data.attachments ?? []).filter(
@@ -795,7 +797,7 @@ function WithoutAi({ document, onSetUp, onClose }: WithoutAiProps) {
 				<Trans>Everything below works without it.</Trans>
 			</SetUpAiLine>
 			{document.kind === "resume" ? (
-				<ResumeWithoutAi resumeId={document.id} onClose={onClose} />
+				<ResumeWithoutAi document={document} onClose={onClose} />
 			) : (
 				<p className="pt-6 text-[13px]/[18px] text-ink-3">
 					<Trans>
@@ -809,15 +811,14 @@ function WithoutAi({ document, onSetUp, onClose }: WithoutAiProps) {
 }
 
 /** Resume editor only: it switches the editor's mode. */
-function ResumeWithoutAi({ resumeId, onClose }: { resumeId: string; onClose: () => void }) {
+function ResumeWithoutAi({ document, onClose }: Pick<WithoutAiProps, "document" | "onClose">) {
+	const { id: resumeId, savedJob: job } = document;
 	const data = useResumeStore((state) => (state.resume?.id === resumeId ? state.resume.data : undefined));
 	const check = useMemo(() => {
 		if (!data) return null;
 		const report = lintResumeForAts(data);
 		return { report, count: buildIssues(report, data).length };
 	}, [data]);
-	const applications = useQuery(applicationsListQueryOptions());
-	const job = applications.data?.find((application) => application.status === "saved" && !application.resumeId);
 	const checkHint = check
 		? plural(check.count, {
 				one: `# thing to review · ${i18n.number(check.report.passedRules)} of ${i18n.number(check.report.totalRules)} checks pass`,

@@ -1,19 +1,18 @@
 import { t } from "@lingui/core/macro";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@reactive-resume/ui/components/button";
 import { CareerLoadError } from "./load-state";
 import { useNow } from "./shared";
 import { collectInterviews } from "@/features/applications/interviews";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useApplicationAgenda } from "@/features/applications/queries";
 
 /** Practice uses the upcoming round's saved questions; opening it sends no chat content or AI request. */
 export function PracticeHandoff({ applicationId }: { applicationId: string | null }) {
-	const applications = useQuery(applicationsListQueryOptions());
+	const applications = useApplicationAgenda("career");
 	const now = useNow();
 	if (applications.isError) return <CareerLoadError onRetry={() => void applications.refetch()} />;
 	const next = collectInterviews(
-		(applications.data ?? []).filter((item) => item.status !== "closed" && item.id === applicationId),
+		(applications.data?.items ?? []).filter((item) => item.status !== "closed" && item.id === applicationId),
 	).find((item) => item.start >= now);
 	if (!next) return null;
 	const company = next.application.company;

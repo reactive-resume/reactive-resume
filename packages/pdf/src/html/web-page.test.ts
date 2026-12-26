@@ -149,6 +149,23 @@ it("marks only contact details that Share can hide in the rendered template", as
 	expect(marked.join(" ")).not.toContain("Portfolio");
 });
 
+it("identifies a location even when a heading and a website use the same text", async () => {
+	const data = structuredClone(sampleResumeData);
+	data.metadata.template = "onyx";
+	data.metadata.page.hideIcons = true;
+	data.basics.email = "";
+	data.basics.phone = "";
+	data.basics.location = "Bath & Bristol";
+	data.basics.headline = data.basics.location;
+	data.basics.website = { url: "https://example.com", label: data.basics.location };
+	const { html } = await renderResumeWebPage({ data });
+	const { parse } = await import("node-html-parser");
+	const page = parse(html);
+	const marked = page.querySelectorAll("[data-contact-detail]");
+	expect(marked.map((node) => node.textContent)).toEqual([data.basics.location]);
+	expect(page.querySelector("a[data-contact-detail]")).toBeNull();
+});
+
 it("renders the translated password-page credit only when its URL is provided, escaping both", async () => {
 	const { renderPasswordDocument } = await import("./document");
 	const { webPageMessages } = await import("./messages");

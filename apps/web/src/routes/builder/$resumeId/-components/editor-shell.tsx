@@ -6,27 +6,26 @@ import { Suspense, useCallback, useEffect, useRef } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
 import { useFloatingToolbarSpace } from "@reactive-resume/ui/hooks/use-floating-toolbar-space";
-import { cn } from "@reactive-resume/utils/style";
 import { DownloadSheet } from "./download-sheet";
 import { EditorBar } from "./editor-bar";
-import { DesignPanel, ModePanel } from "./mode-panels";
+import { ModePanel } from "./mode-panels";
 import { useEditorHotkeys } from "./use-editor-hotkeys";
 import { ResumeAssistant } from "@/features/assistant/dock";
 import { takeAssistantHandoff } from "@/features/assistant/handoff";
 import { openAssistantFrom } from "@/features/assistant/open";
 import { useAssistantInUrl } from "@/features/assistant/use-assistant-url";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
-import { usePreviewPausedStore } from "@/features/resume/builder/draft";
 import { IssueStepper } from "@/features/resume/editor/check/page-layer";
+import { ResumeChecks } from "@/features/resume/editor/check/use-check";
+import { MobilePreview } from "@/features/resume/editor/chrome/mobile-preview";
 import { EditorFrame, MobileTabBar, useEditorLayout } from "@/features/resume/editor/chrome/shell";
 import { isSameSelection, useEditorStore } from "@/features/resume/editor/store";
 import { useEditorMode } from "@/features/resume/editor/use-editor-mode";
 import { useResumeWebMcpTools } from "@/features/resume/editor/webmcp";
 import { revealSelectionInPanel } from "@/features/resume/editor/write/reveal";
-import { preloadRichTextEditor } from "@/features/resume/editor/write/rich-text-editor";
 import { searchOf, selectionOf } from "@/features/resume/editor/write/view";
-import { whenIdle } from "@/features/resume/preview/resume-thumbnail.shared";
 import { HistoryPanel, HistoryTab, openLinkedVersion } from "@/features/resume/share/history-tab";
+import { SharePageCount } from "@/features/resume/share/page-count";
 
 /**
  * The editor: a 56px bar over one 400px panel slot and the page canvas (desktop). The slot holds the mode's panel, or
@@ -40,13 +39,6 @@ export function EditorShell() {
 
 	// Selection, zoom and open sheets belong to one document.
 	useEffect(() => resetEditor, [resetEditor]);
-	// Design and the rich text editor load once the page is idle, so opening them is instant.
-	useEffect(() => {
-		void whenIdle().then(() => {
-			void DesignPanel.preload?.();
-			preloadRichTextEditor();
-		});
-	}, []);
 	const { checkTab } = routeApi.useSearch();
 	useEffect(() => {
 		if (checkTab) useEditorStore.setState({ checkTab });
@@ -54,25 +46,30 @@ export function EditorShell() {
 	useOpenVersionFromUrl(editorLayout.layout === "desktop" || editorLayout.pinned);
 	useOpenAssistantFromUrl();
 	useSelectionInUrl();
-	useResumeWebMcpTools(routeApi.useParams().resumeId);
-	useMarkDocumentOpened(routeApi.useParams().resumeId);
+	const { resumeId } = routeApi.useParams();
+	useResumeWebMcpTools(resumeId);
+	useMarkDocumentOpened(resumeId);
 
 	return (
 		<Tabs value={mode} onValueChange={(value) => setMode(value as EditorMode)} className="contents">
-			<EditorFrame
-				editorLayout={editorLayout}
-				bar={<EditorBar layout={editorLayout.layout} pinnable={editorLayout.pinnable} />}
-				mode={mode}
-				panelLabel={panelLabel(mode)}
-				panel={<ModePanel mode={mode} />}
-				page={<Outlet />}
-				assistant={<ResumeAssistant />}
-				history={<History />}
-				mobile={<MobileBody mode={mode} onModeChange={setMode} />}
-			>
-				<DownloadSheet />
-				<EditorHotkeys onModeChange={setMode} />
-			</EditorFrame>
+			<ResumeChecks active={mode === "check"}>
+				<EditorFrame
+					resumeId={resumeId}
+					editorLayout={editorLayout}
+					bar={<EditorBar layout={editorLayout.layout} pinnable={editorLayout.pinnable} />}
+					mode={mode}
+					panelLabel={panelLabel(mode)}
+					panel={<ModePanel mode={mode} />}
+					page={<Outlet />}
+					assistant={<ResumeAssistant />}
+					history={<History />}
+					mobile={<MobileBody mode={mode} onModeChange={setMode} />}
+				>
+					{mode === "share" && <SharePageCount />}
+					<DownloadSheet />
+					<EditorHotkeys onModeChange={setMode} />
+				</EditorFrame>
+			</ResumeChecks>
 		</Tabs>
 	);
 }
@@ -201,23 +198,13 @@ type MobileBodyProps = {
 
 function MobileBody({ mode, onModeChange }: MobileBodyProps) {
 	const view = useEditorStore((state) => state.mobileView) ?? mode;
-	const setPreviewPaused = usePreviewPausedStore((state) => state.setPaused);
-
-	// The page stays mounted so zoom survives switching views; it does not render while hidden.
-	const pageVisible = view === "page";
-	useEffect(() => {
-		// oxlint-disable-next-line react/set-state-in-effect -- a shared store the preview renderer reads, reset on unmount
-		setPreviewPaused(!pageVisible);
-		return () => setPreviewPaused(false);
-	}, [pageVisible, setPreviewPaused]);
-
 	return (
 		<div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto]">
 			{/* Clip, not hidden: the lowered Design sheet overflows it, and scrolling into the sheet mustn't scroll it. */}
 			<div className="relative min-h-0 overflow-clip">
-				<main id="main-content" className={cn("h-full", !pageVisible && "invisible")}>
+				<MobilePreview visible={view === "page"}>
 					<Outlet />
-				</main>
+				</MobilePreview>
 				{view === "page" && mode === "check" && <IssueStepper />}
 				{view === "page" && mode !== "check" && (
 					<SelectionBar

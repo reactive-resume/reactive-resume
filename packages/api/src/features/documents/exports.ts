@@ -14,6 +14,7 @@ import { protectedProcedure } from "../../context";
 import { pdfExportRateLimit, pdfRenderRateLimit } from "../../middleware/rate-limit";
 import { coverLetterService } from "../cover-letters/service";
 import { resumeService } from "../resume/service";
+import { renderPdf } from "./pdf";
 
 const exportInput = z.object({
 	id: z.string().min(1),
@@ -67,8 +68,7 @@ export async function fileResponse(
 	try {
 		if (format === "json") body = new File([JSON.stringify(json, null, 2)], filename, { type: "application/json" });
 		else if (format === "pdf") {
-			const { createResumePdfFile } = await import("@reactive-resume/pdf/server");
-			body = await createResumePdfFile({
+			body = await renderPdf({
 				data,
 				filename,
 				uploadOrigin: env.APP_URL,
@@ -77,7 +77,10 @@ export async function fileResponse(
 		} else {
 			const { getResumeSectionTitle } = await import("@reactive-resume/pdf/section-title");
 			const resolveTitle = (id: string) => getResumeSectionTitle(data, id);
-			if (format === "md") body = new File([buildMarkdown(data, resolveTitle)], filename, { type: "text/markdown" });
+			if (format === "md")
+				body = new File([buildMarkdown(data, resolveTitle, { includeCoverLetterHeader })], filename, {
+					type: "text/markdown",
+				});
 			else {
 				const blob =
 					format === "odt"

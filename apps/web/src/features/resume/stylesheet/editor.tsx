@@ -1,5 +1,6 @@
 import type { SemanticCssColorToken } from "./color-tokens";
-import type { SemanticCssEditorMetadata } from "./protocol";
+import type { CompileWorkerContext, SemanticCssEditorMetadata } from "./protocol";
+import type { Resume } from "@/features/resume/builder/draft";
 import type { Extension } from "@codemirror/state";
 import type { SemanticCssDiagnostic, SemanticNode } from "@reactive-resume/resume/stylesheet";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
@@ -20,13 +21,13 @@ import { tags } from "@lezer/highlight";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import {
 	buildSemanticTree,
 	getTemplateSemanticManifest,
 	semanticNodeKeys,
 	shouldShowResumeHeader,
 } from "@reactive-resume/pdf/semantic-tree";
-import { isFatalStylesheetDiagnostic } from "@reactive-resume/resume/stylesheet";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { PopoverTrigger } from "@reactive-resume/ui/components/popover";
 import { Sheet, SheetContent, SheetTitle } from "@reactive-resume/ui/components/sheet";
@@ -39,12 +40,17 @@ import {
 	revealStyleRule,
 } from "./editor-extensions";
 import { formatEditorDocument } from "./formatter";
-import { matchedNodeKeys } from "./highlight";
+import { createRuleHighlighter } from "./highlight";
 import { listStyleTargets, styleTargetFor } from "./targets";
 import { StylesheetToolbar } from "./toolbar";
 import { createCompileWorkerClient } from "./worker-client";
 import { ColorPicker } from "@/components/input/color-picker";
-import { useIsResumeLocked, useResumeData, useResumeStore, useUpdateResumeData } from "@/features/resume/builder/draft";
+import {
+	useBuilderResumeSelector,
+	useIsResumeLocked,
+	useResumeStore,
+	useUpdateResumeData,
+} from "@/features/resume/builder/draft";
 import { useTheme } from "@/features/theme/provider";
 import { useClosingValue } from "@/hooks/use-closing-value";
 
@@ -385,6 +391,25 @@ const createEditorMetadata = (data: ResumeData): SemanticCssEditorMetadata => {
 	};
 };
 
+// Typing changes metadata.stylesheet on every keystroke. The document tree, autocomplete targets
+// and worker settings depend on the rest of the resume, which retains its identity across edits.
+function useStyleDocument() {
+	const content = useBuilderResumeSelector(
+		useShallow(({ data }: Resume) => {
+			const { metadata: _metadata, ...content } = data;
+			return content;
+		}),
+	);
+	const settings = useBuilderResumeSelector(
+		useShallow(({ data }: Resume) => {
+			const { stylesheet: _stylesheet, ...settings } = data.metadata;
+			return settings;
+		}),
+	);
+	return useMemo(() => (content && settings ? { ...content, metadata: settings } : undefined), [content, settings]);
+}
+
+const EMPTY_SOURCE: StylesheetSource = { languageVersion: 1, text: "" };
 const NO_TOKENS: readonly SemanticCssColorToken[] = [];
 
 function StylesheetEditorShell({ readOnly = false }: StylesheetEditorShellProps) {
@@ -396,8 +421,9 @@ function StylesheetEditorShell({ readOnly = false }: StylesheetEditorShellProps)
 		ruleCount: number;
 		diagnostics: readonly SemanticCssDiagnostic[];
 	}>();
-	const [compiler, setCompiler] = useState<ReturnType<typeof createCompileWorkerClient>>();
-	const data = useResumeData();
+	const compiler = useRef<ReturnType<typeof createCompileWorkerClient> | null>(null);
+	const data = useStyleDocument();
+	const source = useBuilderResumeSelector((resume) => resume.data.metadata.stylesheet?.source) ?? EMPTY_SOURCE;
 	const updateResumeData = useUpdateResumeData();
 	const isLocked = useIsResumeLocked();
 	const canUndo = useResumeStore((state) => state.undoStack.length > 0);
@@ -405,20 +431,25 @@ function StylesheetEditorShell({ readOnly = false }: StylesheetEditorShellProps)
 	const undo = useResumeStore((state) => state.undo);
 	const redo = useResumeStore((state) => state.redo);
 	const editorViewRef = useRef<EditorView | null>(null);
-	const compileGenerationRef = useRef(0);
 	useEffect(() => {
 		const client = createCompileWorkerClient();
-		// oxlint-disable-next-line react/set-state-in-effect -- the worker is created here so it can be destroyed on unmount
-		setCompiler(client);
-		return () => client.destroy();
+		compiler.current = client;
+		return () => {
+			compiler.current = null;
+			client.destroy();
+		};
 	}, []);
-	const stylesheet = data?.metadata.stylesheet;
-	const source = useMemo<StylesheetSource>(
-		// Resumes reach the builder with legacy rules already converted (the API does it), so there is one stylesheet.
-		() => stylesheet?.source ?? { languageVersion: 1, text: "" },
-		[stylesheet],
-	);
 	const metadata = useMemo(() => (data ? createEditorMetadata(data) : emptyMetadata), [data]);
+	const context = useMemo<CompileWorkerContext | undefined>(() => {
+		if (!data) return;
+		const { url: _url, ...picture } = data.picture;
+		const { template, design, typography, page, layout } = data.metadata;
+		return {
+			semanticTree: metadata.semanticTree,
+			baseSettings: { picture, template, design, typography, page, layout: { sidebarWidth: layout.sidebarWidth } },
+			pages: pageDimensions(data),
+		};
+	}, [data, metadata]);
 	const disabled = readOnly || isLocked;
 	// Swatches belong to the source they were compiled from; they go once it changes.
 	const colorTokens = compiled?.source === source ? compiled.tokens : NO_TOKENS;
@@ -435,42 +466,29 @@ function StylesheetEditorShell({ readOnly = false }: StylesheetEditorShellProps)
 
 	// The rule under the cursor is outlined on the page, and nothing is once the editor loses focus or closes.
 	useEffect(() => () => useEditorStore.setState({ styleHighlight: [] }), []);
+	const matchedNodeKeys = useMemo(() => createRuleHighlighter(metadata.semanticTree), [metadata.semanticTree]);
 	const highlightRuleAt = (offset: number | null) => {
 		const view = editorViewRef.current;
-		const keys =
-			offset === null || !view ? [] : matchedNodeKeys(view.state.doc.toString(), offset, metadata.semanticTree);
+		const keys = offset === null || !view ? [] : matchedNodeKeys(view.state.doc.toString(), offset);
 		const { styleHighlight } = useEditorStore.getState();
 		if (keys.length !== styleHighlight.length || keys.some((key, index) => key !== styleHighlight[index]))
 			useEditorStore.setState({ styleHighlight: keys });
 	};
 
 	useEffect(() => {
-		if (!compiler || !data) return;
+		const client = compiler.current;
+		if (!client || !context) return;
 		let cancelled = false;
-		const editGeneration = ++compileGenerationRef.current;
 		const timer = window.setTimeout(() => {
-			void compiler
-				.compile({
-					editGeneration,
-					source,
-					semanticTree: metadata.semanticTree,
-					baseSettings: {
-						picture: data.picture,
-						template: data.metadata.template,
-						design: data.metadata.design,
-						typography: data.metadata.typography,
-						page: data.metadata.page,
-						layout: { sidebarWidth: data.metadata.layout.sidebarWidth },
-					},
-					pages: pageDimensions(data),
-				})
+			void client
+				.compile(source, context)
 				.then((result) => {
-					if (cancelled || result.editGeneration !== compileGenerationRef.current) return;
+					if (cancelled) return;
 					setCompiled({
 						source,
-						ruleCount: result.program?.rules.length ?? 0,
-						tokens: result.colorTokens ?? [],
-						diagnostics: result.diagnostics.filter(isFatalStylesheetDiagnostic),
+						ruleCount: result.ruleCount,
+						tokens: result.colorTokens,
+						diagnostics: result.diagnostics,
 					});
 				})
 				// Swatches are a nicety: a stylesheet that doesn't compile just shows none.
@@ -481,7 +499,7 @@ function StylesheetEditorShell({ readOnly = false }: StylesheetEditorShellProps)
 			cancelled = true;
 			window.clearTimeout(timer);
 		};
-	}, [compiler, data, metadata, source]);
+	}, [context, source]);
 
 	if (!data) return null;
 

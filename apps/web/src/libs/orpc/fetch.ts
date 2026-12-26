@@ -27,8 +27,8 @@ export async function rpcFetch(
 			method: "POST",
 			headers: request.headers,
 			body,
-			// Cancel must disconnect AI work; ordinary small writes still survive leaving the page.
-			keepalive: !options?.context.aiDestination && body.byteLength <= 60 * 1024,
+			// Let ordinary small writes finish when leaving the page. Streams and AI work must disconnect.
+			keepalive: init?.keepalive !== false && !options?.context.aiDestination && body.byteLength <= 60 * 1024,
 			credentials: "include",
 			signal: request.signal,
 		});

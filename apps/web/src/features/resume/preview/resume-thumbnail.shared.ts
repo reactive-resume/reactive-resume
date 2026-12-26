@@ -49,7 +49,7 @@ export const getResumeThumbnailRenderSize = (pageSize: ResumeThumbnailSize, targ
 const renderQueue = createSerialQueue();
 
 /** Resolves once the browser is idle (at most 2 s), or after 50 ms where idle callbacks aren't supported. */
-export const whenIdle = () =>
+const whenIdle = () =>
 	new Promise<void>((resolve) => {
 		if ("requestIdleCallback" in window) window.requestIdleCallback(() => resolve(), { timeout: 2000 });
 		else setTimeout(resolve, 50);

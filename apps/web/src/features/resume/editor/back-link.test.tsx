@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 
 const context = vi.hoisted(() => ({
+	query: vi.fn(),
 	params: {} as { resumeId?: string; coverLetterId?: string },
 	search: {} as { applicationId?: string },
 	letter: null as { id: string; sourceApplicationId: string | null } | null,
@@ -32,8 +33,12 @@ vi.mock("@tanstack/react-router", () => ({
 		</a>
 	),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: context.applications }) }));
-vi.mock("@/features/applications/queries", () => ({ applicationsListQueryOptions: () => ({}) }));
+vi.mock("@/features/applications/queries", () => ({
+	useDocumentApplications: (id?: string, resumeId?: string) => {
+		context.query(id, resumeId);
+		return id ? context.applications : undefined;
+	},
+}));
 vi.mock("@/features/letters/store", () => ({
 	useLetterEditorStore: (select: (state: { letter: typeof context.letter }) => unknown) =>
 		select({ letter: context.letter }),
@@ -87,6 +92,10 @@ it.each([
 	context.letter = { id: "letter-a", sourceApplicationId: "job-a" };
 	context.resume = { id: "shared", applicationId: "job-a" };
 	render(<BackLink />);
+	expect(context.query).toHaveBeenLastCalledWith(
+		search.applicationId,
+		search.applicationId ? params.resumeId : undefined,
+	);
 	expect(screen.getByRole("link", { name: company ? `Back to ${company}` : "Back to documents" })).toHaveAttribute(
 		"href",
 		href,

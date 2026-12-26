@@ -144,17 +144,20 @@ describe("defineWebMcpTool", () => {
 });
 
 describe("useWebMcpTools", () => {
-	const tools: readonly WebMcpTool[] = [echo];
+	const createTools = () => [echo];
 
-	it("does nothing where the browser has no WebMCP", () => {
-		expect(() => renderHook(() => useWebMcpTools(tools)).unmount()).not.toThrow();
+	it("skips schema construction where the browser has no WebMCP", () => {
+		const factory = vi.fn(createTools);
+		renderHook(() => useWebMcpTools(factory)).unmount();
+		expect(factory).not.toHaveBeenCalled();
 	});
 
 	it("registers each tool with a signal that unregisters it on unmount", () => {
 		const registerTool = vi.fn(async () => {});
 		install("document", { registerTool });
 
-		const hook = renderHook(() => useWebMcpTools(tools));
+		const hook = renderHook(() => useWebMcpTools(createTools));
+		hook.rerender();
 
 		expect(registerTool).toHaveBeenCalledTimes(1);
 		const [tool, options] = registerTool.mock.calls[0] as unknown as [WebMcpTool, { signal: AbortSignal }];
@@ -169,7 +172,7 @@ describe("useWebMcpTools", () => {
 		const unregisterTool = vi.fn();
 		install("navigator", { registerTool: vi.fn(), unregisterTool });
 
-		renderHook(() => useWebMcpTools(tools)).unmount();
+		renderHook(() => useWebMcpTools(createTools)).unmount();
 
 		expect(unregisterTool).toHaveBeenCalledWith("echo");
 	});
@@ -185,7 +188,7 @@ describe("useWebMcpTools", () => {
 				.mockImplementationOnce(() => Promise.reject(new TypeError("Bad schema"))),
 		});
 
-		renderHook(() => useWebMcpTools([echo, echo]));
+		renderHook(() => useWebMcpTools(() => [echo, echo]));
 		await Promise.resolve();
 
 		expect(warn).toHaveBeenCalledTimes(2);

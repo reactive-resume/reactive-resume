@@ -1,0 +1,51 @@
+diff --git a/dist/shared/client.Cz8jWR__.mjs b/dist/shared/client.Cz8jWR__.mjs
+index 22b2a1905f215099e679326c96832bf155255811..75ac321e3a6da89bf0ce39f7a13cd515a8b9d981 100644
+--- a/dist/shared/client.Cz8jWR__.mjs
++++ b/dist/shared/client.Cz8jWR__.mjs
+@@ -95,6 +95,28 @@ function invalidSerializedData(detail) {
+ function invalidSerializedType(type, name, expected) {
+   return invalidSerializedData(`type ${type} (${name}) expects ${expected}.`);
+ }
++function isPlainScalar(value) {
++  return value === null || typeof value === "string" || typeof value === "boolean" || Number.isFinite(value);
++}
++// Skip child allocations for plain fields. Custom handlers still see every value.
++function serializeChild(serializer, value, segments, key, meta, maps, blobs) {
++  if (serializer.customSerializers.length || serializer.serialize !== StandardRPCJsonSerializer.prototype.serialize) {
++    return serializer.serialize(value, [...segments, key], meta, maps, blobs)[0];
++  }
++  if (isPlainScalar(value)) return value;
++  // Build a date metadata entry directly, without an intermediate path and result tuple.
++  const isDate = value instanceof Date;
++  const offset = isDate ? 1 : 0;
++  const path = new Array(segments.length + offset + 1);
++  for (let i = 0; i < segments.length; i++) path[i + offset] = segments[i];
++  path[path.length - 1] = key;
++  if (isDate) {
++    path[0] = STANDARD_RPC_JSON_SERIALIZER_BUILT_IN_TYPES.DATE;
++    meta.push(path);
++    return Number.isNaN(value.getTime()) ? null : value.toISOString();
++  }
++  return serializer.serialize(value, path, meta, maps, blobs)[0];
++}
+ class StandardRPCJsonSerializer {
+   customSerializers;
+   constructor(options = {}) {
+@@ -155,7 +177,7 @@ class StandardRPCJsonSerializer {
+           meta.push([STANDARD_RPC_JSON_SERIALIZER_BUILT_IN_TYPES.UNDEFINED, ...segments, i]);
+           return null;
+         }
+-        return this.serialize(v, [...segments, i], meta, maps, blobs)[0];
++        return serializeChild(this, v, segments, i, meta, maps, blobs);
+       });
+       return [json, meta, maps, blobs];
+     }
+@@ -165,7 +187,7 @@ class StandardRPCJsonSerializer {
+         if (k === "toJSON" && typeof data[k] === "function") {
+           continue;
+         }
+-        json[k] = this.serialize(data[k], [...segments, k], meta, maps, blobs)[0];
++        json[k] = serializeChild(this, data[k], segments, k, meta, maps, blobs);
+       }
+       return [json, meta, maps, blobs];
+     }

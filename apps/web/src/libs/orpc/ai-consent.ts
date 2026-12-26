@@ -59,20 +59,29 @@ export async function authorizeAiRequest(
 	if (voiceKind && !voice) throw new Error(t`Choose a voice model before sharing data.`);
 	const options = signal ? { signal } : {};
 	const resolve = async (approvedId?: string) => {
-		const providers = await api.aiProviders.list({}, options);
-		let id: unknown = fields.aiProviderId ?? fields.providerId ?? (test ? fields.id : undefined) ?? approvedId;
-		if (chat && typeof fields.threadId === "string")
-			id = (await api.agent.threads.get({ id: fields.threadId }, options)).thread.aiProviderId;
+		// Always re-read the binding and provider settings together. A cached thread
+		// could point at a different destination by the time the dialog closes.
+		const threadId = chat ? fields.threadId : rebind && !approvedId ? fields.id : undefined;
+		const [providers, thread] = await Promise.all([
+			api.aiProviders.list({}, options),
+			typeof threadId === "string" ? api.agent.threads.recipient({ id: threadId }, options) : undefined,
+		]);
+		const id =
+			chat && thread
+				? thread.aiProviderId
+				: (fields.aiProviderId ?? fields.providerId ?? (test ? fields.id : undefined) ?? approvedId);
 		const usable = providers.filter((p) => p.enabled && p.testStatus === "success");
-		return (
+		const provider =
 			providers.find((p) => p.managed) ??
-			(id ? providers.find((p) => p.id === id && (test || usable.includes(p))) : usable[0])
-		);
+			(id ? providers.find((p) => p.id === id && (test || usable.includes(p))) : usable[0]);
+		const currentLabel = rebind && thread ? providers.find((p) => p.id === thread.aiProviderId)?.label : undefined;
+		return { provider, currentLabel };
 	};
-	const accountId = (await api.auth.getProfile({}, options)).id;
+	// Keep independent account checks before queuing, before showing the dialog and after approval.
+	const accountId = await api.auth.currentAccount({}, options);
 	const result = dialogs.then(async () => {
 		signal?.throwIfAborted();
-		const provider = webOnly ? undefined : await resolve();
+		const { provider, currentLabel } = webOnly ? {} : await resolve();
 		// Reading a public posting/search works without AI and keeps its manual fallback.
 		if (!provider && !optionalAi && !webOnly) throw new Error(t`Choose a tested AI provider before sharing data.`);
 		if (provider && !provider.recipientVersion)
@@ -158,7 +167,7 @@ export async function authorizeAiRequest(
 															: operation === "coverLetters.draft"
 																? t`The selected resume and this letter's recipient and posting information.`
 																: t`Your request and the relevant document, posting, notes, selected Knowledge, conversation history and attachments enabled for this action.`);
-		if ((await api.auth.getProfile({}, options)).id !== accountId) throw new Error(t`The account changed. Try again.`);
+		if ((await api.auth.currentAccount({}, options)) !== accountId) throw new Error(t`The account changed. Try again.`);
 		signal?.throwIfAborted();
 		const reader = access?.provider;
 		const webNotice =
@@ -182,14 +191,6 @@ export async function authorizeAiRequest(
 								? aiModelForTask(provider, task)
 								: provider.model))
 			: "";
-		let currentLabel: string | undefined;
-		if (rebind && typeof fields.id === "string") {
-			const [currentThread, providers] = await Promise.all([
-				api.agent.threads.get({ id: fields.id }, options),
-				api.aiProviders.list({}, options),
-			]);
-			currentLabel = providers.find((entry) => entry.id === currentThread.thread.aiProviderId)?.label;
-		}
 		const destinationLabel = provider
 			? `${provider.label} · ${disclosedModel} · ${provider.baseURL ?? provider.provider}`
 			: t`No AI provider is used for this operation.`;
@@ -227,12 +228,16 @@ export async function authorizeAiRequest(
 		);
 		signal?.throwIfAborted();
 		if (!allowed) throw new DOMException(t`Data sharing canceled. Nothing was sent to the AI provider.`, "AbortError");
-		const current = webOnly ? null : await resolve(provider?.id);
+		const [settings, webSettings] = await Promise.all([
+			webOnly ? undefined : resolve(provider?.id),
+			access ? api.webAccess.status({}, options) : undefined,
+		]);
+		const current = settings?.provider;
 		if (provider ? !current || aiDestination(current, voice) !== destination : current)
 			throw new Error(t`Your AI settings changed. Nothing was sent; try again.`);
-		if (access && (await api.webAccess.status({}, options)).revision !== access.revision)
+		if (access && webSettings?.revision !== access.revision)
 			throw new Error(t`Your web settings changed. Nothing was sent; try again.`);
-		if ((await api.auth.getProfile({}, options)).id !== accountId) throw new Error(t`The account changed. Try again.`);
+		if ((await api.auth.currentAccount({}, options)) !== accountId) throw new Error(t`The account changed. Try again.`);
 		signal?.throwIfAborted();
 		return {
 			...(destination ? { aiDestination: destination } : {}),

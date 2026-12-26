@@ -10,7 +10,7 @@ import { isLive } from "./live";
 type ListInput = DocumentFilters & { userId: string; limit?: number | undefined; offset?: number | undefined };
 
 // One projection and predicate for both kinds, counts and pages. Never select resume data or letter content.
-function library(database: DbOrTx, input: ListInput) {
+function library(database: DbOrTx, input: Pick<ListInput, "userId" | "trashed" | "archived">) {
 	// PostgreSQL current_timestamp stays fixed throughout the repeatable-read transaction.
 	const cutoff = sql`current_timestamp - interval '30 days'`;
 	// Trash, Archive or the library. Trashing clears Archive, so the three never overlap.
@@ -116,7 +116,32 @@ function predicate(rows: ReturnType<typeof library>, input: ListInput, includeTy
 	);
 }
 
-async function readDocuments(database: DbOrTx, input: ListInput) {
+/** Job and career pickers share the live library's ordering and ownership checks.
+ * Project only the fields used by those controls. In particular, legacy letter
+ * bodies never need to leave PostgreSQL for recipient extraction. */
+export async function listDocumentChoices(userId: string) {
+	const rows = library(db, { userId, trashed: false, archived: false });
+	const choices = await db
+		.select({
+			type: rows.type,
+			id: rows.id,
+			name: rows.name,
+			isLocked: rows.isLocked,
+			updatedAt: rows.updatedAt,
+			editedAt: rows.editedAt,
+			trashedAt: rows.trashedAt,
+			applicationId: rows.applicationId,
+			company: rows.company,
+		})
+		.from(rows)
+		.orderBy(desc(rows.editedAt), asc(rows.type), asc(rows.id));
+	return choices.map(({ applicationId, company, ...row }) => ({
+		...row,
+		application: applicationId ? { id: applicationId, company: company ?? "" } : null,
+	}));
+}
+
+async function readItems(database: DbOrTx, input: ListInput) {
 	const rows = library(database, input);
 	const where = predicate(rows, input);
 	const order =
@@ -128,34 +153,34 @@ async function readDocuments(database: DbOrTx, input: ListInput) {
 	const query = database.select().from(rows).where(where).orderBy(order, asc(rows.type), asc(rows.id)).$dynamic();
 	const paginated = input.limit !== undefined || input.offset !== undefined;
 	const items = await (paginated ? query.limit(input.limit ?? 20).offset(input.offset ?? 0) : query);
-	const totals = paginated
-		? await database
-				.select({ total: sql<number>`count(*)::int` })
-				.from(rows)
-				.where(where)
-		: undefined;
-	return {
-		items: items.map(({ applicationId, company, role, status, legacyRecipient, ...row }): DocumentSummary => ({
-			...row,
-			recipient: row.recipient ?? (coverLetterRecipientText(legacyRecipient ?? "") || null),
-			application: applicationId
-				? { id: applicationId, company: company ?? "", role: role ?? "", status: status ?? "saved" }
-				: null,
-		})),
-		total: totals?.[0]?.total ?? items.length,
-	};
+	return items.map(({ applicationId, company, role, status, legacyRecipient, ...row }): DocumentSummary => ({
+		...row,
+		recipient: row.recipient ?? (coverLetterRecipientText(legacyRecipient ?? "") || null),
+		application: applicationId
+			? { id: applicationId, company: company ?? "", role: role ?? "", status: status ?? "saved" }
+			: null,
+	}));
 }
 
-async function documentFacets(database: DbOrTx, input: ListInput) {
+async function readDocuments(database: DbOrTx, input: ListInput) {
+	const items = await readItems(database, input);
+	const offset = input.offset ?? 0;
+	// A short page gives the exact total unless we landed beyond the last row.
+	if (input.limit === undefined && input.offset === undefined) return { items, total: items.length };
+	if (items.length < (input.limit ?? 20) && (offset === 0 || items.length > 0))
+		return { items, total: offset + items.length };
 	const rows = library(database, input);
-	const counts = await database
-		.select({ type: rows.type, total: sql<number>`count(*)::int` })
+	const [result] = await database
+		.select({ total: sql<number>`count(*)::int` })
 		.from(rows)
-		.where(predicate(rows, input, false))
-		.groupBy(rows.type);
+		.where(predicate(rows, input));
+	return { items, total: result?.total ?? items.length };
+}
+
+async function readTags(database: DbOrTx, rows: ReturnType<typeof library>, type: ListInput["type"], q: string) {
 	// Tag discovery follows search and the type tab, not the current page or tag selection: on Letters, a tag only
 	// resumes carry would filter to nothing.
-	const ofType = input.type !== "all" ? eq(rows.type, input.type) : undefined;
+	const ofType = type !== "all" ? eq(rows.type, type) : undefined;
 	const tagRows = database
 		.select({ tag: sql<string>`unnest(${rows.tags})`.as("tag") })
 		.from(rows)
@@ -167,23 +192,40 @@ async function documentFacets(database: DbOrTx, input: ListInput) {
 		.where(
 			and(
 				sql`btrim(${tagRows.tag}) <> ''`,
-				input.q.trim() ? sql`strpos(lower(${tagRows.tag}), lower(${input.q.trim()})) > 0` : undefined,
+				q.trim() ? sql`strpos(lower(${tagRows.tag}), lower(${q.trim()})) > 0` : undefined,
 			),
 		)
 		.orderBy(sql`tag`)
 		.limit(100);
-	const publicRows = await database
-		.select({ id: rows.id })
+	return tags.map((row) => row.tag);
+}
+
+/** The editor and creation dialogs have no need for document rows or filtered counts. */
+export function listTagSuggestions(userId: string, type: DocumentSummary["type"]) {
+	return readTags(db, library(db, { userId, trashed: false, archived: false }), type, "");
+}
+
+async function documentFacets(database: DbOrTx, input: ListInput) {
+	const rows = library(database, input);
+	// The type tabs count all matches. Public availability ignores the search, tags and public
+	// toggle, so apply those filters only to the counts and inspect the same groups for visibility.
+	const matches = predicate(rows, input, false);
+	const counts = await database
+		.select({
+			type: rows.type,
+			total: matches ? sql<number>`count(*) filter (where ${matches})::int` : sql<number>`count(*)::int`,
+			hasPublic: sql<boolean>`bool_or(${rows.isPublic})`,
+		})
 		.from(rows)
-		.where(and(eq(rows.isPublic, true), ofType))
-		.limit(1);
+		.groupBy(rows.type);
+	const tags = await readTags(database, rows, input.type, input.q);
 	return {
 		counts: {
 			resume: counts.find((row) => row.type === "resume")?.total ?? 0,
 			letter: counts.find((row) => row.type === "letter")?.total ?? 0,
 		},
-		tags: [...new Set([...input.tags, ...tags.map((row) => row.tag)])],
-		hasPublic: publicRows.length > 0,
+		tags: [...new Set([...input.tags, ...tags])],
+		hasPublic: counts.some((row) => row.hasPublic && (input.type === "all" || input.type === row.type)),
 	};
 }
 
@@ -198,9 +240,11 @@ export function listDocuments(input: ListInput) {
 export function listDocumentPage(input: ListInput) {
 	return db.transaction(
 		async (tx) => {
-			const page = await readDocuments(tx, input);
+			const items = await readItems(tx, input);
 			const facets = await documentFacets(tx, input);
-			return { ...page, ...facets };
+			const { counts } = facets;
+			const total = input.type === "all" ? counts.resume + counts.letter : counts[input.type];
+			return { items, total, ...facets };
 		},
 		{ isolationLevel: "repeatable read", accessMode: "read only" },
 	);

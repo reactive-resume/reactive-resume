@@ -4,8 +4,12 @@ import { createFileRoute, redirect, useBlocker } from "@tanstack/react-router";
 import { useEffect } from "react";
 import z from "zod";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { readBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { LetterShell } from "./-components/letter-shell";
+import { LetterDesignPanel } from "./-components/panels";
+import { AssistantPanel } from "@/features/assistant/lazy-panel";
 import { useLetterEditorStore } from "@/features/letters/store";
+import { ResumePreviewClient, startPreviewRenderer } from "@/features/resume/preview/client";
 import { orpc } from "@/libs/orpc/client";
 import { getPageTitle, createNoindexFollowMeta } from "@/libs/seo";
 
@@ -21,28 +25,47 @@ const searchSchema = z.object({
 	applicationId: z.string().optional().catch(undefined),
 });
 
+function preloadPanel(search: z.infer<typeof searchSchema>) {
+	if (search.version) return;
+	if (search.assistant || search.ask) return AssistantPanel.preload?.();
+	if (search.mode === "design") return LetterDesignPanel.preload?.();
+}
+
 export const Route = createFileRoute("/builder/letter/$coverLetterId")({
 	component: RouteComponent,
 	validateSearch: searchSchema,
-	beforeLoad: ({ context, location }) => {
+	beforeLoad: ({ context, location, preload, search }) => {
 		if (!context.session) throw redirect({ to: "/auth/login", search: { callbackURL: location.href }, replace: true });
-		return { session: context.session };
+		if (preload) {
+			void import("@/features/letters/compose").catch(() => {});
+			if (readBreakpoint() !== "mobile") void ResumePreviewClient.preload?.();
+		}
+		return { session: context.session, panelReady: preload ? undefined : preloadPanel(search) };
 	},
-	loader: async ({ params, context }) => {
-		// The preview is a chunk of its own, otherwise fetched only once the page has rendered: start it with the letter.
-		void import("@/features/resume/preview/preview.browser");
+	// A hover warms only code. Fetch current linked details once per visit, then the draft owns
+	// the letter across Write, Design, Page, History and assistant changes to the URL.
+	preload: false,
+	shouldReload: ({ cause }) => cause === "enter",
+	loader: {
+		staleReloadMode: "blocking",
+		handler: async ({ params, context, abortController }) => {
+			const withCanvas = readBreakpoint() !== "mobile";
+			if (withCanvas) void ResumePreviewClient.preload?.();
 
-		// Letter wording pulls in the composer; loaded here so every other page's startup skips it.
-		const compose = import("@/features/letters/compose");
+			// Letter wording pulls in the composer; loaded here so every other page's startup skips it.
+			const compose = import("@/features/letters/compose");
 
-		// Always fetched fresh: linked details come from the resume as it reads now.
-		const letter = await context.queryClient.fetchQuery({
-			...orpc.coverLetters.getById.queryOptions({ input: { id: params.coverLetterId } }),
-			staleTime: 0,
-		});
-		const { letterWordsQueryOptions } = await compose;
-		await context.queryClient.ensureQueryData(letterWordsQueryOptions(letter.style.metadata.page.locale));
-		return { name: letter.name };
+			// Always fetched fresh: linked details come from the resume as it reads now.
+			const letter = await context.queryClient.fetchQuery({
+				...orpc.coverLetters.getById.queryOptions({ input: { id: params.coverLetterId } }),
+				staleTime: 0,
+			});
+			if (withCanvas && !abortController.signal.aborted) startPreviewRenderer("pdf");
+			const { letterWordsQueryOptions } = await compose;
+			await context.queryClient.ensureQueryData(letterWordsQueryOptions(letter.style.metadata.page.locale));
+			if (context.panelReady) await context.panelReady;
+			return { name: letter.name };
+		},
 	},
 	head: ({ loaderData }) => ({
 		meta: loaderData
@@ -94,9 +117,12 @@ function RouteComponent() {
 		if (useLetterEditorStore.getState().letter?.id !== letter.id) useLetterEditorStore.getState().load(letter);
 	}, [letter]);
 
-	// Leaving saves what's pending, then lets lists (Documents, Applications) catch up.
-	useEffect(
-		() => () => {
+	// A visit that didn't change the letter leaves the lists warm. Compare revisions after
+	// flushing, when we also know whether this is still the same editing session.
+	useEffect(() => {
+		const { letter: initial, sessionId: openingSession } = useLetterEditorStore.getState();
+		const revision = initial?.revision;
+		return () => {
 			const sessionId = useLetterEditorStore.getState().sessionId;
 			void useLetterEditorStore
 				.getState()
@@ -104,14 +130,17 @@ function RouteComponent() {
 				.then((saved) => {
 					if (!saved) return;
 					const state = useLetterEditorStore.getState();
-					if (state.letter?.id === coverLetterId && state.sessionId === sessionId) state.reset();
+					if (state.letter && state.letter.id === coverLetterId && state.sessionId === sessionId) {
+						const unchanged = sessionId === openingSession && state.letter.revision === revision;
+						state.reset();
+						if (unchanged) return;
+					}
 					void queryClient.invalidateQueries({ queryKey: orpc.coverLetters.key() });
 					void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
 					void queryClient.invalidateQueries({ queryKey: orpc.applications.key() });
 				});
-		},
-		[coverLetterId, queryClient],
-	);
+		};
+	}, [coverLetterId, queryClient]);
 
 	if (!loaded) return null;
 

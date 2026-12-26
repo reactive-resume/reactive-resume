@@ -5,10 +5,11 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 vi.mock("@/features/resume/builder/draft", () => ({
-	useResumeData: () => undefined,
+	useBuilderResumeSelector: () => undefined,
 	useUpdateResumeData: () => vi.fn(),
 }));
-import { ColorGroup, DesignSourceProvider } from "./style-groups";
+import { DesignSourceProvider } from "./source";
+import { ColorGroup } from "./style-groups";
 afterEach(cleanup);
 it("checks the printed contrast of transparent accents and leaves opaque presets unselected", () => {
 	i18n.loadAndActivate({ locale: "en", messages: {} });

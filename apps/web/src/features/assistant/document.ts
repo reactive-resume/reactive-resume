@@ -1,6 +1,5 @@
 import type { Passage, Proposal, ProposalApplicationResult, ProposalState } from "@reactive-resume/resume/proposals";
 import { t } from "@lingui/core/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
@@ -11,7 +10,7 @@ import {
 	getStateIn,
 } from "@reactive-resume/resume/proposals";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useDocumentApplications } from "@/features/applications/queries";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { useCurrentResume, useResumeStore } from "@/features/resume/builder/draft";
 import { getSectionName } from "@/features/resume/editor/check/issues";
@@ -35,6 +34,8 @@ export type AssistantDocument = {
 	jobCopy: boolean;
 	/** The application this resume was made for (null for a base resume or a letter). */
 	madeFor: string | null;
+	/** Most recent saved job without a resume, suggested in the copy action. */
+	savedJob?: { company: string } | undefined;
 	/** A proposal's state against the document as it reads now. */
 	stateOf: (proposal: Proposal) => ProposalState;
 	/** Applies proposals as one undo step, with Undo in the toast. */
@@ -79,7 +80,7 @@ export function useResumeAssistantDocument(): AssistantDocument {
 	const resume = useCurrentResume();
 	const applicationsOfProposals = useResumeStore((state) => state.proposalApplications);
 	const { applicationId } = useSearch({ strict: false });
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const applications = useDocumentApplications(applicationId ?? resume.applicationId, resume.id);
 	// The application it was made for, otherwise the latest one it's linked to (as the server reads it).
 	const application = applicationId
 		? applications?.find((item) => item.id === applicationId)
@@ -105,6 +106,7 @@ export function useResumeAssistantDocument(): AssistantDocument {
 			// Unknown while applications load: tailoring can't be confirmed for this resume yet.
 			jobCopy: applications !== undefined && (!application || application.id === resume.applicationId),
 			madeFor: resume.applicationId ?? null,
+			savedJob: applications?.find((item) => item.status === "saved" && !item.resumeId),
 			stateOf: (proposal) => getProposalState(resume.data, proposal, applicationsOfProposals),
 			// Synchronous with the click: the document is checked and changed in the same turn, never after a wait.
 			accept: (proposals) =>
@@ -130,7 +132,7 @@ export function useLetterAssistantDocument(): AssistantDocument | null {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const applicationsOfProposals = useLetterEditorStore((state) => state.proposalApplications);
 	const { applicationId } = useSearch({ strict: false });
-	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const applications = useDocumentApplications(applicationId ?? letter?.sourceApplicationId);
 	const application = applications?.find((item) => item.id === (applicationId ?? letter?.sourceApplicationId));
 
 	return useMemo(() => {

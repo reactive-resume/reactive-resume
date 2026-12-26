@@ -36,13 +36,14 @@ vi.mock("@/libs/orpc/client", () => {
 			},
 			documents: {
 				...endpoint("documents", api.documents),
-				list: endpoint("documents", api.documents),
+				choices: endpoint("documents", api.documents),
 				linkApplication: endpoint("linkApplication"),
 			},
 			coverLetters: { create: endpoint("createLetter") },
 			career: {
 				answers: {
 					list: endpoint("reviewedAnswers"),
+					evidence: endpoint("answerEvidence", async () => ({ facts: [], stories: [] })),
 					save: endpoint("saveAnswer"),
 					reuse: endpoint("reuseAnswer"),
 					delete: endpoint("deleteAnswer"),
@@ -51,6 +52,7 @@ vi.mock("@/libs/orpc/client", () => {
 				workspace: endpoint("workspace", api.workspace),
 				savedItems: endpoint("saved", api.saved),
 				facts: endpoint("facts"),
+				factReferences: endpoint("factReferences"),
 				saveWorkspace: endpoint("save", undefined, api.save),
 				submitApplication: endpoint("submit"),
 				generate: endpoint("generate"),
@@ -59,7 +61,8 @@ vi.mock("@/libs/orpc/client", () => {
 		client: { career: { generate: vi.fn() } },
 	};
 });
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	createLink: (Component: React.ComponentType<{ children: ReactNode }>) => Component,
 	useNavigate: () => api.navigate,
 	useRouteContext: () => ({ session: { user: { id: "shell-user", timezone: api.timeZone } } }),
@@ -81,7 +84,8 @@ vi.mock("@/features/applications/components/application-detail-sheet", () => ({ 
 vi.mock("@/features/applications/components/application-form-sheet", () => ({ ApplicationFormSheet: () => null }));
 vi.mock("@/features/applications/components/application-actions-menu", () => ({ ApplicationActionsMenu: () => null }));
 vi.mock("./coach-sheet", () => ({ CoachSheet: () => null }));
-vi.mock("./fit", () => ({ FitTab: () => null, AiNotice: () => null }));
+vi.mock("./fit", () => ({ FitTab: () => <div>Local match</div> }));
+vi.mock("./ai-notice", () => ({ AiNotice: () => null }));
 vi.mock("./prepare", () => ({ PrepareTab: () => null }));
 vi.mock("./practise", () => ({ PractiseTab: () => null }));
 vi.mock("./debrief", () => ({ DebriefTab: () => null }));
@@ -150,7 +154,13 @@ const answers = () => archive({ kind: "answers", answers: [{ question: "Why this
 const clients: QueryClient[] = [];
 function mount(
 	version?: string,
-	options: { workspace?: boolean; resumeId?: string; application?: Partial<Application>; overview?: boolean } = {},
+	options: {
+		workspace?: boolean;
+		resumeId?: string;
+		application?: Partial<Application>;
+		overview?: boolean;
+		tab?: "fit" | "apply";
+	} = {},
 ) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 	clients.push(client);
@@ -161,7 +171,7 @@ function mount(
 			<I18nProvider i18n={i18n}>
 				<Workspace
 					applicationId={application.id}
-					tab={options.overview ? undefined : "apply"}
+					tab={options.overview ? undefined : (options.tab ?? "apply")}
 					search={version ? { version } : {}}
 				/>
 			</I18nProvider>
@@ -451,4 +461,17 @@ it("links the company name back to the application overview from a tab", () => {
 	for (const link of screen.getAllByRole("link", { name: /Harbor/ })) {
 		expect(link.getAttribute("href")).toBe("#shell-application/");
 	}
+});
+
+it("loads the overview without requesting the editable workspace", async () => {
+	mount(undefined, { overview: true, workspace: false });
+	await screen.findByText("Work on it");
+	expect(api.saved).toHaveBeenCalledOnce();
+	expect(api.workspace).not.toHaveBeenCalled();
+});
+
+it("opens local Fit without requesting the editable workspace", async () => {
+	mount(undefined, { tab: "fit", workspace: false });
+	await screen.findByText("Local match");
+	expect(api.workspace).not.toHaveBeenCalled();
 });

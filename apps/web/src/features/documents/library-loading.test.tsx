@@ -16,8 +16,10 @@ const { loadDocuments, loadCounts } = vi.hoisted(() => ({
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		documents: {
+			list: { queryKey: () => ["documents", "list"] },
+			choices: { queryKey: () => ["documents", "choices"] },
 			page: { queryOptions: () => ({ queryKey: ["documents"], queryFn: loadDocuments }) },
-			counts: { queryOptions: () => ({ queryKey: ["documents", "counts"], queryFn: loadCounts }) },
+			navigationCounts: { queryOptions: () => ({ queryKey: ["documents", "counts"], queryFn: loadCounts }) },
 		},
 	},
 }));
@@ -26,7 +28,6 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useRouter: () => ({ subscribe: () => () => {} }),
 }));
-vi.mock("@/features/resume/builder/draft", () => ({ isEditableElementFocused: () => false }));
 vi.mock("./document-actions", () => ({
 	TagsDialog: () => null,
 	LinkApplicationDialog: () => null,
