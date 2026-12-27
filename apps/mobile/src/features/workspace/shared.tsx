@@ -77,7 +77,8 @@ export function useAIRun(connection: ReturnType<typeof useWorkspace>["connection
 	const controller = useRef<AbortController | null>(null);
 	async function run(kind: DataKind, send: (signal: AbortSignal) => Promise<unknown>) {
 		if (!connection) return;
-		if (!(await ensureApproved(kind, connection))) return;
+		// A recording's upload asks for its own voice model; asking here too would show two sheets.
+		if (kind !== "audio" && !(await ensureApproved(kind, connection))) return;
 		controller.current = new AbortController();
 		setFailed(false);
 		setRunning(true);

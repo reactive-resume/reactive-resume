@@ -2,7 +2,7 @@ import type { client } from "./client";
 import type { AiVoiceOperation } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { createElement } from "react";
-import { isSharingApproved, sharingKind } from "@reactive-resume/ai/sharing";
+import { isSharingApproved, sharingKind, voiceRecipient, webRecipient } from "@reactive-resume/ai/sharing";
 import { aiConfiguredModels, aiModelForTask, aiTaskForOperation } from "@reactive-resume/ai/task-models";
 import { aiDestination, NO_AI_DESTINATION, supportsNativeWebSearch } from "@reactive-resume/ai/types";
 import { dataKindNoun, readSharing, rememberSharing } from "./ai-sharing";
@@ -207,7 +207,11 @@ export async function authorizeAiRequest(
 				? {
 						connection: aiDestination(provider),
 						kind: sharingKind(operation),
-						...(access ? { web: JSON.stringify([access.provider, access.searxng, nativeSearchFallback]) } : {}),
+						...(voice
+							? { recipient: voiceRecipient(voice) }
+							: access
+								? { recipient: webRecipient(access.revision, nativeSearchFallback === true) }
+								: {}),
 					}
 				: undefined;
 		const approved =

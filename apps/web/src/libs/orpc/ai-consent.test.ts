@@ -384,6 +384,31 @@ describe("how often sharing asks", () => {
 		await chat({ web: true });
 		expect(confirmOperation).toHaveBeenCalledTimes(3);
 	});
+	it.each(["first", "allow"] as const)("asks again in %s mode when a web service's address changes", async (mode) => {
+		saveSharingMode("owner", mode);
+		const status = { provider: "firecrawl", searxng: true, search: true };
+		api.webAccess.status.mockResolvedValue({ ...status, revision: "address-a" });
+		await chat({ web: true });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		api.webAccess.status.mockResolvedValue({ ...status, revision: "address-b" });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+	});
+	it.each(["first", "allow"] as const)("asks once for each voice model in %s mode, until a reset", async (mode) => {
+		saveSharingMode("owner", mode);
+		const transcribe = (model: string) =>
+			authorizeAiRequest(["career", "voice", "transcribe"], { providerId: provider.id, model }, consentApi);
+		await transcribe("whisper-1");
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		await transcribe("gpt-transcribe");
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+		resetSharing("owner", provider.id);
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
 	it("does not remember a declined request or use another account's approval", async () => {
 		vi.mocked(confirmOperation).mockResolvedValueOnce(false);
 		await expect(chat()).rejects.toMatchObject({ name: "AbortError" });

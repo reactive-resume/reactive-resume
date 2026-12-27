@@ -19,6 +19,7 @@ import {
 	useApplications,
 	useDocuments,
 } from "@/data";
+import { isFake } from "@/data/fixtures";
 import {
 	Button,
 	FieldRow,
@@ -76,8 +77,9 @@ export function SaveJobScreen() {
 	const readPosting = async (useAI: boolean) => {
 		// The read fills the fields below; the keyboard goes so they (and Save job) are in view.
 		Keyboard.dismiss();
-		// The first posting sent to an AI connection asks first (S7); reading without AI sends nothing.
-		if (useAI && (!provider || !(await ensureApproved("posting", providerConnection(provider))))) return;
+		// The request asks first (S7), naming the web service that reads the link; the storyboard sends nothing, so it asks
+		// here. Reading without AI sends nothing to a connection.
+		if (useAI && (!provider || (isFake() && !(await ensureApproved("posting", providerConnection(provider)))))) return;
 		setReading(true);
 		setReadFailed(false);
 		try {

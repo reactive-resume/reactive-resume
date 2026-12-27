@@ -20,10 +20,10 @@ describe("sharing approvals", () => {
 	it.each(["first", "allow"] as const)("asks again in %s mode when the destination changes", (mode) => {
 		const approval = addSharingApproval(undefined, chat);
 		expect(isSharingApproved(mode, approval, { ...chat, connection: "v2" })).toBe(false);
-		expect(isSharingApproved(mode, approval, { ...chat, web: "exa" })).toBe(false);
-		const withWeb = addSharingApproval(approval, { ...chat, web: "exa" });
-		expect(isSharingApproved(mode, withWeb, { ...chat, web: "exa" })).toBe(true);
-		expect(isSharingApproved(mode, withWeb, { ...chat, web: "tavily" })).toBe(false);
+		expect(isSharingApproved(mode, approval, { ...chat, recipient: "exa" })).toBe(false);
+		const withWeb = addSharingApproval(approval, { ...chat, recipient: "exa" });
+		expect(isSharingApproved(mode, withWeb, { ...chat, recipient: "exa" })).toBe(true);
+		expect(isSharingApproved(mode, withWeb, { ...chat, recipient: "tavily" })).toBe(false);
 		expect(isSharingApproved(mode, withWeb, chat)).toBe(true);
 	});
 	it("drops approvals given to an earlier version of the connection", () => {

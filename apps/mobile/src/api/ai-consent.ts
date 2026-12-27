@@ -3,7 +3,7 @@ import type { AiVoiceOperation } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
 import { Alert } from "react-native";
-import { sharingKind } from "@reactive-resume/ai/sharing";
+import { sharingKind, voiceRecipient, webRecipient } from "@reactive-resume/ai/sharing";
 import { aiConfiguredModels, aiModelForTask, aiTaskForOperation } from "@reactive-resume/ai/task-models";
 import { aiDestination, NO_AI_DESTINATION, supportsNativeWebSearch } from "@reactive-resume/ai/types";
 import { getAccountScope, getServer } from "@/auth/session";
@@ -222,10 +222,12 @@ export async function authorizeAiRequest(
 							kind,
 							connection,
 							[data, webNotice, nativeSearchNotice].filter(Boolean).join("\n\n"),
-							// Research the person turned on adds a recipient, so it is approved with the service it uses.
-							chat && messageContext.web === true
-								? JSON.stringify([webStatus?.provider ?? null, webStatus?.searxng === true])
-								: undefined,
+							// A voice model, application web access and research the person turned on each add a recipient.
+							voice
+								? voiceRecipient(voice)
+								: webStatus && (path[0] === "applications" || messageContext.web === true)
+									? webRecipient(webStatus.revision, nativeSearchFallback === true)
+									: undefined,
 						)
 					: await new Promise<boolean>((resolve) => {
 							Alert.alert(

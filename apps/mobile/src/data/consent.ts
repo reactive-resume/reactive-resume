@@ -116,7 +116,7 @@ export function approveSend(
 	kind: DataKind,
 	connection: Connection,
 	disclosure?: string,
-	web?: string,
+	recipient?: string,
 ): Promise<boolean> {
 	const scope = getAccountScope();
 	if (!scope || !connection.keyFingerprint) return Promise.resolve(false);
@@ -131,9 +131,9 @@ export function approveSend(
 		previous[connection.id] = { connection: key, kinds };
 		Storage.setItemSync(storageKey(scope), JSON.stringify(previous));
 	}
-	const request = { connection: key, kind, ...(web ? { web } : {}) };
+	const request = { connection: key, kind, ...(recipient ? { recipient } : {}) };
 	if (isSharingApproved(mode, previous[connection.id], request)) return Promise.resolve(true);
-	const flightKey = JSON.stringify([scope, connection.id, key, kind, revision, mode, web]);
+	const flightKey = JSON.stringify([scope, connection.id, key, kind, revision, mode, recipient]);
 	const existing = pending.get(flightKey);
 	if (existing) return existing;
 	const result = (async () => {
