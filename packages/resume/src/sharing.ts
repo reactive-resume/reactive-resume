@@ -57,16 +57,16 @@ export function summarizeViews(daily: readonly DailyStat[]) {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UNITS = [
-	{ unit: "minute", ms: 60 * 1000, below: 60 },
-	{ unit: "hour", ms: 60 * 60 * 1000, below: 24 },
-	{ unit: "day", ms: DAY_MS, below: 7 },
-	{ unit: "week", ms: 7 * DAY_MS, below: 52 },
-	{ unit: "year", ms: 365 * DAY_MS, below: Number.POSITIVE_INFINITY },
+	{ unit: "year", ms: 365 * DAY_MS },
+	{ unit: "week", ms: 7 * DAY_MS },
+	{ unit: "day", ms: DAY_MS },
+	{ unit: "hour", ms: 60 * 60 * 1000 },
+	{ unit: "minute", ms: 60 * 1000 },
 ] as const;
 
 /** Time since a moment in the largest whole unit, written short: "5m", "2h", "3d", "6w", "1y". */
 export function formatTimeSince(date: Date, locale: string, now = Date.now()) {
 	const elapsed = Math.max(0, now - date.getTime());
-	const { unit, ms } = UNITS.find(({ ms, below }) => elapsed / ms < below) ?? UNITS[4];
+	const { unit, ms } = UNITS.find(({ ms }) => elapsed >= ms) ?? UNITS[4];
 	return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(Math.floor(elapsed / ms));
 }
