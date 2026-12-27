@@ -37,11 +37,38 @@ describe("reviewImport lines not imported", () => {
 		expect(reviewImport(data, ["负责订单系统 的设计与维护。"]).notImported).toEqual([]);
 	});
 
+	it("does not assemble a missing sentence from characters scattered across the summary", () => {
+		const data = resume();
+		data.summary.content = "<p>负 责 订 单 系 统 的 设 计。</p><p>参 与 维 护 用 户 权 限。</p>";
+		const missing = "负责订单系统 的设计与维护。";
+		expect(reviewImport(data, ["负责订单系统的设计。", missing]).notImported).toEqual([missing]);
+	});
+
+	it("keeps a missing ending when PDF spans split only the last few characters", () => {
+		const data = resume();
+		data.summary.content = "<p>负责订单系统的设计。</p>";
+		const missing = "负责订单系统的设计 与 维 护。";
+		expect(reviewImport(data, [missing, "负责订单系统的设计与维护。"]).notImported).toEqual([missing]);
+	});
+
+	it("compacts inline text without joining separate paragraphs or list items", () => {
+		const data = resume();
+		const missing = "负责订单系统的设计与维护。";
+		data.summary.content = "<p>负责订单系统的设计。</p><p>与维护团队协作。</p>";
+		expect(reviewImport(data, [missing]).notImported).toEqual([missing]);
+		data.summary.content = "<ul><li>负责订单系统的设计</li><li>与维护团队协作</li></ul>";
+		expect(reviewImport(data, [missing]).notImported).toEqual([missing]);
+		data.summary.content = "<p>负责订单系统的<strong>设计</strong>与维护。</p>";
+		expect(reviewImport(data, [missing]).notImported).toEqual([]);
+	});
+
 	it("still matches Chinese contact fields in a different order", () => {
 		const data = resume();
 		data.basics.headline = "开发工程师";
 		data.basics.location = "杭州市";
 		const lines = ["杭州市 开发工程师", "杭州市开发工程师", "杭 州 市 开 发 工 程 师", "杭州市开发工程师 Priya"];
+		expect(reviewImport(data, lines).notImported).toEqual([]);
+		data.basics.headline = "开 发 工 程 师";
 		expect(reviewImport(data, lines).notImported).toEqual([]);
 	});
 
@@ -50,8 +77,16 @@ describe("reviewImport lines not imported", () => {
 		data.basics.headline = "开发工程师";
 		data.basics.location = "杭州市";
 		data.summary.content = "<p>北京市</p>";
-		const missing = ["北京市开发工程师", "杭州市开发工程师主管", "杭州市开发工程师 2028"];
+		const missing = [
+			"北京市开发工程师",
+			"杭州市开发工程师主管",
+			"杭州市开发工程师 2028",
+			"开发工程师杭州",
+			"杭州市杭州市",
+			"杭州市开发工程师 Priya 杭州市",
+		];
 		expect(reviewImport(data, missing).notImported).toEqual(missing);
+		expect(reviewImport(data, ["杭州市 开发工程师 主管"]).notImported).toEqual(["杭州市 开发工程师 主管"]);
 	});
 
 	it("lists a line whose number didn't come through, even when its words did", () => {
