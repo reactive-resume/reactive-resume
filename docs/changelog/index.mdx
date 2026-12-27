@@ -4,6 +4,45 @@ description: "Release notes for Reactive Resume covering new features, resume bu
 rss: true
 ---
 
+<Update label="v6.1.4" description="27th December 2026">
+
+## Highlights
+
+- **Set each page margin separately.** Choose **Set each side** in Page settings to adjust one edge without moving the others. PDF, Word and OpenDocument exports use the same margins. Thanks to @Ali-Mostaghimi. [7c3b7f1df](https://github.com/reactive-resume/reactive-resume/commit/7c3b7f1df)
+- **Choose when to approve sharing.** The assistant can ask every time, once per kind of data (the default) or once for all kinds of data on a connection. Voice models and web services need separate approval, and changes to the key, model or address trigger a new prompt. [73adefff9](https://github.com/reactive-resume/reactive-resume/commit/73adefff9) [f93cf6b00](https://github.com/reactive-resume/reactive-resume/commit/f93cf6b00)
+- **Review jobs as you browse.** Preview and correct a posting in the desktop extension before saving it to Applications. When filling an employer’s form, choose which fields to share. [acad54a0b](https://github.com/reactive-resume/reactive-resume/commit/acad54a0b)
+
+## Resume Builder
+
+- Added an optional line under each company name in Experience so you can explain what the company does. Thanks to @Ali-Mostaghimi. [1bc945a6c](https://github.com/reactive-resume/reactive-resume/commit/1bc945a6c)
+- Added the compact `MM/YY` date format and made Carlito and Arimo easier to find by searching for Calibri and Arial. [730f099a4](https://github.com/reactive-resume/reactive-resume/commit/730f099a4) [821fc2e52](https://github.com/reactive-resume/reactive-resume/commit/821fc2e52)
+- Fixed custom styles for header icon colors and alignment in PDFs. [ce5f89fa5](https://github.com/reactive-resume/reactive-resume/commit/ce5f89fa5)
+
+## Import & Export
+
+- Preserved custom fields and project descriptions from v4 resumes and treated `null` values as missing fields in JSON Resume files. Thanks to @Claniel. [ea4a101d6](https://github.com/reactive-resume/reactive-resume/commit/ea4a101d6) [0e6fe0713](https://github.com/reactive-resume/reactive-resume/commit/0e6fe0713)
+- Flagged missing Chinese text when reviewing PDF and Word imports, including sentences without spaces. Thanks to @mmy-001. [c881be666](https://github.com/reactive-resume/reactive-resume/commit/c881be666)
+- Kept draft entries out of Markdown, Word and OpenDocument downloads and restored sender details in Markdown cover letters. Thanks to @quatrecentdouze and @santhiprakash. [06d08b8f3](https://github.com/reactive-resume/reactive-resume/commit/06d08b8f3) [a418112da](https://github.com/reactive-resume/reactive-resume/commit/a418112da)
+- Included archived cover letters in account exports. Thanks to @wchuan-tech. [f642b44b4](https://github.com/reactive-resume/reactive-resume/commit/f642b44b4)
+
+## Applications & Career
+
+- Added an option to show salaries in the Applications list and fixed entry of amounts with thousands separators in languages such as Spanish and Polish. Thanks to @rafiferdos. [f9e51412b](https://github.com/reactive-resume/reactive-resume/commit/f9e51412b) [89f008028](https://github.com/reactive-resume/reactive-resume/commit/89f008028)
+- Used your account time zone for interview and application dates in the workspace header. Fixed closed jobs appearing as sent on mobile when you never applied. Thanks to @santhiprakash. [64be9cc9a](https://github.com/reactive-resume/reactive-resume/commit/64be9cc9a) [70dc65481](https://github.com/reactive-resume/reactive-resume/commit/70dc65481)
+- Started job discovery with one focused search and restored role suggestions for resumes with facts you asked the coach to forget. [76209ae78](https://github.com/reactive-resume/reactive-resume/commit/76209ae78) [6f74dd356](https://github.com/reactive-resume/reactive-resume/commit/6f74dd356)
+- Fixed scrolling in long coach conversations. Connected MCP clients can now save interview debriefs. [9aca22ed9](https://github.com/reactive-resume/reactive-resume/commit/9aca22ed9) [430887cdd](https://github.com/reactive-resume/reactive-resume/commit/430887cdd)
+
+## Performance & Self-Hosting
+
+- Reduced duplicate requests when opening the dashboard and limited how many preview pages the editor keeps in memory. [599b1cb89](https://github.com/reactive-resume/reactive-resume/commit/599b1cb89) [141226ac5](https://github.com/reactive-resume/reactive-resume/commit/141226ac5)
+- Moved PDF rendering off the server’s main thread so other requests can continue during exports. [b91ebc8c3](https://github.com/reactive-resume/reactive-resume/commit/b91ebc8c3)
+- Respected local model output limits in Ollama and added an optional server setting to cap response length. Thanks to @PerryLink. [2a06f842d](https://github.com/reactive-resume/reactive-resume/commit/2a06f842d)
+- Returned HTTP 400 for empty resume updates and reported when a Tavily plan runs out of searches. Thanks to @MFA-G. [2591cb7b5](https://github.com/reactive-resume/reactive-resume/commit/2591cb7b5) [c114827d9](https://github.com/reactive-resume/reactive-resume/commit/c114827d9)
+
+**Full Changelog**: [v6.1.3...v6.1.4](https://github.com/reactive-resume/reactive-resume/compare/v6.1.3...v6.1.4)
+
+</Update>
+
 <Update label="v6.1.3" description="17th December 2026">
 
 ## Highlights
