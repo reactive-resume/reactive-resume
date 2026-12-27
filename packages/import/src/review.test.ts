@@ -41,7 +41,17 @@ describe("reviewImport lines not imported", () => {
 		const data = resume();
 		data.basics.headline = "开发工程师";
 		data.basics.location = "杭州市";
-		expect(reviewImport(data, ["杭州市 开发工程师"]).notImported).toEqual([]);
+		const lines = ["杭州市 开发工程师", "杭州市开发工程师", "杭 州 市 开 发 工 程 师", "杭州市开发工程师 Priya"];
+		expect(reviewImport(data, lines).notImported).toEqual([]);
+	});
+
+	it("requires a complete match in one entry for joined Chinese fields", () => {
+		const data = resume();
+		data.basics.headline = "开发工程师";
+		data.basics.location = "杭州市";
+		data.summary.content = "<p>北京市</p>";
+		const missing = ["北京市开发工程师", "杭州市开发工程师主管", "杭州市开发工程师 2028"];
+		expect(reviewImport(data, missing).notImported).toEqual(missing);
 	});
 
 	it("lists a line whose number didn't come through, even when its words did", () => {

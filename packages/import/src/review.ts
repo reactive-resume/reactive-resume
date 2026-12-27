@@ -53,6 +53,24 @@ function resumeGroups(data: ResumeData) {
 	return groups.filter(Boolean).map((text) => ({ text, words: new Set(text.split(" ")) }));
 }
 
+// A reader can join fields in display order, e.g. 杭州市开发工程师 for a location and a title.
+// Track each reachable boundary once so overlapping field names don't require backtracking.
+function matchesField(text: string, words: ReadonlySet<string>) {
+	if (words.has(text)) return true;
+	if (!/^\p{Script=Han}+$/u.test(text)) return false;
+
+	const offsets = new Set([0]);
+	for (const start of offsets) {
+		for (const word of words) {
+			if (!text.startsWith(word, start)) continue;
+			const end = start + word.length;
+			if (end === text.length) return true;
+			offsets.add(end);
+		}
+	}
+	return false;
+}
+
 /**
  * Lines of the source that the imported resume doesn't hold. A line counts as imported when its text is there, or
  * when one entry holds every number in it and most of its words (the reader may join, split or tidy lines, but a lost
@@ -74,14 +92,18 @@ function notImportedLines(data: ResumeData, lines: readonly string[]) {
 		const content = tokens.filter((word) => word.length >= 3 && /\p{L}/u.test(word));
 		const numbers = tokens.filter((word) => /\p{N}/u.test(word));
 		// A whole Chinese sentence can be one token. Apply the same minimum as two three-letter words.
-		const short = content.length < 2 && !/\p{Script=Han}{6}/u.test(compact);
-		if (short && numbers.every((number) => allWords.has(number))) continue;
+		const hasHanText = /\p{Script=Han}{6}/u.test(compact);
+		if (content.length < 2 && !hasHanText && numbers.every((number) => allWords.has(number))) continue;
 		const placed = groups.some(
 			(group) =>
 				numbers.every((number) => group.words.has(number)) &&
 				content.filter((word) => group.words.has(word)).length / Math.max(1, content.length) >= 0.6,
 		);
 		if (placed) continue;
+		if (hasHanText) {
+			const fields = compact.split(" ");
+			if (groups.some(({ words }) => fields.every((field) => matchesField(field, words)))) continue;
+		}
 		seen.add(compact);
 		leftovers.push(line.trim());
 	}
