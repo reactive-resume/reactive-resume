@@ -9,7 +9,10 @@ jest.mock("./backup", () => ({
 	isQueueBundle: (value: { format?: string }) => value?.format === "reactive-resume-queued-changes",
 	restoreQueued: jest.fn(),
 }));
-jest.mock("./consent", () => ({ ensureApproved: (...args: unknown[]) => mockApproved(...args) }));
+jest.mock("./consent", () => ({
+	ensureApproved: (...args: unknown[]) => mockApproved(...args),
+	isSharingDeclined: (error: unknown) => error instanceof Error && error.name === "AbortError",
+}));
 jest.mock("@/api/client", () => ({
 	rest: jest.fn(),
 	client: { ai: { parseDocx: (...args: unknown[]) => mockParse(...args) } },
@@ -70,6 +73,17 @@ test("file consent rejection prevents AI parse and retains source", async () => 
 	}
 	expect(mockApproved).toHaveBeenCalledWith("file", expect.objectContaining({ id: "provider" }));
 	expect(mockParse).not.toHaveBeenCalled();
+});
+test("declining the request's own approval keeps the file and reads as not approved", async () => {
+	const file = { uri: "file://word", name: "resume.docx", lastModified: 0 };
+	mockApproved.mockResolvedValueOnce(true);
+	mockParse.mockRejectedValueOnce(Object.assign(new Error("declined"), { name: "AbortError" }));
+	await expect(
+		readImportFile(file, {
+			signal: new AbortController().signal,
+			connection: { id: "provider", provider: "openai", host: "https://api.openai.com", keyFingerprint: "fingerprint" },
+		}),
+	).rejects.toMatchObject({ code: "consent", file });
 });
 test("S8 bundle remains a restore review, not a resume creation", async () => {
 	const file = { uri: "file://backup", name: "backup.json", lastModified: 0 };

@@ -3283,6 +3283,18 @@ msgstr "本文の行の高さも設定（現在 {0}）"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "スキル、プロフィール、興味に関するアイコンも表示されます。"
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "常に許可"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "「常に許可」がオンのため、この接続では今後確認しません。"
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "毎回確認する"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "常にダーク"
@@ -3777,6 +3789,10 @@ msgstr "就職活動について質問したり、うまく説明したい実績
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "この求人について何でも質問してください。コーチは求人情報、メモ、送信した内容を読み、あなたが「{tabName}」タブを開いていることも把握しています。"
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "AIに送信する前に確認"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "両社に確認"
@@ -3838,6 +3854,10 @@ msgstr "変更について尋ねたり、説明したりしてください…"
 msgid "Asked and <0>answered.</0>"
 msgstr "質問に<0>お答えします。</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "接続先が変わると再度確認します"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "毎回理由を確認"
@@ -3845,6 +3865,14 @@ msgstr "毎回理由を確認"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "オンボーディングに関する仕事の例を求めています。"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "データの種類と接続ごとに一度確認し、接続が変わると再度確認します"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "新しい接続や変更された接続ごとに一度確認します。スケジュールと接続テストでは引き続き確認します。"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4750,6 +4778,10 @@ msgstr "応募を 3 件送信すると、ここにグラフが表示されます
 
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
+msgstr "チャット"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
 msgstr "チャット"
 
 #. Homepage scene title, one word followed by a full stop
@@ -7683,6 +7715,11 @@ msgstr "このオファーは私の希望に合っていますか?"
 msgid "Domain connected"
 msgstr "ドメインを接続しました"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0}では再度確認しない"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "ファイル名"
 msgid "file read"
 msgstr "ファイルの読み取り"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "ファイル"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "ファイルは 25 MB までです。"
@@ -8986,6 +9027,10 @@ msgstr "フィンランド語"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "初回実行"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "初回のみ"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "履歴書の求人条件"
 msgid "Posting text"
 msgstr "求人情報のテキスト"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "求人情報"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "2分の上限に達したため録音を停止しました。話した�
 msgid "Recording time"
 msgstr "録音時間"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "録音"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "大文字は短い見出しにのみ使用してください。読む速度が落ち、大文字小文字を区別する検索が機能しなくなることがあります。"
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "リセット"
 
@@ -18231,6 +18285,10 @@ msgstr "{date} 送信"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "再送信しました。届くまで 1 分ほどかかることがあります。"
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "以前に送信済み"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "あなたは答えました: {answer}"
 msgid "You applied to {0} before."
 msgstr "以前に {0} に応募したことがあります。"
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "何かが送信される前に、すべてのリクエストを承認します"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "設定 › 開発者 でいつでも接続を解除できます。"
@@ -23879,6 +23941,10 @@ msgstr "オファーごとに確認した希望条件"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "あなたの履歴書"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "自分の履歴書と事実"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

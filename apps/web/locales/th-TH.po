@@ -3283,6 +3283,18 @@ msgstr "ตั้งระยะบรรทัดของเนื้อหา
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "ยังแสดงไอคอนทักษะ โปรไฟล์ และความสนใจอีกด้วย"
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "อนุญาตเสมอ"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“อนุญาตเสมอ” เปิดอยู่ การเชื่อมต่อนี้จึงจะไม่ถามอีก"
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "ถามเสมอ"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "มืดเสมอ"
@@ -3777,6 +3789,10 @@ msgstr "ถามเกี่ยวกับการค้นหาของค
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "ถามอะไรก็ได้เกี่ยวกับงานนี้ โค้ชอ่านประกาศงาน โน้ตของคุณ และสิ่งที่คุณส่งไป และเห็นว่าคุณอยู่แท็บ {tabName}"
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "ถามก่อนส่งไปยัง AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "ถามทั้งสองที่"
@@ -3838,6 +3854,10 @@ msgstr "ถามหรืออธิบายการเปลี่ยนแ
 msgid "Asked and <0>answered.</0>"
 msgstr "ถามแล้วและ<0>ตอบแล้ว</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "จะถามอีกครั้งหากการเชื่อมต่อเปลี่ยนไป"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "ถามเหตุผลทุกครั้ง"
@@ -3845,6 +3865,14 @@ msgstr "ถามเหตุผลทุกครั้ง"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "ขอตัวอย่างงานออนบอร์ดดิ้งของคุณ"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "ถามหนึ่งครั้งสำหรับข้อมูลแต่ละประเภทและแต่ละการเชื่อมต่อ และถามอีกครั้งหากการเชื่อมต่อเปลี่ยนไป"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "ถามหนึ่งครั้งสำหรับการเชื่อมต่อใหม่หรือที่เปลี่ยนไปแต่ละรายการ กำหนดการและการทดสอบการเชื่อมต่อจะยังคงถาม"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "แผนภูมิจะแสดงที่นี่เมื่อ
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "แชท"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "แชต"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "ข้อเสนอนี้ตรงกับสิ่งที่ฉ
 msgid "Domain connected"
 msgstr "เชื่อมต่อโดเมนแล้ว"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "ไม่ต้องถามอีกสำหรับ {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "ชื่อไฟล์"
 msgid "file read"
 msgstr "อ่านไฟล์"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "ไฟล์"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "ไฟล์มีขนาดได้สูงสุด 25 MB"
@@ -8986,6 +9027,10 @@ msgstr "ฟินแลนด์"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "การทำงานครั้งแรก"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "เฉพาะครั้งแรก"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "เงื่อนไขการลงประกาศงานใน
 msgid "Posting text"
 msgstr "ข้อความประกาศงาน"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "ประกาศ"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "การบันทึกเสียงหยุดเมื่อค
 msgid "Recording time"
 msgstr "เวลาบันทึกเสียง"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "ไฟล์บันทึกเสียง"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "ใช้ตัวพิมพ์ใหญ่เฉพาะหัวข้อสั้น ๆ เพราะจะทำให้อ่านช้าลงและอาจทำให้การค้นหาที่สนใจตัวพิมพ์ใหญ่-เล็กล้มเหลว"
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "รีเซ็ต"
 
@@ -18231,6 +18285,10 @@ msgstr "ส่งเมื่อ {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "ส่งอีกครั้งแล้ว อาจใช้เวลาหนึ่งนาทีจึงจะมาถึง"
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "เคยส่งแล้ว"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "คุณตอบ: {answer}"
 msgid "You applied to {0} before."
 msgstr "คุณเคยสมัครที่ {0} แล้ว"
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "คุณอนุมัติทุกคำขอก่อนที่จะมีการส่งข้อมูลใด ๆ"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "คุณยกเลิกการเชื่อมต่อได้ทุกเมื่อในการตั้งค่า › นักพัฒนา"
@@ -23879,6 +23941,10 @@ msgstr "ข้อกำหนดของคุณ ตรวจกับแต�
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "ประวัติย่อของคุณ"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "เรซูเม่และข้อเท็จจริงของคุณ"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

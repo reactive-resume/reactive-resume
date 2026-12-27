@@ -2,14 +2,20 @@ import type { client } from "./client";
 import type { AiVoiceOperation } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { createElement } from "react";
+import { isSharingApproved, sharingKind } from "@reactive-resume/ai/sharing";
 import { aiConfiguredModels, aiModelForTask, aiTaskForOperation } from "@reactive-resume/ai/task-models";
 import { aiDestination, NO_AI_DESTINATION, supportsNativeWebSearch } from "@reactive-resume/ai/types";
+import { dataKindNoun, readSharing, rememberSharing } from "./ai-sharing";
 import { confirmOperation } from "@/hooks/use-confirm";
 
 type ConsentApi = Pick<typeof client, "aiProviders" | "agent" | "webAccess" | "ai" | "auth">;
 let dialogs: Promise<unknown> = Promise.resolve();
 
-/** Every upload, send and generation names its destination before any provider receives data. */
+/**
+ * Every upload, send and generation names its destination before any provider receives data. How often it asks is the
+ * account's setting on this browser; schedules, connection tests, moving a conversation and requests without an AI
+ * connection always ask.
+ */
 export async function authorizeAiRequest(
 	path: readonly string[],
 	input: unknown,
@@ -195,37 +201,64 @@ export async function authorizeAiRequest(
 			? `${provider.label} · ${disclosedModel} · ${provider.baseURL ?? provider.provider}`
 			: t`No AI provider is used for this operation.`;
 		const notice = `${data}\n\n${webNotice} ${nativeSearchNotice} ${scheduled ? t`This allows recurring processing until you turn the schedule off.` : ""} ${t`Provider retention follows its own policy. Your provider may charge for this request.`}`;
-		const allowed = await confirmOperation(
-			rebind && provider
-				? t`Use ${provider.label} for this conversation?`
-				: provider
-					? t`Share data with ${provider.label}?`
-					: t`Use web access?`,
-			{
-				description: rebind
-					? createElement(
-							"div",
-							{ className: "grid gap-3" },
-							createElement(
-								"code",
-								{
-									className: "block rounded-md bg-sunken p-3 font-mono text-xs break-all whitespace-pre-wrap",
-									dir: "ltr",
+		const sharing = readSharing(accountId);
+		const request =
+			provider && !scheduled && !rebind && !test
+				? {
+						connection: aiDestination(provider),
+						kind: sharingKind(operation),
+						...(access ? { web: JSON.stringify([access.provider, access.searxng, nativeSearchFallback]) } : {}),
+					}
+				: undefined;
+		const approved =
+			request && provider ? isSharingApproved(sharing.mode, sharing.approvals[provider.id], request) : false;
+		let remember = request !== undefined && sharing.mode !== "ask";
+		const alwaysAllowNotice =
+			request && sharing.mode === "allow" ? `\n\n${t`Always allow is on, so this connection won't ask again.`}` : "";
+		const allowed =
+			approved ||
+			(await confirmOperation(
+				rebind && provider
+					? t`Use ${provider.label} for this conversation?`
+					: provider
+						? t`Share data with ${provider.label}?`
+						: t`Use web access?`,
+				{
+					description: rebind
+						? createElement(
+								"div",
+								{ className: "grid gap-3" },
+								createElement(
+									"code",
+									{
+										className: "block rounded-md bg-sunken p-3 font-mono text-xs break-all whitespace-pre-wrap",
+										dir: "ltr",
+									},
+									destinationLabel,
+								),
+								createElement("p", { className: "whitespace-pre-line" }, notice),
+							)
+						: `${destinationLabel}\n\n${notice}${alwaysAllowNotice}`,
+					...(request && sharing.mode === "first"
+						? {
+								checkbox: {
+									label: t`Don't ask again for ${dataKindNoun(request.kind)}`,
+									hint: t`Asks again if the connection changes`,
+									onCheckedChange: (checked: boolean) => {
+										remember = checked;
+									},
 								},
-								destinationLabel,
-							),
-							createElement("p", { className: "whitespace-pre-line" }, notice),
-						)
-					: `${destinationLabel}\n\n${notice}`,
-				confirmText: rebind
-					? t`Use this destination`
-					: scheduled
-						? t`Allow scheduled sharing`
-						: t`Allow this operation`,
-				cancelText: rebind ? (currentLabel ? t`Keep ${currentLabel}` : t`Keep current connection`) : t`Don't share`,
-				...(signal ? { signal } : {}),
-			},
-		);
+							}
+						: {}),
+					confirmText: rebind
+						? t`Use this destination`
+						: scheduled
+							? t`Allow scheduled sharing`
+							: t`Allow this operation`,
+					cancelText: rebind ? (currentLabel ? t`Keep ${currentLabel}` : t`Keep current connection`) : t`Don't share`,
+					...(signal ? { signal } : {}),
+				},
+			));
 		signal?.throwIfAborted();
 		if (!allowed) throw new DOMException(t`Data sharing canceled. Nothing was sent to the AI provider.`, "AbortError");
 		const [settings, webSettings] = await Promise.all([
@@ -239,6 +272,8 @@ export async function authorizeAiRequest(
 			throw new Error(t`Your web settings changed. Nothing was sent; try again.`);
 		if ((await api.auth.currentAccount({}, options)) !== accountId) throw new Error(t`The account changed. Try again.`);
 		signal?.throwIfAborted();
+		// Kept only once the destination approved is still the one that gets the data.
+		if (request && provider && !approved && remember) rememberSharing(accountId, provider.id, request);
 		return {
 			...(destination ? { aiDestination: destination } : {}),
 			...(nativeSearchFallback ? { nativeSearchFallback: true } : {}),

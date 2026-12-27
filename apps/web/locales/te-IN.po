@@ -3283,6 +3283,18 @@ msgstr "బాడీ లైన్ ఎత్తును కూడా సెట�
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "నైపుణ్యాలు, ప్రొఫైల్‌లు మరియు ఆసక్తులపై చిహ్నాలను కూడా చూపుతుంది."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "ఎల్లప్పుడూ అనుమతించు"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“ఎల్లప్పుడూ అనుమతించు” ఆన్‌లో ఉంది, కాబట్టి ఈ కనెక్షన్ మళ్లీ అడగదు."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "ఎల్లప్పుడూ అడుగుతుంది"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "ఎల్లప్పుడూ డార్క్"
@@ -3777,6 +3789,10 @@ msgstr "మీ శోధన గురించి అడగండి, లేద�
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "ఈ ఉద్యోగం గురించి ఏదైనా అడగండి. కోచ్ పోస్టింగ్‌ను, మీ నోట్స్‌ను, మీరు పంపినవి చదువుతుంది; మీరు {tabName} ట్యాబ్‌లో ఉన్నారని చూడగలదు."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "AIకి పంపే ముందు అడుగుతుంది"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "ఇద్దరినీ అడుగు"
@@ -3838,6 +3854,10 @@ msgstr "మార్పుని అడగండి లేదా వివరి
 msgid "Asked and <0>answered.</0>"
 msgstr "అడిగారు మరియు <0> సమాధానం ఇచ్చారు.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "కనెక్షన్ మారితే మళ్లీ అడుగుతుంది"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "ప్రతిసారీ కారణం అడుగుతుంది"
@@ -3845,6 +3865,14 @@ msgstr "ప్రతిసారీ కారణం అడుగుతుంద�
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "మీ ఆన్‌బోర్డింగ్ పనికి ఒక ఉదాహరణ అడుగుతున్నారు."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "ప్రతి రకం డేటాకు, కనెక్షన్‌కు ఒకసారి అడుగుతుంది, కనెక్షన్ మారితే మళ్లీ అడుగుతుంది"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "ప్రతి కొత్త లేదా మారిన కనెక్షన్‌కు ఒకసారి అడుగుతుంది. షెడ్యూళ్లు, కనెక్షన్ పరీక్షలు అప్పటికీ అడుగుతాయి."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "మీరు 3 దరఖాస్తులు పంపిన తర్�
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "చాట్"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "చాట్‌లు"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "ఈ ఆఫర్ నాకు కావాల్సినదేనా?"
 msgid "Domain connected"
 msgstr "డొమైన్ కనెక్ట్ అయింది"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0} కోసం మళ్లీ అడగవద్దు"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "ఫైల్ పేరు"
 msgid "file read"
 msgstr "ఫైల్ రీడ్"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "ఫైళ్లు"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "ఫైల్‌లు 25 MB వరకు ఉండవచ్చు."
@@ -8986,6 +9027,10 @@ msgstr "ఫిన్నిష్"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "మొదటి రన్"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "మొదటిసారి మాత్రమే"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "మీ రెజ్యూమేలో ఉద్యోగ పోస్ట
 msgid "Posting text"
 msgstr "పోస్టింగ్ టెక్స్ట్"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "ప్రకటనలు"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "2 నిమిషాల పరిమితి వద్ద రికా�
 msgid "Recording time"
 msgstr "రికార్డింగ్ సమయం"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "రికార్డింగ్‌లు"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "పెద్ద అక్షరాలను చిన్న శీర్షికలకే రిజర్వ్ చేయండి. అవి చదవడాన్ని నెమ్మది చేస్తాయి మరియు కేస్-సెన్సిటివ్ శోధనను దెబ్బతీయగలవు."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "రీసెట్ చేయండి"
 
@@ -18231,6 +18285,10 @@ msgstr "{date} న పంపబడింది"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "మళ్లీ పంపబడింది. రావడానికి ఒక నిమిషం పట్టవచ్చు."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "ముందు పంపింది"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "మీరు సమాధానం ఇచ్చారు: {answer}"
 msgid "You applied to {0} before."
 msgstr "మీరు ఇంతకుముందు {0}‌కు దరఖాస్తు చేశారు."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "ఏదైనా పంపే ముందు ప్రతి అభ్యర్థనను మీరు ఆమోదిస్తారు"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "మీరు దీన్ని ఎప్పుడైనా సెట్టింగులు › డెవలపర్‌లో డిస్‌కనెక్ట్ చేయవచ్చు."
@@ -23879,6 +23941,10 @@ msgstr "మీ అవసరాలు, ప్రతి ఆఫర్‌కు త�
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "మీ రెజ్యూమే"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "మీ రెజ్యూమే, వాస్తవాలు"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

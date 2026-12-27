@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { aiVoiceModels } from "@reactive-resume/ai/types";
 import {
 	ensureApproved,
+	isSharingDeclined,
 	providerConnection,
 	uploadPracticeAudio,
 	useAIProviders,
@@ -83,8 +84,8 @@ export function useAIRun(connection: ReturnType<typeof useWorkspace>["connection
 		try {
 			await send(controller.current.signal);
 			haptic("success");
-		} catch {
-			if (!controller.current.signal.aborted) {
+		} catch (error) {
+			if (!controller.current.signal.aborted && !isSharingDeclined(error)) {
 				haptic("error");
 				setFailed(true);
 			}

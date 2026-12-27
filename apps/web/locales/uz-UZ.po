@@ -3283,6 +3283,18 @@ msgstr "Asosiy matn qator balandligini ham o'rnatadi, hozir {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Shuningdek, ko'nikmalar, profillar va qiziqishlar bo'yicha piktogrammalarni ko'rsatadi."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Doim ruxsat berish"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“Doim ruxsat berish” yoqilgan, shuning uchun bu ulanish qayta so‘ramaydi."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Doim so‘rash"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Doim qorong'i"
@@ -3777,6 +3789,10 @@ msgstr "Qidiruvingiz haqida so'rang yoki yaxshiroq tushuntirmoqchi bo'lgan yutug
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Bu ish haqida istalgan savol bering. Murabbiy e'lonni, izohlaringizni va yuborganlaringizni o'qiydi hamda siz {tabName} yorlig'ida turganingizni biladi."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "AIga yuborishdan oldin so‘rash"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Ikkalasidan so'rash"
@@ -3838,6 +3854,10 @@ msgstr "Oʻzgarishlarni soʻrang yoki tavsiflang…"
 msgid "Asked and <0>answered.</0>"
 msgstr "So‘raldi va <0>javob berildi.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Ulanish o‘zgarsa yana so‘raydi"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "har safar sabab so'raydi"
@@ -3845,6 +3865,14 @@ msgstr "har safar sabab so'raydi"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Onboarding bo'yicha ishingizdan misol so'rayapti."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Har bir ma’lumot turi va ulanish uchun bir marta, ulanish o‘zgarsa yana so‘raydi"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Har bir yangi yoki o‘zgargan ulanish uchun bir marta so‘raydi. Jadvallar va ulanish sinovlari baribir so‘raydi."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "3 ta ariza yuborganingizdan keyin diagrammalar shu yerda chiqadi."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "suhbatlar"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Bu taklif istaklarimga mos keladimi?"
 msgid "Domain connected"
 msgstr "Domen ulandi"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0} uchun qayta so‘rama"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Fayl nomi"
 msgid "file read"
 msgstr "faylni o'qish"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "fayllar"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Fayllar 25 MB gacha bo'lishi mumkin."
@@ -8986,6 +9027,10 @@ msgstr "Fin tili"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Birinchi ishga tushirish"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Faqat birinchi marta"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "rezyumeingizda ish e'lon qilish shartlari"
 msgid "Posting text"
 msgstr "E'lon matni"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "e’lonlar"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Yozib olish 2 daqiqalik chegarada to'xtadi. Aytganlaringiz transkripsiya
 msgid "Recording time"
 msgstr "Yozib olish vaqti"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "yozuvlar"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Bosh harflarni qisqa sarlavhalar uchun saqlang. Ular oʻqishni sekinlashtiradi va registrga sezgir qidiruvni buzishi mumkin."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Tiklash"
 
@@ -18231,6 +18285,10 @@ msgstr "Yuborilgan: {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Qayta yuborildi. Yetib kelishi bir daqiqa olishi mumkin."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Oldin yuborilgan"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Siz javob berdingiz: {answer}"
 msgid "You applied to {0} before."
 msgstr "Siz {0} ga ilgari ariza bergansiz."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Biror narsa yuborilishidan oldin har bir so‘rovni o‘zingiz tasdiqlaysiz"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Uni istalgan vaqt Sozlamalar › Dasturchi bo'limida uzishingiz mumkin."
@@ -23879,6 +23941,10 @@ msgstr "Talablaringiz, har bir taklif uchun tekshirilgan"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "sizning rezyumeingiz"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "rezyume va faktlaringiz"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

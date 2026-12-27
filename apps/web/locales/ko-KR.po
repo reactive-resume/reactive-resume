@@ -3283,6 +3283,18 @@ msgstr "본문 줄 높이도 설정합니다(현재 {0})"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "또한 기술, 프로필 및 관심 분야에 대한 아이콘도 표시됩니다."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "항상 허용"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "'항상 허용'이 켜져 있어 이 연결은 다시 확인하지 않습니다."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "항상 확인"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "항상 어둡게"
@@ -3777,6 +3789,10 @@ msgstr "구직 활동에 대해 묻거나, 더 잘 설명하고 싶은 성과를
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "이 채용에 대해 무엇이든 물어보세요. 코치는 채용 공고, 노트, 내가 보낸 내용을 읽으며, 내가 {tabName} 탭에 있다는 것도 알 수 있습니다."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "AI로 보내기 전에 확인"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "두 곳 모두에 묻기"
@@ -3838,6 +3854,10 @@ msgstr "변화를 묻거나 설명하세요…"
 msgid "Asked and <0>answered.</0>"
 msgstr "질문하고 <0>답변했습니다.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "연결이 변경되면 다시 확인"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "매번 사유를 묻습니다"
@@ -3845,6 +3865,14 @@ msgstr "매번 사유를 묻습니다"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "온보딩 작업 사례를 요청합니다."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "데이터 종류와 연결마다 한 번 확인하고, 연결이 변경되면 다시 확인합니다"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "새 연결이나 변경된 연결마다 한 번 확인합니다. 일정과 연결 테스트는 계속 확인합니다."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "지원을 3건 보내면 여기에 차트가 표시됩니다."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "채팅"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "대화"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "이 오퍼가 내가 원하는 조건에 맞나요?"
 msgid "Domain connected"
 msgstr "도메인 연결됨"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0}에 대해 다시 묻지 않기"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "파일 이름"
 msgid "file read"
 msgstr "파일 읽기"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "파일"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "파일은 최대 25MB까지 가능합니다."
@@ -8986,6 +9027,10 @@ msgstr "핀란드어"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "첫 실행"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "처음 한 번만"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "이력서의 채용 공고 용어"
 msgid "Posting text"
 msgstr "채용 공고 텍스트"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "공고"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "2분 제한에 도달해 녹음이 중지되었습니다. 말한 내용�
 msgid "Recording time"
 msgstr "녹음 시간"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "녹음"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "대문자는 짧은 제목에만 사용하세요. 읽기 속도를 늦추고 대소문자를 구분하는 검색을 방해할 수 있습니다."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "초기화"
 
@@ -18231,6 +18285,10 @@ msgstr "{date} 보냄"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "다시 보냈습니다. 도착하는 데 1분 정도 걸릴 수 있습니다."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "이전에 보냄"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "당신은 대답했습니다: {answer}"
 msgid "You applied to {0} before."
 msgstr "이전에 {0}에 지원한 적이 있습니다."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "무엇이든 전송되기 전에 모든 요청을 직접 승인합니다"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "설정 › 개발자에서 언제든지 연결을 해제할 수 있습니다."
@@ -23879,6 +23941,10 @@ msgstr "각 오퍼에 대해 확인한 내 요건"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "당신의 이력서"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "내 이력서와 사실"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

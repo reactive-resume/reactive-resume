@@ -3,16 +3,26 @@ import type { AiVoiceOperation } from "@reactive-resume/ai/types";
 import { t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
 import { Alert } from "react-native";
+import { sharingKind } from "@reactive-resume/ai/sharing";
 import { aiConfiguredModels, aiModelForTask, aiTaskForOperation } from "@reactive-resume/ai/task-models";
 import { aiDestination, NO_AI_DESTINATION, supportsNativeWebSearch } from "@reactive-resume/ai/types";
 import { getAccountScope, getServer } from "@/auth/session";
-import { ensureApproved, providerConnection, recurringStatus, type RecurringApproval } from "@/data/consent";
+import {
+	approveSend,
+	providerConnection,
+	recurringStatus,
+	type RecurringApproval,
+	SharingDeclinedError,
+} from "@/data/consent";
 
 type ConsentApi = Pick<typeof client, "aiProviders" | "agent" | "webAccess" | "applications" | "ai">;
 
 let dialogs: Promise<unknown> = Promise.resolve();
 
-/** First-send approval is per account, connection and kind; recipient headers remain pinned per operation. */
+/**
+ * How often sends ask is the account's setting on this device, per connection and kind of data. Recipient headers
+ * remain pinned per operation.
+ */
 export async function authorizeAiRequest(
 	path: readonly string[],
 	input: unknown,
@@ -203,21 +213,20 @@ export async function authorizeAiRequest(
 	const result = dialogs.then(async () => {
 		current();
 		const connection = provider ? providerConnection(provider) : undefined;
-		const kind =
-			operation === "career.voice.transcribe"
-				? ("audio" as const)
-				: operation === "agent.attachments.create" || operation === "ai.parsePdf" || operation === "ai.parseDocx"
-					? ("file" as const)
-					: operation === "applications.ai.parsePosting"
-						? ("posting" as const)
-						: chat || operation === "coverLetters.draft"
-							? ("chat" as const)
-							: ("resume-and-facts" as const);
+		const kind = sharingKind(operation);
 		const allowed =
 			connection && scheduled && recurringApproval && recurringStatus(recurringApproval, connection) === "active"
 				? true
 				: connection && !scheduled && !rebind && !connectionTest
-					? await ensureApproved(kind, connection, [data, webNotice, nativeSearchNotice].filter(Boolean).join("\n\n"))
+					? await approveSend(
+							kind,
+							connection,
+							[data, webNotice, nativeSearchNotice].filter(Boolean).join("\n\n"),
+							// Research the person turned on adds a recipient, so it is approved with the service it uses.
+							chat && messageContext.web === true
+								? JSON.stringify([webStatus?.provider ?? null, webStatus?.searxng === true])
+								: undefined,
+						)
 					: await new Promise<boolean>((resolve) => {
 							Alert.alert(
 								provider ? t`Share data with ${provider.label}?` : t`Use web access?`,
@@ -233,7 +242,7 @@ export async function authorizeAiRequest(
 							);
 						});
 		current();
-		if (!allowed) throw new DOMException(t`Data sharing canceled. Nothing was sent to the AI provider.`, "AbortError");
+		if (!allowed) throw new SharingDeclinedError(t`Data sharing canceled. Nothing was sent to the AI provider.`);
 		// The approval covers the provider shown. If its settings or the default changed while the dialog was open,
 		// nothing is sent.
 		const approved = webOnly ? null : await resolveProvider(provider?.id);

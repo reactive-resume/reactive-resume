@@ -11,6 +11,7 @@ import { FadeIn } from "./parts";
 import { storyboard } from "./storyboard";
 import {
 	ensureApproved,
+	isSharingDeclined,
 	providerConnection,
 	queueJobCopy,
 	useAIProviders,
@@ -86,7 +87,8 @@ export function SaveJobScreen() {
 			setLocation((current) => posting.location || current);
 			setClipped(posting.postingSource?.completeness === "incomplete");
 			setReadDone(true);
-		} catch {
+		} catch (error) {
+			if (isSharingDeclined(error)) return;
 			haptic("error");
 			setReadFailed(true);
 		} finally {

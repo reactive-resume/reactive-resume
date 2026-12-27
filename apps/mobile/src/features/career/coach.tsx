@@ -9,6 +9,7 @@ import { useCareerLeaveGuard } from "./shared";
 import {
 	screenTexts,
 	ensureApproved,
+	isSharingDeclined,
 	providerConnection,
 	useCoachStream,
 	useConversation,
@@ -160,7 +161,8 @@ function ScopedCoachScreen() {
 				// Sent: the draft goes, unless the person has typed something new meanwhile.
 				if (text !== undefined && draftRef.current.text === text) draftRef.current.clear();
 			})
-			.catch(() => {
+			.catch((failure: unknown) => {
+				if (isSharingDeclined(failure)) return;
 				setError(true);
 				haptic("error");
 			})

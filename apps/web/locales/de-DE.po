@@ -3283,6 +3283,18 @@ msgstr "Setzt auch die Zeilenhöhe des Fließtexts, derzeit {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Zeigt auch die Symbole zu Fähigkeiten, Profilen und Interessen an."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Immer erlauben"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "„Immer erlauben“ ist aktiviert, daher fragt diese Verbindung nicht erneut."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Immer fragen"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Immer dunkel"
@@ -3777,6 +3789,10 @@ msgstr "Fragen Sie zu Ihrer Suche, oder bringen Sie eine Leistung ein, die Sie b
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Stellen Sie beliebige Fragen zu dieser Stelle. Der Coach liest die Stellenanzeige, Ihre Notizen und was Sie gesendet haben, und sieht, dass Sie sich auf dem Tab {tabName} befinden."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Vor dem Senden an KI fragen"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Beide fragen"
@@ -3838,6 +3854,10 @@ msgstr "Fragen Sie nach oder beschreiben Sie eine Änderung ..."
 msgid "Asked and <0>answered.</0>"
 msgstr "Gefragt und <0>beantwortet.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Fragt bei einer geänderten Verbindung erneut"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "fragt jedes Mal nach einem Grund"
@@ -3845,6 +3865,14 @@ msgstr "fragt jedes Mal nach einem Grund"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Bittet um ein Beispiel Ihrer Onboarding-Arbeit."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Fragt einmal pro Datenart und Verbindung und erneut, wenn sich die Verbindung ändert"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Fragt einmal bei jeder neuen oder geänderten Verbindung. Zeitpläne und Verbindungstests fragen weiterhin."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Diagramme erscheinen hier, sobald Sie 3 Bewerbungen gesendet haben."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "Chats"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Erfüllt dieses Angebot meine Vorstellungen?"
 msgid "Domain connected"
 msgstr "Domain verbunden"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Für {0} nicht erneut fragen"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Dateiname"
 msgid "file read"
 msgstr "Datei gelesen"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "Dateien"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Dateien dürfen bis zu 25 MB groß sein."
@@ -8986,6 +9027,10 @@ msgstr "Finnisch"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Erster Lauf"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Nur beim ersten Mal"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "Begriffe aus der Stellenausschreibung in Ihrem Lebenslauf"
 msgid "Posting text"
 msgstr "Text der Stellenanzeige"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "Stellenanzeigen"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Aufnahme beim 2-Minuten-Limit beendet. Ihre Worte werden transkribiert."
 msgid "Recording time"
 msgstr "Aufnahmezeit"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "Aufnahmen"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Reservieren Sie Großbuchstaben für kurze Überschriften. Sie verlangsamen das Lesen und können die Groß-/Kleinschreibungssuche vereiteln."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Zurücksetzen"
 
@@ -18231,6 +18285,10 @@ msgstr "Gesendet {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Erneut gesendet. Es kann eine Minute dauern, bis es ankommt."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Früher gesendet"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Sie haben geantwortet: {answer}"
 msgid "You applied to {0} before."
 msgstr "Sie haben sich bereits bei {0} beworben."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Du genehmigst jede Anfrage, bevor etwas gesendet wird"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Sie können es jederzeit unter Einstellungen › Entwickler trennen."
@@ -23879,6 +23941,10 @@ msgstr "Ihre Anforderungen, für jedes Angebot geprüft"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "Ihr Lebenslauf"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "Lebenslauf und Fakten"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

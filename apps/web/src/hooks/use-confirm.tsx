@@ -10,6 +10,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@reactive-resume/ui/components/alert-dialog";
+import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { cn } from "@reactive-resume/utils/style";
@@ -24,6 +25,8 @@ type AskOptions = {
 	/** Prompts only: the text the field starts with. */
 	defaultValue?: string;
 	maxLength?: number;
+	/** Confirmations only: a choice that goes with the answer, ticked to start with. */
+	checkbox?: { label: string; hint: string; onCheckedChange: (checked: boolean) => void };
 	/** An aborted request dismisses its pending confirmation. */
 	signal?: AbortSignal;
 	/** @deprecated Ignored. A permanent delete asks once with a plain danger button (`variant: "danger"`). */
@@ -127,6 +130,16 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
 							<AlertDialogDescription className={cn("t-caption text-ink-3", !state.description && "sr-only")}>
 								{state.description}
 							</AlertDialogDescription>
+						)}
+
+						{state.checkbox && (
+							<label key={state.id} className="flex items-start gap-3 text-sm/5">
+								<Checkbox defaultChecked onCheckedChange={state.checkbox.onCheckedChange} className="mt-px" />
+								<span className="flex flex-col">
+									{state.checkbox.label}
+									<span className="t-caption text-ink-3">{state.checkbox.hint}</span>
+								</span>
+							</label>
 						)}
 
 						<AlertDialogFooter>

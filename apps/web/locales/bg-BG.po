@@ -3283,6 +3283,18 @@ msgstr "Задава и междуредието на основния текс�
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Показва също иконите за умения, профили и интереси."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Винаги да се разрешава"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "„Винаги да се разрешава“ е включено, затова тази връзка няма да пита отново."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Винаги да пита"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Винаги тъмно"
@@ -3777,6 +3789,10 @@ msgstr "Питайте за търсенето си или споделете п
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Питайте каквото искате за тази работа. Коучът чете обявата, бележките ви и това, което сте изпратили, и вижда, че сте в раздела {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Питане преди изпращане към ИИ"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Попитайте и двете"
@@ -3838,6 +3854,10 @@ msgstr "Попитайте или опишете промяна..."
 msgid "Asked and <0>answered.</0>"
 msgstr "Попитан и <0>отговорен.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Пита отново, ако връзката се промени"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "пита за причина всеки път"
@@ -3845,6 +3865,14 @@ msgstr "пита за причина всеки път"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Иска пример за работата ви по онбординга."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Пита веднъж за всеки вид данни и връзка и отново, ако връзката се промени"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Пита веднъж за всяка нова или променена връзка. Графиците и тестовете на връзката пак питат."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Графиките се появяват тук, след като из�
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Чат"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "разговори"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Отговаря ли тази оферта на това, което и
 msgid "Domain connected"
 msgstr "Домейнът е свързан"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Да не се пита отново за {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Име на файла"
 msgid "file read"
 msgstr "четене на файла"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "файлове"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Файловете могат да бъдат до 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Фински"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Първо изпълнение"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Само първия път"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "Термини от обявата във вашето резюме"
 msgid "Posting text"
 msgstr "Текст на обявата"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "обяви"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Записът спря при лимита от 2 минути. Изг�
 msgid "Recording time"
 msgstr "Време на записа"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "записи"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Запазете главните букви за кратки заглавия. Те забавят четенето и могат да провалят търсене с чувствителност към регистъра."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Нулиране"
 
@@ -18231,6 +18285,10 @@ msgstr "Изпратен {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Изпратено отново. Може да отнеме минута да пристигне."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Изпратено по-рано"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Вие отговорихте: {answer}"
 msgid "You applied to {0} before."
 msgstr "Вече сте кандидатствали в {0}."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Одобрявате всяка заявка, преди нещо да бъде изпратено"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Можете да прекъснете връзката по всяко време в Настройки › Разработчици."
@@ -23879,6 +23941,10 @@ msgstr "Вашите изисквания, проверени за всяка о
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "вашето резюме"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "вашата автобиография и факти"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"
