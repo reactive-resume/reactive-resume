@@ -9,6 +9,7 @@ import {
 } from "@reactive-resume/ai/sharing";
 import { AI_PROVIDER_DEFAULT_BASE_URLS, type AIProvider } from "@reactive-resume/ai/types";
 import { getAccountScope } from "@/auth/session";
+import { isFake } from "@/data/fixtures";
 import Storage from "@/data/storage";
 
 export type { DataKind, SharingMode };
@@ -102,11 +103,18 @@ export function chooseConsent(request: ConsentRequest): Promise<ConsentDecision>
 }
 const pending = new Map<string, Promise<boolean>>();
 /**
- * A screen's check before it starts work. With "Always ask", the request itself asks once with the full details, so
- * asking here as well would show several sheets for one send.
+ * A screen's check for a kind of data its request doesn't ask about itself, such as the resume that goes with a chat.
+ * With "Always ask", the request asks once with the full details, so asking here as well would show several sheets.
  */
 export function ensureApproved(kind: DataKind, connection: Connection): Promise<boolean> {
 	return sharingMode() === "ask" ? Promise.resolve(true) : approveSend(kind, connection);
+}
+/**
+ * A screen's check for the kind its request asks about. The request asks, so only the storyboard, which sends nothing,
+ * asks here: two checks would show two sheets when the first answer isn't remembered.
+ */
+export function ensureStoryboardApproved(kind: DataKind, connection: Connection): Promise<boolean> {
+	return isFake() ? ensureApproved(kind, connection) : Promise.resolve(true);
 }
 /**
  * The check every AI request goes through (src/api/ai-consent.ts).

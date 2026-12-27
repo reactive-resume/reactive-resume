@@ -32,6 +32,7 @@ jest.mock("@/data", () => ({
 	screenTexts: () => [],
 	providerConnection: () => ({}),
 	ensureApproved: async () => true,
+	ensureStoryboardApproved: async () => true,
 	isSharingDeclined: () => false,
 }));
 

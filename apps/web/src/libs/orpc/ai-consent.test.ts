@@ -409,6 +409,18 @@ describe("how often sharing asks", () => {
 		await transcribe("whisper-1");
 		expect(confirmOperation).toHaveBeenCalledTimes(3);
 	});
+	it("doesn't restore an approval that was reset while its request was open", async () => {
+		await chat();
+		vi.mocked(confirmOperation).mockImplementationOnce(async () => {
+			resetSharing("owner", provider.id);
+			return true;
+		});
+		await improve();
+		expect(readSharing("owner").approvals).toEqual({});
+		await improve();
+		await improve();
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
 	it("does not remember a declined request or use another account's approval", async () => {
 		vi.mocked(confirmOperation).mockResolvedValueOnce(false);
 		await expect(chat()).rejects.toMatchObject({ name: "AbortError" });

@@ -2,7 +2,7 @@
 // proposal. The person's words stay until they choose Replace.
 import { t } from "@lingui/core/macro";
 import { wordDiff } from "@reactive-resume/resume/word-diff";
-import { ensureApproved, providerConnection } from "@/data";
+import { ensureStoryboardApproved, providerConnection } from "@/data";
 // ponytail: the data layer has no Improve hook yet (requested); its typed client already switches fake, guest and
 // server, so this file calls it directly until the hook exists.
 import { dataClient } from "@/data/client";
@@ -50,7 +50,7 @@ export async function improveLine(input: {
 }): Promise<Proposal> {
 	const provider = input.providers.find((p) => p.enabled && p.isDefault) ?? input.providers.find((p) => p.enabled);
 	if (!provider) throw new NoConnectionError();
-	if (!(await ensureApproved("resume-and-facts", providerConnection(provider)))) throw new NotApprovedError();
+	if (!(await ensureStoryboardApproved("resume-and-facts", providerConnection(provider)))) throw new NotApprovedError();
 	const result = await dataClient.ai.improve(
 		{
 			aiProviderId: provider.id,

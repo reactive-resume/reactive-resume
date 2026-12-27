@@ -4,7 +4,12 @@ import { addSharingApproval, DEFAULT_SHARING_MODE, isSharingMode } from "@reacti
 
 /** Kept per account in this browser, like the phone app keeps it per account on the device. */
 const storageKey = (accountId: string) => `ai-sharing:${accountId}`;
-type SharingSettings = { mode: SharingMode; approvals: Record<string, SharingApproval> };
+type SharingSettings = {
+	mode: SharingMode;
+	approvals: Record<string, SharingApproval>;
+	/** How many times each connection was reset, so an answer given before a reset, in any tab, isn't remembered after it. */
+	resets?: Record<string, number>;
+};
 
 /** Unreadable storage falls back to asking: nothing counts as approved. */
 export function readSharing(accountId: string | null): SharingSettings {
@@ -13,6 +18,7 @@ export function readSharing(accountId: string | null): SharingSettings {
 		return {
 			mode: isSharingMode(stored.mode) ? stored.mode : DEFAULT_SHARING_MODE,
 			approvals: stored.approvals && typeof stored.approvals === "object" ? stored.approvals : {},
+			...(stored.resets && typeof stored.resets === "object" ? { resets: stored.resets } : {}),
 		};
 	} catch {
 		return { mode: DEFAULT_SHARING_MODE, approvals: {} };
@@ -30,8 +36,15 @@ function write(accountId: string, settings: SharingSettings) {
 export const saveSharingMode = (accountId: string, mode: SharingMode) =>
 	write(accountId, { ...readSharing(accountId), mode });
 
-export function rememberSharing(accountId: string, connectionId: string, request: SharingRequest) {
+/** `asked` is the settings the person was asked under. */
+export function rememberSharing(
+	accountId: string,
+	connectionId: string,
+	request: SharingRequest,
+	asked: SharingSettings,
+) {
 	const settings = readSharing(accountId);
+	if (settings.resets?.[connectionId] !== asked.resets?.[connectionId]) return;
 	const approval = addSharingApproval(settings.approvals[connectionId], request);
 	write(accountId, { ...settings, approvals: { ...settings.approvals, [connectionId]: approval } });
 }
@@ -39,7 +52,8 @@ export function rememberSharing(accountId: string, connectionId: string, request
 export function resetSharing(accountId: string, connectionId: string) {
 	const settings = readSharing(accountId);
 	const { [connectionId]: _removed, ...approvals } = settings.approvals;
-	write(accountId, { ...settings, approvals });
+	const resets = { ...settings.resets, [connectionId]: (settings.resets?.[connectionId] ?? 0) + 1 };
+	write(accountId, { ...settings, approvals, resets });
 }
 
 /** "Don't ask again for files". */

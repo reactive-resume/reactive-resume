@@ -263,6 +263,7 @@ export function RecordButton({ recording, onPress }: { recording: boolean; onPre
 	return (
 		<Touch
 			onPress={onPress}
+			disabled={!onPress}
 			accessibilityLabel={recording ? "Stop recording" : "Start recording"}
 			testID="record-button"
 		>

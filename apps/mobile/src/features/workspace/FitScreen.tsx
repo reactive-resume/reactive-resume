@@ -51,7 +51,8 @@ export function FitScreen() {
 	const [open, setOpen] = useState<Requirement | null>(null);
 	const app = ws.app;
 	const fit = ws.latest("fit")[0];
-	const check = () => void ai.run("resume-and-facts", () => ws.actions.generate({ task: "fit" }));
+	const check = () =>
+		void ai.run("resume-and-facts", (signal) => ws.actions.generate({ task: "fit" }, undefined, signal));
 
 	const requirements: Requirement[] = fit
 		? fit.data.requirements

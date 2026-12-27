@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 
-const mockGenerate = jest.fn(async (_task: unknown) => {});
+const mockGenerate = jest.fn(async (..._args: unknown[]) => {});
 let mockItems: unknown[] = [];
 jest.mock("expo-router", () => ({
 	useLocalSearchParams: () => ({ id: "application" }),
@@ -20,7 +20,7 @@ jest.mock("@/data", () => ({
 	useWorkspaceActions: () => ({ generate: mockGenerate }),
 	useDataActions: () => ({ write: jest.fn() }),
 	providerConnection: () => ({ id: "provider" }),
-	ensureApproved: async () => true,
+	ensureStoryboardApproved: async () => true,
 	isSharingDeclined: () => false,
 }));
 jest.mock("@/ui", () => {
@@ -79,13 +79,17 @@ test("shows what a connected app saved as not reviewed and sends those words for
 	expect(view.getByText(/I coordinated the rollback\.\s+Went well/)).toBeTruthy();
 	await fireEvent.press(view.getByText("Review it"));
 	await waitFor(() =>
-		expect(mockGenerate).toHaveBeenCalledWith({
-			task: "debrief",
-			interviewId: "round",
-			question: unreviewed.data.question,
-			answer: unreviewed.data.answer,
-			landed: "well",
-		}),
+		expect(mockGenerate).toHaveBeenCalledWith(
+			{
+				task: "debrief",
+				interviewId: "round",
+				question: unreviewed.data.question,
+				answer: unreviewed.data.answer,
+				landed: "well",
+			},
+			undefined,
+			expect.any(AbortSignal),
+		),
 	);
 });
 

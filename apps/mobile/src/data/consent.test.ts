@@ -14,6 +14,7 @@ import {
 	approvalsForConnection,
 	approveSend,
 	chooseConsent,
+	ensureStoryboardApproved,
 	resetConnectionApproval,
 	setSharingMode,
 	sharingMode,
@@ -130,6 +131,13 @@ describe("how often sending asks", () => {
 		expect(presenter).toHaveBeenCalledTimes(2);
 		await approveSend("chat", connection, "Research", "tavily");
 		expect(presenter).toHaveBeenCalledTimes(3);
+	});
+	test("a send that isn't remembered asks once, by its request", async () => {
+		const once = jest.fn(async () => ({ approved: true, remember: false }));
+		setConsentPresenter(once);
+		expect(await ensureStoryboardApproved("chat", connection)).toBe(true);
+		expect(await approveSend("chat", connection)).toBe(true);
+		expect(once).toHaveBeenCalledTimes(1);
 	});
 	test("a declined request is not remembered", async () => {
 		setSharingMode("allow");

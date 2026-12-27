@@ -38,10 +38,16 @@ it("saves how often to ask for this account", async () => {
 });
 it("lists a remembered connection and forgets it on Reset", () => {
 	saveSharingMode("owner", "allow");
-	rememberSharing("owner", "provider-a", { connection: '["provider-a","recipient-a"]', kind: "chat" });
+	rememberSharing(
+		"owner",
+		"provider-a",
+		{ connection: '["provider-a","recipient-a"]', kind: "chat" },
+		readSharing("owner"),
+	);
 	show();
 	expect(screen.getByText("Fictional provider")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "Reset: Fictional provider" }));
-	expect(readSharing("owner")).toEqual({ mode: "allow", approvals: {} });
+	expect(readSharing("owner")).toMatchObject({ mode: "allow", approvals: {} });
+	expect(readSharing("owner").approvals).toEqual({});
 	expect(screen.queryByText("Fictional provider")).toBeNull();
 });

@@ -64,7 +64,10 @@ export function PrepScreen() {
 	};
 	const briefing = ws.latest("briefing")[0];
 	const generate = () =>
-		round && void ai.run("resume-and-facts", () => ws.actions.generate({ task: "briefing", interviewId: round.id }));
+		round &&
+		void ai.run("resume-and-facts", (signal) =>
+			ws.actions.generate({ task: "briefing", interviewId: round.id }, undefined, signal),
+		);
 
 	if (!app) return <PushScreen title={t`Interview prep`}>{null}</PushScreen>;
 	const when = round ? new Date(round.at) : null;

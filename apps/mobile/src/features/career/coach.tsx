@@ -9,6 +9,7 @@ import { useCareerLeaveGuard } from "./shared";
 import {
 	screenTexts,
 	ensureApproved,
+	ensureStoryboardApproved,
 	isSharingDeclined,
 	providerConnection,
 	useCoachStream,
@@ -125,7 +126,7 @@ function ScopedCoachScreen() {
 		setError(false);
 		try {
 			const connection = providerConnection(provider);
-			if (!(await ensureApproved("chat", connection))) return;
+			if (!(await ensureStoryboardApproved("chat", connection))) return;
 			if ((knowledge || applications) && !(await ensureApproved("resume-and-facts", connection))) return;
 			if (applications && !(await ensureApproved("posting", connection))) return;
 			if (!threadId && !answer) {

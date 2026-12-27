@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { aiVoiceModels } from "@reactive-resume/ai/types";
 import {
-	ensureApproved,
+	ensureStoryboardApproved,
 	isSharingDeclined,
 	providerConnection,
 	uploadPracticeAudio,
@@ -68,35 +68,41 @@ export const STEPS = {
 };
 
 /**
- * One AI request at a time for a screen. `run` asks S7 first (once per kind and connection), then sends; Stop
- * cancels. The sending is the data layer's generate action; on failure nothing the person wrote is lost.
+ * One AI request at a time for a screen: a `run` while another is in flight does nothing. The request asks S7 first;
+ * Stop cancels it through the signal `send` gets. On failure nothing the person wrote is lost.
  */
 export function useAIRun(connection: ReturnType<typeof useWorkspace>["connection"]) {
 	const [running, setRunning] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const controller = useRef<AbortController | null>(null);
 	async function run(kind: DataKind, send: (signal: AbortSignal) => Promise<unknown>) {
-		if (!connection) return;
-		// A recording's upload asks for its own voice model; asking here too would show two sheets.
-		if (kind !== "audio" && !(await ensureApproved(kind, connection))) return;
-		controller.current = new AbortController();
-		setFailed(false);
-		setRunning(true);
+		if (!connection || controller.current) return;
+		const own = new AbortController();
+		controller.current = own;
 		try {
-			await send(controller.current.signal);
+			// A recording's upload has its own check.
+			if (kind !== "audio" && !(await ensureStoryboardApproved(kind, connection))) return;
+			setFailed(false);
+			setRunning(true);
+			await send(own.signal);
 			haptic("success");
 		} catch (error) {
-			if (!controller.current.signal.aborted && !isSharingDeclined(error)) {
+			if (!own.signal.aborted && !isSharingDeclined(error)) {
 				haptic("error");
 				setFailed(true);
 			}
 		} finally {
-			setRunning(false);
+			// After Stop, another run may already be going.
+			if (controller.current === own) {
+				controller.current = null;
+				setRunning(false);
+			}
 		}
 	}
 	const stop = () => {
 		haptic("light");
 		controller.current?.abort();
+		controller.current = null;
 		setRunning(false);
 	};
 	return { running, failed, run, stop };

@@ -73,19 +73,23 @@ export function PracticeScreen() {
 		setNotice(undefined);
 		void ai.run("audio", async (signal) => {
 			const transcript = await ws.transcribe(take.uri, signal);
-			await practise(transcript.text, "spoken");
+			await practise(transcript.text, "spoken", signal);
 			setFeedback(true);
 		});
 	};
-	const practise = (text: string, mode: "spoken" | "typed") =>
-		ws.actions.generate({
-			task: "practice",
-			interviewId: ws.interview?.id ?? null,
-			question,
-			origin: "simulated",
-			mode,
-			answer: text,
-		});
+	const practise = (text: string, mode: "spoken" | "typed", signal: AbortSignal) =>
+		ws.actions.generate(
+			{
+				task: "practice",
+				interviewId: ws.interview?.id ?? null,
+				question,
+				origin: "simulated",
+				mode,
+				answer: text,
+			},
+			undefined,
+			signal,
+		);
 	const latest = attempts[0];
 	const latestLine = latest
 		? `${isoDay(new Date(latest.createdAt), ws.zone) === isoDay(ws.at, ws.zone) ? t`Today, ${clockTime(new Date(latest.createdAt), ws.zone)}` : isoDay(new Date(latest.createdAt), ws.zone)} · ${latest.data.mode === "spoken" ? t`spoken` : t`typed`} · ${latest.data.note}`
@@ -193,13 +197,13 @@ export function PracticeScreen() {
 								tone="primary"
 								size="lg"
 								block
-								disabled={answer.trim().length < 10}
+								disabled={answer.trim().length < 10 || ai.running}
 								onPress={() => {
 									// The keyboard goes first, so the first-send sheet and the feedback are in view: a sheet opened
 									// while it is still leaving brought it back over the sheet.
 									void KeyboardController.dismiss().then(() =>
-										ai.run("chat", async () => {
-											await practise(answer, "typed");
+										ai.run("chat", async (signal) => {
+											await practise(answer, "typed", signal);
 											setFeedback(true);
 										}),
 									);
@@ -210,6 +214,7 @@ export function PracticeScreen() {
 						<View style={{ paddingBottom: 8 }}>
 							<Recorder
 								recorded={attempts.length > 0}
+								busy={ai.running}
 								// Only the W4 scenario draws the take mid-recording; flows use the real recorder.
 								seeded={take === "storyboard" ? storyboard?.recording : undefined}
 								onFinish={send}
