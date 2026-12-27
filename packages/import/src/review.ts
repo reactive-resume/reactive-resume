@@ -30,6 +30,17 @@ const normalize = (text: string) =>
 		.replace(/[^\p{L}\p{N}@+]+/gu, " ")
 		.trim();
 
+// PDF spans can introduce spaces inside a Chinese sentence. Ignore them within a field only.
+const compactHan = (text: string) => text.replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, "$1");
+
+// Preserve block boundaries through normalization. Inline formatting can split a word.
+const normalizeField = (value: string) =>
+	value
+		.split(/\r?\n|<\/?(?:p|li|br|div|h[1-6])(?=[\s/>])[^<>]*>/gi)
+		.map(normalize)
+		.filter(Boolean)
+		.join("\n");
+
 const stringsOf = (value: unknown, into: string[] = []) => {
 	if (typeof value === "string") into.push(value);
 	else if (Array.isArray(value)) for (const item of value) stringsOf(item, into);
@@ -43,10 +54,53 @@ const stringsOf = (value: unknown, into: string[] = []) => {
  * scattered across other entries.
  */
 function resumeGroups(data: ResumeData) {
-	const groups = [normalize(stringsOf(data.basics).join("\n")), normalize(data.summary.content)];
+	const groups = [stringsOf(data.basics), [data.summary.content]];
 	for (const section of [...Object.values(data.sections), ...data.customSections])
-		for (const item of section.items) groups.push(normalize(stringsOf(item).join("\n")));
-	return groups.filter(Boolean).map((text) => ({ text, words: new Set(text.split(" ")) }));
+		for (const item of section.items) groups.push(stringsOf(item));
+	return groups.map((values) => {
+		const fields = values.map(normalizeField).filter(Boolean);
+		const text = fields.join(" ").replaceAll("\n", " ");
+		const compact = fields.map(compactHan);
+		// A field with Han text must match as a whole, including a suffix such as "Java".
+		// Other fields can still match by word, e.g. a first name from "Priya Raman".
+		const labels = compact.flatMap((field) => (/\p{Script=Han}/u.test(field) ? [field] : field.split(/\s+/)));
+		return { text, words: new Set(text.split(" ")), searchable: compact.join("\n"), labels };
+	});
+}
+
+// An ambiguous line is safer to show for review than to spend unbounded time trying field orders.
+const MAX_FIELD_MATCH_STATES = 256;
+
+// A reader can join fields in display order, e.g. 杭州市开发工程师 for a location and a title.
+function matchesJoinedFields(text: string, fields: readonly string[]) {
+	if (!fields.some((field) => text.startsWith(field)) || !fields.some((field) => text.endsWith(field))) return false;
+	// Try longer labels first so the search budget is independent of the order of the resume fields.
+	const candidates = fields.filter((field) => text.includes(field)).sort((a, b) => b.length - a.length);
+	const remaining = new Map<string, number>();
+	for (const field of candidates) remaining.set(field, (remaining.get(field) ?? 0) + 1);
+
+	// The same prefix can consume different fields. Counts in insertion order distinguish
+	// those paths without exploring permutations of identical labels.
+	const seen = new Set<string>();
+	function match(start: number): boolean {
+		if (seen.size >= MAX_FIELD_MATCH_STATES) return false;
+		const state = `${start}:${[...remaining.values()].join(",")}`;
+		if (seen.has(state)) return false;
+		seen.add(state);
+		for (const [field, count] of remaining) {
+			if (!count || !text.startsWith(field, start)) continue;
+			const end = start + field.length;
+			if (end === text.length) return true;
+			// Only the space between adjacent Han characters was removed. Never join 20 and 28 into 2028.
+			const space = text[end] === " ";
+			if (!space && !(/\p{Script=Han}$/u.test(field) && /^\p{Script=Han}/u.test(text.slice(end)))) continue;
+			remaining.set(field, count - 1);
+			if (match(space ? end + 1 : end)) return true;
+			remaining.set(field, count);
+		}
+		return false;
+	}
+	return match(0);
 }
 
 /**
@@ -58,23 +112,33 @@ function resumeGroups(data: ResumeData) {
 function notImportedLines(data: ResumeData, lines: readonly string[]) {
 	const groups = resumeGroups(data);
 	const all = groups.map((group) => group.text).join("\n");
+	const searchable = groups.map((group) => group.searchable).join("\n");
 	const allWords = new Set(all.split(/\s+/));
 	const leftovers: string[] = [];
 	const seen = new Set<string>();
 	for (const line of lines) {
 		const normalized = normalize(line);
-		const tokens = normalized.split(" ");
-		const content = tokens.filter((word) => word.length >= 3 && /\p{L}/u.test(word));
-		const numbers = tokens.filter((word) => /\p{N}/u.test(word));
-		if (!normalized || seen.has(normalized) || all.includes(normalized)) continue;
-		if (content.length < 2 && numbers.every((number) => allWords.has(number))) continue;
-		const placed = groups.some(
-			(group) =>
-				numbers.every((number) => group.words.has(number)) &&
-				content.filter((word) => group.words.has(word)).length / Math.max(1, content.length) >= 0.6,
-		);
-		if (placed) continue;
-		seen.add(normalized);
+		const compact = compactHan(normalized);
+		if (!compact || seen.has(compact)) continue;
+		// A Chinese sentence can be one token or dozens of single characters. At the equivalent
+		// of two three-letter words, compare the full text instead of counting PDF fragments.
+		if (/\p{Script=Han}{6}/u.test(compact)) {
+			if (searchable.includes(compact)) continue;
+			if (groups.some(({ labels }) => matchesJoinedFields(compact, labels))) continue;
+		} else {
+			if (all.includes(normalized)) continue;
+			const tokens = normalized.split(" ");
+			const content = tokens.filter((word) => word.length >= 3 && /\p{L}/u.test(word));
+			const numbers = tokens.filter((word) => /\p{N}/u.test(word));
+			if (content.length < 2 && numbers.every((number) => allWords.has(number))) continue;
+			const placed = groups.some(
+				(group) =>
+					numbers.every((number) => group.words.has(number)) &&
+					content.filter((word) => group.words.has(word)).length / Math.max(1, content.length) >= 0.6,
+			);
+			if (placed) continue;
+		}
+		seen.add(compact);
 		leftovers.push(line.trim());
 	}
 	return leftovers;
