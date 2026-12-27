@@ -30,6 +30,10 @@ const normalize = (text: string) =>
 		.replace(/[^\p{L}\p{N}@+]+/gu, " ")
 		.trim();
 
+// PDF spans can introduce spaces inside a Chinese sentence. Ignore them for text comparison only,
+// keeping the newlines between entries and the original tokens for matching reordered fields.
+const compactHan = (text: string) => text.replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, "$1");
+
 const stringsOf = (value: unknown, into: string[] = []) => {
 	if (typeof value === "string") into.push(value);
 	else if (Array.isArray(value)) for (const item of value) stringsOf(item, into);
@@ -58,23 +62,27 @@ function resumeGroups(data: ResumeData) {
 function notImportedLines(data: ResumeData, lines: readonly string[]) {
 	const groups = resumeGroups(data);
 	const all = groups.map((group) => group.text).join("\n");
+	const searchable = compactHan(all);
 	const allWords = new Set(all.split(/\s+/));
 	const leftovers: string[] = [];
 	const seen = new Set<string>();
 	for (const line of lines) {
 		const normalized = normalize(line);
+		const compact = compactHan(normalized);
+		if (!compact || seen.has(compact) || searchable.includes(compact)) continue;
 		const tokens = normalized.split(" ");
 		const content = tokens.filter((word) => word.length >= 3 && /\p{L}/u.test(word));
 		const numbers = tokens.filter((word) => /\p{N}/u.test(word));
-		if (!normalized || seen.has(normalized) || all.includes(normalized)) continue;
-		if (content.length < 2 && numbers.every((number) => allWords.has(number))) continue;
+		// A whole Chinese sentence can be one token. Apply the same minimum as two three-letter words.
+		const short = content.length < 2 && !/\p{Script=Han}{6}/u.test(compact);
+		if (short && numbers.every((number) => allWords.has(number))) continue;
 		const placed = groups.some(
 			(group) =>
 				numbers.every((number) => group.words.has(number)) &&
 				content.filter((word) => group.words.has(word)).length / Math.max(1, content.length) >= 0.6,
 		);
 		if (placed) continue;
-		seen.add(normalized);
+		seen.add(compact);
 		leftovers.push(line.trim());
 	}
 	return leftovers;

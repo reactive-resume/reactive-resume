@@ -25,6 +25,25 @@ const resume = () => {
 };
 
 describe("reviewImport lines not imported", () => {
+	it("lists a missing Chinese sentence once without treating short headings as missing content", () => {
+		const missing = "负责订单系统的设计与维护。";
+		const lines = ["工作经历", missing, "项目经验", "负 责 订 单 系 统 的 设 计 与 维 护。"];
+		expect(reviewImport(resume(), lines).notImported).toEqual([missing]);
+	});
+
+	it("recognizes Chinese text even when the reader changes the spacing between characters", () => {
+		const data = resume();
+		data.summary.content = "<p>负责订单系统的设计与维护。</p>";
+		expect(reviewImport(data, ["负责订单系统 的设计与维护。"]).notImported).toEqual([]);
+	});
+
+	it("still matches Chinese contact fields in a different order", () => {
+		const data = resume();
+		data.basics.headline = "开发工程师";
+		data.basics.location = "杭州市";
+		expect(reviewImport(data, ["杭州市 开发工程师"]).notImported).toEqual([]);
+	});
+
 	it("lists a line whose number didn't come through, even when its words did", () => {
 		expect(reviewImport(resume(), ["Improved checkout-flow accessibility by 18%."]).notImported).toEqual([
 			"Improved checkout-flow accessibility by 18%.",
