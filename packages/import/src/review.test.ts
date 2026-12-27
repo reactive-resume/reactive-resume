@@ -72,6 +72,40 @@ describe("reviewImport lines not imported", () => {
 		expect(reviewImport(data, lines).notImported).toEqual([]);
 	});
 
+	it("matches a reordered mixed-script headline without dropping extra words or years", () => {
+		const data = resume();
+		data.basics.headline = "高级软件开发工程师 Java";
+		data.basics.location = "上海市";
+		data.basics.customFields = ["20", "28"].map((text) => ({ id: text, text, icon: "", link: "" }));
+		const line = "上海市 高级软件开发工程师 Java";
+		const missing = [`${line} 主管`, `${line} 2028`, `${line}Script`];
+		expect(reviewImport(data, [line, ...missing]).notImported).toEqual(missing);
+	});
+
+	it("tries another field order when two matches end at the same character", () => {
+		const data = resume();
+		data.basics.name = "甲";
+		data.basics.headline = "甲甲乙";
+		data.basics.location = "甲乙甲";
+		// Both name + location and headline + name consume four characters. Only the latter can finish.
+		expect(reviewImport(data, ["甲甲乙甲甲乙甲"]).notImported).toEqual([]);
+	});
+
+	it("matches overlapping fields in either order without accepting an extra suffix", () => {
+		const data = resume();
+		data.basics.customFields = Array.from({ length: 12 }, (_, i) => ({
+			id: String(i),
+			text: "甲".repeat(i + 1),
+			icon: "",
+			link: "",
+		}));
+		const valid = "甲".repeat(77); // The fields of lengths 2 through 12, omitting the shortest one.
+		const missing = `${"甲".repeat(78)}乙`;
+		expect(reviewImport(data, [valid, missing]).notImported).toEqual([missing]);
+		data.basics.customFields.reverse();
+		expect(reviewImport(data, [valid, missing]).notImported).toEqual([missing]);
+	});
+
 	it("requires a complete match in one entry for joined Chinese fields", () => {
 		const data = resume();
 		data.basics.headline = "开发工程师";

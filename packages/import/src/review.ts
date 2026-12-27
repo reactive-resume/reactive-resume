@@ -32,7 +32,6 @@ const normalize = (text: string) =>
 
 // PDF spans can introduce spaces inside a Chinese sentence. Ignore them within a field only.
 const compactHan = (text: string) => text.replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, "$1");
-const onlyHan = (text: string) => /^\p{Script=Han}+$/u.test(text);
 
 // Preserve block boundaries through normalization. Inline formatting can split a word.
 const normalizeField = (value: string) =>
@@ -62,30 +61,46 @@ function resumeGroups(data: ResumeData) {
 		const fields = values.map(normalizeField).filter(Boolean);
 		const text = fields.join(" ").replaceAll("\n", " ");
 		const compact = fields.map(compactHan);
-		return { text, words: new Set(text.split(" ")), searchable: compact.join("\n"), labels: compact.filter(onlyHan) };
+		// A field with Han text must match as a whole, including a suffix such as "Java".
+		// Other fields can still match by word, e.g. a first name from "Priya Raman".
+		const labels = compact.flatMap((field) => (/\p{Script=Han}/u.test(field) ? [field] : field.split(/\s+/)));
+		return { text, words: new Set(text.split(" ")), searchable: compact.join("\n"), labels };
 	});
 }
 
-// A reader can join fields in display order, e.g. 杭州市开发工程师 for a location and a title.
-// Match whole fields, never isolated characters from a space-separated paragraph.
-function matchesJoinedFields(text: string, fields: readonly string[]) {
-	if (!text) return true;
-	if (!fields.length) return false;
+// An ambiguous line is safer to show for review than to spend unbounded time trying field orders.
+const MAX_FIELD_MATCH_STATES = 256;
 
-	// Visit each boundary once and consume the matched field so it cannot be reused.
-	const remaining = new Map([[0, fields]]);
-	for (const [start, candidates] of remaining) {
-		for (const [index, field] of candidates.entries()) {
-			if (!text.startsWith(field, start)) continue;
+// A reader can join fields in display order, e.g. 杭州市开发工程师 for a location and a title.
+function matchesJoinedFields(text: string, fields: readonly string[]) {
+	if (!fields.some((field) => text.startsWith(field)) || !fields.some((field) => text.endsWith(field))) return false;
+	// Try longer labels first so the search budget is independent of the order of the resume fields.
+	const candidates = fields.filter((field) => text.includes(field)).sort((a, b) => b.length - a.length);
+	const remaining = new Map<string, number>();
+	for (const field of candidates) remaining.set(field, (remaining.get(field) ?? 0) + 1);
+
+	// The same prefix can consume different fields. Counts in insertion order distinguish
+	// those paths without exploring permutations of identical labels.
+	const seen = new Set<string>();
+	function match(start: number): boolean {
+		if (seen.size >= MAX_FIELD_MATCH_STATES) return false;
+		const state = `${start}:${[...remaining.values()].join(",")}`;
+		if (seen.has(state)) return false;
+		seen.add(state);
+		for (const [field, count] of remaining) {
+			if (!count || !text.startsWith(field, start)) continue;
 			const end = start + field.length;
 			if (end === text.length) return true;
-			const next = text[end] === " " ? end + 1 : end;
-			if (remaining.has(next)) continue;
-			const unused = candidates.filter((_, i) => i !== index);
-			remaining.set(next, unused);
+			// Only the space between adjacent Han characters was removed. Never join 20 and 28 into 2028.
+			const space = text[end] === " ";
+			if (!space && !(/\p{Script=Han}$/u.test(field) && /^\p{Script=Han}/u.test(text.slice(end)))) continue;
+			remaining.set(field, count - 1);
+			if (match(space ? end + 1 : end)) return true;
+			remaining.set(field, count);
 		}
+		return false;
 	}
-	return false;
+	return match(0);
 }
 
 /**
@@ -109,13 +124,7 @@ function notImportedLines(data: ResumeData, lines: readonly string[]) {
 		// of two three-letter words, compare the full text instead of counting PDF fragments.
 		if (/\p{Script=Han}{6}/u.test(compact)) {
 			if (searchable.includes(compact)) continue;
-			const parts = compact.split(" ");
-			const han = parts.filter(onlyHan).join(" ");
-			const other = parts.filter((part) => !onlyHan(part));
-			const joined = groups.some(
-				({ words, labels }) => other.every((part) => words.has(part)) && matchesJoinedFields(han, labels),
-			);
-			if (joined) continue;
+			if (groups.some(({ labels }) => matchesJoinedFields(compact, labels))) continue;
 		} else {
 			if (all.includes(normalized)) continue;
 			const tokens = normalized.split(" ");
