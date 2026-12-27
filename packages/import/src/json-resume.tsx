@@ -34,6 +34,9 @@ const blank = <T extends z.ZodType>(schema: T) =>
 const optionalDate = blank(iso8601);
 const optionalUrl = blank(z.url());
 
+// Others write null for such a field. Dropping it while the file is parsed makes null mean absent for every field.
+const dropNull = (_key: string, value: unknown) => value ?? undefined;
+
 const locationSchema = z.looseObject({
 	city: z.string().optional(),
 	countryCode: z.string().optional(),
@@ -386,7 +389,7 @@ function describeDateIssue(error: z.ZodError, input: unknown): { message: string
 export function parseJSONResume(json: string): ResumeData {
 	let input: unknown;
 	try {
-		input = JSON.parse(json);
+		input = JSON.parse(json, dropNull);
 		return convertJSONResume(jsonResumeSchema.parse(input));
 	} catch (error) {
 		const dateIssue = error instanceof z.ZodError ? describeDateIssue(error, input) : null;

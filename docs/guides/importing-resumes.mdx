@@ -165,7 +165,7 @@ Go through every section before you send the resume. PDF and Word files don't st
 
 **"The file couldn't be read as a resume"** (or **"The file could not be read as a valid resume"**, followed by the fields it couldn't read). The JSON file is damaged or isn't a resume. Check that it came from Reactive Resume or follows the JSON Resume standard.
 
-**"The end date for your role at … isn't a date."** A JSON Resume date must be a year, a year and month, or a full date (`2024`, `2024-03` or `2024-03-15`). Fix that entry in the file, or import a PDF instead. An empty date (`""`), which many exporters write for a current role, is fine: the role imports as current.
+**"The end date for your role at … isn't a date."** A JSON Resume date must be a year, a year and month, or a full date (`2024`, `2024-03` or `2024-03-15`). Fix that entry in the file, or import a PDF instead. An empty date (`""` or `null`), which many exporters write for a current role, is fine: the role imports as current.
 
 **"Couldn't reach the AI provider."** Your provider didn't answer. Try again in a moment, or test the connection in **Settings → AI**.
 
