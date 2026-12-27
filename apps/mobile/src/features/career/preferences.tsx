@@ -10,6 +10,7 @@ import { amountEntry, priorityItems, movePriority } from "./model";
 import { ResourceState, useCareerLeaveGuard } from "./shared";
 import {
 	ensureApproved,
+	isSharingDeclined,
 	providerConnection,
 	useAIProviders,
 	useCareerActions,
@@ -74,7 +75,8 @@ function PreferencesContent() {
 				locale: "en-US",
 			});
 			setSuggested(result.suggestions.map((row) => row.role));
-		} catch {
+		} catch (error) {
+			if (isSharingDeclined(error)) return;
 			setFailure(t`Couldn't suggest roles. Try again.`);
 		}
 	};

@@ -3283,6 +3283,18 @@ msgstr "קובע גם את גובה השורה של גוף הטקסט, כעת {0
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "מציג גם את הסמלים על מיומנויות, פרופילים ותחומי עניין."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "לאפשר תמיד"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "האפשרות \"לאפשר תמיד\" פועלת, ולכן החיבור הזה לא יבקש שוב."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "לשאול תמיד"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "תמיד כהה"
@@ -3777,6 +3789,10 @@ msgstr "שאל על החיפוש שלך, או הבא הישג שאתה רוצה 
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "שאל כל דבר על המשרה הזו. המאמן קורא את מודעת הדרושים, את ההערות שלך ואת מה ששלחת, ויכול לראות שאתה בכרטיסייה {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "לשאול לפני שליחה ל-AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "שאל את שתיהן"
@@ -3838,6 +3854,10 @@ msgstr "שאל, או תאר שינוי..."
 msgid "Asked and <0>answered.</0>"
 msgstr "נשאלו ו<0>נענו.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "מבקש שוב אם החיבור משתנה"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "מבקש סיבה בכל פעם"
@@ -3845,6 +3865,14 @@ msgstr "מבקש סיבה בכל פעם"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "מבקשים דוגמה לעבודה שלך על תהליך הקליטה."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "מבקש פעם אחת לכל סוג נתונים וחיבור, ושוב אם החיבור משתנה"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "מבקש פעם אחת לכל חיבור חדש או שהשתנה. תזמונים ובדיקות חיבור עדיין מבקשים אישור."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "תרשימים יופיעו כאן אחרי שתשלחו 3 מועמדו�
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "צ׳אט"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "שיחות"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "האם ההצעה הזו עונה על מה שאני רוצה?"
 msgid "Domain connected"
 msgstr "הדומיין מחובר"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "לא לשאול שוב עבור {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "שם הקובץ"
 msgid "file read"
 msgstr "קריאת קובץ"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "קבצים"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "גודל קובץ יכול להגיע עד 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "פינית"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "הרצה ראשונה"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "רק בפעם הראשונה"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "תנאי פרסום המשרה בקורות החיים שלך"
 msgid "Posting text"
 msgstr "טקסט המודעה"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "מודעות"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "ההקלטה נעצרה במגבלה של 2 דקות. מתמלל את מ
 msgid "Recording time"
 msgstr "זמן הקלטה"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "הקלטות"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "שמור אותיות רישיות לכותרות קצרות בלבד. הן מאטות קריאה ועלולות לשבש חיפוש תלוי-רישיות."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "לאפס"
 
@@ -18231,6 +18285,10 @@ msgstr "נשלח {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "נשלח שוב. זה עשוי לקחת דקה להגיע."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "נשלח בעבר"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "ענית: {answer}"
 msgid "You applied to {0} before."
 msgstr "כבר הגשת מועמדות ל-{0} בעבר."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "כל בקשה דורשת את אישורך לפני שמשהו נשלח"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "אפשר לנתק אותה בכל עת בהגדרות › מפתחים."
@@ -23879,6 +23941,10 @@ msgstr "הדרישות שלכם, נבדקות מול כל הצעה"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "קורות החיים שלך"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "קורות החיים והעובדות שלך"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

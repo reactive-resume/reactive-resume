@@ -1,7 +1,10 @@
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+// @vitest-environment happy-dom
+
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { authorizeAiRequest } from "./ai-consent";
+import { readSharing, resetSharing, saveSharingMode } from "./ai-sharing";
 import { confirmOperation } from "@/hooks/use-confirm";
 
 vi.mock("@/hooks/use-confirm", () => ({ confirmOperation: vi.fn() }));
@@ -28,6 +31,7 @@ const consentApi = api as unknown as Parameters<typeof authorizeAiRequest>[2];
 beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	vi.clearAllMocks();
+	localStorage.clear();
 	api.auth.currentAccount.mockResolvedValue("owner");
 	api.ai.capabilities.mockResolvedValue({ explicitNoAi: true, recipientApproval: 1 });
 	api.aiProviders.list.mockResolvedValue([provider]);
@@ -324,4 +328,105 @@ it.each(["messages.send", "attachments.create"])("rechecks the live thread bindi
 	expect(api.agent.threads.recipient).toHaveBeenCalledTimes(2);
 	expect(api.agent.threads.recipient).toHaveBeenLastCalledWith({ id: "thread" }, {});
 	expect(api.aiProviders.list).toHaveBeenCalledTimes(2);
+});
+
+describe("how often sharing asks", () => {
+	const chat = (context = {}) =>
+		authorizeAiRequest(["agent", "messages", "send"], { threadId: "thread", context }, consentApi);
+	const improve = () => authorizeAiRequest(["ai", "improve"], { line: "Fictional text" }, consentApi);
+	beforeEach(() => {
+		vi.mocked(confirmOperation).mockResolvedValue(true);
+		api.agent.threads.recipient.mockResolvedValue({ aiProviderId: provider.id });
+	});
+	it("asks once for each kind of data by default and still names the destination", async () => {
+		const first = await chat();
+		expect(await chat()).toEqual(first);
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		await improve();
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+	});
+	it("keeps asking when the person unticks the reminder choice", async () => {
+		vi.mocked(confirmOperation).mockImplementation(async (_title, options) => {
+			options.checkbox?.onCheckedChange(false);
+			return true;
+		});
+		await chat();
+		await chat();
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+	});
+	it("asks for every request in always ask, without offering to remember", async () => {
+		await chat();
+		saveSharingMode("owner", "ask");
+		await chat();
+		await chat();
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+		expect(vi.mocked(confirmOperation).mock.lastCall?.[1].checkbox).toBeUndefined();
+	});
+	it("asks once per connection in always allow, and again after a change or a reset", async () => {
+		saveSharingMode("owner", "allow");
+		await chat();
+		await improve();
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		api.aiProviders.list.mockResolvedValue([{ ...provider, recipientVersion: "recipient-b" }]);
+		await improve();
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+		resetSharing("owner", provider.id);
+		await improve();
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
+	it("asks again when web access starts sending data to another service", async () => {
+		saveSharingMode("owner", "allow");
+		await chat();
+		await chat({ web: true });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+		api.webAccess.status.mockResolvedValue({ revision: "web-2", provider: "exa", searxng: false, search: true });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
+	it.each(["first", "allow"] as const)("asks again in %s mode when a web service's address changes", async (mode) => {
+		saveSharingMode("owner", mode);
+		const status = { provider: "firecrawl", searxng: true, search: true };
+		api.webAccess.status.mockResolvedValue({ ...status, revision: "address-a" });
+		await chat({ web: true });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		api.webAccess.status.mockResolvedValue({ ...status, revision: "address-b" });
+		await chat({ web: true });
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+	});
+	it.each(["first", "allow"] as const)("asks once for each voice model in %s mode, until a reset", async (mode) => {
+		saveSharingMode("owner", mode);
+		const transcribe = (model: string) =>
+			authorizeAiRequest(["career", "voice", "transcribe"], { providerId: provider.id, model }, consentApi);
+		await transcribe("whisper-1");
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(1);
+		await transcribe("gpt-transcribe");
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(2);
+		resetSharing("owner", provider.id);
+		await transcribe("whisper-1");
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
+	it("does not remember a declined request or use another account's approval", async () => {
+		vi.mocked(confirmOperation).mockResolvedValueOnce(false);
+		await expect(chat()).rejects.toMatchObject({ name: "AbortError" });
+		expect(readSharing("owner").approvals).toEqual({});
+		await chat();
+		api.auth.currentAccount.mockResolvedValue("someone-else");
+		await chat();
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
+	it.each([
+		["a connection test", ["aiProviders", "test"], { id: provider.id }],
+		["moving a conversation", ["agent", "threads", "update"], { id: "thread", aiProviderId: provider.id }],
+		["a schedule", ["career", "saveSchedule"], { kind: "briefing", enabled: true, aiProviderId: provider.id }],
+	])("always asks before %s", async (_name, path, input) => {
+		saveSharingMode("owner", "allow");
+		await chat();
+		await authorizeAiRequest(path, input, consentApi);
+		await authorizeAiRequest(path, input, consentApi);
+		expect(confirmOperation).toHaveBeenCalledTimes(3);
+	});
 });

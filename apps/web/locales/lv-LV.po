@@ -3283,6 +3283,18 @@ msgstr "Iestata arī pamatteksta rindstarpu, pašlaik {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Parāda arī prasmju, profilu un interešu ikonas."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Vienmēr atļaut"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“Vienmēr atļaut” ir ieslēgts, tāpēc šis savienojums vairs nejautās."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Vienmēr jautāt"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Vienmēr tumšs"
@@ -3777,6 +3789,10 @@ msgstr "Jautājiet par savu meklēšanu vai iekļaujiet sasniegumu, ko vēlaties
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Jautājiet jebko par šo darbu. Konsultants izlasa sludinājumu, jūsu piezīmes un nosūtīto un redz, ka atrodaties cilnē {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Jautāt pirms sūtīšanas AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Jautāt abiem"
@@ -3838,6 +3854,10 @@ msgstr "Jautājiet vai aprakstiet izmaiņas…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Jautāja un <0>atbildēja.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Jautā vēlreiz, ja savienojums mainās"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "katru reizi prasa iemeslu"
@@ -3845,6 +3865,14 @@ msgstr "katru reizi prasa iemeslu"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Lūdz jūsu lietotāju ievadīšanas darba piemēru."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Jautā vienreiz par katru datu veidu un savienojumu un vēlreiz, ja savienojums mainās"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Jautā vienreiz par katru jaunu vai mainītu savienojumu. Grafiki un savienojuma pārbaudes joprojām jautā."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Diagrammas parādīsies šeit, kad būsiet nosūtījis 3 pieteikumus."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Čats"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "sarunas"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Vai šis piedāvājums atbilst tam, ko es vēlos?"
 msgid "Domain connected"
 msgstr "Domēns savienots"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Vairs nejautāt par {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Faila nosaukums"
 msgid "file read"
 msgstr "lasīt failu"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "faili"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Faili var būt līdz 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Somu"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Pirmā palaišana"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Tikai pirmajā reizē"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "darba sludinājumu nosacījumus savā CV"
 msgid "Posting text"
 msgstr "Sludinājuma teksts"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "sludinājumi"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Ierakstīšana apturēta, sasniedzot 2 minūšu ierobežojumu. Atšifrē
 msgid "Recording time"
 msgstr "Ieraksta laiks"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "ieraksti"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Lielos burtus izmantojiet tikai īsiem virsrakstiem. Tie palēnina lasīšanu un var traucēt reģistrjutīgu meklēšanu."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Atiestatīt"
 
@@ -18231,6 +18285,10 @@ msgstr "Nosūtīts {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Nosūtīts vēlreiz. Ierašanās var aizņemt minūti."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Nosūtīts agrāk"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Jūs atbildējāt: {answer}"
 msgid "You applied to {0} before."
 msgstr "Jūs jau iepriekš pieteicāties {0}."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Jūs apstiprināt katru pieprasījumu, pirms kaut kas tiek nosūtīts"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "To jebkurā laikā var atvienot sadaļā Iestatījumi › Izstrādātājiem."
@@ -23879,6 +23941,10 @@ msgstr "Jūsu prasības, pārbaudītas katram piedāvājumam"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "jūsu CV"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "jūsu CV un fakti"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

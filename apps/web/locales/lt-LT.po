@@ -3283,6 +3283,18 @@ msgstr "Taip pat nustato pagrindinio teksto eilučių aukštį, dabar {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Taip pat rodomos įgūdžių, profilių ir pomėgių piktogramos."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Visada leisti"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "„Visada leisti“ įjungta, todėl šis ryšys daugiau neklaus."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Visada klausti"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Visada tamsi"
@@ -3777,6 +3789,10 @@ msgstr "Klauskite apie savo paiešką arba pateikite pasiekimą, kurį norite ge
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Klauskite bet ko apie šį darbą. Konsultantas skaito skelbimą, jūsų pastabas ir tai, ką išsiuntėte, ir mato, kad esate skirtuke {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Klausti prieš siunčiant AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Paklausti abiejų"
@@ -3838,6 +3854,10 @@ msgstr "Paklauskite arba aprašykite pakeitimą…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Klausė ir <0>atsakė.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Pasikeitus ryšiui klausia iš naujo"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "kaskart prašoma nurodyti priežastį"
@@ -3845,6 +3865,14 @@ msgstr "kaskart prašoma nurodyti priežastį"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Prašo jūsų darbo su naudotojų įvedimu pavyzdžio."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Klausia vieną kartą dėl kiekvienos duomenų rūšies ir ryšio, o ryšiui pasikeitus – iš naujo"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Klausia vieną kartą dėl kiekvieno naujo ar pakeisto ryšio. Tvarkaraščiai ir ryšio testai vis tiek klausia."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Diagramos atsiras, kai išsiųsite 3 paraiškas."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Pokalbis"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "pokalbiai"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Ar šis pasiūlymas atitinka tai, ko noriu?"
 msgid "Domain connected"
 msgstr "Domenas prijungtas"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Nebeklausti dėl {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Failo pavadinimas"
 msgid "file read"
 msgstr "failo skaitymas"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "failai"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Failai gali būti iki 25 MB didelės."
@@ -8986,6 +9027,10 @@ msgstr "Suomių"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Pirmas paleidimas"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Tik pirmą kartą"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "darbo skelbimo sąlygas savo gyvenimo aprašyme"
 msgid "Posting text"
 msgstr "Darbo skelbimo tekstas"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "skelbimai"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Įrašymas sustabdytas pasiekus 2 minučių ribą. Transkribuojama, ką 
 msgid "Recording time"
 msgstr "Įrašymo laikas"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "įrašai"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Didžiąsias raides naudokite tik trumpoms antraštėms. Jos lėtina skaitymą ir gali sutrikdyti raidžių dydį skiriančią paiešką."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Atkurti"
 
@@ -18231,6 +18285,10 @@ msgstr "Išsiųsta {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Išsiųsta dar kartą. Gali užtrukti minutę, kol atvyks."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Siųsta anksčiau"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Jūs atsakėte: {answer}"
 msgid "You applied to {0} before."
 msgstr "Jūs jau anksčiau kreipėtės į {0}."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Patvirtinate kiekvieną užklausą prieš ką nors išsiunčiant"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Atjungti galite bet kada skiltyje Nustatymai › Kūrėjams."
@@ -23879,6 +23941,10 @@ msgstr "Jūsų reikalavimai, patikrinti kiekvienam pasiūlymui"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "tavo gyvenimo aprašymas"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "jūsų CV ir faktai"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

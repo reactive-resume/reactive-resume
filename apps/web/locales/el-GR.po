@@ -3283,6 +3283,18 @@ msgstr "Ορίζει επίσης το διάστιχο του κειμένου,
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Εμφανίζει επίσης τα εικονίδια για δεξιότητες, προφίλ και ενδιαφέροντα."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Να επιτρέπεται πάντα"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "Η επιλογή «Να επιτρέπεται πάντα» είναι ενεργή, οπότε αυτή η σύνδεση δεν θα ρωτήσει ξανά."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Να ρωτά πάντα"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Πάντα σκούρο"
@@ -3777,6 +3789,10 @@ msgstr "Ρωτήστε για την αναζήτησή σας ή φέρτε έ�
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Ρωτήστε οτιδήποτε για αυτή την εργασία. Ο σύμβουλος διαβάζει την αγγελία, τις σημειώσεις σας και ό,τι έχετε στείλει, και βλέπει ότι βρίσκεστε στην καρτέλα {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Ερώτηση πριν από την αποστολή στο AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Ρωτήστε και τις δύο"
@@ -3838,6 +3854,10 @@ msgstr "Ρωτήστε ή περιγράψτε μια αλλαγή…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Ρωτήθηκε και <0>απάντησε.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Ρωτά ξανά αν αλλάξει η σύνδεση"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "ζητά αιτιολογία κάθε φορά"
@@ -3845,6 +3865,14 @@ msgstr "ζητά αιτιολογία κάθε φορά"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Ζητά ένα παράδειγμα της δουλειάς σας στην αρχική εμπειρία χρήσης."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Ρωτά μία φορά για κάθε είδος δεδομένων και σύνδεση, και ξανά αν αλλάξει η σύνδεση"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Ρωτά μία φορά για κάθε νέα ή αλλαγμένη σύνδεση. Τα προγράμματα και οι δοκιμές σύνδεσης εξακολουθούν να ρωτούν."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Τα γραφήματα εμφανίζονται εδώ μόλις στ�
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Συνομιλία"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "συνομιλίες"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Πληροί αυτή η προσφορά ό,τι θέλω;"
 msgid "Domain connected"
 msgstr "Ο τομέας συνδέθηκε"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Να μη ζητηθεί ξανά για {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Όνομα αρχείου"
 msgid "file read"
 msgstr "ανάγνωση του αρχείου"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "αρχεία"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Τα αρχεία μπορούν να είναι έως 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Φινλανδικά"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Πρώτη εκτέλεση"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Μόνο την πρώτη φορά"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "όροι αγγελίας εργασίας στο βιογραφικό �
 msgid "Posting text"
 msgstr "Κείμενο αγγελίας"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "αγγελίες"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Η ηχογράφηση σταμάτησε στο όριο των 2 λε
 msgid "Recording time"
 msgstr "Χρόνος ηχογράφησης"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "εγγραφές"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Χρησιμοποιήστε τα κεφαλαία μόνο για σύντομες επικεφαλίδες. Επιβραδύνουν την ανάγνωση και μπορούν να ματαιώσουν αναζητήσεις με διάκριση πεζών-κεφαλαίων."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Επαναφορά"
 
@@ -18231,6 +18285,10 @@ msgstr "Εστάλη {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Στάλθηκε ξανά. Μπορεί να χρειαστεί ένα λεπτό για να φτάσει."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Στάλθηκε παλιότερα"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Απάντησες: {answer}"
 msgid "You applied to {0} before."
 msgstr "Έχετε κάνει αίτηση στην {0} στο παρελθόν."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Εγκρίνετε κάθε αίτημα πριν σταλεί οτιδήποτε"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Μπορείτε να την αποσυνδέσετε οποιαδήποτε στιγμή στις Ρυθμίσεις › Για προγραμματιστές."
@@ -23879,6 +23941,10 @@ msgstr "Οι απαιτήσεις σας, ελεγμένες για κάθε π�
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "το βιογραφικό σας"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "το βιογραφικό και τα στοιχεία σας"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

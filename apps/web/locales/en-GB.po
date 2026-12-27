@@ -3283,6 +3283,18 @@ msgstr "Also sets body line height, now {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Also shows the icons on skills, profiles and interests."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Always allow"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "Always allow is on, so this connection won't ask again."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Always ask"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Always dark"
@@ -3777,6 +3789,10 @@ msgstr "Ask about your search, or bring an accomplishment you want to explain be
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Ask before sending to AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Ask both"
@@ -3838,6 +3854,10 @@ msgstr "Ask, or describe a change…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Asked and <0>answered.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Asks again if the connection changes"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "asks for a reason each time"
@@ -3845,6 +3865,14 @@ msgstr "asks for a reason each time"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Asks for an example of your onboarding work."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Asks once for each kind of data and connection, and again if the connection changes"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Asks once for each new or changed connection. Schedules and connection tests still ask."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Charts appear here once you've sent 3 applications."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "chats"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Does this offer meet what I want?"
 msgid "Domain connected"
 msgstr "Domain connected"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Don't ask again for {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "File name"
 msgid "file read"
 msgstr "file read"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "files"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Files can be up to 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Finnish"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "First run"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "First time only"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "Posting terms in your resume"
 msgid "Posting text"
 msgstr "Posting text"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "postings"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Recording stopped at the 2-minute limit. Transcribing what you said."
 msgid "Recording time"
 msgstr "Recording time"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "recordings"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Reserve capitals for short headings. They slow reading and can defeat case-sensitive search."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Reset"
 
@@ -18231,6 +18285,10 @@ msgstr "Sent {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Sent again. It can take a minute to arrive."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Sent before"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "You answered: {answer}"
 msgid "You applied to {0} before."
 msgstr "You applied to {0} before."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "You approve every request before anything is sent"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "You can disconnect it any time in Settings › Developer."
@@ -23879,6 +23941,10 @@ msgstr "Your requirements, checked for each offer"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "your resume"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "your CV and facts"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

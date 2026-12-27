@@ -3283,6 +3283,18 @@ msgstr "Cũng đặt chiều cao dòng của nội dung, hiện là {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Cũng hiển thị các biểu tượng về kỹ năng, hồ sơ và sở thích."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Luôn cho phép"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“Luôn cho phép” đang bật nên kết nối này sẽ không hỏi lại."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Luôn hỏi"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Luôn tối"
@@ -3777,6 +3789,10 @@ msgstr "Hỏi về quá trình tìm việc của bạn, hoặc đưa ra một th
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Hỏi bất cứ điều gì về công việc này. Cố vấn đọc tin tuyển dụng, ghi chú của bạn và những gì bạn đã gửi, và biết bạn đang ở thẻ {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Hỏi trước khi gửi đến AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Hỏi cả hai"
@@ -3838,6 +3854,10 @@ msgstr "Hỏi hoặc mô tả một sự thay đổi…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Đã hỏi và <0>đã trả lời.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Hỏi lại nếu kết nối thay đổi"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "hỏi lý do mỗi lần"
@@ -3845,6 +3865,14 @@ msgstr "hỏi lý do mỗi lần"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Muốn xem một ví dụ về công việc onboarding của bạn."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Hỏi một lần cho mỗi loại dữ liệu và kết nối, và hỏi lại nếu kết nối thay đổi"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Hỏi một lần cho mỗi kết nối mới hoặc đã thay đổi. Lịch và kiểm tra kết nối vẫn hỏi."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Biểu đồ sẽ hiện ở đây khi bạn đã gửi 3 hồ sơ ứng
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Trò chuyện"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "cuộc trò chuyện"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Lời đề nghị này có đáp ứng mong muốn của tôi không?"
 msgid "Domain connected"
 msgstr "Đã kết nối tên miền"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Không hỏi lại cho {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Tên tập tin"
 msgid "file read"
 msgstr "đọc tập tin"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "tệp"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Tệp có thể lớn tối đa 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Tiếng Phần Lan"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Lần chạy đầu tiên"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Chỉ lần đầu"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "điều khoản đăng tuyển trong sơ yếu lý lịch của bạn"
 msgid "Posting text"
 msgstr "Nội dung tin tuyển dụng"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "tin tuyển dụng"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Đã dừng ghi âm khi đạt giới hạn 2 phút. Đang chép lời n
 msgid "Recording time"
 msgstr "Thời gian ghi âm"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "bản ghi"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Chỉ dùng chữ hoa cho các tiêu đề ngắn. Chữ hoa làm chậm việc đọc và có thể khiến tìm kiếm phân biệt hoa thường thất bại."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Đặt lại"
 
@@ -18231,6 +18285,10 @@ msgstr "Đã gửi {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Đã gửi lại. Có thể mất một phút để đến nơi."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Đã gửi trước đây"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Bạn đã trả lời: {answer}"
 msgid "You applied to {0} before."
 msgstr "Bạn đã từng ứng tuyển vào {0}."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Bạn phê duyệt từng yêu cầu trước khi bất cứ thứ gì được gửi đi"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Bạn có thể ngắt kết nối bất cứ lúc nào trong Cài đặt › Nhà phát triển."
@@ -23879,6 +23941,10 @@ msgstr "Yêu cầu của bạn, được kiểm tra cho từng lời đề ngh�
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "sơ yếu lý lịch của bạn"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "CV và thông tin của bạn"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

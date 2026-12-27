@@ -3283,6 +3283,18 @@ msgstr "Nastaví také výšku řádku těla textu, nyní {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Také zobrazuje ikony dovedností, profilů a zájmů."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Vždy povolit"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "Volba „Vždy povolit“ je zapnutá, takže se toto připojení už nebude ptát."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Vždy se zeptat"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Vždy tmavý"
@@ -3777,6 +3789,10 @@ msgstr "Ptejte se na svá hledání, nebo zadejte úspěch, který chcete lépe 
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Ptejte se na cokoliv ohledně této práce. Kouč čte nabídku práce, vaše poznámky i to, co jste odeslali, a vidí, že jste na kartě {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Zeptat se před odesláním do AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Zeptat se obou"
@@ -3838,6 +3854,10 @@ msgstr "Zeptejte se nebo popište změnu…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Dotaz a <0>odpovězeno.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Při změně připojení se zeptá znovu"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "pokaždé se zeptá na důvod"
@@ -3845,6 +3865,14 @@ msgstr "pokaždé se zeptá na důvod"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Chtějí ukázku vaší práce na onboardingu."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Zeptá se jednou pro každý druh dat a připojení a znovu při změně připojení"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Zeptá se jednou pro každé nové nebo změněné připojení. Plány a testy připojení se ptají i nadále."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Grafy se zde zobrazí, jakmile odešlete 3 žádosti."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "konverzace"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Splňuje tato nabídka to, co chci?"
 msgid "Domain connected"
 msgstr "Doména připojena"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Znovu se neptat pro {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Název souboru"
 msgid "file read"
 msgstr "soubor přečten"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "soubory"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Soubory mohou mít až 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Finština"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "První spuštění"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Jen poprvé"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "Výrazy z inzerátu ve vašem životopise"
 msgid "Posting text"
 msgstr "Text inzerátu"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "inzeráty"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Nahrávání se zastavilo na limitu 2 minut. Přepisuje se, co jste řek
 msgid "Recording time"
 msgstr "Doba nahrávání"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "nahrávky"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Vyhraďte velká písmena pro krátké nadpisy. Zpomalují čtení a mohou zmařit vyhledávání rozlišující velikost písmen."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Obnovit výchozí"
 
@@ -18231,6 +18285,10 @@ msgstr "Odesláno {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Odesláno znovu. Může to minutu trvat, než dorazí."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Dříve odesláno"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Odpověděli jste: {answer}"
 msgid "You applied to {0} before."
 msgstr "Do {0} jste se už ucházeli."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Každý požadavek schválíte, než se cokoli odešle"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Kdykoli ji můžete odpojit v Nastavení › Pro vývojáře."
@@ -23879,6 +23941,10 @@ msgstr "Vaše požadavky, ověřené u každé nabídky"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "váš životopis"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "váš životopis a údaje"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

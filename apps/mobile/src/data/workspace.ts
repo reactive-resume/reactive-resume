@@ -6,7 +6,7 @@ import { usePlatformActions } from "./actions";
 import { markApplied } from "./applied";
 import { zonedParts, now } from "./clock";
 import { useApplicationTimeZone } from "./collections";
-import { ensureApproved, type Connection } from "./consent";
+import { ensureApproved, SharingDeclinedError, type Connection } from "./consent";
 import { isFake, screenTexts } from "./fixtures";
 import { closeApplication, reopenApplication } from "./lifecycle";
 import { activeDataScope, assertDataScope } from "./scope";
@@ -32,7 +32,9 @@ export async function uploadPracticeAudio(
 	const scope = activeDataScope();
 	const file = new File(input.uri);
 	validatePracticeAudio(file.size, input.mediaType);
-	if (!(await ensureApproved("audio", input.connection))) throw new Error(t`Audio sharing was not approved.`);
+	// The upload itself asks, naming its voice model; the storyboard sends nothing, so it asks here.
+	if (isFake() && !(await ensureApproved("audio", input.connection)))
+		throw new SharingDeclinedError(t`Audio sharing was not approved.`);
 	assertDataScope(scope);
 	signal.throwIfAborted();
 	if (isFake()) return { id: "practice-transcript", text: screenTexts("W4-Practice")[1] ?? "" };

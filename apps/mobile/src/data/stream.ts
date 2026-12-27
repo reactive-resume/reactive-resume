@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { dataClient } from "./client";
+import { isSharingDeclined } from "./consent";
 import { fakeReplyStream } from "./fixture-stream";
 import { useDataBackend } from "./provider";
 import { assertDataScope } from "./scope";
@@ -137,7 +138,7 @@ export function useAssistantStream(threadId: string) {
 			try {
 				await consume(!input);
 			} catch (failure) {
-				if (signal.aborted) throw failure;
+				if (signal.aborted || isSharingDeclined(failure)) throw failure;
 				assertDataScope(scope);
 				setStatus("reconnecting");
 				nextView = emptyStream();
@@ -150,8 +151,9 @@ export function useAssistantStream(threadId: string) {
 			}
 		} catch (failure) {
 			if (active.current === flight) {
-				setError(failure);
-				setStatus(signal.aborted ? "stopped" : "error");
+				const declined = isSharingDeclined(failure);
+				setError(declined ? undefined : failure);
+				setStatus(signal.aborted ? "stopped" : declined ? "idle" : "error");
 			}
 			if (!signal.aborted) throw failure;
 		} finally {

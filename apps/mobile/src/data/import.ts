@@ -16,7 +16,7 @@ import {
 } from "@reactive-resume/import/review";
 import { isQueueBundle, restoreQueued, type QueueBundle } from "./backup";
 import { dataClient } from "./client";
-import { ensureApproved, type Connection } from "./consent";
+import { ensureApproved, isSharingDeclined, type Connection } from "./consent";
 import { isFake } from "./fixtures";
 import { activeDataScope, assertDataScope } from "./scope";
 import { rest, client } from "@/api/client";
@@ -183,6 +183,7 @@ export async function readImportFile(file: DocumentPickerAsset, options: ImportO
 		};
 	} catch (cause) {
 		if (cause instanceof DocumentImportError) throw cause;
+		if (isSharingDeclined(cause)) throw new DocumentImportError("consent", file, { cause });
 		throw new DocumentImportError(signal.aborted ? "canceled" : "invalid", file, { cause });
 	}
 }

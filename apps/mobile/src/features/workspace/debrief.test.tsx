@@ -21,6 +21,7 @@ jest.mock("@/data", () => ({
 	useDataActions: () => ({ write: jest.fn() }),
 	providerConnection: () => ({ id: "provider" }),
 	ensureApproved: async () => true,
+	isSharingDeclined: () => false,
 }));
 jest.mock("@/ui", () => {
 	const { View, Text } = require("react-native");

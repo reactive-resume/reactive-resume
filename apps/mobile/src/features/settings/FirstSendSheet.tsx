@@ -37,6 +37,7 @@ export function FirstSendSheet() {
 	const kind: DataKind = request?.kind ?? (isDataKind(params.kind) ? params.kind : "chat");
 	const id = request?.connection.id ?? params.connection;
 	const provider = providers.data?.find((p) => p.id === id) ?? providers.data?.find((p) => p.isDefault);
+	const mode = request?.mode ?? "first";
 	const [remember, setRemember] = useState(true);
 	// The answer goes once the sheet has closed: a send that asks for its next kind at once opens a new sheet, which
 	// this one's close must not pop (it did, and declined that kind).
@@ -98,18 +99,25 @@ export function FirstSendSheet() {
 					value={t`${providerName(provider?.provider ?? request?.connection.provider ?? "")} may charge your account for this`}
 				/>
 			</View>
-			<View style={{ marginTop: 4 }}>
-				<ListRow
-					title={t`Don't ask again for ${kindNoun(kind)}`}
-					secondary={t`Asks again if the connection changes`}
-					leading={<Checkbox value={remember} saves={false} interactive={false} />}
-					top
-					last
-					accessibilityRole="checkbox"
-					accessibilityState={{ checked: remember }}
-					onPress={() => setRemember((v) => !v)}
-				/>
-			</View>
+			{mode === "allow" ? (
+				<Text variant="small" color="ink3" style={{ paddingHorizontal: 24, paddingTop: 8 }}>
+					{t`Always allow is on, so this connection won't ask again.`}
+				</Text>
+			) : null}
+			{mode === "first" ? (
+				<View style={{ marginTop: 4 }}>
+					<ListRow
+						title={t`Don't ask again for ${kindNoun(kind)}`}
+						secondary={t`Asks again if the connection changes`}
+						leading={<Checkbox value={remember} saves={false} interactive={false} />}
+						top
+						last
+						accessibilityRole="checkbox"
+						accessibilityState={{ checked: remember }}
+						onPress={() => setRemember((v) => !v)}
+					/>
+				</View>
+			) : null}
 		</SheetScreen>
 	);
 }

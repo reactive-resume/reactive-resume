@@ -3283,6 +3283,18 @@ msgstr "Gövde satır yüksekliğini de ayarlar, şu an {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Ayrıca becerilere, profillere ve ilgi alanlarına ilişkin simgeleri de gösterir."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Her zaman izin ver"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“Her zaman izin ver” açık, bu yüzden bu bağlantı yeniden sormayacak."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Her zaman sor"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Her zaman koyu"
@@ -3777,6 +3789,10 @@ msgstr "Aramanız hakkında sorun ya da daha iyi anlatmak istediğiniz bir başa
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Bu iş hakkında her şeyi sorun. Koç, ilanı notlarınızı ve gönderdiklerinizi okur; {tabName} sekmesinde olduğunuzu da görebilir."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Yapay zekaya göndermeden önce sor"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "İkisine de sor"
@@ -3838,6 +3854,10 @@ msgstr "Bir değişikliği sorun veya açıklayın…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Soruldu ve <0>yanıtlandı.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Bağlantı değişirse yeniden sorar"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "her seferinde bir neden sorar"
@@ -3845,6 +3865,14 @@ msgstr "her seferinde bir neden sorar"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Onboarding çalışmanızdan bir örnek istiyor."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Her veri türü ve bağlantı için bir kez, bağlantı değişirse yeniden sorar"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Her yeni veya değişen bağlantı için bir kez sorar. Zamanlamalar ve bağlantı testleri yine de sorar."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "3 başvuru gönderdiğinizde grafikler burada görünür."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Sohbet"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "sohbetler"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Bu teklif istediklerimi karşılıyor mu?"
 msgid "Domain connected"
 msgstr "Alan adı bağlandı"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0} için tekrar sorma"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Dosya adı"
 msgid "file read"
 msgstr "dosya okuma"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "dosyalar"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Dosyalar en fazla 25 MB olabilir."
@@ -8986,6 +9027,10 @@ msgstr "Fince"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "İlk çalıştırma"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Yalnızca ilk seferde"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "Özgeçmişinizdeki iş ilanı şartları"
 msgid "Posting text"
 msgstr "İlan metni"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "ilanlar"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Kayıt 2 dakikalık sınırda durdu. Söyledikleriniz yazıya dökülüy
 msgid "Recording time"
 msgstr "Kayıt süresi"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "kayıtlar"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Büyük harfleri kısa başlıklar için saklayın. Okumayı yavaşlatır ve büyük/küçük harfe duyarlı aramayı engelleyebilir."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -18231,6 +18285,10 @@ msgstr "Gönderildi: {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Yeniden gönderildi. Varması bir dakika sürebilir."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Daha önce gönderildi"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Cevap verdiniz: {answer}"
 msgid "You applied to {0} before."
 msgstr "{0} şirketine daha önce başvurdunuz."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Herhangi bir şey gönderilmeden önce her isteği siz onaylarsınız"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "İstediğiniz zaman Ayarlar › Geliştirici'den bağlantısını kesebilirsiniz."
@@ -23879,6 +23941,10 @@ msgstr "Gereksinimleriniz, her teklif için kontrol edildi"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "özgeçmişin"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "özgeçmişiniz ve bilgileriniz"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

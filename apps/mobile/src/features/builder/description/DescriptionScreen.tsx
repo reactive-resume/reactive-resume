@@ -19,7 +19,7 @@ import {
 	improveLine,
 } from "./improve";
 import { type Line, parseLines, serializeLines, toggleWrap } from "./lines";
-import { resumeFieldFocus, useAIProviders, useResumeStore } from "@/data";
+import { isSharingDeclined, resumeFieldFocus, useAIProviders, useResumeStore } from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Button,
@@ -142,7 +142,7 @@ export function DescriptionScreen() {
 				router.push("/settings/ai/providers/new");
 				return;
 			}
-			if (error instanceof NotApprovedError) {
+			if (error instanceof NotApprovedError || isSharingDeclined(error)) {
 				setAsk({ status: "idle" });
 				return;
 			}

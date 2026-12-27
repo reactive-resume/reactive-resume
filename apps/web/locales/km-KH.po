@@ -3283,6 +3283,18 @@ msgstr "ក៏កំណត់កម្ពស់បន្ទាត់តួអត
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "ក៏បង្ហាញរូបតំណាងលើជំនាញ ទម្រង់ និងចំណាប់អារម្មណ៍ផងដែរ។"
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "អនុញ្ញាតជានិច្ច"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "«អនុញ្ញាតជានិច្ច» ត្រូវបានបើក ដូច្នេះការតភ្ជាប់នេះនឹងមិនសួរម្តងទៀតទេ។"
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "សួរជានិច្ច"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "ងងឹតជានិច្ច"
@@ -3777,6 +3789,10 @@ msgstr "សួរអំពីការស្វែងរកការងាររ
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "សួរអ្វីក៏បានអំពីការងារនេះ។ គ្រូបង្វឹកអានប្រកាសការងារ កំណត់ចំណាំរបស់អ្នក និងអ្វីដែលអ្នកបានផ្ញើ ហើយអាចមើលឃើញថាអ្នកកំពុងនៅផ្ទាំង {tabName}។"
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "សួរមុនពេលផ្ញើទៅ AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "សួរទាំងពីរ"
@@ -3838,6 +3854,10 @@ msgstr "សួរ ឬពណ៌នាអំពីការផ្លាស់ប�
 msgid "Asked and <0>answered.</0>"
 msgstr "បានសួរ និង<0>បានឆ្លើយ។</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "សួរម្តងទៀតបើការតភ្ជាប់ប្តូរ"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "សួររកហេតុផលរាល់ពេល"
@@ -3845,6 +3865,14 @@ msgstr "សួររកហេតុផលរាល់ពេល"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "សុំឧទាហរណ៍នៃការងារណែនាំអ្នកប្រើថ្មីរបស់អ្នក។"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "សួរម្តងសម្រាប់ប្រភេទទិន្នន័យ និងការតភ្ជាប់នីមួយៗ ហើយសួរម្តងទៀតបើការតភ្ជាប់ប្តូរ"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "សួរម្តងសម្រាប់ការតភ្ជាប់ថ្មី ឬដែលបានប្តូរនីមួយៗ។ កាលវិភាគ និងការសាកល្បងការតភ្ជាប់នៅតែសួរ។"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "តារាងក្រាហ្វបង្ហាញនៅទីនេ
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "ជជែក"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "ការជជែក"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "តើការផ្តល់ការងារនេះត្រូវ
 msgid "Domain connected"
 msgstr "បានភ្ជាប់ដែន"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "កុំសួរម្តងទៀតសម្រាប់ {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "ឈ្មោះឯកសារ"
 msgid "file read"
 msgstr "ឯកសារអាន"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "ឯកសារ"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "ឯកសារអាចមានទំហំរហូតដល់ 25 MB។"
@@ -8986,6 +9027,10 @@ msgstr "Finnish"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "ដំណើរការលើកដំបូង"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "តែលើកដំបូងប៉ុណ្ណោះ"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "លក្ខខណ្ឌប្រកាសការងារនៅក្
 msgid "Posting text"
 msgstr "អត្ថបទការប្រកាសការងារ"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "ប្រកាស"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "ការថតបានឈប់នៅដែនកំណត់ 2 នា
 msgid "Recording time"
 msgstr "រយៈពេលថត"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "សំឡេងថត"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "ទុកអក្សរធំសម្រាប់ចំណងជើងខ្លីៗប៉ុណ្ណោះ។ វាធ្វើឱ្យអានយឺត ហើយអាចធ្វើឱ្យការស្វែងរកប្រកាន់អក្សរតូចធំបរាជ័យ។"
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "កំណត់ឡើងវិញ"
 
@@ -18231,6 +18285,10 @@ msgstr "បានផ្ញើ {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "បានផ្ញើម្ដងទៀត។ វាអាចចំណាយពេលមួយនាទីដើម្បីមកដល់។"
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "បានផ្ញើពីមុន"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "អ្នកបានឆ្លើយ៖ {answer}"
 msgid "You applied to {0} before."
 msgstr "អ្នកធ្លាប់ដាក់ពាក្យទៅ {0} ពីមុន។"
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "អ្នកអនុម័តសំណើនីមួយៗ មុនពេលអ្វីមួយត្រូវបានផ្ញើ"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "អ្នកអាចផ្ដាច់វាបានគ្រប់ពេលក្នុង ការកំណត់ › អ្នកអភិវឌ្ឍន៍។"
@@ -23879,6 +23941,10 @@ msgstr "លក្ខខណ្ឌតម្រូវរបស់អ្នក ព�
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "ប្រវត្តិរូបសង្ខេបរបស់អ្នក។"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "ប្រវត្តិរូបនិងការពិតអ្នក"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

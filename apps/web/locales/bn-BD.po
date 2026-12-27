@@ -3283,6 +3283,18 @@ msgstr "মূল লেখার লাইনের উচ্চতাও স�
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "এছাড়াও দক্ষতা, প্রোফাইল এবং আগ্রহের আইকন দেখায়।"
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "সবসময় অনুমতি দিন"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“সবসময় অনুমতি দিন” চালু আছে, তাই এই সংযোগ আর জিজ্ঞেস করবে না।"
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "সবসময় জিজ্ঞাসা করবে"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "সবসময় ডার্ক"
@@ -3777,6 +3789,10 @@ msgstr "আপনার অনুসন্ধান নিয়ে জিজ্
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "এই চাকরি নিয়ে যেকোনো কিছু জিজ্ঞাসা করুন। কোচ বিজ্ঞপ্তি, আপনার নোট ও আপনি যা পাঠিয়েছেন তা পড়তে পারে, এবং দেখতে পারে আপনি {tabName} ট্যাবে আছেন।"
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "AI-তে পাঠানোর আগে জিজ্ঞাসা করবে"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "দুই কোম্পানিকেই জিজ্ঞাসা করুন"
@@ -3838,6 +3854,10 @@ msgstr "জিজ্ঞাসা করুন, বা একটি পরিব�
 msgid "Asked and <0>answered.</0>"
 msgstr "জিজ্ঞাসা করা হয়েছে এবং <0>উত্তর দেওয়া হয়েছে।</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "সংযোগ বদলালে আবার জিজ্ঞেস করে"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "প্রতিবার কারণ জিজ্ঞাসা করে"
@@ -3845,6 +3865,14 @@ msgstr "প্রতিবার কারণ জিজ্ঞাসা করে
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "আপনার অনবোর্ডিং কাজের একটি উদাহরণ চেয়েছে।"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "প্রতিটি ধরনের ডেটা ও সংযোগের জন্য একবার জিজ্ঞেস করে, সংযোগ বদলালে আবার করে"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "প্রতিটি নতুন বা পরিবর্তিত সংযোগের জন্য একবার জিজ্ঞেস করে। সময়সূচি ও সংযোগ পরীক্ষা তবুও জিজ্ঞেস করে।"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "৩টি আবেদন পাঠানোর পর এখানে �
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "চ্যাট"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "আলাপ"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "এই অফারটি কি আমি যা চাই তা প�
 msgid "Domain connected"
 msgstr "ডোমেইন সংযুক্ত হয়েছে"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "{0}-এর জন্য আর জিজ্ঞেস করবেন না"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "ফাইলের নাম"
 msgid "file read"
 msgstr "ফাইল পড়া"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "ফাইল"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "ফাইল সর্বোচ্চ 25 MB হতে পারে।"
@@ -8986,6 +9027,10 @@ msgstr "ফিনিশ"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "প্রথমবার চালানো"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "শুধু প্রথমবার"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "আপনার জীবনবৃত্তান্তে চাকর�
 msgid "Posting text"
 msgstr "চাকরির বিজ্ঞপ্তির লেখা"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "বিজ্ঞপ্তি"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "২ মিনিটের সীমায় রেকর্ডিং �
 msgid "Recording time"
 msgstr "রেকর্ডিংয়ের সময়"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "রেকর্ডিং"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "সংক্ষিপ্ত শিরোনামের জন্য বড় হাতের অক্ষর সংরক্ষণ রাখুন। এগুলো পড়া ধীর করে দেয় এবং কেস-সংবেদনশীল সার্চ ব্যর্থ করতে পারে।"
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "রিসেট"
 
@@ -18231,6 +18285,10 @@ msgstr "পাঠানো হয়েছে {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "আবার পাঠানো হয়েছে। পৌঁছাতে এক মিনিট সময় লাগতে পারে।"
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "আগে পাঠানো"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "আপনি উত্তর দিয়েছেন: {answer}"
 msgid "You applied to {0} before."
 msgstr "আপনি আগে {0}-এ আবেদন করেছিলেন।"
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "কিছু পাঠানোর আগে প্রতিটি অনুরোধ আপনি অনুমোদন করেন"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "আপনি যেকোনো সময় সেটিংস › ডেভেলপার থেকে এটি বিচ্ছিন্ন করতে পারেন।"
@@ -23879,6 +23941,10 @@ msgstr "আপনার শর্ত, প্রতিটি অফারের �
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "আপনার জীবনবৃত্তান্ত"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "জীবনবৃত্তান্ত ও তথ্য"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

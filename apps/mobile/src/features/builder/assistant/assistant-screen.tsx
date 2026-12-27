@@ -6,6 +6,7 @@ import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useDocumentId } from "../share/document";
 import {
 	ensureApproved,
+	isSharingDeclined,
 	providerConnection,
 	setFakeStreamDelay,
 	setFakeStreamFailure,
@@ -132,9 +133,13 @@ export function AssistantScreen() {
 				message: { id: `${Date.now()}`, role: "user", parts: [{ type: "text", text }] },
 				context: { document: resume, posting },
 			})
-			.catch(() => {
+			.catch((failure: unknown) => {
 				// The message goes back in the composer: it is kept.
 				setMessage((current) => current || text);
+				if (isSharingDeclined(failure)) {
+					setSent((list) => list.slice(0, -1));
+					return;
+				}
 				setFailed(true);
 				haptic("error");
 			})

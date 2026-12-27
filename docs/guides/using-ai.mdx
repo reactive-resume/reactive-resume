@@ -50,7 +50,7 @@ After your first successful connection in settings, **AI is ready** offers five 
 - **New cover letter**: open letter creation, with an optional resume.
 - **Ask the coach**: open the Career coach.
 
-If you have no resumes or applications yet, the pickers offer to create a resume or save a job. Opening a next step does not generate text or send your documents to AI. Each AI action still asks for approval before sending. You can dismiss these suggestions; adding another working connection does not show them again. Setup opened from an editing or coaching task keeps you in that task.
+If you have no resumes or applications yet, the pickers offer to create a resume or save a job. Opening a next step does not generate text or send your documents to AI. AI actions still ask for approval before sending, [as often as you choose](#choose-how-often-it-asks). You can dismiss these suggestions; adding another working connection does not show them again. Setup opened from an editing or coaching task keeps you in that task.
 
 <Frame caption="Choose what to do after connecting your first AI provider">
   <img
@@ -260,7 +260,7 @@ Self-hosted instances encrypt keys with the `ENCRYPTION_SECRET` environment vari
 
 ## What is sent to your provider
 
-Requests go from the Reactive Resume server to the provider you chose, using your key. Each interactive action asks you to approve its provider, model and data before sending. Canceling keeps the task available. Changes to the destination while approval is open require another approval. Scheduled requests run only after you enable the schedule. Each action explains its inputs and connection:
+Requests go from the Reactive Resume server to the provider you chose, using your key. Before data goes to a connection for the first time, a dialog names its provider, model and data and asks you to approve. [You choose how often it asks](#choose-how-often-it-asks). Canceling keeps the task available. Changes to the destination while approval is open require another approval. Scheduled requests run only after you enable the schedule. Each action explains its inputs and connection:
 
 | Feature                      | What is sent                                                                                                                                                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -295,6 +295,20 @@ If web research fails in Coach or the document assistant, the message names a re
 </Frame>
 
 Your provider handles that data under its own terms and privacy policy. Reactive Resume keeps assistant conversations and their attachments in your account until you delete the conversation.
+
+### Choose how often it asks
+
+Open **Settings → AI → Ask before sending to AI** on the website, or **Settings → AI and developer → Ask before sending to AI** in the mobile app:
+
+- **First time only** (the default) asks once for each kind of data and connection. Kinds are chats, files, recordings, postings, and your resume and facts. To be asked again next time, clear **Don't ask again** in the dialog.
+- **Always ask** asks before every request.
+- **Always allow** asks once for each connection, then sends every kind of data to it without asking.
+
+Whatever you choose, you're asked again when the connection's key, model or address changes. Requests that use web access, such as web research or reading a posting link, also ask once for the web service, and again when its key, address or test result changes. Recording or reading aloud asks once for each voice model. Turning on a schedule, testing a connection, moving a conversation to another connection and web searches that use no AI connection always ask.
+
+To take back an approval, select **Reset** beside the connection in the same settings. It applies to later requests; data already sent can't be recalled. The setting and approvals are kept for your account in this browser or on this phone, so set them on each device you use.
+
+This is separate from **Remember facts from my messages**, which controls what the coach saves to Knowledge.
 
 ## Related guides
 

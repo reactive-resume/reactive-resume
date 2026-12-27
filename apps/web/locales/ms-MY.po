@@ -3283,6 +3283,18 @@ msgstr "Juga menetapkan ketinggian baris badan, kini {0}"
 msgid "Also shows the icons on skills, profiles and interests."
 msgstr "Juga menunjukkan ikon pada kemahiran, profil dan minat."
 
+#: src/features/settings/ai/page.tsx
+msgid "Always allow"
+msgstr "Sentiasa benarkan"
+
+#: src/libs/orpc/ai-consent.ts
+msgid "Always allow is on, so this connection won't ask again."
+msgstr "“Sentiasa benarkan” dihidupkan, jadi sambungan ini tidak akan bertanya lagi."
+
+#: src/features/settings/ai/page.tsx
+msgid "Always ask"
+msgstr "Sentiasa tanya"
+
 #: src/features/settings/preferences.tsx
 msgid "Always dark"
 msgstr "Sentiasa gelap"
@@ -3777,6 +3789,10 @@ msgstr "Tanya tentang carian anda, atau bawa satu pencapaian yang anda mahu jela
 msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
 msgstr "Tanya apa-apa tentang kerja ini. Jurulatih membaca siaran itu, nota anda dan apa yang anda hantar, serta boleh melihat anda berada pada tab {tabName}."
 
+#: src/features/settings/ai/page.tsx
+msgid "Ask before sending to AI"
+msgstr "Tanya sebelum menghantar kepada AI"
+
 #: src/features/career/offers.tsx
 msgid "Ask both"
 msgstr "Tanya kedua-duanya"
@@ -3838,6 +3854,10 @@ msgstr "Tanya atau huraikan perubahan…"
 msgid "Asked and <0>answered.</0>"
 msgstr "Ditanya dan <0>dijawab.</0>"
 
+#: src/libs/orpc/ai-consent.ts
+msgid "Asks again if the connection changes"
+msgstr "Meminta semula jika sambungan berubah"
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "asks for a reason each time"
 msgstr "meminta sebab setiap kali"
@@ -3845,6 +3865,14 @@ msgstr "meminta sebab setiap kali"
 #: src/features/homepage/prepare.tsx
 msgid "Asks for an example of your onboarding work."
 msgstr "Meminta contoh kerja orientasi pengguna anda."
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each kind of data and connection, and again if the connection changes"
+msgstr "Bertanya sekali untuk setiap jenis data dan sambungan, dan sekali lagi jika sambungan berubah"
+
+#: src/features/settings/ai/page.tsx
+msgid "Asks once for each new or changed connection. Schedules and connection tests still ask."
+msgstr "Bertanya sekali untuk setiap sambungan baharu atau yang berubah. Jadual dan ujian sambungan masih bertanya."
 
 #: src/features/career/workspace/messages.tsx
 msgid "Asks you to confirm the answers and documents, then records them as sent and moves it."
@@ -4751,6 +4779,10 @@ msgstr "Carta muncul di sini selepas anda menghantar 3 permohonan."
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Chat"
 msgstr "Sembang"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "chats"
+msgstr "perbualan"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7683,6 +7715,11 @@ msgstr "Adakah tawaran ini memenuhi apa yang saya mahu?"
 msgid "Domain connected"
 msgstr "Domain bersambung"
 
+#. placeholder {0}: dataKindNoun(request.kind)
+#: src/libs/orpc/ai-consent.ts
+msgid "Don't ask again for {0}"
+msgstr "Jangan tanya lagi untuk {0}"
+
 #. placeholder {0}: chip.label
 #: src/features/assistant/conversation.tsx
 msgid "Don't send {0}"
@@ -8901,6 +8938,10 @@ msgstr "Nama fail"
 msgid "file read"
 msgstr "fail dibaca"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "files"
+msgstr "fail"
+
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
 msgstr "Fail boleh sehingga 25 MB."
@@ -8986,6 +9027,10 @@ msgstr "Finland"
 #: src/features/career/schedule-sheet.tsx
 msgid "First run"
 msgstr "Larian pertama"
+
+#: src/features/settings/ai/page.tsx
+msgid "First time only"
+msgstr "Kali pertama sahaja"
 
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -15067,6 +15112,10 @@ msgstr "syarat penyiaran kerja dalam resume anda"
 msgid "Posting text"
 msgstr "Teks siaran kerja"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "postings"
+msgstr "iklan jawatan"
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -16028,6 +16077,10 @@ msgstr "Rakaman berhenti pada had 2 minit. Mentranskripsi apa yang anda katakan.
 msgid "Recording time"
 msgstr "Masa rakaman"
 
+#: src/libs/orpc/ai-sharing.ts
+msgid "recordings"
+msgstr "rakaman"
+
 #. placeholder {0}: [ ...(confirmedAnswers ? [plural(confirmedAnswers, { one: "# written answer", other: "# written answers" })] : []), ...confirmedDocuments, ].join(", ")
 #: src/features/career/workspace/messages.tsx
 msgid "Records {0} as sent, and moves this application. You submit on the employer's site yourself."
@@ -16641,6 +16694,7 @@ msgid "Reserve capitals for short headings. They slow reading and can defeat cas
 msgstr "Simpan huruf besar untuk tajuk pendek sahaja. Ia melambatkan pembacaan dan boleh menggagalkan carian sensitif huruf besar/kecil."
 
 #: src/features/resume/editor/write/section-view.tsx
+#: src/features/settings/ai/page.tsx
 msgid "Reset"
 msgstr "Tetapkan semula"
 
@@ -18231,6 +18285,10 @@ msgstr "Dihantar {date}"
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Dihantar semula. Ia mungkin mengambil seminit untuk tiba."
+
+#: src/features/settings/ai/page.tsx
+msgid "Sent before"
+msgstr "Pernah dihantar"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23482,6 +23540,10 @@ msgstr "Anda menjawab: {answer}"
 msgid "You applied to {0} before."
 msgstr "Anda telah memohon ke {0} sebelum ini."
 
+#: src/features/settings/ai/page.tsx
+msgid "You approve every request before anything is sent"
+msgstr "Anda meluluskan setiap permintaan sebelum apa-apa dihantar"
+
 #: src/features/auth/pages/consent.tsx
 msgid "You can disconnect it anytime in Settings › Developer."
 msgstr "Anda boleh memutuskan sambungannya bila-bila masa dalam Tetapan › Pembangun."
@@ -23879,6 +23941,10 @@ msgstr "Keperluan anda, disemak untuk setiap tawaran"
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume"
 msgstr "resume anda"
+
+#: src/libs/orpc/ai-sharing.ts
+msgid "your resume and facts"
+msgstr "resume dan fakta anda"
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "your resume and this letter"

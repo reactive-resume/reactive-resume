@@ -10,7 +10,14 @@ jest.mock("expo-sqlite/kv-store", () => ({
 }));
 jest.mock("@/auth/session", () => ({ getAccountScope: () => mockScope }));
 import { ensureApproved, setConsentPresenter, approveRecurring, recurringStatus } from "./consent";
-import { approvalsForConnection, resetConnectionApproval, chooseConsent } from "./consent";
+import {
+	approvalsForConnection,
+	approveSend,
+	chooseConsent,
+	resetConnectionApproval,
+	setSharingMode,
+	sharingMode,
+} from "./consent";
 
 test("local alternative is explicit and never approves remote sharing", async () => {
 	mockScope = "local-choice";
@@ -74,4 +81,66 @@ test("account switch while presenter is open cannot approve another account", as
 	expect(
 		await ensureApproved("chat", { id: "work", provider: "openai", host: "api.openai.com", keyFingerprint: "v3" }),
 	).toBe(false);
+});
+
+describe("how often sending asks", () => {
+	const connection = {
+		id: "work",
+		provider: "openai",
+		host: "https://api.openai.com",
+		keyFingerprint: "v1",
+		recipientVersion: "model-a",
+	};
+	const presenter = jest.fn(async () => ({ approved: true, remember: true }));
+	beforeEach(() => {
+		mockValues.clear();
+		mockScope = "modes";
+		presenter.mockClear();
+		setConsentPresenter(presenter);
+	});
+	test("defaults to the first time only, and is kept per account", () => {
+		expect(sharingMode()).toBe("first");
+		setSharingMode("allow");
+		expect(sharingMode()).toBe("allow");
+		mockScope = "someone-else";
+		expect(sharingMode()).toBe("first");
+	});
+	test("always ask leaves the question to each request, whatever was approved before", async () => {
+		await approveSend("chat", connection);
+		setSharingMode("ask");
+		expect(await ensureApproved("chat", connection)).toBe(true);
+		expect(presenter).toHaveBeenCalledTimes(1);
+		await approveSend("chat", connection);
+		await approveSend("chat", connection);
+		expect(presenter).toHaveBeenCalledTimes(3);
+	});
+	test("always allow asks once per connection, and again when its key or model changes", async () => {
+		setSharingMode("allow");
+		await approveSend("chat", connection);
+		await approveSend("file", connection);
+		expect(presenter).toHaveBeenCalledTimes(1);
+		await approveSend("file", { ...connection, recipientVersion: "model-b" });
+		await approveSend("file", { ...connection, recipientVersion: "model-b", keyFingerprint: "v2" });
+		expect(presenter).toHaveBeenCalledTimes(3);
+	});
+	test("web research asks once for the service it uses", async () => {
+		await approveSend("chat", connection);
+		await approveSend("chat", connection, "Research", "exa");
+		await approveSend("chat", connection, "Research", "exa");
+		expect(presenter).toHaveBeenCalledTimes(2);
+		await approveSend("chat", connection, "Research", "tavily");
+		expect(presenter).toHaveBeenCalledTimes(3);
+	});
+	test("a declined request is not remembered", async () => {
+		setSharingMode("allow");
+		setConsentPresenter(async () => ({ approved: false, remember: false }));
+		expect(await approveSend("chat", connection)).toBe(false);
+		expect(approvalsForConnection(connection)).toEqual([]);
+	});
+	test("approvals saved by an earlier app version still count", async () => {
+		const { recipientVersion: _none, ...earlier } = connection;
+		await approveSend("chat", earlier);
+		await approveSend("chat", connection);
+		expect(presenter).toHaveBeenCalledTimes(1);
+	});
 });
