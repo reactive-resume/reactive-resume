@@ -4,6 +4,7 @@ import { columnSegments } from "@reactive-resume/resume/ats-pdf";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { readLegacyDates } from "@reactive-resume/schema/resume/dates";
 import { escapeHtml, generateId } from "@reactive-resume/utils/string";
+import { withEnglishMonths } from "./date";
 import { BULLET_PATTERN, toHtmlBlocks } from "./html";
 import { allowsPdfGeometry, GeometryIndex, GeometryLimit } from "./pdf-geometry";
 import {
@@ -1840,7 +1841,7 @@ function educationRecords(
 			area: area.text,
 			location: locationParts.join(" • "),
 			period,
-			dates: readLegacyDates(period, { locale, single: !findPeriod(period) }),
+			dates: readLegacyDates(withEnglishMonths(period), { locale, single: !findPeriod(period) }),
 			website: { url: "", label: "", inlineLink: false },
 			description: toHtmlBlocks(residual),
 		});
@@ -2066,7 +2067,10 @@ function parseGeometryResume(doc: ExtractedDocument) {
 							roles: [],
 							...parsed.sections.experience.items[index],
 							...header,
-							dates: readLegacyDates(header.period, { locale: parsed.metadata.page.locale, single: false }),
+							dates: readLegacyDates(withEnglishMonths(header.period), {
+								locale: parsed.metadata.page.locale,
+								single: false,
+							}),
 							description: toHtmlBlocks(body),
 						})),
 					},

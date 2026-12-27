@@ -3,6 +3,7 @@ import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { parsePeriod, parseSingleDate } from "@reactive-resume/schema/resume/period";
 import { generateId } from "@reactive-resume/utils/string";
+import { withEnglishMonths } from "./date";
 import { BULLET_PATTERN, toHtmlBlocks as toHtml } from "./html";
 
 type SectionKey = SectionType | "summary";
@@ -164,10 +165,10 @@ export function findPeriod(line: string): string {
 	PERIOD_CANDIDATE.lastIndex = 0;
 
 	for (const match of line.match(PERIOD_CANDIDATE) ?? []) {
-		if (parsePeriod(match)) return match.trim();
+		if (parsePeriod(withEnglishMonths(match))) return match.trim();
 		// The optional month can consume a role title before a year-only range ("Engineer 2020 – Present").
 		const yearRange = match.replace(/^\p{L}{3,}\.?\s+/u, "");
-		if (parsePeriod(yearRange)) return yearRange.trim();
+		if (parsePeriod(withEnglishMonths(yearRange))) return yearRange.trim();
 	}
 
 	return "";
@@ -178,7 +179,7 @@ function findSingleDate(text: string): string {
 
 	for (const pattern of TRAILING_DATES) {
 		const value = pattern.exec(trimmed)?.[0]?.trim();
-		if (value && parseSingleDate(value)) return value;
+		if (value && parseSingleDate(withEnglishMonths(value))) return value;
 	}
 
 	return "";
@@ -214,7 +215,7 @@ export function isContactLine(text: string): boolean {
 /** Exact record date evidence; a date mentioned inside prose is not a date cell. */
 export function standaloneDate(text: string): string {
 	const value = text.trim();
-	return value && (findPeriod(value) === value || parseSingleDate(value) !== null) ? value : "";
+	return value && (findPeriod(value) === value || parseSingleDate(withEnglishMonths(value)) !== null) ? value : "";
 }
 
 function isDateLine(line: string, allowSingleDate = true): boolean {
@@ -343,7 +344,9 @@ function groupEntries(lines: string[], allowSingleDate = false): RawEntry[] {
 
 	if (current) entries.push(current);
 
-	return entries.map(withHeaderText).filter((entry) => entry.headerParts.length > 0);
+	return entries
+		.map((entry) => withHeaderText({ ...entry, period: withEnglishMonths(entry.period) }))
+		.filter((entry) => entry.headerParts.length > 0);
 }
 
 function entryDescription(entry: RawEntry, usedParts: number): string {

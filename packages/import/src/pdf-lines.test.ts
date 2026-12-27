@@ -610,3 +610,12 @@ it("does not let one differently styled title swallow the section headings below
 	expect(data.sections.education.items.map((item) => item.school)).toEqual(["School Alpha"]);
 	expect(data.sections.experience.items.map((item) => item.company)).toEqual(["Company Alpha"]);
 });
+
+it("reads education dates with month names in another language", () => {
+	const data = parsePdfResume(
+		document([...prefix, ...first.slice(0, 3), { text: "Place Alpha • Eylül 2010 – Haziran 2014", x: 315, y: 130 }]),
+	);
+	expect(data.sections.education.items).toMatchObject([
+		{ school: "School Alpha", location: "Place Alpha", dates: { start: "2010-09", end: "2014-06", present: false } },
+	]);
+});

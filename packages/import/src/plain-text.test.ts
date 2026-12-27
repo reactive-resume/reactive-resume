@@ -298,3 +298,41 @@ it.each(["Presented 2020 – 2021 research", "Built systems in 2018", "https://e
 		expect(standaloneDate(value)).toBe("");
 	},
 );
+
+describe("month names in other languages", () => {
+	it("starts a new entry at each dated role", () => {
+		const data = parseResumeText(
+			"EXPERIENCE\nÖrnek Teknoloji | Yazılım Mühendisi | İzmir\nŞubat 2020 – Günümüz\n- API geliştirdim\n\nDeneme Yazılım | Stajyer\nHaziran 2018 – Ocak 2020\n- Haziran 2019 sürümünü test ettim\n",
+		);
+		expect(data.sections.experience.items).toMatchObject([
+			{
+				company: "Örnek Teknoloji",
+				position: "Yazılım Mühendisi",
+				location: "İzmir",
+				dates: { start: "2020-02", end: null, present: true },
+				description: "<ul><li>API geliştirdim</li></ul>",
+			},
+			{
+				company: "Deneme Yazılım",
+				position: "Stajyer",
+				dates: { start: "2018-06", end: "2020-01", present: false },
+				description: "<ul><li>Haziran 2019 sürümünü test ettim</li></ul>",
+			},
+		]);
+	});
+
+	it.each([
+		["Oca 2019 – Ağu 2020", "2019-01", "2020-08"],
+		["KASIM 2019 – EKİM 2020", "2019-11", "2020-10"],
+		["Okt. 2019 – März 2020", "2019-10", "2020-03"],
+		["févr. 2019 – août 2020", "2019-02", "2020-08"],
+	])("reads %s", (period, start, end) => {
+		const data = parseResumeText(`EXPERIENCE\nAcme  Engineer\n${period}\n`);
+		expect(data.sections.experience.items).toMatchObject([{ company: "Acme", dates: { start, end } }]);
+	});
+
+	it("keeps an English word that is also a short month name in the title", () => {
+		const data = parseResumeText("CERTIFICATIONS\nFinal Cut Pro 2020\n");
+		expect(data.sections.certifications.items).toMatchObject([{ title: "Final Cut Pro", dates: { start: "2020" } }]);
+	});
+});
