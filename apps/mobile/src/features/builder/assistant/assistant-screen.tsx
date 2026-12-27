@@ -6,6 +6,7 @@ import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useDocumentId } from "../share/document";
 import {
 	ensureApproved,
+	ensureStoryboardApproved,
 	isSharingDeclined,
 	providerConnection,
 	setFakeStreamDelay,
@@ -102,7 +103,7 @@ export function AssistantScreen() {
 		setFailed(false);
 		try {
 			const connection = providerConnection(provider);
-			if (!(await ensureApproved("chat", connection))) return;
+			if (!(await ensureStoryboardApproved("chat", connection))) return;
 			if ((resume || posting) && !(await ensureApproved("resume-and-facts", connection))) return;
 			if (!threadId) {
 				const thread = await actions.run("agent.threads.start", {
@@ -134,12 +135,14 @@ export function AssistantScreen() {
 				context: { document: resume, posting },
 			})
 			.catch((failure: unknown) => {
-				// The message goes back in the composer: it is kept.
-				setMessage((current) => current || text);
 				if (isSharingDeclined(failure)) {
+					// Its bubble goes, so the composer keeps it, above anything typed meanwhile.
+					setMessage((current) => (current ? `${text}\n\n${current}` : text));
 					setSent((list) => list.slice(0, -1));
 					return;
 				}
+				// The message goes back in the composer: it is kept.
+				setMessage((current) => current || text);
 				setFailed(true);
 				haptic("error");
 			})

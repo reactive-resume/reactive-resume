@@ -113,7 +113,7 @@ export function MessagesScreen() {
 						<IconButton
 							icon="sparkle"
 							label={t`Redraft`}
-							onPress={() => void ai.run("posting", () => ws.actions.redraftMessage(draft))}
+							onPress={() => void ai.run("posting", (signal) => ws.actions.redraftMessage(draft, undefined, signal))}
 						/>
 						{more.wrap(<IconButton icon="dots-three" label={t`More`} onPress={more.open} />)}
 					</>

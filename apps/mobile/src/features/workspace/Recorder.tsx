@@ -34,13 +34,15 @@ export type RecorderProps = {
 	onFinish: (take: Take) => void;
 	onTypeInstead: () => void;
 	recorded: boolean;
+	/** The last take is still being worked on, so a new one can't start: it would have nowhere to go. */
+	busy?: boolean;
 	/** The message under the control when the screen has one (limit reached, nothing heard). */
 	notice?: string | undefined;
 	/** Storyboard only: draw a take in progress (levels 0…1, elapsed time) without recording anything. */
 	seeded?: { levels: number[]; elapsedMs: number } | undefined;
 };
 
-export function Recorder({ onFinish, onTypeInstead, recorded, notice, seeded }: RecorderProps) {
+export function Recorder({ onFinish, onTypeInstead, recorded, busy = false, notice, seeded }: RecorderProps) {
 	const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
 	const state = useAudioRecorderState(recorder, POLL_MS);
 	const { reduced } = useMotionPolicy();
@@ -145,7 +147,13 @@ export function Recorder({ onFinish, onTypeInstead, recorded, notice, seeded }: 
 					<RecordButton
 						recording={recording}
 						onPress={
-							status === "recording" ? stop : status === "paused" ? resume : recording ? undefined : () => void start()
+							status === "recording"
+								? stop
+								: status === "paused"
+									? resume
+									: recording || busy
+										? undefined
+										: () => void start()
 						}
 					/>
 				)}

@@ -101,7 +101,7 @@ export function FirstSendSheet() {
 			</View>
 			{mode === "allow" ? (
 				<Text variant="small" color="ink3" style={{ paddingHorizontal: 24, paddingTop: 8 }}>
-					{t`Always allow is on, so this connection won't ask again.`}
+					{t`Always allow is on, so most requests to this connection won't ask again. New web or voice services, schedules and connection tests still ask.`}
 				</Text>
 			) : null}
 			{mode === "first" ? (

@@ -218,7 +218,9 @@ export async function authorizeAiRequest(
 			request && provider ? isSharingApproved(sharing.mode, sharing.approvals[provider.id], request) : false;
 		let remember = request !== undefined && sharing.mode !== "ask";
 		const alwaysAllowNotice =
-			request && sharing.mode === "allow" ? `\n\n${t`Always allow is on, so this connection won't ask again.`}` : "";
+			request && sharing.mode === "allow"
+				? `\n\n${t`Always allow is on, so most requests to this connection won't ask again. New web or voice services, schedules and connection tests still ask.`}`
+				: "";
 		const allowed =
 			approved ||
 			(await confirmOperation(
@@ -277,7 +279,7 @@ export async function authorizeAiRequest(
 		if ((await api.auth.currentAccount({}, options)) !== accountId) throw new Error(t`The account changed. Try again.`);
 		signal?.throwIfAborted();
 		// Kept only once the destination approved is still the one that gets the data.
-		if (request && provider && !approved && remember) rememberSharing(accountId, provider.id, request);
+		if (request && provider && !approved && remember) rememberSharing(accountId, provider.id, request, sharing);
 		return {
 			...(destination ? { aiDestination: destination } : {}),
 			...(nativeSearchFallback ? { nativeSearchFallback: true } : {}),

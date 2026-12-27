@@ -51,17 +51,21 @@ export function DebriefScreen() {
 		setNotice(undefined);
 		void ai.run("audio", async (signal) => {
 			const transcript = await ws.transcribe(take.uri, signal);
-			await review(transcript.text);
+			await review(transcript.text, signal);
 		});
 	};
-	const review = (text: string) =>
-		ws.actions.generate({
-			task: "debrief",
-			interviewId: past?.id ?? null,
-			question: t`What happened?`,
-			answer: text,
-			landed: "mixed",
-		});
+	const review = (text: string, signal: AbortSignal) =>
+		ws.actions.generate(
+			{
+				task: "debrief",
+				interviewId: past?.id ?? null,
+				question: t`What happened?`,
+				answer: text,
+				landed: "mixed",
+			},
+			undefined,
+			signal,
+		);
 	const remember = async (text: string) => {
 		try {
 			await write("stories-and-facts", "career.saveFact", {
@@ -123,16 +127,17 @@ export function DebriefScreen() {
 							tone="primary"
 							size="lg"
 							block
-							disabled={!answer.trim()}
+							disabled={!answer.trim() || ai.running}
 							onPress={() => {
 								Keyboard.dismiss();
-								void ai.run("chat", () => review(answer));
+								void ai.run("chat", (signal) => review(answer, signal));
 							}}
 						/>
 					</View>
 				) : (
 					<Recorder
 						recorded={!!debrief && !unreviewed}
+						busy={ai.running}
 						onFinish={send}
 						onTypeInstead={() => setTyping(true)}
 						notice={ai.failed ? t`Nothing was heard. Try again, or type your answer.` : notice}
@@ -159,14 +164,18 @@ export function DebriefScreen() {
 								block
 								disabled={ai.running}
 								onPress={() =>
-									void savedReview.run("chat", () =>
-										ws.actions.generate({
-											task: "debrief",
-											interviewId: debrief?.interviewId ?? null,
-											question: unreviewed.question,
-											answer: unreviewed.answer,
-											landed: unreviewed.landed,
-										}),
+									void savedReview.run("chat", (signal) =>
+										ws.actions.generate(
+											{
+												task: "debrief",
+												interviewId: debrief?.interviewId ?? null,
+												question: unreviewed.question,
+												answer: unreviewed.answer,
+												landed: unreviewed.landed,
+											},
+											undefined,
+											signal,
+										),
 									)
 								}
 							/>
