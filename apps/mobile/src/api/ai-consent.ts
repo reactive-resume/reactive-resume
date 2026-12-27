@@ -221,7 +221,8 @@ export async function authorizeAiRequest(
 					? await approveSend(
 							kind,
 							connection,
-							[data, webNotice, nativeSearchNotice].filter(Boolean).join("\n\n"),
+							// The sheet names the connection; a voice model is chosen per request, so it is named here.
+							[voice ? destination : "", data, webNotice, nativeSearchNotice].filter(Boolean).join("\n\n"),
 							// A voice model, application web access and research the person turned on each add a recipient.
 							voice
 								? voiceRecipient(voice)

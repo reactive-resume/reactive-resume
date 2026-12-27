@@ -69,5 +69,8 @@ describe.each<SharingMode>(["first", "allow"])("recipients in %s mode", (mode) =
 		expect(presenter).toHaveBeenCalledTimes(1);
 		await transcribe("gpt-transcribe");
 		expect(presenter).toHaveBeenCalledTimes(2);
+		expect(presenter).toHaveBeenLastCalledWith(
+			expect.objectContaining({ disclosure: expect.stringContaining("gpt-transcribe") }),
+		);
 	});
 });
