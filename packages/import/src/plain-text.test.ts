@@ -143,6 +143,16 @@ describe("parseResumeText edge cases", () => {
 		const data = parseResumeText("Ada\n\nSkills:\nRust, Go\n");
 		expect(data.sections.skills.items.map((item) => item.name)).toEqual(["Rust", "Go"]);
 	});
+
+	it.each([
+		["AWS (S3, Lambda, RDS), Docker", ["AWS (S3, Lambda, RDS)", "Docker"]],
+		["PostgreSQL [PostGIS; pgvector] | Redis", ["PostgreSQL [PostGIS; pgvector]", "Redis"]],
+		["• Docker, AWS (S3,\nLambda), Go\nRust", ["Docker", "AWS (S3, Lambda)", "Go", "Rust"]],
+		["AWS (S3, Lambda\nDocker", ["AWS (S3", "Lambda", "Docker"]],
+	])("splits skills only outside closed brackets / %j", (lines, names) => {
+		const data = parseResumeText(`Ada\n\nSKILLS\n${lines}\n`);
+		expect(data.sections.skills.items.map((item) => item.name)).toEqual(names);
+	});
 });
 
 describe("parseResumeText multi-line entry preambles", () => {
