@@ -1,4 +1,5 @@
 import type { ResumeDates, YearMonth } from "@reactive-resume/schema/resume/dates";
+import { ONGOING_TOKENS_BY_LANGUAGE } from "@reactive-resume/schema/resume/period";
 
 // ponytail: Intl replaces the 12-line MONTH_NAMES array; pinned to en-US so output is stable
 const fmt = new Intl.DateTimeFormat("en-US", { month: "long" });
@@ -38,3 +39,36 @@ export function toRangeDates(startDate?: string, endDate?: string): ResumeDates 
 
 /** Structured dates for a single ISO date. The day, if any, doesn't print. */
 export const toSingleDates = (date?: string): ResumeDates => ({ start: toYearMonth(date), end: null, present: false });
+
+// Short month names in other languages that are also English words, as in "Final Cut Pro 2020".
+const ENGLISH_WORDS = new Set("ago dis dub gen gush led lip lis lug mac mag mas out pro set".split(" "));
+
+let englishMonths: ReadonlyMap<string, string> | undefined;
+
+/** Month names, long and short, in every language whose "Present" the date reader knows, with their English names. */
+function buildEnglishMonths(): ReadonlyMap<string, string> {
+	const months = new Map<string, string>();
+	for (const style of ["long", "short"] as const) {
+		const options = { month: style, timeZone: "UTC", calendar: "gregory" } as const;
+		const english = new Intl.DateTimeFormat("en-US", options);
+		for (const language of Object.keys(ONGOING_TOKENS_BY_LANGUAGE)) {
+			const format = new Intl.DateTimeFormat(language, options);
+			for (let month = 0; month < 12; month++) {
+				const date = Date.UTC(2000, month, 1);
+				const name = format.format(date).replace(/\.$/, "");
+				// Turkish "KASIM" lowercases to "kasim" rather than "kasım", so keep the uppercase spelling too.
+				for (const key of [name.toLowerCase(), name.toLocaleUpperCase(language).toLowerCase()])
+					if (!months.has(key) && !ENGLISH_WORDS.has(key)) months.set(key, english.format(date));
+			}
+		}
+	}
+	return months;
+}
+
+/** A date text with its month names in English, which the date reader always knows: "Haziran 2018" → "June 2018". */
+export function withEnglishMonths(date: string): string {
+	return date.replace(/(?<!\p{L})(\p{L}{3,})\.?(?=\s+(?:\d{1,2},?\s+)?\d{4})/gu, (text, name: string) => {
+		englishMonths ??= buildEnglishMonths();
+		return englishMonths.get(name.toLowerCase()) ?? text;
+	});
+}
