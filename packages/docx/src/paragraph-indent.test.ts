@@ -21,12 +21,14 @@ describe("DOCX paragraph indentation (#3397)", () => {
 	});
 
 	it("keeps unindented and list structure unchanged", () => {
+		// Every ordered list has its own numbering instance.
+		const xml = (html: string) => paragraphXml(html).replace(/ordered-list-\d+/g, "ordered-list");
 		for (const [plain, marked] of [
 			["<p>First</p>", '<p data-indent="0">First</p>'],
 			["<ul><li><p>First</p></li></ul>", '<ul><li><p data-indent="2">First</p></li></ul>'],
 			["<ol><li>First</li></ol>", '<ol><li data-indent="2">First</li></ol>'],
 		] as const)
-			expect(paragraphXml(marked)).toBe(paragraphXml(plain));
+			expect(xml(marked)).toBe(xml(plain));
 	});
 
 	it("adds paragraph indentation to the quote inset without flattening paragraphs", () => {
