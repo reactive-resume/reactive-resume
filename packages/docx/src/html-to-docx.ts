@@ -1,6 +1,6 @@
-import type { IShadingAttributesProperties } from "docx";
+import type { IParagraphOptions, IShadingAttributesProperties } from "docx";
 import type { HTMLElement, Node } from "node-html-parser";
-import { ExternalHyperlink, HeadingLevel, Paragraph, TextRun } from "docx";
+import { AlignmentType, ExternalHyperlink, HeadingLevel, LevelFormat, Paragraph, TextRun } from "docx";
 import { parse, NodeType } from "node-html-parser";
 import { isDarkColor, parseColorString } from "@reactive-resume/utils/color";
 import { toSafeLink } from "@reactive-resume/utils/link";
@@ -25,6 +25,14 @@ interface InlineStyle {
 
 type InlineChild = TextRun | ExternalHyperlink;
 
+interface ListContext {
+	level: number;
+	/** Set for an ordered list. */
+	instance?: number;
+	/** Whether the current item of an ordered list has its number already. */
+	numbered?: boolean;
+}
+
 const preservesWhitespace = (node: Node) => {
 	let ancestor = node.parentNode;
 	while (ancestor) {
@@ -46,6 +54,34 @@ const HEADING_MAP: Record<string, (typeof HeadingLevel)[keyof typeof HeadingLeve
 	H5: HeadingLevel.HEADING_5,
 	H6: HeadingLevel.HEADING_6,
 };
+
+/** Start of the text at a list level, the same as in the bulleted list that docx adds to every document. */
+const listTextStart = (level: number) => (level + 1) * 720;
+
+/** Decimal numbers on every level, as in the PDF and ODT. */
+const ORDERED_LIST = {
+	reference: "ordered-list",
+	levels: Array.from({ length: 9 }, (_, level) => ({
+		level,
+		format: LevelFormat.DECIMAL,
+		text: `%${level + 1}.`,
+		alignment: AlignmentType.START,
+		style: { paragraph: { indent: { start: listTextStart(level), hanging: 360 } } },
+	})),
+};
+
+/** Every ordered list is its own instance of the numbering above, so its numbers start at 1. */
+let orderedListCount = 0;
+
+/** The bullet or number of a list paragraph. Only the first paragraph of an item gets the number. */
+function listMarker(list: ListContext, quoteIndent = 0): Pick<IParagraphOptions, "bullet" | "numbering" | "indent"> {
+	const start = listTextStart(list.level) + quoteIndent;
+	const indent = quoteIndent ? { indent: { start } } : {};
+	if (list.instance === undefined) return { bullet: { level: list.level }, ...indent };
+	if (list.numbered) return { indent: { start } };
+	list.numbered = true;
+	return { numbering: { reference: ORDERED_LIST, level: list.level, instance: list.instance }, ...indent };
+}
 
 function toDocxColorValue(value: string) {
 	const rgba = parseColorString(value);
@@ -154,14 +190,14 @@ function processBlockElement(
 	el: HTMLElement,
 	style: InlineStyle,
 	paragraphs: Paragraph[],
-	listLevel?: number,
+	list?: ListContext,
 	quoteIndent = 0,
 ): void {
 	const tag = el.tagName;
 	const mergedStyle = mergeStyle(style, tag, el);
 	const level = Number(el.getAttribute("data-indent"));
 	// 24 CSS px = 18 pt = 360 twips. Lists retain their existing numbering indentation.
-	const paragraphIndent = listLevel == null && Number.isInteger(level) && level > 0 && level <= 8 ? level * 360 : 0;
+	const paragraphIndent = !list && Number.isInteger(level) && level > 0 && level <= 8 ? level * 360 : 0;
 	const start = quoteIndent + paragraphIndent;
 	const indent = start ? { start } : undefined;
 
@@ -179,12 +215,11 @@ function processBlockElement(
 		const inlineChildren = collectInlineChildren(el, mergedStyle);
 		if (inlineChildren.length > 0) {
 			// The editor wraps list item text in <p>; keep the item's marker instead of recursing as a plain paragraph.
-			const bulletLevel = tag === "P" ? listLevel : undefined;
 			paragraphs.push(
 				new Paragraph({
 					children: inlineChildren,
-					...(bulletLevel != null ? { bullet: { level: bulletLevel } } : {}),
 					...(tag === "P" && indent ? { indent } : quoteIndent ? { indent: { start: quoteIndent } } : {}),
+					...(tag === "P" && list ? listMarker(list, quoteIndent) : {}),
 				}),
 			);
 		}
@@ -192,12 +227,12 @@ function processBlockElement(
 	}
 
 	if (tag === "UL" || tag === "OL") {
-		// ponytail: ordered-list numbering (numberingRef path) was never reachable; always uses bullet
-		const level = listLevel != null ? listLevel + 1 : 0;
-		const listIndent = quoteIndent ? { start: (level + 1) * 720 + quoteIndent } : undefined;
+		const level = list ? list.level + 1 : 0;
+		const instance = tag === "OL" ? orderedListCount++ : undefined;
 
 		for (const li of el.children) {
 			if (li.tagName !== "LI") continue;
+			const item: ListContext = instance === undefined ? { level } : { level, instance };
 
 			const hasNestedBlocks = Array.from(li.children).some(
 				(c) => c.tagName === "UL" || c.tagName === "OL" || c.tagName === "P",
@@ -211,13 +246,12 @@ function processBlockElement(
 							paragraphs.push(
 								new Paragraph({
 									children: [new TextRun({ text, ...mergedStyle })],
-									bullet: { level },
-									...(listIndent ? { indent: listIndent } : {}),
+									...listMarker(item, quoteIndent),
 								}),
 							);
 						}
 					} else if (liChild.nodeType === NodeType.ELEMENT_NODE) {
-						processBlockElement(liChild as HTMLElement, mergedStyle, paragraphs, level, quoteIndent);
+						processBlockElement(liChild as HTMLElement, mergedStyle, paragraphs, item, quoteIndent);
 					}
 				}
 			} else {
@@ -226,8 +260,7 @@ function processBlockElement(
 					paragraphs.push(
 						new Paragraph({
 							children: inlineChildren,
-							bullet: { level },
-							...(listIndent ? { indent: listIndent } : {}),
+							...listMarker(item, quoteIndent),
 						}),
 					);
 				}
@@ -241,7 +274,7 @@ function processBlockElement(
 		const inline = parse("<p></p>").firstChild as HTMLElement;
 		const flushInline = () => {
 			if (inline.childNodes.length === 0) return;
-			processBlockElement(inline, quoteStyle, paragraphs, listLevel, quoteIndent + 720);
+			processBlockElement(inline, quoteStyle, paragraphs, list, quoteIndent + 720);
 			inline.set_content([]);
 		};
 		// Keep each semantic paragraph's own offset and preserve adjacent inline
@@ -251,7 +284,7 @@ function processBlockElement(
 				const element = child as HTMLElement;
 				if (HEADING_MAP[element.tagName] || /^(P|DIV|UL|OL|BLOCKQUOTE|PRE|HR)$/.test(element.tagName)) {
 					flushInline();
-					processBlockElement(element, quoteStyle, paragraphs, listLevel, quoteIndent + 720);
+					processBlockElement(element, quoteStyle, paragraphs, list, quoteIndent + 720);
 					continue;
 				}
 			}
@@ -287,7 +320,7 @@ function processBlockElement(
 			paragraphs.push(
 				new Paragraph({
 					children: inlineChildren,
-					bullet: { level: listLevel ?? 0 },
+					...listMarker(list ?? { level: 0 }),
 				}),
 			);
 		}

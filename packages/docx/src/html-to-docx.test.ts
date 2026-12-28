@@ -67,10 +67,74 @@ describe("list paragraphs", () => {
 		expect(xml.every((paragraph) => paragraph.includes('"w:numPr"'))).toBe(true);
 	});
 
-	it("keeps ordered list paragraphs marked, matching the existing list rendering", () => {
-		const [item] = paragraphXml("<ol><li><p>First</p></li></ol>");
+	it("keeps the quote inset of list paragraphs inside a quote", () => {
+		const list = (text: string) => `<ul><li>${text}<ul><li>${text}</li></ul></li></ul>`;
+		const editor = paragraphXml(`<blockquote>${list("<p>Quoted</p>")}</blockquote>`);
 
-		expect(item).toContain('"w:numPr"');
-		expect(item).toContain("First");
+		expect(editor[0]).toContain('"w:start":1440');
+		expect(editor[1]).toContain('"w:start":2160');
+	});
+});
+
+describe("numbered lists", () => {
+	/** Each paragraph's text with the list and level it takes its number from, or null without a number. */
+	function numbers(html: string) {
+		return paragraphXml(html).map((xml) => {
+			const text = /"w:t":\[[^\]]*?"([^"]+)"\]/.exec(xml)?.[1];
+			const level = /"w:ilvl":\{"_attr":\{"w:val":(\d)/.exec(xml)?.[1];
+			const list = /"w:numId":\{"_attr":\{"w:val":"\{(ordered-list-\d+)\}"/.exec(xml)?.[1];
+			return { text, list: list ?? null, level: level === undefined ? null : Number(level) };
+		});
+	}
+
+	it.each([
+		["with", "<ol><li><p>First</p></li><li><p>Second</p></li></ol>"],
+		["without", "<ol><li>First</li><li>Second</li></ol>"],
+	])("numbers items %s inner paragraphs in one sequence", (_name, html) => {
+		const [first, second] = numbers(html);
+
+		expect(first).toEqual({ text: "First", list: expect.any(String), level: 0 });
+		expect(second).toEqual({ text: "Second", list: first?.list, level: 0 });
+	});
+
+	it("defines the numbering as decimal numbers that start at 1 in every list", () => {
+		const paragraphs = htmlToParagraphs("<ol><li>First</li></ol><p>Between</p><ol><li>Again</li></ol>");
+		const file = new Document({ sections: [{ children: paragraphs }] });
+		const context = { file, viewWrapper: file.Document, stack: [] };
+		file.Document.View.prepForXml(context);
+		const xml = JSON.stringify(file.Numbering.prepForXml(context));
+
+		expect(xml).toContain('"w:numFmt":{"_attr":{"w:val":"decimal"}}');
+		expect(xml).toContain('"w:lvlText":{"_attr":{"w:val":"%1."}}');
+		expect(file.Numbering.ConcreteNumbering.filter(({ reference }) => reference === "ordered-list")).toHaveLength(2);
+	});
+
+	it("starts again in a new list, and continues after a nested one", () => {
+		const [outer, inner, innerNext, outerNext, other] = numbers(
+			"<ol><li><p>Outer</p><ol><li><p>Inner</p></li><li><p>Inner 2</p></li></ol></li><li><p>Outer 2</p></li></ol>" +
+				"<ol><li><p>Other</p></li></ol>",
+		);
+
+		expect(outer?.level).toBe(0);
+		expect(inner?.level).toBe(1);
+		expect(innerNext?.list).toBe(inner?.list);
+		expect(outerNext?.list).toBe(outer?.list);
+		expect(new Set([outer?.list, inner?.list, other?.list]).size).toBe(3);
+	});
+
+	it("keeps bullets for a bulleted list inside a numbered one", () => {
+		const [outer, inner] = numbers("<ol><li><p>Outer</p><ul><li><p>Inner</p></li></ul></li></ol>");
+
+		expect(outer?.list).not.toBeNull();
+		expect(inner).toEqual({ text: "Inner", list: null, level: 1 });
+	});
+
+	it("numbers an item with several paragraphs once and lines up the rest", () => {
+		const html = "<ol><li><p>First</p><p>More</p></li><li><p>Second</p></li></ol>";
+		const [first, more, second] = numbers(html);
+
+		expect(more).toEqual({ text: "More", list: null, level: null });
+		expect(paragraphXml(html)[1]).toContain('"w:start":720');
+		expect(second?.list).toBe(first?.list);
 	});
 });
