@@ -263,15 +263,12 @@ function splitHeaderParts(text: string): string[] {
 	return text.split(STRONG_SEPARATOR).map(trimHeaderPunctuation).filter(Boolean);
 }
 
-function splitList(lines: string[]): string[] {
-	const values: string[] = [];
+// Commas inside closed brackets belong to the item, even when it wraps onto the next line: "AWS (S3, Lambda)".
+const LIST_ITEM = /(?:\([^()]*\)|\[[^[\]]*\]|(?!\s{3})[^,;|•·\n])+/g;
 
-	for (const line of lines) {
-		for (const piece of line.replace(BULLET_PATTERN, "").split(/[,;|•·]|\s{3,}/)) {
-			const value = piece.trim();
-			if (value) values.push(value);
-		}
-	}
+function splitList(lines: string[]): string[] {
+	const text = lines.map((line) => line.replace(BULLET_PATTERN, "")).join("\n");
+	const values = (text.match(LIST_ITEM) ?? []).map((item) => item.replaceAll("\n", " ").trim()).filter(Boolean);
 
 	return [...new Set(values)].slice(0, MAX_LIST_ITEMS);
 }
