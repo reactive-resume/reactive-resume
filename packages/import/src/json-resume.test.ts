@@ -121,6 +121,33 @@ describe("parseJSONResume", () => {
 		expect(result.sections.experience.items[0]).toMatchObject({ company: "Acme Corp", companyDescription: "" });
 	});
 
+	it("keeps volunteer positions before the summary and highlights", () => {
+		const json = JSON.stringify({
+			volunteer: [
+				{
+					organization: "Code Club",
+					position: "Tutor & Mentor",
+					summary: "Taught programming.",
+					highlights: ["Led weekly workshops"],
+				},
+				{ organization: "Food Bank", position: "Driver" },
+			],
+		});
+
+		const items = parseJSONResume(json).sections.volunteer.items;
+		expect(items[0]!.description).toBe(
+			"<p>Tutor &amp; Mentor</p>\n<p>Taught programming.</p><ul><li>Led weekly workshops</li></ul>",
+		);
+		expect(items[1]!.description).toBe("<p>Driver</p>");
+	});
+
+	it("still imports a volunteer entry with a non-string position", () => {
+		const json = JSON.stringify({
+			volunteer: [{ organization: "Code Club", position: ["Tutor"], summary: "Taught programming." }],
+		});
+		expect(parseJSONResume(json).sections.volunteer.items[0]!.description).toBe("<p>Taught programming.</p>");
+	});
+
 	it("maps education entries (filters when institution is missing)", () => {
 		const json = JSON.stringify({
 			education: [

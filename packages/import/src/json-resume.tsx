@@ -76,6 +76,7 @@ const workSchema = z.looseObject({
 
 const volunteerSchema = z.looseObject({
 	organization: z.string().optional(),
+	position: z.string().optional().catch(undefined),
 	url: optionalUrl,
 	startDate: optionalDate,
 	endDate: optionalDate,
@@ -318,7 +319,7 @@ function convertJSONResume(jsonResume: JSONResume): ResumeData {
 			period: "",
 			dates: toRangeDates(vol.startDate, vol.endDate),
 			website: createItemWebsite(vol.url),
-			description: toHtmlDescription(vol.summary, vol.highlights),
+			description: toHtmlDescription([vol.position, vol.summary].join("\n"), vol.highlights),
 		}));
 
 	// Map references
