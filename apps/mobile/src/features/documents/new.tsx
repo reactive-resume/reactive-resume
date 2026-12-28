@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CollectionState } from "./shared";
 import { useDataBackend } from "@/data";
 import { useApplications, useDocumentActions } from "@/data";
-import { IconTile, ListRow, SheetScreen, SheetScrollView } from "@/ui";
+import { IconTile, ListRow, SheetList, SheetScreen, SheetScrollView } from "@/ui";
 
 export function NewDocumentScreen() {
 	const { scope } = useDataBackend();
@@ -47,80 +47,81 @@ function ScopedNewDocumentScreen() {
 			height={470}
 			step={chooseApplication ? "application" : "new"}
 		>
-			<SheetScrollView>
-				{error ? <CollectionState message={error} /> : null}
-				{chooseApplication ? (
-					<>
-						{openApplications.length ? (
-							openApplications.map((app) => (
-								<ListRow
-									wrapTitle
-									wrapSecondary
-									key={app.id}
-									title={app.company}
-									secondary={app.role}
-									trailing="caret"
-									disabled={busy}
-									onPress={() => void create(app.id)}
-								/>
-							))
-						) : (
-							<ListRow
-								wrapTitle
-								wrapSecondary
-								title={t`Save a job first`}
-								leading={<IconTile icon="briefcase" />}
-								onPress={() => router.replace("/applications/new")}
-							/>
-						)}
-					</>
-				) : (
-					<>
+			{chooseApplication ? (
+				<SheetList
+					data={openApplications}
+					keyExtractor={(app) => app.id}
+					loading={applications.isPending}
+					onRetry={applications.isError ? () => void applications.refetch() : undefined}
+					ListHeaderComponent={error ? <CollectionState message={error} /> : undefined}
+					renderItem={({ item: app }) => (
 						<ListRow
 							wrapTitle
 							wrapSecondary
-							title={t`Resume`}
-							secondary={t`Start from a template`}
-							leading={<IconTile icon="file-text" accent />}
+							title={app.company}
+							secondary={app.role}
 							trailing="caret"
 							disabled={busy}
-							onPress={() => void create()}
+							onPress={() => void create(app.id)}
 						/>
+					)}
+					ListEmptyComponent={
 						<ListRow
 							wrapTitle
 							wrapSecondary
-							title={t`Import a resume`}
-							secondary={t`PDF, Word, JSON or LinkedIn`}
-							leading={<IconTile icon="download-simple" />}
-							trailing="caret"
-							onPress={() => router.replace("/import")}
-						/>
-						<ListRow
-							wrapTitle
-							wrapSecondary
-							title={t`Cover letter`}
-							secondary={t`For a saved application`}
-							leading={<IconTile icon="envelope-simple" />}
-							trailing="caret"
-							onPress={() => {
-								const [only, ...others] = openApplications;
-								if (only && !others.length) void create(only.id);
-								else setChooseApplication(true);
-							}}
-						/>
-						<ListRow
-							wrapTitle
-							wrapSecondary
-							title={t`Save a job`}
-							secondary={t`Paste a link or posting`}
+							title={t`Save a job first`}
 							leading={<IconTile icon="briefcase" />}
-							trailing="caret"
 							onPress={() => router.replace("/applications/new")}
-							last
 						/>
-					</>
-				)}
-			</SheetScrollView>
+					}
+				/>
+			) : (
+				<SheetScrollView>
+					{error ? <CollectionState message={error} /> : null}
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={t`Resume`}
+						secondary={t`Start from a template`}
+						leading={<IconTile icon="file-text" accent />}
+						trailing="caret"
+						disabled={busy}
+						onPress={() => void create()}
+					/>
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={t`Import a resume`}
+						secondary={t`PDF, Word, JSON or LinkedIn`}
+						leading={<IconTile icon="download-simple" />}
+						trailing="caret"
+						onPress={() => router.replace("/import")}
+					/>
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={t`Cover letter`}
+						secondary={t`For a saved application`}
+						leading={<IconTile icon="envelope-simple" />}
+						trailing="caret"
+						onPress={() => {
+							const only = openApplications.length === 1 ? openApplications[0] : undefined;
+							if (only) void create(only.id);
+							else setChooseApplication(true);
+						}}
+					/>
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={t`Save a job`}
+						secondary={t`Paste a link or posting`}
+						leading={<IconTile icon="briefcase" />}
+						trailing="caret"
+						onPress={() => router.replace("/applications/new")}
+						last
+					/>
+				</SheetScrollView>
+			)}
 		</SheetScreen>
 	);
 }

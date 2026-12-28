@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} shënime"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {Faqja #} other {faqet #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Importimi u anulua. Skedari juaj ruhet."
 msgid "Import from CSV"
 msgstr "Importo nga CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importoni ose krijoni një CV"
 
@@ -4807,7 +4810,7 @@ msgstr "Më tej · {0}, {1}"
 msgid "Next month"
 msgstr "Muajin tjetër"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Faqja tjetër"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Jashtë linje. Ndryshimet ruhen në këtë pajisje dhe sinkronizohen kur rilidheni."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Jashtë linje. Shfaqet faqja e fundit e ruajtur."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Faqja {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Faqja {0} nga {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Aktualisht"
 msgid "Previous month"
 msgstr "Muajin e kaluar"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Faqja e mëparshme"
 
@@ -5890,8 +5894,7 @@ msgstr "Eksportoni përsëri me fontet e integruara, pastaj hapni skedarin dhe k
 msgid "Read 2 pages · found 5 sections"
 msgstr "U lexuan 2 faqe · u gjetën 5 seksione"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Lexohet si tekst"
 
@@ -6346,6 +6349,7 @@ msgstr "CV-të"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Riprovo"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Ruani një punë"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Ruani fillimisht një punë"
 
@@ -6919,8 +6924,7 @@ msgstr "Shfaq problemet"
 msgid "Show on page"
 msgstr "Shfaq në faqe"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Shfaq faqen"
 
@@ -7984,7 +7988,7 @@ msgstr "Përkthe në…"
 msgid "Trash"
 msgstr "Koshi"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Koshi · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Më e gjerë"
 msgid "With"
 msgstr "Me"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "me {0}"

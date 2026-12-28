@@ -40,6 +40,36 @@ function memory(): QueueStorage {
 		},
 	};
 }
+test("bulk changes use a single read, durable write and subscription update, and validate before saving", () => {
+	const storage = memory();
+	const read = jest.spyOn(storage, "getItemSync");
+	const save = jest.spyOn(storage, "setItemSync");
+	const queue = createWriteQueue(storage);
+	const listener = jest.fn();
+	const stop = queue.subscribe(listener);
+	const changes = Array.from({ length: 250 }, (_, index) => ({
+		id: `change-${index}`,
+		kind: "documents" as const,
+		operation: "documents.setTags",
+		input: { type: "resume", id: String(index), tags: ["tag"] },
+	}));
+	queue.enqueueMany("owner", changes);
+	expect(read).toHaveBeenCalledTimes(1);
+	expect(save).toHaveBeenCalledTimes(1);
+	expect(listener).toHaveBeenCalledTimes(1);
+	expect(queue.list("owner").map((row) => row.id)).toEqual(changes.map((row) => row.id));
+	const valid = { id: "new", kind: "applications" as const, operation: "applications.update", input: {} };
+	expect(() => queue.enqueueMany("owner", [valid, ...changes])).toThrow("already queued");
+	expect(() => queue.enqueueMany("owner", [valid, valid])).toThrow("Invalid queued");
+	expect(() => queue.enqueueMany("owner", [valid, { ...valid, id: "blocked", input: { status: "applied" } }])).toThrow(
+		"Confirm",
+	);
+	queue.enqueueMany("owner", []);
+	expect(save).toHaveBeenCalledTimes(1);
+	expect(listener).toHaveBeenCalledTimes(1);
+	expect(queue.list("owner")).toHaveLength(changes.length);
+	stop();
+});
 test("replay stays ordered, stops at conflicts, preserves appended work and counts kinds", async () => {
 	const queue = createWriteQueue(memory());
 	queue.enqueue("alex", { id: "a", kind: "profile", operation: "applicationProfile.save", input: { name: "Alex" } });
@@ -116,4 +146,30 @@ test("saving locks review/discard and concurrent flush shares one flight", async
 	await first;
 	expect(send).toHaveBeenCalledTimes(1);
 	expect(queue.isSaving("alex")).toBe(false);
+});
+
+test("queue snapshot readers reread only after a mutation or a change in saving state", async () => {
+	const storage = memory();
+	const read = jest.spyOn(storage, "getItemSync");
+	const queue = createWriteQueue(storage);
+	const snapshot = queue.reader("alex");
+	const initial = snapshot();
+	expect(snapshot()).toBe(initial);
+	expect(read).toHaveBeenCalledTimes(1);
+	queue.enqueue("alex", { id: "queued", kind: "profile", operation: "applicationProfile.save", input: {} });
+	const queued = snapshot();
+	expect(queued.counts.profile).toBe(1);
+	expect(queued.rows[0]?.id).toBe("queued");
+	expect(snapshot()).toBe(queued);
+	expect(read).toHaveBeenCalledTimes(3);
+	const sent = Promise.withResolvers<void>();
+	const task = queue.flush(
+		"alex",
+		() => sent.promise,
+		() => true,
+	);
+	expect(snapshot().saving).toBe(true);
+	sent.resolve();
+	await task;
+	expect(snapshot()).toMatchObject({ rows: [], counts: { profile: 0 }, saving: false });
 });

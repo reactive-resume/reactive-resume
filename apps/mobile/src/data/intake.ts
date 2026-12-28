@@ -12,7 +12,7 @@ export type SharedIntake = {
 };
 const key = "pending-shared-intake";
 /** Retain until signed-in recipient explicitly consumes it; never automatically submit it. */
-export function keepSharedIntake(server: string, value: SharedIntake["value"]): SharedIntake {
+export async function keepSharedIntake(server: string, value: SharedIntake["value"]): Promise<SharedIntake> {
 	if (value.kind === "url" && !["http:", "https:"].includes(new URL(value.url).protocol))
 		throw new Error(t`Unsupported shared URL.`);
 	const id = generateId();
@@ -23,7 +23,7 @@ export function keepSharedIntake(server: string, value: SharedIntake["value"]): 
 		const directory = new Directory(Paths.document, "shared-intake");
 		directory.create({ intermediates: true, idempotent: true });
 		const destination = new File(directory, id);
-		source.copy(destination);
+		await source.copy(destination);
 		retainedValue = { kind: "file", file: { ...value.file, uri: destination.uri } };
 	}
 	const intake = { id, server: new URL(server).origin, value: retainedValue };

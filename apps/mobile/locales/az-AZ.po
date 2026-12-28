@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} qeyd"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# səhifəsi} other {# səhifələri}}"
 
@@ -3752,7 +3753,9 @@ msgstr "İdxal ləğv edildi. Faylınız saxlanılır."
 msgid "Import from CSV"
 msgstr "CSV-dən idxal edin"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "CV idxal edin və ya yaradın"
 
@@ -4807,7 +4810,7 @@ msgstr "Növbəti · {0}, {1}"
 msgid "Next month"
 msgstr "Gələn ay"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Növbəti səhifə"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Oflayn. Redaktələr bu cihazda yadda saxlanılır və siz yenidən qoşulduqda sinxronizasiya edilir."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Oflayn. Son saxlanmış səhifə göstərilir."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Səhifə {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Səhifə {0}/{1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Hazırda"
 msgid "Previous month"
 msgstr "Əvvəlki ay"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Əvvəlki səhifə"
 
@@ -5890,8 +5894,7 @@ msgstr "Şriftləri daxil edərək yenidən ixrac edin, sonra faylı açıb mət
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 səhifə oxundu · 5 bölmə tapıldı"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Mətn kimi oxu"
 
@@ -6346,6 +6349,7 @@ msgstr "CV-lər"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Təkrar cəhd edin"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "İşə qənaət edin"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Əvvəl iş saxlayın"
 
@@ -6919,8 +6924,7 @@ msgstr "Problemləri göstər"
 msgid "Show on page"
 msgstr "Səhifədə göstərin"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Səhifəni göstər"
 
@@ -7984,7 +7988,7 @@ msgstr "Bu dilə tərcümə et…"
 msgid "Trash"
 msgstr "Zibil qutusu"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Səbət · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Daha geniş"
 msgid "With"
 msgstr "İlə"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} ilə"

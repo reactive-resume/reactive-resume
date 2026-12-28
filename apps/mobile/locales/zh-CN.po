@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} 条笔记"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {#页面} other {#页面}}"
 
@@ -3752,7 +3753,9 @@ msgstr "已取消导入。你的文件会保留。"
 msgid "Import from CSV"
 msgstr "从 CSV 导入"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "导入或创建简历"
 
@@ -4807,7 +4810,7 @@ msgstr "下一项 · {0}，{1}"
 msgid "Next month"
 msgstr "下个月"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "下一页"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "离线。编辑内容将保存在此设备上，并在您重新连接时同步。"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "离线。正在显示上次保存的页面。"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "第 {0} 页"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "第 {0} 页（共 {1}）"
 
@@ -5735,7 +5739,7 @@ msgstr "至今"
 msgid "Previous month"
 msgstr "上个月"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "上一页"
 
@@ -5890,8 +5894,7 @@ msgstr "重新导出并嵌入字体，然后打开文件检查文字复制出来
 msgid "Read 2 pages · found 5 sections"
 msgstr "已读取 2 页 · 找到 5 个章节"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "以文本读取"
 
@@ -6346,6 +6349,7 @@ msgstr "简历"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "重试"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "保存工作"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "请先保存职位"
 
@@ -6919,8 +6924,7 @@ msgstr "显示问题"
 msgid "Show on page"
 msgstr "在页面上显示"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "显示页面"
 
@@ -7984,7 +7988,7 @@ msgstr "翻译为…"
 msgid "Trash"
 msgstr "垃圾箱"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "回收站 · {0}"
@@ -8580,7 +8584,7 @@ msgstr "更宽"
 msgid "With"
 msgstr "与"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "与{0}"

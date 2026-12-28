@@ -6,11 +6,12 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { languageCopyRequest } from "@reactive-resume/ai/tools/agent-tool-contracts";
-import { getLanguageName, type Locale, supportedLocales } from "@reactive-resume/utils/locale";
+import { type Locale, supportedLocales } from "@reactive-resume/utils/locale";
 import { prepareExport } from "../download/export-file";
 import { DocumentState, useBuilderDocument, useDocumentId, useLetterDocument } from "../share/document";
 import { moveToTrash, restore, useDataActions, useDocumentActions, useLetterStore, useResumeStore } from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
+import { documentLanguageName as languageName } from "@/i18n/intl";
 import {
 	SheetScreen,
 	SheetScrollView,
@@ -26,14 +27,6 @@ import {
 
 /** Template ids are lowercase ("onyx"); the details grid shows the name ("Onyx"). */
 const templateName = (template: string) => template.charAt(0).toUpperCase() + template.slice(1);
-
-const languageName = (locale: string) => {
-	try {
-		return getLanguageName(locale);
-	} catch {
-		return locale;
-	}
-};
 
 export function MenuScreen() {
 	// L1's ··· opens the same document menu for a letter (`?type=letter`).

@@ -113,11 +113,14 @@ export function useChatFollow({
 			},
 		},
 		room,
-		anchor: (event) => {
-			anchorY.current = event.nativeEvent.layout.y;
-			fit();
-			dispatch({ type: "grow" });
-		},
+		anchor: useCallback(
+			(event: LayoutChangeEvent) => {
+				anchorY.current = event.nativeEvent.layout.y;
+				fit();
+				dispatch({ type: "grow" });
+			},
+			[fit, dispatch],
+		),
 		latest: <LatestButton shown={latest} onPress={() => dispatch({ type: "latest" })} />,
 	} satisfies ChatFollow;
 }

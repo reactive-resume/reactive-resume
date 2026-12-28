@@ -96,7 +96,7 @@ function InterviewForm({
 	const [starts, setStarts] = useState<Date | null>(interview ? new Date(interview.at) : null);
 	const [length, setLength] = useState(interview?.durationMinutes ?? 45);
 	const [where, setWhere] = useState(interview?.location ?? "");
-	const [people, setPeople] = useState(interview?.participants.map((p) => p.name).join(", ") ?? "");
+	const [people, setPeople] = useState(() => interview?.participants?.map((p) => p.name).join(", ") ?? "");
 	const [remind, setRemind] = useState(true);
 	const [brief, setBrief] = useState(false);
 	const [calendar, setCalendar] = useState(false);
@@ -407,7 +407,7 @@ async function shareCalendar(application: Parameters<typeof interviewCalendar>[0
 		const ics = interviewCalendar(application, entryId);
 		const file = new File(Paths.cache, ics.name);
 		if (file.exists) file.delete();
-		file.write(ics.text);
+		await file.write(ics.text);
 		if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing unavailable.");
 		await Sharing.shareAsync(file.uri, { mimeType: ics.mimeType, UTI: "com.apple.ical.ics" });
 	} catch {

@@ -29,11 +29,20 @@ export const useResumeVersion = (resumeId: string, versionId: string) =>
 	useResource("resumeVersion", { resumeId, versionId }, !!resumeId && !!versionId);
 export const useLetterVersion = (id: string, versionId: string) =>
 	useResource("letterVersion", { id, versionId }, !!id && !!versionId);
-export function useVersionPreview(resumeId: string, versionId: string) {
+export function useVersionPreview(resumeId: string, versionId: string, page?: number) {
 	const version = useResumeVersion(resumeId, versionId);
 	const { scope, generation } = useDataBackend();
 	const preview = useQuery({
-		queryKey: [scope, "version-preview", resumeId, versionId, generation],
+		queryKey: [scope, "version-preview", resumeId, versionId, generation, page],
+		meta: { persist: false },
+		gcTime: 30_000,
+		placeholderData: (previous, query) =>
+			query?.queryKey[0] === scope &&
+			query.queryKey[2] === resumeId &&
+			query.queryKey[3] === versionId &&
+			query.queryKey[4] === generation
+				? previous
+				: undefined,
 		queryFn: () => {
 			if (!version.data) throw new Error("Version unavailable.");
 			return pageRenderer.render({
@@ -41,6 +50,7 @@ export function useVersionPreview(resumeId: string, versionId: string) {
 				id: resumeId,
 				revision: versionId,
 				snapshot: true,
+				...(page !== undefined ? { output: "page", page } : {}),
 				data: version.data.data,
 			});
 		},

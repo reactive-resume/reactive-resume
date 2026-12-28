@@ -18,66 +18,66 @@ import {
 import { assertDataScope } from "./scope";
 import { matching, useRecentSearches, type SearchCommand } from "./search";
 import { useFirstRun, rankToday, useNotificationCompletion } from "./today";
-import { allApplicationTrash, loadTrashSnapshot } from "./trash";
+import { loadTrashSnapshot } from "./trash";
+import { useVisibleClock } from "./visible-clock";
 import Storage from "@/data/storage";
 
 export function useTrash() {
-	const documents = useDocuments({ trashed: true });
 	const { backend, scope, generation } = useDataBackend();
-	const applications = useQuery({
-		queryKey: [scope, "applicationTrash", generation],
-		queryFn: async ({ signal }) => {
-			const items = await allApplicationTrash((input) => backend.read("applicationTrash", input, signal));
-			return { items, total: items.length };
-		},
-		enabled: !!scope,
-	});
 	const snapshot = useQuery({
 		queryKey: [scope, "trash-snapshot", generation],
 		queryFn: ({ signal }) => loadTrashSnapshot(backend, signal),
 		enabled: !!scope,
 	});
-	return { documents, applications, snapshot };
+	return { snapshot };
 }
 /** Archived resumes and letters; nothing here expires. */
 export const useArchive = () => useDocuments({ archived: true });
 export function useSearch(query: string, commands: readonly SearchCommand[] = []) {
-	const documents = useDocuments({ q: query.slice(0, 500) });
+	const documents = useDocuments(query ? { q: query.slice(0, 500) } : undefined);
 	const applications = useApplications();
 	const conversations = useConversations();
 	const notes = useCareerLibrary();
 	const recent = useRecentSearches();
-	return {
-		conversations: {
-			...conversations,
-			data: matching(query, conversations.data ?? [], (row) => `${row.title} ${row.firstMessage ?? ""}`),
-		},
-		notes: {
-			...notes,
-			data: matching(
+	const conversationResults = useMemo(
+		() => matching(query, conversations.data ?? [], (row) => `${row.title} ${row.firstMessage ?? ""}`),
+		[query, conversations.data],
+	);
+	const noteResults = useMemo(
+		() =>
+			matching(
 				query,
 				notes.data ?? [],
 				(row) => `${row.title} ${row.application?.company ?? ""} ${row.application?.role ?? ""}`,
 			),
-		},
-		applicationNotes: matching(
-			query,
-			applications.data ?? [],
-			(row) =>
-				`${row.notes ?? ""} ${row.activity
-					.filter((entry) => entry.type === "note")
-					.map((entry) => entry.text)
-					.join(" ")}`,
-		),
+		[query, notes.data],
+	);
+	const applicationNotes = useMemo(
+		() =>
+			matching(
+				query,
+				applications.data ?? [],
+				(row) =>
+					`${row.notes ?? ""} ${row.activity
+						.filter((entry) => entry.type === "note")
+						.map((entry) => entry.text)
+						.join(" ")}`,
+			),
+		[query, applications.data],
+	);
+	const applicationResults = useMemo(() => {
+		if (!query) return applications.data;
+		const term = query.toLocaleLowerCase();
+		return applications.data?.filter((row) => `${row.company} ${row.role}`.toLocaleLowerCase().includes(term));
+	}, [query, applications.data]);
+	return {
+		conversations: { ...conversations, data: conversationResults },
+		notes: { ...notes, data: noteResults },
+		applicationNotes,
 		commands: matching(query, commands, (command) => command.label),
 		recent,
 		documents,
-		applications: {
-			...applications,
-			data: applications.data?.filter((row) =>
-				`${row.company} ${row.role}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-			),
-		},
+		applications: { ...applications, data: applicationResults },
 	};
 }
 export function useToday() {
@@ -93,15 +93,24 @@ export function useToday() {
 	const connectivity = useConnectivity();
 	const firstRun = useFirstRun();
 	const completion = useNotificationCompletion();
-	useLocalValue("step-revision", 0);
+	const { value: revision } = useLocalValue("step-revision", 0);
+	const { now: at, zone } = useVisibleClock();
+	// Ranking reads one completion flag per application from SQLite. Unrelated UI updates (a
+	// notification, connection status, first-run state) shouldn't repeat those reads.
+	const ranked = useMemo(
+		() =>
+			rankToday(
+				applications.data ?? [],
+				offers.data ?? [],
+				at,
+				zone,
+				(applicationId, kind) => !!scope && isStepComplete({ applicationId, kind }, scope),
+			),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- revision invalidates the SQLite completion reads above.
+		[applications.data, offers.data, zone, scope, revision, at],
+	);
 	const model = {
-		...rankToday(
-			applications.data ?? [],
-			offers.data ?? [],
-			now(),
-			timeZone(),
-			(applicationId, kind) => !!scope && isStepComplete({ applicationId, kind }, scope),
-		),
+		...ranked,
 		newRoles: opportunities.data ?? [],
 		notifications: (notifications.data ?? []).filter(
 			(notice) => completion.data?.[notice.id] === "undone" || (!notice.readAt && !completion.data?.[notice.id]),
@@ -112,8 +121,8 @@ export function useToday() {
 		notifications,
 		offers,
 		opportunities,
-		now: now(),
-		timeZone: timeZone(),
+		now: at,
+		timeZone: zone,
 		model,
 		connectivity,
 		firstRun: {
@@ -126,8 +135,20 @@ export function useToday() {
 		completion,
 	};
 }
+// Check and the dock badge use the same immutable draft. Don't lint twice or retain a draft
+// after it leaves the editor and undo history. Date checks can change across days.
+const reports = new WeakMap<ResumeData, { day: string; report: ReturnType<typeof lintResumeForAts> }>();
 export function useATSCheck(data: ResumeData | undefined) {
-	return useMemo(() => (data ? lintResumeForAts(data, { now: now() }) : undefined), [data]);
+	return useMemo(() => {
+		if (!data) return;
+		const date = now();
+		const day = date.toDateString();
+		const existing = reports.get(data);
+		if (existing?.day === day) return existing.report;
+		const report = lintResumeForAts(data, { now: date });
+		reports.set(data, { day, report });
+		return report;
+	}, [data]);
 }
 export type Settings = {
 	theme: "system" | "light" | "dark";
@@ -140,13 +161,13 @@ export type Settings = {
 	applicationView: "list" | "board" | "calendar";
 	showApplicationSalary: boolean;
 };
-const defaults = (): Settings => ({
+const defaults = (zone = timeZone()): Settings => ({
 	theme: "system",
 	haptics: true,
 	notificationCategories: {},
-	lastTimeZone: timeZone(),
+	lastTimeZone: zone,
 	automaticTimeZone: true,
-	homeTimeZone: timeZone(),
+	homeTimeZone: zone,
 	lastNotifiedTimeZone: null,
 	applicationView: "list",
 	showApplicationSalary: false,
@@ -157,9 +178,14 @@ export function useSettings() {
 		queryKey: [scope, "settings"],
 		enabled: !!scope,
 		queryFn: () => {
-			const saved = JSON.parse(Storage.getItemSync(`settings:${scope}`) ?? "{}") as Partial<Settings>;
-			const value = { ...defaults(), ...saved, homeTimeZone: saved.homeTimeZone ?? saved.lastTimeZone ?? timeZone() };
-			Storage.setItemSync(`settings:${scope}`, JSON.stringify(value));
+			const key = `settings:${scope}`;
+			const raw = Storage.getItemSync(key);
+			const saved = JSON.parse(raw ?? "{}") as Partial<Settings>;
+			const zone = saved.homeTimeZone ?? saved.lastTimeZone ?? timeZone();
+			const value = { ...defaults(zone), ...saved, homeTimeZone: zone };
+			// Persist the initial home zone and migrate older settings, but ordinary reads should stay reads.
+			const serialized = JSON.stringify(value);
+			if (raw !== serialized) Storage.setItemSync(key, serialized);
 			return value;
 		},
 	});

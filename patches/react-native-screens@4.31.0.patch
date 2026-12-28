@@ -50,3 +50,24 @@ index b13e665fd09666aa332089f91847ff64d814c86c..f95e5b6f79f173901cf5770a20264959
      if (screen.activityState == RNSActivityStateOnTop) {
        [screen notifyFinishTransitioning];
      }
+diff --git a/ios/RNSScreen.mm b/ios/RNSScreen.mm
+--- a/ios/RNSScreen.mm
++++ b/ios/RNSScreen.mm
+@@ -9,6 +9,7 @@
+ #import <React/RCTConversions.h>
+ #import <React/RCTFabricComponentsPlugins.h>
+ #import <React/RCTRootComponentView.h>
++#import <React/RCTStatusBarAppearance.h>
+ #import <React/RCTScrollViewComponentView.h>
+ #import <React/RCTSurfaceTouchHandler.h>
+ #import <react/renderer/components/rnscreens/EventEmitters.h>
+@@ -2096,4 +2097,9 @@
+ - (UIStatusBarStyle)preferredStatusBarStyle
+ {
++  // JS stacks have no native per-screen style. Honour React Native's StatusBar instead of
++  // inferring it from the system theme when the app has its own appearance preference.
++  if (!self.screenView.hasStatusBarStyleSet) {
++    return RCTStatusBarAppearance.style;
++  }
+   return [RNSScreenWindowTraits statusBarStyleForRNSStatusBarStyle:self.screenView.statusBarStyle];
+ }

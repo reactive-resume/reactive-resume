@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} jegyzet"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# oldal} other {# oldalak}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Importálás megszakítva. A fájlod megmarad."
 msgid "Import from CSV"
 msgstr "Importálás CSV-ből"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importáljon vagy hozzon létre önéletrajzot"
 
@@ -4807,7 +4810,7 @@ msgstr "Következő · {0}, {1}"
 msgid "Next month"
 msgstr "Következő hónapban"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Következő oldal"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline. A módosításokat a rendszer ezen az eszközön menti, és újracsatlakozáskor szinkronizálja őket."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Az utoljára mentett oldal látható."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "{0}. oldal"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1}/{0} oldal"
 
@@ -5735,7 +5739,7 @@ msgstr "Jelenleg"
 msgid "Previous month"
 msgstr "Előző hónap"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Előző oldal"
 
@@ -5890,8 +5894,7 @@ msgstr "Exportáld újra beágyazott betűtípusokkal, majd nyisd meg a fájlt, 
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 oldal beolvasva · 5 szakasz megtalálva"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Beolvasás szövegként"
 
@@ -6346,6 +6349,7 @@ msgstr "Önéletrajzok"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Újrapróbálkozás"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Ments meg egy munkát"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Előbb ments egy állást"
 
@@ -6919,8 +6924,7 @@ msgstr "Problémák megjelenítése"
 msgid "Show on page"
 msgstr "Megjelenítés az oldalon"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Oldal megjelenítése"
 
@@ -7984,7 +7988,7 @@ msgstr "Fordítás erre a nyelvre…"
 msgid "Trash"
 msgstr "Kuka"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Kuka · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Szélesebb"
 msgid "With"
 msgstr "Ezzel"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "ezzel: {0}"

@@ -35,14 +35,8 @@ jest.mock("react-native-safe-area-context", () => ({
 	useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: {} }));
-// The tab's frame needs the dock's navigator; the list inside it is what's under test.
-jest.mock("@/ui", () => {
-	const { View } = require("react-native");
-	return {
-		...jest.requireActual("@/ui"),
-		TabScreen: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-	};
-});
+// Exercise the real scroll owner without needing the dock navigator.
+jest.mock("@/ui/Dock", () => ({ DockScene: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock("./actions", () => ({ useApplicationActions: () => ({}), nextStage: () => null }));
 jest.mock("./import-csv", () => ({ useCsvImport: () => jest.fn() }));
 jest.mock("@/data/scope", () => ({ assertDataScope: jest.fn() }));

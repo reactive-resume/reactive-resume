@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "Zapiskov: {notes}"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {stran #} other {# strani}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Uvoz preklican. Datoteka se ohrani."
 msgid "Import from CSV"
 msgstr "Uvoz iz CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Uvozite ali ustvarite življenjepis"
 
@@ -4807,7 +4810,7 @@ msgstr "Naprej · {0}, {1}"
 msgid "Next month"
 msgstr "Naslednji mesec"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Naslednja stran"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Brez povezave. Urejanja so shranjena v tej napravi in se sinhronizirajo, ko znova vzpostavite povezavo."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Brez povezave. Prikazana je zadnja shranjena stran."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Stran {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Stran {0} od {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Danes"
 msgid "Previous month"
 msgstr "Prejšnji mesec"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Prejšnja stran"
 
@@ -5890,8 +5894,7 @@ msgstr "Izvozite znova z vdelanimi pisavami, nato odprite datoteko in preverite,
 msgid "Read 2 pages · found 5 sections"
 msgstr "Prebrani 2 strani · najdenih 5 sekcij"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Bere se kot besedilo"
 
@@ -6346,6 +6349,7 @@ msgstr "Življenjepisi"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Poskusi znova"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Shranite službo"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Najprej shranite zaposlitev"
 
@@ -6919,8 +6924,7 @@ msgstr "Prikaži težave"
 msgid "Show on page"
 msgstr "Prikaži na strani"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Prikaži stran"
 
@@ -7984,7 +7988,7 @@ msgstr "Prevedi v…"
 msgid "Trash"
 msgstr "Smetnjak"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Koš · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Širše"
 msgid "With"
 msgstr "Z"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "z {0}"

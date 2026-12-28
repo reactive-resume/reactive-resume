@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} pastabų"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# puslapis} other {# puslapiai}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Importas atšauktas. Jūsų failas išlieka."
 msgid "Import from CSV"
 msgstr "Importuoti iš CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importuokite arba sukurkite gyvenimo aprašymą"
 
@@ -4807,7 +4810,7 @@ msgstr "Kitas · {0}, {1}"
 msgid "Next month"
 msgstr "Kitą mėnesį"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Kitas puslapis"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Neprisijungus. Pakeitimai išsaugomi šiame įrenginyje ir sinchronizuojami, kai vėl prisijungiate."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Nėra ryšio. Rodomas paskutinis išsaugotas puslapis."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Puslapis {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{0} psl. iš {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Dabar"
 msgid "Previous month"
 msgstr "Ankstesnis mėnuo"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Ankstesnis puslapis"
 
@@ -5890,8 +5894,7 @@ msgstr "Eksportuokite iš naujo su įterptais šriftais, tada atidarykite failą
 msgid "Read 2 pages · found 5 sections"
 msgstr "Perskaityti 2 puslapiai · rasti 5 skyriai"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Skaitoma kaip tekstas"
 
@@ -6346,6 +6349,7 @@ msgstr "Gyvenimo aprašymai"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Bandyti dar kartą"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Išsaugoti darbą"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Pirma išsaugokite darbą"
 
@@ -6919,8 +6924,7 @@ msgstr "Rodyti problemas"
 msgid "Show on page"
 msgstr "Rodyti puslapyje"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Rodyti puslapį"
 
@@ -7984,7 +7988,7 @@ msgstr "Versti į…"
 msgid "Trash"
 msgstr "Šiukšliadėžė"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Šiukšlinė · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Platesnis"
 msgid "With"
 msgstr "Su"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "su {0}"

@@ -69,8 +69,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 type Lifted = { key: string; element: ReactNode; rect: Rect; columnOffset: number; from: number };
 
 type Ctx = {
-	element: (key: string, element: ReactNode) => void;
-	view: (key: string, view: HostInstance | null, previous: HostInstance | null) => void;
+	view: (key: string, view: HostInstance | null, previous: HostInstance | null, element: ReactNode) => void;
 	lift: (key: string, fingerX?: number) => void;
 	drop: (key: string) => void;
 	hidden: SharedValue<string | null>;
@@ -100,6 +99,29 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 	const holdSince = useSharedValue(-1);
 	const holdZone = useSharedValue(0);
 
+	const page = (zone: number) => {
+		const c = carousel.current;
+		if (c) c.scrollToIndex(c.index() + zone);
+	};
+
+	// Held at an edge: page one column, then wait for another full hold (plus the page itself).
+	const edgePaging = useFrameCallback((frame) => {
+		if (dragging.value === null || fingerX.value < 0) {
+			holdSince.set(-1);
+			return;
+		}
+		const zone = edgeZone(fingerX.value, width.value, rtl);
+		if (zone === 0 || zone !== holdZone.value) {
+			holdZone.set(zone);
+			holdSince.set(zone === 0 ? -1 : frame.timestamp);
+			return;
+		}
+		if (holdSince.value >= 0 && frame.timestamp - holdSince.value >= PAGE_HOLD) {
+			holdSince.set(frame.timestamp + motion.d3);
+			runOnJS(page)(zone);
+		}
+	}, false);
+
 	const clear = () => {
 		hidden.set(null);
 		liftedRef.current = null;
@@ -112,6 +134,8 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 			dragging.set(null);
 			return;
 		}
+		holdZone.set(0);
+		holdSince.set(-1);
 		dragging.set(key);
 		tx.set(0);
 		ty.set(0);
@@ -137,6 +161,7 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 				fingerX.set(finger ?? rect.x + w / 2);
 				liftedRef.current = l;
 				setLifted(l);
+				edgePaging.setActive(true);
 			});
 		});
 	};
@@ -169,6 +194,7 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 
 	const drop = (key: string) => {
 		const l = liftedRef.current;
+		edgePaging.setActive(false);
 		const finger = fingerX.value;
 		dragging.set(null);
 		fingerX.set(-1);
@@ -200,29 +226,6 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 		drop,
 	}));
 
-	const page = (zone: number) => {
-		const c = carousel.current;
-		if (c) c.scrollToIndex(c.index() + zone);
-	};
-
-	// Held at an edge: page one column, then wait for another full hold (plus the page itself).
-	useFrameCallback((frame) => {
-		if (dragging.value === null || fingerX.value < 0) {
-			holdSince.set(-1);
-			return;
-		}
-		const zone = edgeZone(fingerX.value, width.value, rtl);
-		if (zone === 0 || zone !== holdZone.value) {
-			holdZone.set(zone);
-			holdSince.set(zone === 0 ? -1 : frame.timestamp);
-			return;
-		}
-		if (holdSince.value >= 0 && frame.timestamp - holdSince.value >= PAGE_HOLD) {
-			holdSince.set(frame.timestamp + motion.d3);
-			runOnJS(page)(zone);
-		}
-	});
-
 	const overlay = useAnimatedStyle(() => ({
 		transform: [
 			{ translateX: tx.value },
@@ -234,13 +237,10 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 	const decoration = useAnimatedStyle(() => ({ opacity: up.value }));
 
 	const ctx: Ctx = {
-		element: (key, element) => {
-			cards.current.set(key, { view: cards.current.get(key)?.view ?? null, element });
-		},
-		view: (key, view, previous) => {
+		view: (key, view, previous, element) => {
 			const card = cards.current.get(key);
-			if (view) cards.current.set(key, { view, element: card?.element });
-			else if (card && card.view === previous) card.view = null;
+			if (view) cards.current.set(key, { view, element });
+			else if (card?.view === previous) cards.current.delete(key);
 		},
 		lift,
 		drop,
@@ -254,7 +254,7 @@ export function BoardDrag({ carousel, columnOf, onDrop, children, radius = radii
 
 	return (
 		<BoardCtx.Provider value={ctx}>
-			<View ref={root} collapsable={false}>
+			<View ref={root} collapsable={false} style={{ flex: 1 }}>
 				{children}
 				{lifted ? (
 					<Animated.View
@@ -286,7 +286,6 @@ export function BoardDragCard({ id, children }: { id: string; children: ReactNod
 	if (!ctx) throw new Error("BoardDragCard outside BoardDrag");
 	const { hidden, lift, drop, dragging, originX, tx, ty, fingerX } = ctx;
 	const view = useRef<HostInstance | null>(null);
-	ctx.element(id, children);
 
 	// The card follows the finger on the UI thread; only lift and drop cross to JS.
 	const pan = Gesture.Pan()
@@ -309,7 +308,7 @@ export function BoardDragCard({ id, children }: { id: string; children: ReactNod
 		<GestureDetector gesture={pan}>
 			<Animated.View
 				ref={(v: HostInstance | null) => {
-					ctx.view(id, v, view.current);
+					ctx.view(id, v, view.current, children);
 					view.current = v;
 				}}
 				collapsable={false}

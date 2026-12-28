@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "메모 {notes}개"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# 페이지} other {# 페이지}}"
 
@@ -3752,7 +3753,9 @@ msgstr "가져오기가 취소되었습니다. 파일은 보관됩니다."
 msgid "Import from CSV"
 msgstr "CSV에서 가져오기"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "이력서 가져오기 또는 만들기"
 
@@ -4807,7 +4810,7 @@ msgstr "다음 · {0}, {1}"
 msgid "Next month"
 msgstr "다음 달"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "다음 페이지"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "오프라인. 수정사항은 이 기기에 저장되며 다시 연결되면 동기화됩니다."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "오프라인입니다. 마지막으로 저장된 페이지를 표시합니다."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "페이지 {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1}의 페이지 {0}"
 
@@ -5735,7 +5739,7 @@ msgstr "현재"
 msgid "Previous month"
 msgstr "지난달"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "이전 페이지"
 
@@ -5890,8 +5894,7 @@ msgstr "폰트를 임베드하여 다시 내보낸 뒤 파일을 열어 텍스�
 msgid "Read 2 pages · found 5 sections"
 msgstr "2페이지 읽음 · 섹션 5개 발견"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "텍스트로 읽힘"
 
@@ -6346,6 +6349,7 @@ msgstr "이력서"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "다시 해 보다"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "직업 저장"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "먼저 채용 저장"
 
@@ -6919,8 +6924,7 @@ msgstr "문제 표시"
 msgid "Show on page"
 msgstr "페이지에 표시"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "페이지 표시"
 
@@ -7984,7 +7988,7 @@ msgstr "다른 언어로 번역…"
 msgid "Trash"
 msgstr "휴지통"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "휴지통 · {0}"
@@ -8580,7 +8584,7 @@ msgstr "더 넓게"
 msgid "With"
 msgstr "함께"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0}와 함께"

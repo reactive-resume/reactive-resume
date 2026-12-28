@@ -3,13 +3,20 @@
 // and holds the content 44 dp down while refreshing; when done the content returns in d2 `ease`. A Gesture Handler
 // pan runs only while the list is at its top, simultaneously with the list's own scroll. Screen readers get a
 // Refresh action. Pulling is a shortcut: lists also refresh on their own.
-// Lists: pass `renderList` and spread the props it receives onto your own Animated.FlatList (or another animated
-// list) instead of passing children; the pull then moves the whole list. Never nest a list in the ScrollView.
+// Lists: pass `renderList` and spread its props onto the animated FlashList. Never nest a list in a ScrollView.
 // ponytail: iOS top bounce is off inside this view (the pan owns the pull); bottom overscroll stays native on Android.
 // The title collapse is unaffected: it reads offsets past 40 dp, and bounce only ever produced negative ones.
 import { t } from "@lingui/core/macro";
-import { createContext, type ReactElement, type ReactNode, type Ref, useEffect } from "react";
-import { type AccessibilityActionEvent, Platform, type ScrollViewProps, StyleSheet, View } from "react-native";
+import { createContext, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useMemo } from "react";
+import {
+	type AccessibilityActionEvent,
+	Platform,
+	ScrollView,
+	type ScrollViewProps,
+	StyleSheet,
+	View,
+	type ViewStyle,
+} from "react-native";
 import { Gesture, GestureDetector, type GestureType } from "react-native-gesture-handler";
 import Animated, {
 	runOnJS,
@@ -34,10 +41,11 @@ const RESIST = 0.5; // the pull moves half as far as the finger
 
 /** What a list rendered through `renderList` must receive (spread them onto it). */
 export type PullListProps = {
+	renderScrollComponent: (props: ScrollViewProps) => ReactElement;
 	onScroll: ReturnType<typeof useAnimatedScrollHandler>;
 	scrollEventThrottle: number;
 	bounces: boolean | undefined;
-	style: ReturnType<typeof useAnimatedStyle>;
+	style: ReturnType<typeof useAnimatedStyle<ViewStyle>>;
 	accessibilityActions: { name: string; label: string }[];
 	onAccessibilityAction: (e: AccessibilityActionEvent) => void;
 };
@@ -46,8 +54,8 @@ export type PullToRefreshProps = Omit<ScrollViewProps, "onScroll" | "refreshCont
 	refreshing: boolean;
 	onRefresh: () => void;
 	children?: ReactNode;
-	/** A list instead of children: spread the given props onto your Animated.FlatList. */
-	renderList?: (props: PullListProps) => ReactElement;
+	/** A list instead of children: spread the given props onto your animated FlashList. */
+	renderList?: ((props: PullListProps) => ReactElement) | undefined;
 	/** Also feed this scroll offset (the title collapse reads it). */
 	scrollOffset?: SharedValue<number> | undefined;
 	scrollRef?: Ref<Animated.ScrollView> | undefined;
@@ -79,7 +87,18 @@ export function PullToRefresh({
 		if (scrollOffset) scrollOffset.set(e.contentOffset.y);
 	});
 
-	const native = Gesture.Native();
+	// FlashList wraps its scroller in a native layout view. Attaching Gesture.Native to
+	// that wrapper swallows vertical drags on Android. Keep the inner component stable
+	// across renders so selecting a row or refreshing doesn't reset the scroll offset.
+	const native = useMemo(() => Gesture.Native(), []);
+	const renderScrollComponent = useCallback(
+		(props: ScrollViewProps) => (
+			<GestureDetector gesture={native}>
+				<ScrollView {...props} />
+			</GestureDetector>
+		),
+		[native],
+	);
 	const pan = Gesture.Pan()
 		.simultaneousWithExternalGesture(native)
 		.activeOffsetY(4)
@@ -140,19 +159,19 @@ export function PullToRefresh({
 					{t`Refreshing`}
 				</Text>
 			</Animated.View>
-			<GestureDetector gesture={pan}>
-				<GestureDetector gesture={native}>
-					<PullGesture.Provider value={pan}>
-						{renderList ? (
-							renderList({ ...shared, style: content })
-						) : (
+			<PullGesture.Provider value={pan}>
+				<GestureDetector gesture={pan}>
+					{renderList ? (
+						renderList({ ...shared, style: content, renderScrollComponent })
+					) : (
+						<GestureDetector gesture={native}>
 							<Animated.ScrollView {...scrollProps} {...shared} ref={scrollRef}>
 								<Animated.View style={content}>{children}</Animated.View>
 							</Animated.ScrollView>
-						)}
-					</PullGesture.Provider>
+						</GestureDetector>
+					)}
 				</GestureDetector>
-			</GestureDetector>
+			</PullGesture.Provider>
 		</View>
 	);
 }

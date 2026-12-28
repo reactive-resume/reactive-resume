@@ -24,6 +24,7 @@ import {
 	AccessibilityInfo,
 	BackHandler,
 	findNodeHandle,
+	type FlatListProps,
 	I18nManager,
 	Keyboard,
 	StyleSheet,
@@ -45,7 +46,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box, Touch } from "./base";
-import { IconButton } from "./buttons";
+import { Button, IconButton } from "./buttons";
 import { DiscardDialog } from "./Dialog";
 import { Icon } from "./Icon";
 import {
@@ -58,6 +59,7 @@ import {
 	timeScale,
 	useMotionPolicy,
 } from "./motion";
+import { Spinner } from "./Spinner";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
 import { motion, radius } from "./tokens";
@@ -152,7 +154,8 @@ export function BottomSheet({
 	const scrim = useSharedValue(instant ? 1 : 0);
 	const kb = useSharedValue(0);
 	const scrollY = useSharedValue(0);
-	const dragStart = useSharedValue(0);
+	const bodyTop = useSharedValue(0);
+	const panOwner = useSharedValue<"header" | "body" | "scroll">("body");
 	const dirtySv = useSharedValue(dirty);
 	useEffect(() => {
 		dirtySv.set(dirty);
@@ -265,20 +268,27 @@ export function BottomSheet({
 	});
 
 	const pan = Gesture.Pan()
+		.withTestId("sheet-pan")
 		.activeOffsetY([-8, 8])
 		.failOffsetX([-24, 24])
-		.onStart(() => {
-			dragStart.set(0);
+		.onBegin((e) => {
+			// Once the list owns a swipe, even a fast fling back to its top must not dismiss the sheet.
+			panOwner.set(e.y < bodyTop.value ? "header" : scrollY.value > 0 ? "scroll" : "body");
 		})
 		.onUpdate((e) => {
-			// Content scrolled away from its top keeps the drag for itself.
-			if (scrollY.value > 0) {
-				dragStart.set(e.translationY);
+			if (panOwner.value === "scroll") return;
+			if (panOwner.value === "body" && scrollY.value > 0) {
+				panOwner.set("scroll");
+				ty.set(0);
 				return;
 			}
-			dragTo(e.translationY - dragStart.value);
+			dragTo(e.translationY);
 		})
-		.onEnd((e) => releaseAt(e.velocityY));
+		.onEnd((e, success) => {
+			if (panOwner.value === "scroll") return;
+			if (success) releaseAt(e.velocityY);
+			else ty.set(withTiming(0, release(ty.value, h.value)));
+		});
 
 	const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
 	const sheetStyle = useAnimatedStyle(() => ({
@@ -332,7 +342,7 @@ export function BottomSheet({
 						</Touch>
 					</View>
 					<Ctx.Provider value={{ scrollY, pan }}>
-						<View style={styles.content}>
+						<View testID="sheet-body" style={styles.content} onLayout={(e) => bodyTop.set(e.nativeEvent.layout.y)}>
 							{step === undefined ? (
 								children
 							) : (
@@ -363,14 +373,8 @@ export function BottomSheet({
 	);
 }
 
-/** A scrolling body inside a sheet: the sheet drags only while this is scrolled to its top. */
-export function SheetScrollView({
-	children,
-	contentContainerStyle,
-}: {
-	children: ReactNode;
-	contentContainerStyle?: object;
-}) {
+/** The sheet drags only while its current scrolling body is at the top. */
+function useSheetScroll() {
 	const ctx = useContext(Ctx);
 	const scrollY = ctx?.scrollY; // capture only the shared value: the context also holds the (uncopyable) pan
 	const onScroll = useAnimatedScrollHandler((e) => {
@@ -378,6 +382,59 @@ export function SheetScrollView({
 	});
 	const native = Gesture.Native();
 	if (ctx) native.simultaneousWithExternalGesture(ctx.pan);
+	useEffect(() => () => scrollY?.set(0), [scrollY]);
+	return { onScroll, native };
+}
+
+/** Keep a long picker inside the sheet, with its actions reachable and only nearby rows mounted. */
+export function SheetList<T>({
+	loading,
+	onRetry,
+	ListEmptyComponent,
+	...props
+}: Pick<
+	FlatListProps<T>,
+	| "data"
+	| "renderItem"
+	| "keyExtractor"
+	| "ListHeaderComponent"
+	| "ListFooterComponent"
+	| "ListEmptyComponent"
+	| "contentContainerStyle"
+> & { loading?: boolean; onRetry?: (() => void) | undefined }) {
+	const { native, onScroll } = useSheetScroll();
+	return (
+		<GestureDetector gesture={native}>
+			<Animated.FlatList
+				testID="sheet-list"
+				{...props}
+				ListEmptyComponent={
+					loading || onRetry ? (
+						<View style={{ alignItems: "center", padding: 24 }} accessibilityLiveRegion="polite">
+							{loading ? <Spinner /> : <Button label={t`Retry`} onPress={onRetry} />}
+						</View>
+					) : (
+						ListEmptyComponent
+					)
+				}
+				onScroll={onScroll}
+				scrollEventThrottle={16}
+				keyboardShouldPersistTaps="handled"
+				initialNumToRender={10}
+				windowSize={5}
+			/>
+		</GestureDetector>
+	);
+}
+
+export function SheetScrollView({
+	children,
+	contentContainerStyle,
+}: {
+	children: ReactNode;
+	contentContainerStyle?: object;
+}) {
+	const { native, onScroll } = useSheetScroll();
 	return (
 		<GestureDetector gesture={native}>
 			<Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={contentContainerStyle}>

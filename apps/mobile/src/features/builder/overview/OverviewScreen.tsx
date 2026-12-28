@@ -116,7 +116,7 @@ export function OverviewScreen() {
 	const document = useResumeDocument();
 	const locked = useLocked();
 	const word = useSaveWord();
-	const { pageCount } = usePageImage(id);
+	const { pageCount, source } = usePageImage(id);
 	const menu = useAnchoredMenu();
 	const rename = useRenameSection(data);
 	const addRef = useAnchorRef();
@@ -177,7 +177,7 @@ export function OverviewScreen() {
 				</>
 			}
 		>
-			<BuilderPageBand id={id} variant="overview" />
+			<BuilderPageBand id={id} variant="overview" source={source} />
 			<SectionHeading title={t`Sections`} />
 			{data ? (
 				<>

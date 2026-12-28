@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ملاحظات"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {صفحة #} other {صفحات #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "أُلغي الاستيراد. ملفك محفوظ."
 msgid "Import from CSV"
 msgstr "الاستيراد من ملف CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "استيراد أو إنشاء السيرة الذاتية"
 
@@ -4807,7 +4810,7 @@ msgstr "التالي · {0}، {1}"
 msgid "Next month"
 msgstr "الشهر المقبل"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "الصفحة التالية"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "غير متصل. يتم حفظ التعديلات على هذا الجهاز وتتم مزامنتها عند إعادة الاتصال."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "غير متصل. تُعرض آخر صفحة محفوظة."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "صفحة {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "صفحة {0} من {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "حتى الآن"
 msgid "Previous month"
 msgstr "الشهر السابق"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "الصفحة السابقة"
 
@@ -5890,8 +5894,7 @@ msgstr "أعد التصدير مع تضمين الخطوط، ثم افتح ال�
 msgid "Read 2 pages · found 5 sections"
 msgstr "قُرئت صفحتان · عُثر على 5 أقسام"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "قراءة كنص"
 
@@ -6346,6 +6349,7 @@ msgstr "السير الذاتية"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "إعادة المحاولة"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "حفظ وظيفة"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "احفظ وظيفة أولًا"
 
@@ -6919,8 +6924,7 @@ msgstr "عرض المشكلات"
 msgid "Show on page"
 msgstr "عرض على الصفحة"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "عرض الصفحة"
 
@@ -7984,7 +7988,7 @@ msgstr "ترجمة إلى…"
 msgid "Trash"
 msgstr "سلة المهملات"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "سلة المحذوفات · {0}"
@@ -8580,7 +8584,7 @@ msgstr "أوسع"
 msgid "With"
 msgstr "مع"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "مع {0}"

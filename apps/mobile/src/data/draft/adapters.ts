@@ -7,7 +7,13 @@ import { produce } from "immer";
 import { aiOperationIdsSchema } from "@reactive-resume/schema/ai-usage";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { resumeDataSchema, withSavedMetadata } from "@reactive-resume/schema/resume/data";
-import { syncResumeDates } from "@reactive-resume/schema/resume/dates";
+import {
+	type DatedEntry,
+	dateFormatOf,
+	forEachDatedEntry,
+	getLegacyDateText,
+	syncResumeDates,
+} from "@reactive-resume/schema/resume/dates";
 import { dataClient as client } from "@/data/client";
 
 function dates(value: unknown) {
@@ -16,7 +22,7 @@ function dates(value: unknown) {
 	return { ...value, createdAt: new Date(document.createdAt ?? ""), updatedAt: new Date(document.updatedAt ?? "") };
 }
 
-function resumeFields(document: ResumeDocument) {
+function resumeMetadata(document: ResumeDocument) {
 	return {
 		name: document.name,
 		slug: document.slug,
@@ -25,7 +31,6 @@ function resumeFields(document: ResumeDocument) {
 		showDownloadButtons: document.showDownloadButtons,
 		hideContactDetails: document.hideContactDetails,
 		showInSearchEngines: document.showInSearchEngines,
-		data: withSavedMetadata(document.data),
 		aiOperationIds: document.aiOperationIds ?? [],
 	};
 }
@@ -53,9 +58,43 @@ function letterFields(document: LetterDocument) {
 function changedFields<T extends object>(current: T, baseline: T): Partial<T> {
 	const changes: Partial<T> = {};
 	for (const key of Object.keys(current) as (keyof T)[]) {
+		if (current[key] === baseline[key]) continue;
 		if (JSON.stringify(current[key]) !== JSON.stringify(baseline[key])) changes[key] = current[key];
 	}
 	return changes;
+}
+
+function resumeChanges(current: ResumeDocument, baseline: ResumeDocument) {
+	const fields = changedFields(resumeMetadata(current), resumeMetadata(baseline));
+	if (current.data === baseline.data) return fields;
+	const data = withSavedMetadata(current.data);
+	return JSON.stringify(data) === JSON.stringify(withSavedMetadata(baseline.data)) ? fields : { ...fields, data };
+}
+
+/** Parsed drafts already have synchronized dates. Compare immutable inputs before proxying every entry in Immer. */
+function withDates(before: ResumeDocument["data"], next: ResumeDocument["data"]) {
+	const a = before.metadata.page;
+	const b = next.metadata.page;
+	if (a.locale === b.locale && dateFormatOf(a) === dateFormatOf(b)) {
+		if (before.sections === next.sections && before.customSections === next.customSections) return next;
+		const previous: DatedEntry[] = [];
+		forEachDatedEntry(before, (entry) => previous.push(entry));
+		let index = 0;
+		let changed = false;
+		forEachDatedEntry(next, (entry, field) => {
+			const prior = previous[index++];
+			if (prior === entry) return;
+			if (
+				!prior ||
+				!entry.dates ||
+				entry.dates !== prior.dates ||
+				getLegacyDateText(entry, field) !== getLegacyDateText(prior, field)
+			)
+				changed = true;
+		});
+		if (!changed) return next;
+	}
+	return produce(next, (draft) => syncResumeDates(draft));
 }
 
 export const resumeAdapter: DraftAdapter<ResumeDocument, ResumeDocument["data"]> = {
@@ -63,17 +102,12 @@ export const resumeAdapter: DraftAdapter<ResumeDocument, ResumeDocument["data"]>
 	delay: 500,
 	read: (id) => client.resume.getById({ id }),
 	data: (document) => document.data,
-	withData: (document, data) => ({
-		...document,
-		data: produce(data, (draft) => {
-			syncResumeDates(draft);
-		}),
-	}),
+	withData: (document, data) => ({ ...document, data: withDates(document.data, data) }),
 	version: (document) => document.updatedAt.getTime(),
-	matches: (left, right) => Object.keys(changedFields(resumeFields(left), resumeFields(right))).length === 0,
+	matches: (left, right) => Object.keys(resumeChanges(left, right)).length === 0,
 	merge: (saved, submitted, current) => ({
 		...saved,
-		...changedFields(resumeFields(current), resumeFields(submitted)),
+		...changedFields(resumeMetadata(current), resumeMetadata(submitted)),
 		// Keep authored data and its references stable across the server's normalized echo.
 		data: current.data,
 		...(JSON.stringify(saved.aiOperationIds) !== JSON.stringify(current.aiOperationIds) ? { aiUsage: null } : {}),
@@ -103,7 +137,7 @@ export const resumeAdapter: DraftAdapter<ResumeDocument, ResumeDocument["data"]>
 		...(await client.resume.update(
 			{
 				id: document.id,
-				...changedFields(resumeFields(document), resumeFields(baseline)),
+				...resumeChanges(document, baseline),
 				...(JSON.stringify(document.aiOperationIds ?? []) !== JSON.stringify(baseline.aiOperationIds ?? [])
 					? { data: withSavedMetadata(document.data) }
 					: {}),

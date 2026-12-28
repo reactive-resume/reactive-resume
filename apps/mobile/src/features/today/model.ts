@@ -3,7 +3,7 @@ import {
 	getNextStep,
 	latestOfferHints,
 	needsAttention,
-	nextStepSortKey,
+	sortKeyForStep,
 	compareNextStepSortKeys,
 } from "@reactive-resume/schema/applications/next-step";
 
@@ -19,11 +19,10 @@ export function todaySteps(
 ) {
 	const hints = latestOfferHints(offers);
 	return applications
-		.map((application) => ({
-			application,
-			step: getNextStep(application, now, timeZone, hints.get(application.id)),
-			key: nextStepSortKey(application, now, timeZone, hints.get(application.id)),
-		}))
+		.map((application) => {
+			const step = getNextStep(application, now, timeZone, hints.get(application.id));
+			return { application, step, key: sortKeyForStep(application, step) };
+		})
 		.filter(({ step }) => needsAttention(step, now))
 		.sort((a, b) => compareNextStepSortKeys(a.key, b.key, a.application.id, b.application.id));
 }

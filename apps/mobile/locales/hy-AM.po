@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} նշում է"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# էջ} other {# էջ}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Ներմուծումը չեղարկվել է: Ձեր ֆայլը պահվ
 msgid "Import from CSV"
 msgstr "Ներմուծում CSV-ից"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Ներմուծեք կամ ստեղծեք ռեզյումե"
 
@@ -4807,7 +4810,7 @@ msgstr "Հաջորդը · {0}, {1}"
 msgid "Next month"
 msgstr "Հաջորդ ամիս"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Հաջորդ էջը"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Անցանց: Փոփոխությունները պահվում են այս սարքում և համաժամացվում են, երբ նորից միանաք:"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Անցանց: Ցուցադրվում է վերջին պահված էջը:"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Էջ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Էջ {0} {1}-ից"
 
@@ -5735,7 +5739,7 @@ msgstr "Ներկա"
 msgid "Previous month"
 msgstr "Նախորդ ամիս"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Նախորդ էջ"
 
@@ -5890,8 +5894,7 @@ msgstr "Վերարտահանեք ներկառուցված տառատեսակնե
 msgid "Read 2 pages · found 5 sections"
 msgstr "Կարդալ 2 էջ · գտել է 5 բաժին"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Կարդացեք որպես տեքստ"
 
@@ -6346,6 +6349,7 @@ msgstr "Ռեզյումեներ"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Կրկին փորձել"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Պահպանեք աշխատանք"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Նախ խնայեք աշխատանք"
 
@@ -6919,8 +6924,7 @@ msgstr "Ցույց տալ խնդիրները"
 msgid "Show on page"
 msgstr "Ցույց տալ էջում"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Ցույց տալ էջը"
 
@@ -7984,7 +7988,7 @@ msgstr "Թարգմանել…"
 msgid "Trash"
 msgstr "Աղբարկղ"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Աղբարկղ · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Ավելի լայն"
 msgid "With"
 msgstr "Հետ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0}-ի հետ"

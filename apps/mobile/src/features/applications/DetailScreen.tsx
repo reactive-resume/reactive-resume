@@ -317,7 +317,7 @@ function NextStepHero({
 	const interview = nextInterview(app, at);
 	if (interview) {
 		const when = new Date(interview.at);
-		const people = interview.participants.map((person) => person.name);
+		const people = interview.participants?.map((person) => person.name) ?? [];
 		const first = people.slice(0, -1).join(", ");
 		const last = people.at(-1) ?? "";
 		const with_ = people.length > 1 ? t`With ${first} and ${last}` : last ? t`With ${last}` : "";
@@ -330,7 +330,7 @@ function NextStepHero({
 				body={[with_, where].filter(Boolean).join(" · ") || undefined}
 				// "Where" holding a meeting link: the line opens it in the system browser.
 				onBodyPress={
-					isLink(interview.location)
+					interview.location && isLink(interview.location)
 						? () =>
 								void openBrowserAsync(
 									/^https?:\/\//.test(interview.location) ? interview.location : `https://${interview.location}`,

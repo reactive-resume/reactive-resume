@@ -58,7 +58,7 @@ export async function restoreQueued(input: unknown): Promise<void> {
 /** Share completion cannot prove Files saved the file. UI must not treat dismissal as permission to discard. */
 export async function shareQueuedBundle(): Promise<void> {
 	const file = new File(Paths.cache, "queued-changes.json");
-	file.write(JSON.stringify(encode(await exportQueued())));
+	await file.write(JSON.stringify(encode(await exportQueued())));
 	await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json" });
 }
 /** A confirmed folder selection plus a completed write is the S8 Files-save completion boundary. */
@@ -67,6 +67,6 @@ export async function saveQueuedBundle(): Promise<{ uri: string }> {
 	const directory = await Directory.pickDirectoryAsync();
 	const name = `queued-changes-${now().getTime()}.json`;
 	const file = createFileIn(directory, name, "application/json");
-	file.write(JSON.stringify(encode(bundle)));
+	await file.write(JSON.stringify(encode(bundle)));
 	return { uri: file.uri };
 }

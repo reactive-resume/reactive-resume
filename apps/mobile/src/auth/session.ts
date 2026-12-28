@@ -258,11 +258,14 @@ async function readStoredSession(): Promise<void> {
 	try {
 		const storedServer = await SecureStore.getItemAsync(serverKey);
 		const server = storedServer && isAllowedServer(storedServer) ? storedServer : DEFAULT_SERVER;
-		const stored = await SecureStore.getItemAsync(tokensKey(server));
+		const [stored, refreshing] = await Promise.all([
+			SecureStore.getItemAsync(tokensKey(server)),
+			SecureStore.getItemAsync(refreshMarkerKey(server)),
+		]);
 		tokens = stored ? (JSON.parse(stored) as Tokens) : null;
 		accountScope = scopeOf(server, tokens?.accessToken);
 		// A refresh was sent and its outcome never fully landed on disk: whatever tokens are stored may be consumed.
-		if (await SecureStore.getItemAsync(refreshMarkerKey(server))) {
+		if (refreshing) {
 			tokens = null;
 			setSession({ status: "expired", server });
 			await retireTokens(server);

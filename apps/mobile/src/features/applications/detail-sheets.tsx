@@ -9,7 +9,7 @@ import { View } from "react-native";
 import { useApplicationActions } from "./actions";
 import { attachPostingPdf, openPostingPdf, pickPostingPdf, PostingPdfError, removePostingPdf } from "./posting-file";
 import { useApplications, useDataActions, useDocuments, useLocalValue } from "@/data";
-import { BottomSheet, Button, Checkbox, Icon, layout, ListRow, showToast, TextField, TextLink } from "@/ui";
+import { BottomSheet, Button, Checkbox, Icon, layout, ListRow, SheetList, showToast, TextField, TextLink } from "@/ui";
 
 /** ⋯ › Edit details: role, company, location and salary, saved together. */
 export function EditDetailsSheet({ app, onClose }: { app: Application; onClose: () => void }) {
@@ -166,12 +166,17 @@ export function LinkDocumentSheet({ app, onClose }: { app: Application; onClose:
 	const rows = documents.data ?? [];
 	return (
 		<BottomSheet title={t`Link a resume or letter`} height={560} onClose={onClose} closeIconSize={24}>
-			<View style={{ paddingTop: 8 }}>
-				{rows.map((doc, i) => {
+			<SheetList
+				contentContainerStyle={{ paddingTop: 8 }}
+				data={rows}
+				loading={documents.isPending}
+				onRetry={documents.isError ? () => void documents.refetch() : undefined}
+				ListEmptyComponent={<ListRow title={t`Import or create a resume`} last />}
+				keyExtractor={(doc) => `${doc.type}:${doc.id}`}
+				renderItem={({ item: doc, index: i }) => {
 					const linked = doc.type === "resume" ? app.resumeId === doc.id : app.coverLetterId === doc.id;
 					return (
 						<ListRow
-							key={`${doc.type}:${doc.id}`}
 							title={doc.name}
 							secondary={doc.type === "resume" ? t`Resume` : t`Letter`}
 							leading={<Icon name={doc.type === "resume" ? "file-text" : "envelope-simple"} size={24} color="ink2" />}
@@ -181,8 +186,8 @@ export function LinkDocumentSheet({ app, onClose }: { app: Application; onClose:
 							onPress={() => void link(doc)}
 						/>
 					);
-				})}
-			</View>
+				}}
+			/>
 		</BottomSheet>
 	);
 }
@@ -238,26 +243,29 @@ export function CloseOthersSheet({
 	return (
 		<BottomSheet title={t`Close the other applications`} height={640} onClose={onClose} closeIconSize={24}>
 			<View style={{ flex: 1 }}>
-				{others.map((row, i) => (
-					<ListRow
-						key={row.id}
-						top={i === 0}
-						last={i === others.length - 1}
-						title={row.company}
-						secondary={row.role}
-						leading={<Checkbox value={!unticked.has(row.id)} interactive={false} saves={false} />}
-						accessibilityRole="checkbox"
-						accessibilityState={{ checked: !unticked.has(row.id) }}
-						onPress={() =>
-							setUnticked((current) => {
-								const next = new Set(current);
-								if (next.has(row.id)) next.delete(row.id);
-								else next.add(row.id);
-								return next;
-							})
-						}
-					/>
-				))}
+				<SheetList
+					data={others}
+					keyExtractor={(row) => row.id}
+					renderItem={({ item: row, index: i }) => (
+						<ListRow
+							top={i === 0}
+							last={i === others.length - 1}
+							title={row.company}
+							secondary={row.role}
+							leading={<Checkbox value={!unticked.has(row.id)} interactive={false} saves={false} />}
+							accessibilityRole="checkbox"
+							accessibilityState={{ checked: !unticked.has(row.id) }}
+							onPress={() =>
+								setUnticked((current) => {
+									const next = new Set(current);
+									if (next.has(row.id)) next.delete(row.id);
+									else next.add(row.id);
+									return next;
+								})
+							}
+						/>
+					)}
+				/>
 				<View style={{ paddingTop: 16, paddingHorizontal: layout.screenMargin }}>
 					<Button
 						label={t`Close ${picked.length} as I accepted another offer`}

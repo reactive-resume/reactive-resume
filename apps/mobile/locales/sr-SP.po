@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "Белешки: {notes}"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# страница} other {# странице}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Увоз отказан. Датотека се чува."
 msgid "Import from CSV"
 msgstr "Увези из CSV-а"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Увезите или направите резиме"
 
@@ -4807,7 +4810,7 @@ msgstr "Следеће · {0}, {1}"
 msgid "Next month"
 msgstr "Следећег месеца"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Следећа страница"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Оффлине. Измене се чувају на овом уређају и синхронизују се када се поново повежете."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Ван мреже. Приказана је последња сачувана страница."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Страница {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Страница {0} од {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "До данас"
 msgid "Previous month"
 msgstr "Претходни месец"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Претходна страница"
 
@@ -5890,8 +5894,7 @@ msgstr "Поново извезите са уграђеним фонтовима
 msgid "Read 2 pages · found 5 sections"
 msgstr "Прочитане 2 странице · пронађено 5 одељака"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Чита се као текст"
 
@@ -6346,6 +6349,7 @@ msgstr "Резимеи"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Покушај поново"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Сачувајте посао"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Прво сачувајте посао"
 
@@ -6919,8 +6924,7 @@ msgstr "Прикажи проблеме"
 msgid "Show on page"
 msgstr "Прикажи на страници"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Прикажи страницу"
 
@@ -7984,7 +7988,7 @@ msgstr "Преведи на…"
 msgid "Trash"
 msgstr "Отпад"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Отпад · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Шире"
 msgid "With"
 msgstr "Са"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "са {0}"

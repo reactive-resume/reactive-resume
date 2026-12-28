@@ -38,7 +38,7 @@ import {
 	RowLink,
 	SectionHeading,
 	Segmented,
-	SheetScrollView,
+	SheetList,
 	showToast,
 	Spinner,
 	Text,
@@ -100,7 +100,6 @@ export function CheckScreen() {
 	const word = useSaveWord();
 	const { report, verdict } = useCheckReport(data ?? undefined);
 	const pdfCheck = usePDFATSCheck();
-	const applications = useApplications();
 	const [view, setView] = useState<View3>(
 		params.view === "job" ? "job" : params.view === "writing" ? "writing" : "issues",
 	);
@@ -118,11 +117,16 @@ export function CheckScreen() {
 	const [passing, setPassing] = useState(false);
 	const [termSheet, setTermSheet] = useState<MatchedTerm | null>(null);
 	const [picker, setPicker] = useState(false);
+	const applications = useApplications(undefined, picker);
 	const [pasting, setPasting] = useState<string | null>(null);
 	const [chosen, setChosen] = useState<string | null>(null);
 	const [pasted, setPasted] = useState("");
 	const applicationId = chosen ?? document?.applicationId ?? null;
-	const match = useJobMatch(data, applicationId, pasted);
+	const match = useJobMatch(
+		view === "job" ? data : null,
+		view === "job" ? applicationId : null,
+		view === "job" ? pasted : "",
+	);
 
 	if (!data || !report)
 		return (
@@ -157,7 +161,13 @@ export function CheckScreen() {
 
 	const checkPdf = async () => {
 		try {
-			const render = await pageRenderer.render({ kind: "resume", id, revision: `check:${Date.now()}`, data });
+			const render = await pageRenderer.render({
+				kind: "resume",
+				id,
+				revision: document?.updatedAt.toISOString() ?? "check",
+				data,
+				output: "pdf",
+			});
 			const result = await pdfCheck.mutateAsync({
 				uri: render.pdfFile,
 				name: "resume.pdf",
@@ -460,31 +470,35 @@ export function CheckScreen() {
 					) : null}
 					{picker ? (
 						<BottomSheet title={t`Link an application`} height={520} onClose={() => setPicker(false)}>
-							<SheetScrollView>
-								{(applications.data ?? []).map((app, i, all) => (
+							<SheetList
+								data={applications.data ?? []}
+								loading={applications.isPending}
+								onRetry={applications.isError ? () => void applications.refetch() : undefined}
+								keyExtractor={(app) => app.id}
+								renderItem={({ item: app, index: i }) => (
 									<ListRow
-										key={app.id}
 										title={app.company}
 										secondary={app.role}
 										top={i === 0}
-										last={i === all.length - 1}
 										onPress={() => {
 											setPicker(false);
 											setPasted("");
 											setChosen(app.id);
 										}}
 									/>
-								))}
-								<ListRow
-									title={t`Paste a job posting…`}
-									trailing="caret"
-									last
-									onPress={() => {
-										setPicker(false);
-										setPasting("");
-									}}
-								/>
-							</SheetScrollView>
+								)}
+								ListFooterComponent={
+									<ListRow
+										title={t`Paste a job posting…`}
+										trailing="caret"
+										last
+										onPress={() => {
+											setPicker(false);
+											setPasting("");
+										}}
+									/>
+								}
+							/>
 						</BottomSheet>
 					) : null}
 					<Dialog

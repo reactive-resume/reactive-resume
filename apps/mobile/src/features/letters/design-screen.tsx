@@ -38,11 +38,12 @@ export function LetterDesignScreen() {
 	const failing = STORYBOARD && preset === "design-fail";
 	const rowMotion = useRowMotion();
 	const page = useRenderedPage(
-		document
+		!STORYBOARD && document
 			? {
 					kind: "letter",
 					id,
-					revision: `${document.revision}:${document.style.metadata.template}`,
+					revision: document.revision,
+					output: "thumbnail",
 					letter: document,
 					fixture: "thumb-letter-L2",
 				}
@@ -121,7 +122,16 @@ export function LetterDesignScreen() {
 				{document && (
 					<>
 						<PageBand>
-							<PageThumbnail width={150} source={page.data?.pages[0] ? { uri: page.data.pages[0].uri } : undefined} />
+							<PageThumbnail
+								width={150}
+								source={
+									STORYBOARD
+										? require("../../../assets/fixtures/thumb-letter-L2.png")
+										: page.data?.pages[0]
+											? { uri: page.data.pages[0].uri }
+											: undefined
+								}
+							/>
 						</PageBand>
 						<View style={{ marginTop: 8 }}>
 							<ListRow

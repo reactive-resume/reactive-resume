@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes}件のメモ"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {#ページ} other {# ページ}}"
 
@@ -3752,7 +3753,9 @@ msgstr "インポートをキャンセルしました。元のファイルは保
 msgid "Import from CSV"
 msgstr "CSV からインポート"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "履歴書をインポートまたは作成する"
 
@@ -4807,7 +4810,7 @@ msgstr "次回 · {0}、{1}"
 msgid "Next month"
 msgstr "来月"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "次のページ"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "オフライン。編集内容はこのデバイスに保存され、再接続すると同期されます。"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "オフラインです。最後に保存したページを表示しています。"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "ページ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "ページ {0}/{1}"
 
@@ -5735,7 +5739,7 @@ msgstr "現在"
 msgid "Previous month"
 msgstr "前月"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "前のページへ"
 
@@ -5890,8 +5894,7 @@ msgstr "フォントを埋め込んで再エクスポートしてからファイ
 msgid "Read 2 pages · found 5 sections"
 msgstr "2ページを読み取り · 5セクションを検出"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "テキストとして読み取り可能"
 
@@ -6346,6 +6349,7 @@ msgstr "レジュメ"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "リトライ"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ジョブを保存する"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "先に求人を保存"
 
@@ -6919,8 +6924,7 @@ msgstr "問題を表示"
 msgid "Show on page"
 msgstr "ページ上に表示"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "ページを表示"
 
@@ -7984,7 +7988,7 @@ msgstr "別の言語に翻訳…"
 msgid "Trash"
 msgstr "ゴミ箱"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ゴミ箱 · {0}"
@@ -8580,7 +8584,7 @@ msgstr "広く"
 msgid "With"
 msgstr "相手"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0}と"

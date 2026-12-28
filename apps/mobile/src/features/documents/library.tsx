@@ -1,8 +1,9 @@
 import type { Document } from "./model";
 import { t } from "@lingui/core/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { Directory } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import { documentDetail } from "./display";
@@ -16,18 +17,12 @@ import {
 	useArchiveDocument,
 	useTrashDocument,
 } from "./shared";
-import {
-	useArchive,
-	useDocumentActions,
-	downloadDocuments,
-	useDocuments,
-	useTrash,
-	useToday,
-	useDataBackend,
-} from "@/data";
+import { useArchive, useDocumentActions, downloadDocuments, useDocuments, useDataBackend } from "@/data";
+import { now as clockNow } from "@/data/clock";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
-	Button,
+	FooterBar,
+	Text,
 	Dialog,
 	TextField,
 	showToast,
@@ -42,6 +37,8 @@ import {
 	useRowMotion,
 } from "@/ui";
 
+const documentKey = (document: Document) => `${document.type}:${document.id}`;
+
 export function LibraryScreen() {
 	const { scope } = useDataBackend();
 	return <ScopedLibraryScreen key={scope} />;
@@ -49,15 +46,16 @@ export function LibraryScreen() {
 
 function ScopedLibraryScreen() {
 	const router = useRouter();
+	const cache = useQueryClient();
 	const params = useLocalSearchParams<{ select?: string; q?: string; state?: string }>();
 	// Storyboard flows reach the load error with `state=error`.
 	const loadError = STORYBOARD && params.state === "error";
 	const query = typeof params.q === "string" ? params.q : "";
-	const documents = useDocuments({ q: query });
-	const trash = useTrash();
+	const documents = useDocuments(query ? { q: query } : undefined);
+	const trash = useDocuments({ trashed: true });
 	const archived = useArchive();
 	const archiveDocument = useArchiveDocument();
-	const { now } = useToday();
+	const now = clockNow();
 	const { backend } = useDataBackend();
 	const open = useOpenDocument();
 	const trashDocument = useTrashDocument();
@@ -68,11 +66,17 @@ function ScopedLibraryScreen() {
 	const [batching, setBatching] = useState(false);
 	const [batchError, setBatchError] = useState<string>();
 	const [selecting, setSelecting] = useState(params.select === "1");
-	const [selected, setSelected] = useState<string[]>([]);
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [failedSwipes, setFailedSwipes] = useState<Record<string, number>>({});
 	const toggle = (id: string) =>
-		setSelected((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
-	const row = (document: Document, index: number, count: number) => {
+		setSelected((ids) => {
+			const next = new Set(ids);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	const renderRow = (document: Document, last: boolean) => {
+		const key = documentKey(document);
 		let secondary = documentDetail(document, now);
 		// Fixture lacks these edited dates and the linked-job baseline drawn in D1.
 		if (backend.kind === "fake") {
@@ -80,55 +84,201 @@ function ScopedLibraryScreen() {
 			if (document.id === "resume-lumen") secondary = t`Edited yesterday · For Lumen`;
 			if (document.id === "letter-1") secondary = t`Edited 30 Oct`;
 		}
+		const row = (
+			<ListRow
+				{...(selecting
+					? ({ accessibilityRole: "checkbox", accessibilityState: { checked: selected.has(key) } } as const)
+					: {})}
+				wrapTitle
+				wrapSecondary
+				title={document.name}
+				secondary={secondary}
+				leading={
+					selecting ? (
+						<Checkbox value={selected.has(key)} interactive={false} />
+					) : (
+						<DocumentThumbnail document={document} />
+					)
+				}
+				trailing={selecting ? null : "caret"}
+				last={last}
+				onPress={() => (selecting ? !batching && toggle(key) : void open(document))}
+				onLongPress={
+					selecting ? undefined : () => router.push(`/documents/${document.id}/actions?type=${document.type}`)
+				}
+				testID={`document-${document.id}`}
+			/>
+		);
 		return (
 			<Animated.View
-				key={document.id}
 				exiting={rowMotion.foldOut}
 				{...(rowMotion.layoutShift ? { layout: rowMotion.layoutShift } : {})}
 				style={{ overflow: "hidden" }}
 			>
-				<SwipeRow
-					key={failedSwipes[document.id] ?? 0}
-					start={{
-						key: "trash",
-						label: t`Move to Trash`,
-						icon: "trash",
-						tone: "danger",
-						onCommit: () => {
-							void trashDocument(document, true).then((done) => {
-								if (!done)
-									setFailedSwipes((failures) => ({ ...failures, [document.id]: (failures[document.id] ?? 0) + 1 }));
-							});
-						},
-					}}
-				>
-					<ListRow
-						wrapTitle
-						wrapSecondary
-						title={document.name}
-						secondary={secondary}
-						leading={
-							selecting ? (
-								<Checkbox value={selected.includes(document.id)} interactive={false} />
-							) : (
-								<DocumentThumbnail document={document} />
-							)
-						}
-						trailing="caret"
-						last={index === count - 1}
-						onPress={() => (selecting ? toggle(document.id) : void open(document))}
-						onLongPress={() => router.push(`/documents/${document.id}/actions?type=${document.type}`)}
-						testID={`document-${document.id}`}
-					/>
-				</SwipeRow>
+				{selecting ? (
+					row
+				) : (
+					<SwipeRow
+						rowId={`${document.type}:${document.id}:${failedSwipes[document.id] ?? 0}`}
+						start={{
+							key: "trash",
+							label: t`Move to Trash`,
+							icon: "trash",
+							tone: "danger",
+							onCommit: () => {
+								void trashDocument(document, true).then((done) => {
+									if (!done)
+										setFailedSwipes((failures) => ({ ...failures, [document.id]: (failures[document.id] ?? 0) + 1 }));
+								});
+							},
+						}}
+					>
+						{row}
+					</SwipeRow>
+				)}
 			</Animated.View>
 		);
 	};
-	const resumes = documents.data?.filter((doc) => doc.type === "resume") ?? [];
-	const letters = documents.data?.filter((doc) => doc.type === "letter") ?? [];
+	const visible = !loadError && documents.data?.length ? documents.data : undefined;
+	const sections = useMemo(() => {
+		if (!visible) return [];
+		const resumes: Document[] = [];
+		const letters: Document[] = [];
+		for (const doc of visible) (doc.type === "resume" ? resumes : letters).push(doc);
+		return [
+			{
+				key: "resumes",
+				heading: <SectionHeading title={t`Resumes`} count={String(resumes.length)} first />,
+				items: resumes,
+			},
+			{
+				key: "letters",
+				heading: <SectionHeading title={t`Cover letters`} count={String(letters.length)} />,
+				items: letters,
+			},
+		].filter((section) => section.items.length > 0);
+	}, [visible]);
+
+	// Keep actions within reach even in a library that spans hundreds of screens.
+	const chosen = useMemo(
+		() => (selected.size && visible ? visible.filter((item) => selected.has(documentKey(item))) : []),
+		[visible, selected],
+	);
+	const finish = () => {
+		setSelecting(false);
+		setSelected(new Set());
+	};
+	const moveChosen = async (move: typeof archiveDocument) => {
+		if (batching || !chosen.length) return;
+		setBatching(true);
+		try {
+			const failed = new Set<string>();
+			for (const doc of chosen) {
+				if (!(await move(doc, true, false))) failed.add(documentKey(doc));
+			}
+			if (failed.size < chosen.length) {
+				haptic("light");
+				await cache.invalidateQueries();
+			}
+			setSelected(failed);
+			if (!failed.size) setSelecting(false);
+		} finally {
+			setBatching(false);
+		}
+	};
+	const download = async () => {
+		if (batching || !chosen.length) return;
+		setBatching(true);
+		try {
+			const directory = await Directory.pickDirectoryAsync();
+			await downloadDocuments(chosen, "pdf", directory, new AbortController().signal);
+			showToast({ message: t`Saved to Files` });
+		} catch {
+			setBatchError(t`Couldn't download every document. Completed files are kept. Try again.`);
+		} finally {
+			setBatching(false);
+		}
+	};
+	const disabled = batching || !chosen.length;
+	const tools = selecting ? (
+		<FooterBar inset={false}>
+			<View
+				style={{
+					flex: 1,
+					flexDirection: "row",
+					alignItems: "center",
+					justifyContent: "space-between",
+					flexWrap: "wrap",
+				}}
+			>
+				<View>
+					<TextLink label={t`Done`} onPress={batching ? undefined : finish} />
+				</View>
+				<Text variant="ui" accessibilityLiveRegion="polite">
+					{chosen.length}
+				</Text>
+				<IconButton icon="tag" label={t`Tags`} disabled={disabled} onPress={() => setTagging(true)} />
+				<IconButton icon="download-simple" label={t`Download`} disabled={disabled} onPress={() => void download()} />
+				<IconButton
+					icon="archive"
+					label={t`Archive`}
+					disabled={disabled}
+					onPress={() => void moveChosen(archiveDocument)}
+				/>
+				<IconButton
+					icon="trash"
+					color="dangerText"
+					label={t`Move to Trash`}
+					disabled={disabled}
+					onPress={() => void moveChosen(trashDocument)}
+				/>
+			</View>
+		</FooterBar>
+	) : null;
+	const links =
+		!selecting && visible ? (
+			<View
+				style={{
+					paddingHorizontal: 24,
+					paddingTop: 16,
+					flexDirection: "row",
+					flexWrap: "wrap",
+					gap: 28,
+					alignItems: "center",
+				}}
+			>
+				<TextLink label={t`Select`} icon="check-square" color="ink3" onPress={() => setSelecting(true)} />
+				<TextLink
+					label={t`Trash · ${trash.data?.length ?? 0}`}
+					icon="trash"
+					color="ink3"
+					onPress={() => router.push("/trash")}
+				/>
+			</View>
+		) : null;
+	const long = !!visible && visible.length > 6;
+	const footer = (
+		<>
+			{long ? null : links}
+			{/* Remains reachable after archiving the last live document. */}
+			{archived.data?.length ? (
+				<View style={{ paddingHorizontal: 24, paddingTop: 16 }}>
+					<TextLink
+						label={t`Archive · ${archived.data.length}`}
+						icon="archive"
+						color="ink3"
+						onPress={() => router.push("/archive")}
+					/>
+				</View>
+			) : null}
+		</>
+	);
+
 	return (
 		<>
 			<TabScreen
+				list={{ sections, renderRow, keyOf: documentKey, footer }}
+				footer={tools}
 				title={t`Documents`}
 				avatar={<AccountAvatar />}
 				refreshing={documents.isRefetching && !documents.isPlaceholderData}
@@ -142,6 +292,7 @@ function ScopedLibraryScreen() {
 					</>
 				}
 			>
+				{long ? links : null}
 				{batchError ? (
 					<CollectionState message={batchError} action={t`Dismiss`} onPress={() => setBatchError(undefined)} />
 				) : null}
@@ -161,101 +312,12 @@ function ScopedLibraryScreen() {
 						<SectionHeading title={t`Cover letters`} />
 						<DocumentPlaceholders count={2} />
 					</>
-				) : documents.data?.length ? (
-					<>
-						<SectionHeading title={t`Resumes`} count={String(resumes.length)} first />
-						{resumes.map((doc, index) => row(doc, index, resumes.length))}
-						<SectionHeading title={t`Cover letters`} count={String(letters.length)} />
-						{letters.map((doc, index) => row(doc, index, letters.length))}
-						<View
-							style={{ paddingHorizontal: 24, paddingTop: 24, flexDirection: "row", gap: 28, alignItems: "center" }}
-						>
-							<TextLink
-								label={selecting ? t`Done` : t`Select`}
-								icon="check-square"
-								color="ink3"
-								onPress={() => {
-									setSelecting(!selecting);
-									setSelected([]);
-								}}
-							/>
-							<TextLink
-								label={t`Trash · ${trash.documents.data?.length ?? 0}`}
-								icon="trash"
-								color="ink3"
-								onPress={() => router.push("/trash")}
-							/>
-						</View>
-						{selecting && selected.length > 0 ? (
-							<View style={{ padding: 24, gap: 12 }}>
-								<Button label={t`Tags`} onPress={() => setTagging(true)} />
-								<Button
-									label={t`Download`}
-									disabled={batching}
-									onPress={() => {
-										setBatching(true);
-										void (async () => {
-											try {
-												const directory = await Directory.pickDirectoryAsync();
-												await downloadDocuments(
-													(documents.data ?? []).filter((doc) => selected.includes(doc.id)),
-													"pdf",
-													directory,
-													new AbortController().signal,
-												);
-												showToast({ message: t`Saved to Files` });
-											} catch {
-												setBatchError(t`Couldn't download every document. Completed files are kept. Try again.`);
-											} finally {
-												setBatching(false);
-											}
-										})();
-									}}
-								/>
-								<Button
-									label={t`Archive`}
-									onPress={() => {
-										void (async () => {
-											let moved = false;
-											for (const doc of documents.data.filter((item) => selected.includes(item.id)))
-												moved = (await archiveDocument(doc, true)) || moved;
-											if (moved) haptic("light");
-											setSelected([]);
-										})();
-									}}
-								/>
-								<Button
-									label={t`Move to Trash`}
-									onPress={() => {
-										void (async () => {
-											let moved = false;
-											for (const doc of documents.data.filter((item) => selected.includes(item.id)))
-												moved = (await trashDocument(doc, true)) || moved;
-											if (moved) haptic("light");
-											setSelected([]);
-										})();
-									}}
-								/>
-							</View>
-						) : null}
-					</>
-				) : !documents.isError ? (
+				) : !visible && !documents.isError ? (
 					<CollectionState
 						message={query ? t`No matching documents` : t`Import or create a resume`}
 						action={query ? t`Clear filters` : t`New`}
 						onPress={() => (query ? router.replace("/documents") : router.push("/new"))}
 					/>
-				) : null}
-				{/* Outside the list, so Archive stays reachable after the last live document is archived. */}
-				{archived.data?.length ? (
-					<View style={{ paddingHorizontal: 24, paddingTop: 16 }}>
-						<TextLink
-							label={t`Archive · ${archived.data.length}`}
-							icon="archive"
-							color="ink3"
-							onPress={() => router.push("/archive")}
-						/>
-					</View>
 				) : null}
 			</TabScreen>
 			<Dialog
@@ -271,11 +333,7 @@ function ScopedLibraryScreen() {
 							if (!parsed || batching) return;
 							setBatching(true);
 							void actions
-								.batchTags(
-									(documents.data ?? [])
-										.filter((doc) => selected.includes(doc.id))
-										.map((doc) => ({ id: doc.id, type: doc.type, tags: parsed })),
-								)
+								.batchTags(chosen.map((doc) => ({ id: doc.id, type: doc.type, tags: parsed })))
 								.then(() => setTagging(false))
 								.catch(() => setBatchError(t`Couldn't save your changes. Try again.`))
 								.finally(() => setBatching(false));

@@ -6,6 +6,7 @@ export { lumenPosting as atsSamplePosting, postingTerms as atsSampleTerms } from
 export async function atsSampleFile() {
 	const result = await pageRenderer.render({
 		kind: "resume",
+		output: "pdf",
 		id: "ats-public-sample",
 		revision: 1,
 		data: structuredClone(sampleResumeData),

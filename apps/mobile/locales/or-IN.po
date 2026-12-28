@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ଟିପ୍ପଣୀ"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# ପୃଷ୍ଠା |} other {# ପୃଷ୍ଠାଗୁଡ଼ିକ |}}"
 
@@ -3759,7 +3760,9 @@ msgstr "ଆମଦାନି ବାତିଲ୍। ଫାଇଲ୍ ସୁରକ୍
 msgid "Import from CSV"
 msgstr "CSV ରୁ ଆମଦାନି କରନ୍ତୁ |"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ଏକ ରେଜୁମ୍ ଆମଦାନୀ କରନ୍ତୁ କିମ୍ବା ସୃଷ୍ଟି କରନ୍ତୁ |"
 
@@ -4815,7 +4818,7 @@ msgstr "ପରବର୍ତ୍ତୀ · {0}, {1}"
 msgid "Next month"
 msgstr "ଆସନ୍ତା ମାସ"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "ପରବର୍ତ୍ତୀ ପେଜ୍"
 
@@ -5253,6 +5256,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ଅଫଲାଇନ୍। ସମ୍ପାଦନା ଏହି ଡିଭାଇସ୍‌ରେ ସେଭ୍ ହୁଏ ଓ ପୁଣି ସଂଯୋଗ ହେଲେ ସିଙ୍କ୍ ହୁଏ।"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ଅଫଲାଇନ୍। ଶେଷ ସଞ୍ଚିତ ପୃଷ୍ଠା ଦେଖାଯାଉଛି।"
 
@@ -5446,8 +5450,8 @@ msgid "Page {0}"
 msgstr "ପେଜ୍ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1}ରୁ ପେଜ୍ {0}"
 
@@ -5743,7 +5747,7 @@ msgstr "ବର୍ତ୍ତମାନ"
 msgid "Previous month"
 msgstr "ପୂର୍ବ ମାସ"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "ପୂର୍ବ ପେଜ୍"
 
@@ -5899,8 +5903,7 @@ msgstr "ଫଣ୍ଟଗୁଡ଼ିକ ଏମ୍ବେଡ୍ କରି ପୁନ
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 ପୃଷ୍ଠା ପଢ଼ାଗଲା · 5 ବିଭାଗ ମିଳିଲା"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "ପାଠ୍ୟ ଭାବେ ପଢ଼ନ୍ତୁ"
 
@@ -6355,6 +6358,7 @@ msgstr "ରେଜ୍ୟୁମେଗୁଡିକ"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "ପୁନଃଚେଷ୍ଟା କରନ୍ତୁ"
 
@@ -6508,6 +6512,7 @@ msgid "Save a job"
 msgstr "ଏକ ଚାକିରି ସଞ୍ଚୟ କର |"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "ପ୍ରଥମେ ଚାକିରି ସଞ୍ଚୟ"
 
@@ -6930,8 +6935,7 @@ msgstr "ସମସ୍ୟା ଦେଖାନ୍ତୁ"
 msgid "Show on page"
 msgstr "ପୃଷ୍ଠାରେ ଦେଖାନ୍ତୁ |"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "ପୃଷ୍ଠା ଦେଖାନ୍ତୁ"
 
@@ -7996,7 +8000,7 @@ msgstr "ଏହି ଭାଷାକୁ ଅନୁବାଦ କରନ୍ତୁ…"
 msgid "Trash"
 msgstr "ଆବର୍ଜନା"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ଆବର୍ଜନା · {0}"
@@ -8592,7 +8596,7 @@ msgstr "ପ୍ରଶସ୍ତ"
 msgid "With"
 msgstr "ସହ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} ସହ"

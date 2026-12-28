@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { useBuilderDocument, useDocumentId, useLetterDocument, DocumentState } from "../share/document";
 import { deliverExport, deliverExports, prepareExport, type ExportFormat } from "./export-file";
 import { differsOnlyInFileName, resumeExportName, savedResumeFileName } from "./export-model";
-import { useConnectivity, useLetterStore, useResumeStore, useResume } from "@/data";
+import { useConnectivity, useDataBackend, useLetterStore, useResumeStore, useResume } from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Button,
@@ -52,7 +52,9 @@ function ExportContent({ letter = false }: { letter?: boolean }) {
 	// Offline, only PDF and JSON are made on the device (storyboard flows: `preset=offline`).
 	const { preset } = useLocalSearchParams<{ preset?: string }>();
 	const offline = useConnectivity().offline || (STORYBOARD && preset === "offline");
-	const needsServer = (id: string) => offline && id !== "pdf" && id !== "json";
+	const guest = useDataBackend().backend.kind === "guest";
+	const needsServer = (id: string) =>
+		(offline && id !== "pdf" && id !== "json") || (guest && (id === "docx" || id === "odt"));
 	const resumeDraft = useResumeStore();
 	const letterDraft = useLetterStore();
 	const generatedName = document
@@ -84,7 +86,8 @@ function ExportContent({ letter = false }: { letter?: boolean }) {
 		setError("");
 		try {
 			const draft = letter ? letterDraft : resumeDraft;
-			// A file name edit alone doesn't change the page: while it waits to save, the saved copy makes the PDF.
+			// A pending name change is safe. Never export stale content from a saved server revision.
+			const needsSavedContent = format === "pdf" || format === "docx" || format === "odt";
 			let source: typeof document | null = null;
 			if (draft.document?.id === id) {
 				await draft.flush();
@@ -93,13 +96,13 @@ function ExportContent({ letter = false }: { letter?: boolean }) {
 				if (
 					!letter &&
 					state.status !== "saved" &&
-					format === "pdf" &&
+					needsSavedContent &&
 					pending?.id === id &&
 					savedResume.data &&
 					differsOnlyInFileName(pending.data, savedResume.data.data)
 				)
 					source = savedResume.data;
-				else if (state.status !== "saved" && format === "pdf")
+				else if (state.status !== "saved" && needsSavedContent)
 					throw new Error("Save your changes before exporting the page.");
 			}
 			const current = letter ? useLetterStore.getState().document : useResumeStore.getState().document;
@@ -135,7 +138,7 @@ function ExportContent({ letter = false }: { letter?: boolean }) {
 				size="lg"
 				grow
 				leading={busy ? <Spinner /> : undefined}
-				disabled={busy || !document}
+				disabled={busy || !document || needsServer(format)}
 				onPress={() => void exportFile(true)}
 			/>
 			<Button
@@ -143,7 +146,7 @@ function ExportContent({ letter = false }: { letter?: boolean }) {
 				size="lg"
 				grow
 				tone="primary"
-				disabled={busy || !document}
+				disabled={busy || !document || needsServer(format)}
 				onPress={() => void exportFile(false)}
 			/>
 		</FooterBar>

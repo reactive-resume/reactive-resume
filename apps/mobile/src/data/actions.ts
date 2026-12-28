@@ -1,7 +1,6 @@
 import type { MutationInputs, MutationOutput } from "./resources";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { generateId } from "@reactive-resume/utils/string";
 import { useDataActions, useDataBackend } from "./provider";
 import { assertStageGate } from "./write-policy";
 import { getAccountScope } from "@/auth/session";
@@ -27,6 +26,7 @@ export function usePlatformActions() {
 			return result as MutationOutput<K>;
 		},
 		write: queued.write,
+		writeMany: queued.writeMany,
 		flush: queued.flush,
 	};
 }
@@ -34,7 +34,6 @@ export function usePlatformActions() {
 /** Batch writes stop on failure; accepted rows remain accepted and remaining rows stay queued. */
 export function useDocumentActions() {
 	const actions = usePlatformActions();
-	const context = useDataBackend();
 	return {
 		createResume: (input: MutationInputs["resume.create"]) => actions.run("resume.create", input),
 		createLetter: (input: MutationInputs["coverLetters.create"]) => actions.run("coverLetters.create", input),
@@ -48,25 +47,11 @@ export function useDocumentActions() {
 			actions.write(input.type === "letter" ? "letters" : "documents", "documents.setLocked", input),
 		linkApplication: (input: MutationInputs["documents.linkApplication"]) =>
 			actions.write(input.type === "letter" ? "letters" : "documents", "documents.linkApplication", input),
-		async batchTags(documents: MutationInputs["documents.setTags"][]) {
-			// Enqueue the whole selection before trying network, including while offline.
-			const { writeQueue } = await import("./queue");
-			const { activeDataScope } = await import("./scope");
-			const scope = activeDataScope();
-			if (scope !== context.scope) throw new Error(t`The account changed.`);
-			if (context.backend.kind === "guest") {
-				for (const input of documents) await actions.run("documents.setTags", input);
-				return;
-			}
-			for (const input of documents)
-				writeQueue.enqueue(scope, {
-					id: generateId(),
-					kind: input.type === "letter" ? "letters" : "documents",
-					operation: "documents.setTags",
-					input,
-				});
-			await actions.flush();
-		},
+		batchTags: (documents: MutationInputs["documents.setTags"][]) =>
+			actions.writeMany(
+				"documents.setTags",
+				documents.map((input) => ({ kind: input.type === "letter" ? "letters" : "documents", input })),
+			),
 	};
 }
 

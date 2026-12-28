@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} piezīmes"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# lapa} other {# lapas}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Importēšana atcelta. Fails tiek paturēts."
 msgid "Import from CSV"
 msgstr "Importēt no CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importējiet vai izveidojiet CV"
 
@@ -4807,7 +4810,7 @@ msgstr "Nākamais · {0}, {1}"
 msgid "Next month"
 msgstr "Nākamajā mēnesī"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Nākamā lapa"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "bezsaistē. Labojumi tiek saglabāti šajā ierīcē un tiek sinhronizēti, kad atkārtoti izveidojat savienojumu."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Bezsaistē. Rāda pēdējo saglabāto lapu."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Lapa {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1} lapa {0}"
 
@@ -5735,7 +5739,7 @@ msgstr "Pašlaik"
 msgid "Previous month"
 msgstr "Iepriekšējais mēnesis"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Iepriekšējā lapa"
 
@@ -5890,8 +5894,7 @@ msgstr "Eksportējiet atkārtoti ar iegultiem fontiem, pēc tam atveriet failu u
 msgid "Read 2 pages · found 5 sections"
 msgstr "Nolasītas 2 lapas · atrastas 5 sadaļas"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Lasāms kā teksts"
 
@@ -6346,6 +6349,7 @@ msgstr "CV"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Mēģināt vēlreiz"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Saglabājiet darbu"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Vispirms saglabājiet darbu"
 
@@ -6919,8 +6924,7 @@ msgstr "Rādīt problēmas"
 msgid "Show on page"
 msgstr "Rādīt lapā"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Rādīt lapu"
 
@@ -7984,7 +7988,7 @@ msgstr "Tulkot uz…"
 msgid "Trash"
 msgstr "Miskaste"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Atkritne · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Platāks"
 msgid "With"
 msgstr "Ar"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "ar {0}"

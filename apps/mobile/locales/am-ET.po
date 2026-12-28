@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ማስታወሻዎች"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# ገጽ} other {# ገጾች}}"
 
@@ -3752,7 +3753,9 @@ msgstr "ማስገባት ተሰርዟል። ፋይልዎ ተጠብቋል።"
 msgid "Import from CSV"
 msgstr "ከCSV አስመጣ"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ማስመጣት ወይም መመዘኛ ፍጠር"
 
@@ -4807,7 +4810,7 @@ msgstr "ቀጣይ · {0}፣ {1}"
 msgid "Next month"
 msgstr "በሚቀጥለው ወር"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "ቀጣይ ገጽ"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ከመስመር ውጭ። አርትዖቶች በዚህ መሣሪያ ላይ ይቀመጣሉ እና እንደገና ሲገናኙ ያመሳስሉ።"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ከመስመር ውጭ። የመጨረሻው የተቀመጠ ገጽ ይታያል።"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "ገጽ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "ገጽ {0} ከ {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "እስከ አሁን"
 msgid "Previous month"
 msgstr "ያለፈው ወር"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "ያለፈው ገጽ"
 
@@ -5890,8 +5894,7 @@ msgstr "ፊደሎች ተካትተው እንደገና ወደ ውጭ ይላኩ፣ 
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 ገጾች ተነብበዋል · 5 ክፍሎች ተገኝተዋል"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "እንደ ጽሑፍ አንብብ"
 
@@ -6346,6 +6349,7 @@ msgstr "የስራ ልምድ ማስረጃዎች"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "እንደገና ሞክር"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ስራ ይቆጥቡ"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "መጀመሪያ ሥራ ያስቀምጡ"
 
@@ -6919,8 +6924,7 @@ msgstr "ችግሮችን አሳይ"
 msgid "Show on page"
 msgstr "በገጽ ላይ አሳይ"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "ገጽ አሳይ"
 
@@ -7984,7 +7988,7 @@ msgstr "ወደ ሌላ ቋንቋ ተርጉም…"
 msgid "Trash"
 msgstr "መጣያ"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "መጣያ · {0}"
@@ -8580,7 +8584,7 @@ msgstr "ሰፊ"
 msgid "With"
 msgstr "ከ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "ከ{0} ጋር"

@@ -6,7 +6,7 @@ import {
 	getNextStep,
 	latestOfferHints,
 	needsAttention,
-	nextStepSortKey,
+	sortKeyForStep,
 } from "@reactive-resume/schema/applications/next-step";
 import { now } from "./clock";
 import { useDataActions, useDataBackend } from "./provider";
@@ -20,15 +20,13 @@ export function rankToday(
 	isComplete: (applicationId: string, kind: string) => boolean = () => false,
 ) {
 	const hints = latestOfferHints(offers);
-	const steps = applications
-		.map((application) => ({
-			application,
-			step: getNextStep(application, at, zone, hints.get(application.id)),
-			key: nextStepSortKey(application, at, zone, hints.get(application.id)),
-		}))
-		.filter(({ application, step }) => !isComplete(application.id, step.kind))
+	const attention = applications
+		.map((application) => {
+			const step = getNextStep(application, at, zone, hints.get(application.id));
+			return { application, step, key: sortKeyForStep(application, step) };
+		})
+		.filter(({ application, step }) => needsAttention(step, at) && !isComplete(application.id, step.kind))
 		.sort((a, b) => compareNextStepSortKeys(a.key, b.key, a.application.id, b.application.id));
-	const attention = steps.filter(({ step }) => needsAttention(step, at));
 	const hero =
 		attention.find(({ step }) => step.kind === "interview" && step.at.getTime() - at.getTime() <= 48 * 3600000) ??
 		attention[0];

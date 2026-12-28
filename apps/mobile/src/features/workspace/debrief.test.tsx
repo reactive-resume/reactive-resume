@@ -7,7 +7,11 @@ jest.mock("expo-router", () => ({
 	useRouter: () => ({ push: jest.fn() }),
 }));
 jest.mock("./Recorder", () => ({ MAX_BYTES: 1, Recorder: () => null }));
-jest.mock("@/data/clock", () => ({ now: () => new Date("2026-12-26T12:00:00Z"), timeZone: () => "UTC" }));
+jest.mock("@/data/clock", () => ({
+	...jest.requireActual("@/data/clock"),
+	now: () => new Date("2026-12-26T12:00:00Z"),
+	timeZone: () => "UTC",
+}));
 jest.mock("@/data", () => ({
 	useApplication: () => ({
 		data: {

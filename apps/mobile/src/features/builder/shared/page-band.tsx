@@ -2,13 +2,11 @@
 // (`page-<id>`) and the Hero source of the full-screen preview (`preview-<id>`, agent D's B18). The previous render
 // stays until the new one is ready (B1 States).
 import type { ImageSourcePropType } from "react-native";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Image } from "react-native";
-import { useSettled } from "../share/document";
-import { useResumeData, useResumeDocument } from "./document";
+import { useRenderedPage } from "../share/document";
+import { useResumeStore } from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
-import { pageRenderer } from "@/render/page-renderer";
 import { Crossfade, HeroSource, HeroTarget, Page, PageBand, prepareHero } from "@/ui";
 
 const fixtures = {
@@ -19,35 +17,34 @@ const sizes = { overview: { width: 170, height: 240 }, design: { width: 150, hei
 
 /** The page render of the open resume: a file URI, refreshed when the draft changes. */
 export function usePageImage(id: string): { source: ImageSourcePropType | undefined; pageCount: number } {
-	const data = useSettled(useResumeData());
-	const document = useResumeDocument();
-	// A new data object is a new revision; renders are cached per revision.
-	const revision = `${document?.updatedAt?.toString() ?? ""}:${data ? revisionOf(data) : 0}`;
-	const query = useQuery({
-		queryKey: ["builder-page", id, revision],
-		queryFn: () => pageRenderer.render({ kind: "resume", id, revision, ...(data ? { data } : {}) }),
-		enabled: !STORYBOARD && !!data,
-		placeholderData: keepPreviousData,
-		// A dropped request or a slow server otherwise leaves a blank page until the resume changes.
-		retry: 3,
-	});
+	const document = useResumeStore((s) => (s.document?.id === id ? s.document : null));
+	const query = useRenderedPage(
+		!STORYBOARD && document
+			? {
+					kind: "resume",
+					id,
+					revision: document.updatedAt.toISOString(),
+					data: document.data,
+					output: "thumbnail",
+				}
+			: undefined,
+	);
 	const page = query.data?.pages[0];
 	return { source: page ? { uri: page.uri } : undefined, pageCount: query.data?.pageCount ?? 1 };
 }
 
-const revisions = new WeakMap<object, number>();
-let nextRevision = 1;
-function revisionOf(data: object) {
-	let revision = revisions.get(data);
-	if (!revision) revisions.set(data, (revision = nextRevision++));
-	return revision;
-}
-
 export const previewHeroId = (id: string) => `preview-${id}`;
 
-export function BuilderPageBand({ id, variant }: { id: string; variant: "overview" | "design" }) {
+export function BuilderPageBand({
+	id,
+	variant,
+	source,
+}: {
+	id: string;
+	variant: "overview" | "design";
+	source: ImageSourcePropType | undefined;
+}) {
 	const router = useRouter();
-	const { source } = usePageImage(id);
 	const size = sizes[variant];
 	const image: ImageSourcePropType | undefined = STORYBOARD ? fixtures[variant] : source;
 	const page = <Page width={size.width} height={size.height} source={image} />;

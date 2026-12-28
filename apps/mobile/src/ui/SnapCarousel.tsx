@@ -59,7 +59,7 @@ export type SnapCarouselProps<T> = {
 	gap?: number;
 	/** Space before the first item and after the last (J2: 24). */
 	inset?: number;
-	renderItem: (item: T, ctx: { index: number; selected: boolean }) => ReactNode;
+	renderItem: (item: T, ctx: { index: number; selected: boolean; nearby: boolean }) => ReactNode;
 	/** The item to rest on. Changing it pages there silently (the person's own pages go through the ref). */
 	index?: number;
 	onIndexChange?: (index: number) => void;
@@ -67,6 +67,8 @@ export type SnapCarouselProps<T> = {
 	accessibilityLabel?: string;
 	/** The value read with it ("Week of 9 November"); defaults to "2 of 6". */
 	accessibilityValueText?: (index: number) => string;
+	/** Columns with their own vertical lists need a bounded viewport. */
+	fillHeight?: boolean;
 	style?: StyleProp<ViewStyle>;
 	ref?: Ref<SnapCarouselHandle>;
 };
@@ -82,6 +84,7 @@ export function SnapCarousel<T>({
 	onIndexChange,
 	accessibilityLabel,
 	accessibilityValueText,
+	fillHeight = false,
 	style,
 	ref,
 }: SnapCarouselProps<T>) {
@@ -94,6 +97,9 @@ export function SnapCarousel<T>({
 	const [current, setCurrent] = useState(indexProp);
 	const [width, setWidth] = useState(0);
 	const settled = useSharedValue(indexProp);
+	// Allow for a full-width swipe in either direction. Text and accessibility targets stay
+	// mounted while expensive images outside this window can be released.
+	const span = Math.max(1, Math.ceil(width / pitch));
 
 	const landed = (i: number, fromPerson: boolean) => {
 		setCurrent(i);
@@ -171,15 +177,25 @@ export function SnapCarousel<T>({
 
 	return (
 		<GestureDetector gesture={pan}>
-			<View {...a11y} style={[styles.clip, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-				<Animated.View style={[styles.row, { paddingStart: inset, paddingEnd: inset, gap }, row]}>
+			<View
+				{...a11y}
+				style={[styles.clip, fillHeight && styles.fill, style]}
+				onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+			>
+				<Animated.View
+					style={[styles.row, fillHeight && styles.fill, { paddingStart: inset, paddingEnd: inset, gap }, row]}
+				>
 					{data.map((item, i) => (
 						<View
 							key={keyOf(item)}
 							style={{ width: itemWidth }}
 							importantForAccessibility={accessibilityLabel ? "no-hide-descendants" : "auto"}
 						>
-							{renderItem(item, { index: i, selected: i === current })}
+							{renderItem(item, {
+								index: i,
+								selected: i === current,
+								nearby: i >= current - span && i < current + span * 2,
+							})}
 						</View>
 					))}
 				</Animated.View>
@@ -190,5 +206,6 @@ export function SnapCarousel<T>({
 
 const styles = StyleSheet.create({
 	clip: { overflow: "hidden" },
+	fill: { flex: 1 },
 	row: { flexDirection: "row", alignSelf: "flex-start" },
 });

@@ -1,12 +1,11 @@
 import { t } from "@lingui/core/macro";
-import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useContext, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { fnv1a } from "@reactive-resume/utils/string";
 import { DockDocumentId } from "../shared/document";
 import { useResume, useResumeStore, useLetter, useLetterStore, useDataBackend } from "@/data";
-import { pageRenderer, type PageRenderRequest } from "@/render/page-renderer";
+import { pageRenderer, type PageRenderRequest, type PageRenderResult } from "@/render/page-renderer";
 import { Button, IconButton, Skeleton, Text } from "@/ui";
 
 export function useDocumentId() {
@@ -24,45 +23,101 @@ export function BuilderActions({ id }: { id: string }) {
 	);
 }
 export function useBuilderDocument(id: string) {
-	const query = useResume(id);
 	const draft = useResumeStore((s) => (s.document?.id === id ? s.document : null));
-	return { ...query, data: draft ?? query.data };
+	const query = useResume(id, !draft);
+	return {
+		data: draft ?? query.data,
+		isPending: !draft && query.isPending,
+		isError: !draft && query.isError,
+		refetch: query.refetch,
+	};
 }
 export function useLetterDocument(id: string) {
-	const query = useLetter(id);
 	const draft = useLetterStore((s) => (s.document?.id === id ? s.document : null));
-	return { ...query, data: draft ?? query.data };
+	const query = useLetter(id, !draft);
+	return {
+		data: draft ?? query.data,
+		isPending: !draft && query.isPending,
+		isError: !draft && query.isError,
+		refetch: query.refetch,
+	};
 }
-/** The server renders every page: wait for a pause in typing (the letter autosave delay) before asking for one. */
+
+// Drafts are immutable. The in-memory key needs only their identity. The renderer hashes content once on disk.
+const identities = new WeakMap<object, number>();
+let nextIdentity = 1;
+function identity(value: object | undefined) {
+	if (!value) return 0;
+	let number = identities.get(value);
+	if (number === undefined) identities.set(value, (number = nextIdentity++));
+	return number;
+}
+
 export const RENDER_SETTLE_MS = 800;
-export function useSettled<T>(value: T, ms = RENDER_SETTLE_MS): T {
-	const [settled, setSettled] = useState(value);
+type LivePage = Pick<PageRenderRequest, "kind" | "id" | "revision" | "data" | "letter" | "output" | "page" | "fixture">;
+
+export function useRenderedPage(live: LivePage | undefined) {
+	const { scope, backend } = useDataBackend();
+	const cache = useQueryClient();
+	const focused = useIsFocused();
+	const { kind, id, revision, data, letter, output = "all", page = 0 } = live ?? {};
+	const fixture = backend.kind === "fake" ? live?.fixture : undefined;
+	const document = useMemo(() => {
+		if (!scope || !kind || !id || revision === undefined) return;
+		return { scope, kind, id, revision, ...(data ? { data } : {}), ...(letter ? { letter } : {}) };
+	}, [scope, kind, id, revision, data, letter]);
+
+	// Open and page turns are immediate. Debounce edits only, never an account or document switch.
+	const [settled, setSettled] = useState(document);
+	const [wasFocused, setWasFocused] = useState(focused);
+	if (wasFocused !== focused) setWasFocused(focused);
+	const switched = settled?.scope !== scope || settled?.id !== id || settled?.kind !== kind;
+	// Returning from the editor should never start a request for the draft we left behind.
+	const immediate = switched || (focused && !wasFocused);
+	const current = immediate ? document : settled;
+	if (immediate && settled !== document) setSettled(document);
 	useEffect(() => {
-		const timer = setTimeout(() => setSettled(value), ms);
+		if (!focused || current === document) return;
+		const timer = setTimeout(() => setSettled(document), RENDER_SETTLE_MS);
 		return () => clearTimeout(timer);
-	}, [value, ms]);
-	return settled;
-}
-export function useRenderedPage(live: PageRenderRequest | undefined) {
-	const { scope } = useDataBackend();
-	const request = useSettled(live);
-	const draft = request?.data ?? request?.letter;
-	const snapshot =
-		request && draft ? { ...request, revision: `${request.revision}:${fnv1a(JSON.stringify(draft))}` } : request;
+	}, [current, document, focused]);
+
+	const key = [scope, "document-page", kind, id, current?.revision, identity(current?.data ?? current?.letter)];
 	return useQuery({
-		queryKey: [scope, "document-page", snapshot],
+		queryKey: [...key, output, page, fixture],
 		queryFn: () => {
-			if (!snapshot) throw new Error("No document to render.");
-			return pageRenderer.render(snapshot);
+			if (!current) throw new Error("No document to render.");
+			return pageRenderer.render({
+				kind: current.kind,
+				id: current.id,
+				revision: current.revision,
+				...(current.data ? { data: current.data } : {}),
+				...(current.letter ? { letter: current.letter } : {}),
+				output,
+				page,
+				...(fixture ? { fixture } : {}),
+			});
 		},
-		enabled: !!snapshot && !!scope,
+		enabled: focused && !!current,
 		retry: 3,
-		placeholderData: (previous, query) =>
-			query?.queryKey[0] === scope && (query?.queryKey[2] as PageRenderRequest | undefined)?.id === snapshot?.id
-				? previous
-				: undefined,
+		gcTime: 30_000,
+		meta: { persist: false },
+		placeholderData: (previous, query) => {
+			if (!current) return;
+			if (
+				query?.queryKey[0] === scope &&
+				query.queryKey[2] === kind &&
+				query.queryKey[3] === id &&
+				query.queryKey[6] === output
+			)
+				return previous;
+			// Keep the editor band visible through the transition until the first full-resolution page is ready.
+			if (output === "page" && page === 0 && !fixture)
+				return cache.getQueryData<PageRenderResult>([...key, "thumbnail", 0, undefined]);
+		},
 	});
 }
+
 export function DocumentState({
 	loading,
 	error,

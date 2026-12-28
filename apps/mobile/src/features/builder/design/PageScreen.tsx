@@ -13,10 +13,11 @@ import {
 	formatYearMonth,
 	setDateFormat,
 } from "@reactive-resume/schema/resume/dates";
-import { getLanguageName, supportedLocales } from "@reactive-resume/utils/locale";
+import { supportedLocales } from "@reactive-resume/utils/locale";
 import { BuilderScreen, editResume, useResumeData, useSaveWord } from "../shared/document";
 import { applyMargins, MARGINS, type MarginId, matchMargins, PAPER, points } from "./presets";
 import { FieldLabel, designUndo } from "./TypographyScreen";
+import { documentLanguageName as languageName } from "@/i18n/intl";
 import {
 	BottomSheet,
 	Icon,
@@ -34,14 +35,6 @@ type Paper = keyof typeof PAPER;
 
 /** The schema's margin range, in points. */
 const MARGIN_RANGE = { min: 0, max: 100 } as const;
-
-const languageName = (locale: string) => {
-	try {
-		return getLanguageName(locale);
-	} catch {
-		return locale;
-	}
-};
 
 export function PageScreen() {
 	const data = useResumeData();

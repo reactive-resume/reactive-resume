@@ -74,13 +74,27 @@ const config: ExpoConfig = {
 	plugins: [
 		"expo-router",
 		"expo-dev-client",
-		"expo-font",
+		// Static weights use the same PostScript names on iOS and file names on Android.
+		// Let the native app register them before the first frame.
+		[
+			"expo-font",
+			{
+				fonts: [
+					"./assets/fonts/Figtree-Regular.ttf",
+					"./assets/fonts/Figtree-Medium.ttf",
+					"./assets/fonts/Figtree-SemiBold.ttf",
+					"./assets/fonts/Figtree-Bold.ttf",
+					"./assets/fonts/InstrumentSerif-Regular.ttf",
+					"./assets/fonts/GeistMono-Regular.ttf",
+				],
+			},
+		],
 		"expo-asset",
 		"expo-image",
 		"expo-sqlite",
 		["expo-secure-store", { faceIDPermission: false }],
 		"expo-web-browser",
-		"expo-localization",
+		"./plugins/localization",
 		"expo-document-picker",
 		"expo-file-system",
 		[

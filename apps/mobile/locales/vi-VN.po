@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ghi chú"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {trang #} other {Trang #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Đã hủy nhập. Tệp của bạn được giữ lại."
 msgid "Import from CSV"
 msgstr "Nhập từ CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Nhập hoặc tạo sơ yếu lý lịch"
 
@@ -4807,7 +4810,7 @@ msgstr "Tiếp · {0}, {1}"
 msgid "Next month"
 msgstr "Tháng tiếp theo"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Trang tiếp theo"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Ngoại tuyến. Các chỉnh sửa được lưu trên thiết bị này và đồng bộ hóa khi bạn kết nối lại."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Ngoại tuyến. Hiện trang lưu gần nhất."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Trang {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Trang {0} của {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Hiện tại"
 msgid "Previous month"
 msgstr "Tháng trước"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Trang trước"
 
@@ -5890,8 +5894,7 @@ msgstr "Xuất lại với font đã nhúng, sau đó mở tệp và kiểm tra 
 msgid "Read 2 pages · found 5 sections"
 msgstr "Đọc 2 trang · tìm thấy 5 phần"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Đọc dưới dạng văn bản"
 
@@ -6346,6 +6349,7 @@ msgstr "Sơ yếu lý lịch"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Thử lại"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Lưu một công việc"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Lưu một việc trước"
 
@@ -6919,8 +6924,7 @@ msgstr "Hiện vấn đề"
 msgid "Show on page"
 msgstr "Hiển thị trên trang"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Hiện trang"
 
@@ -7984,7 +7988,7 @@ msgstr "Dịch sang…"
 msgid "Trash"
 msgstr "Thùng rác"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Thùng rác · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Rộng hơn"
 msgid "With"
 msgstr "Với"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "với {0}"

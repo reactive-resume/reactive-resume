@@ -8,7 +8,8 @@ import Animated from "react-native-reanimated";
 import { daysLeft, destructionCounts, documentHref } from "./model";
 import { CollectionState, DocumentPlaceholders } from "./shared";
 import { getAccountScope } from "@/auth/session";
-import { emptyTrashSnapshot, restore, useTrash, useToday, useDataBackend, timeZone, type TrashRef } from "@/data";
+import { emptyTrashSnapshot, restore, useTrash, useDataBackend, timeZone, type TrashRef } from "@/data";
+import { now as clockNow } from "@/data/clock";
 import {
 	Button,
 	Dialog,
@@ -36,7 +37,7 @@ function ScopedTrashScreen() {
 	const { i18n } = useLingui();
 	const query = useTrash();
 	const { scope } = useDataBackend();
-	const { now } = useToday();
+	const now = clockNow();
 	const cache = useQueryClient();
 	const router = useRouter();
 	const motion = useRowMotion();

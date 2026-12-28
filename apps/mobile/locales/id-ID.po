@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} catatan"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {halaman #} other {# halaman}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Impor dibatalkan. File Anda tetap disimpan."
 msgid "Import from CSV"
 msgstr "Impor dari CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Impor atau buat resume"
 
@@ -4807,7 +4810,7 @@ msgstr "Berikutnya · {0}, {1}"
 msgid "Next month"
 msgstr "Bulan depan"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Halaman selanjutnya"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Luring. Hasil edit disimpan di perangkat ini dan disinkronkan saat Anda menyambungkan kembali."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Luring. Menampilkan halaman terakhir yang disimpan."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Halaman {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Halaman {0} dari {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Sekarang"
 msgid "Previous month"
 msgstr "Bulan sebelumnya"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Halaman sebelumnya"
 
@@ -5890,8 +5894,7 @@ msgstr "Ekspor ulang dengan font tersemat, lalu buka file dan periksa apakah tek
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 halaman dibaca · 5 bagian ditemukan"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Terbaca sebagai teks"
 
@@ -6346,6 +6349,7 @@ msgstr "CV"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Mencoba kembali"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Simpan pekerjaan"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Simpan lowongan terlebih dahulu"
 
@@ -6919,8 +6924,7 @@ msgstr "Tampilkan masalah"
 msgid "Show on page"
 msgstr "Tampilkan di halaman"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Tampilkan halaman"
 
@@ -7984,7 +7988,7 @@ msgstr "Terjemahkan ke…"
 msgid "Trash"
 msgstr "Sampah"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Sampah · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Lebih lebar"
 msgid "With"
 msgstr "Dengan"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "dengan {0}"

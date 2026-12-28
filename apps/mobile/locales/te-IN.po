@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} గమనికలు"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# పేజీ} other {# పేజీలు}}"
 
@@ -3752,7 +3753,9 @@ msgstr "దిగుమతి రద్దైంది. మీ ఫైల్ భ�
 msgid "Import from CSV"
 msgstr "CSV నుండి దిగుమతి చేయండి"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "రెజ్యూమ్‌ని దిగుమతి చేయండి లేదా సృష్టించండి"
 
@@ -4807,7 +4810,7 @@ msgstr "తదుపరి · {0}, {1}"
 msgid "Next month"
 msgstr "వచ్చే నెల"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "తదుపరి పేజీ"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ఆఫ్‌లైన్. సవరణలు ఈ పరికరంలో సేవ్ చేయబడతాయి మరియు మీరు మళ్లీ కనెక్ట్ చేసినప్పుడు సమకాలీకరించబడతాయి."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ఆఫ్‌లైన్. చివరిగా సేవ్ చేసిన పేజీ చూపిస్తోంది."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "పేజ్ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1}లో {0} పేజీ"
 
@@ -5735,7 +5739,7 @@ msgstr "ప్రస్తుతం"
 msgid "Previous month"
 msgstr "మునుపటి నెల"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "మునుపటి పేజీ"
 
@@ -5890,8 +5894,7 @@ msgstr "ఫాంట్‌లు ఎంబెడ్ చేసి తిరిగ
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 పేజీలు చదివింది · 5 విభాగాలు కనుగొంది"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "వచనంగా చదవబడుతుంది"
 
@@ -6346,6 +6349,7 @@ msgstr "రిజ్యూమ్స్"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "మళ్ళీ ప్రయత్నించండి"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ఉద్యోగాన్ని ఆదా చేయండి"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "ముందుగా ఉద్యోగం సేవ్ చేయండి"
 
@@ -6919,8 +6924,7 @@ msgstr "సమస్యలు చూపించండి"
 msgid "Show on page"
 msgstr "పేజీలో చూపించు"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "పేజీ చూపించండి"
 
@@ -7984,7 +7988,7 @@ msgstr "ఈ భాషలోకి అనువదించు…"
 msgid "Trash"
 msgstr "ట్రాష్"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "చెత్తబుట్ట · {0}"
@@ -8580,7 +8584,7 @@ msgstr "వెడల్పైనది"
 msgid "With"
 msgstr "తో"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} తో"

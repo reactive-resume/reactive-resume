@@ -199,14 +199,14 @@ test("photo validation rejects oversized and non-image files", () => {
 	expect(() => validatePhoto(0, "image/png")).toThrow();
 	expect(() => validatePhoto(10, "application/pdf")).toThrow("Unsupported");
 });
-test("shared intake waits for sign-in and same server, consumption detects replacements", () => {
-	const item = keepSharedIntake("https://example.org", { kind: "url", url: "https://jobs.example.org/job" });
+test("shared intake waits for sign-in and same server, consumption detects replacements", async () => {
+	const item = await keepSharedIntake("https://example.org", { kind: "url", url: "https://jobs.example.org/job" });
 	expect(pendingSharedIntake("https://another.example.org")).toBe(null);
 	expect(pendingSharedIntake("https://example.org")).toEqual(item);
 	expect(() => consumeSharedIntake("wrong", "https://example.org")).toThrow("changed");
 	expect(consumeSharedIntake(item.id, "https://example.org")).toEqual(item);
 	expect(pendingSharedIntake("https://example.org")).toBe(null);
-	expect(() => keepSharedIntake("https://example.org", { kind: "url", url: "javascript:alert(1)" })).toThrow();
+	await expect(keepSharedIntake("https://example.org", { kind: "url", url: "javascript:alert(1)" })).rejects.toThrow();
 });
 test("ATS sample renders public sample without selecting an owned document", async () => {
 	expect(await atsSampleFile()).toMatchObject({ uri: "file:///sample.pdf", name: "sample-resume.pdf" });

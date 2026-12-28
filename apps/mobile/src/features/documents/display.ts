@@ -1,12 +1,13 @@
 import type { Document } from "./model";
 import { t } from "@lingui/core/macro";
+import { dateFormatter } from "@/data/clock";
 
 export function editedLabel(date: Date, now: Date): string {
 	const hours = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 3_600_000));
 	if (hours < 1) return t`Edited just now`;
 	if (hours < 24) return t`Edited ${hours} h ago`;
 	if (hours < 48) return t`Edited yesterday`;
-	const day = date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+	const day = dateFormatter(undefined, { day: "numeric", month: "short" }).format(date);
 	return t`Edited ${day}`;
 }
 

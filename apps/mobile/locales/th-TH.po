@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "บันทึกย่อ {notes} รายการ"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {หน้า #} other {หน้า #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "ยกเลิกการนำเข้าแล้ว ไฟล์�
 msgid "Import from CSV"
 msgstr "นำเข้าจาก CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "นำเข้าหรือสร้างเรซูเม่"
 
@@ -4807,7 +4810,7 @@ msgstr "ถัดไป · {0}, {1}"
 msgid "Next month"
 msgstr "เดือนหน้า"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "หน้าถัดไป"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ออฟไลน์ การแก้ไขจะถูกบันทึกไว้ในอุปกรณ์นี้และซิงค์เมื่อคุณเชื่อมต่ออีกครั้ง"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ออฟไลน์ แสดงหน้าที่บันทึกล่าสุด"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "หน้า {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "หน้า {0} ของ {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "ปัจจุบัน"
 msgid "Previous month"
 msgstr "เดือนที่แล้ว"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "หน้าก่อนหน้า"
 
@@ -5890,8 +5894,7 @@ msgstr "ส่งออกใหม่พร้อมฝังฟอนต์ �
 msgid "Read 2 pages · found 5 sections"
 msgstr "อ่าน 2 หน้า · พบ 5 ส่วน"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "อ่านเป็นข้อความ"
 
@@ -6346,6 +6349,7 @@ msgstr "เรซูเม่"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "ลองใหม่อีกครั้ง"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "บันทึกงาน"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "บันทึกงานก่อน"
 
@@ -6919,8 +6924,7 @@ msgstr "แสดงปัญหา"
 msgid "Show on page"
 msgstr "แสดงบนหน้า"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "แสดงหน้า"
 
@@ -7984,7 +7988,7 @@ msgstr "แปลเป็น…"
 msgid "Trash"
 msgstr "ถังขยะ"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ถังขยะ · {0}"
@@ -8580,7 +8584,7 @@ msgstr "กว้างขึ้น"
 msgid "With"
 msgstr "กับ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "กับ {0}"

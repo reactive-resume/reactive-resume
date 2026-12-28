@@ -15,14 +15,16 @@ import {
 	useDocuments,
 	useLetter,
 	useResume,
-	useToday,
+	useApplications,
 	queueJobCopy,
 } from "@/data";
+import { now as clockNow } from "@/data/clock";
 import { pageRenderer } from "@/render/page-renderer";
 import {
 	Button,
 	IconTile,
 	ListRow,
+	SheetList,
 	SheetScreen,
 	SheetScrollView,
 	Spinner,
@@ -56,12 +58,13 @@ function ScopedDocumentActionsScreen() {
 		}, []),
 	);
 	const router = useRouter();
-	const { now, applications } = useToday();
+	const now = clockNow();
 	const actions = useDocumentActions();
 	const trash = useTrashDocument();
 	const archiveDocument = useArchiveDocument();
 	const [more, setMore] = useState(false);
 	const [choosing, setChoosing] = useState<"copy" | "link" | null>(null);
+	const applications = useApplications(undefined, !!choosing);
 	const [editing, setEditing] = useState<"name" | "tags" | null>(null);
 	const [value, setValue] = useState("");
 	const [saving, setSaving] = useState(false);
@@ -74,7 +77,15 @@ function ScopedDocumentActionsScreen() {
 		try {
 			const revision = document.type === "resume" ? resume.data?.updatedAt.toISOString() : letter.data?.revision;
 			if (revision === undefined) throw new Error("Document not ready.");
-			const rendered = await pageRenderer.render({ kind: document.type, id, revision });
+			const rendered = await pageRenderer.render({
+				kind: document.type,
+				id,
+				revision,
+				output: "pdf",
+				...(document.type === "resume" && resume.data ? { data: resume.data.data } : {}),
+				...(document.type === "letter" && letter.data ? { letter: letter.data } : {}),
+			});
+			if (rendered.stale) throw new Error("The page is out of date. Try again.");
 			if (!active.current || getAccountScope() !== scope) return;
 			if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing unavailable.");
 			await Sharing.shareAsync(rendered.pdfFile, { mimeType: "application/pdf", UTI: "com.adobe.pdf" });
@@ -125,6 +136,20 @@ function ScopedDocumentActionsScreen() {
 			setSaving(false);
 		}
 	};
+	const header = document ? (
+		<>
+			<View style={{ paddingHorizontal: 24, flexDirection: "row" }}>
+				<Text variant="body" color="ink3">
+					{document.type === "resume" ? t`Resume` : t`Cover letter`}
+					{" · "}
+					{backend.kind === "fake" && id === "resume-lead"
+						? t`edited 3 Oct`
+						: editedLabel(document.editedAt, now).toLocaleLowerCase()}
+				</Text>
+			</View>
+			{error ? <CollectionState message={error} /> : null}
+		</>
+	) : undefined;
 	return (
 		<SheetScreen height={640} title={document?.name ?? t`Document actions`} step={more ? "more" : "actions"}>
 			{documents.isPending ? (
@@ -137,18 +162,56 @@ function ScopedDocumentActionsScreen() {
 						void documents.refetch();
 					}}
 				/>
+			) : choosing ? (
+				<SheetList
+					data={applications.data?.filter((app) => app.status !== "closed") ?? []}
+					loading={applications.isPending}
+					onRetry={applications.isError ? () => void applications.refetch() : undefined}
+					ListHeaderComponent={header}
+					keyExtractor={(app) => app.id}
+					renderItem={({ item: app }) => (
+						<ListRow
+							title={app.company}
+							secondary={app.role}
+							trailing="caret"
+							disabled={saving}
+							onPress={() => {
+								setSaving(true);
+								void (async () => {
+									try {
+										if (choosing === "copy") {
+											const copiedId = await queueJobCopy({ resumeId: id, applicationId: app.id });
+											showToast({ message: t`Copy made for ${app.company}. This resume is unchanged.` });
+											navigate(`/builder/${copiedId}`);
+										} else {
+											await actions.linkApplication({ type: document.type, id, applicationId: app.id });
+											setChoosing(null);
+										}
+									} catch {
+										setError(
+											choosing === "copy"
+												? t`Couldn't copy the resume. Try again.`
+												: t`Couldn't save your changes. Try again.`,
+										);
+									} finally {
+										setSaving(false);
+									}
+								})();
+							}}
+						/>
+					)}
+					ListFooterComponent={
+						<ListRow
+							title={t`Save a job`}
+							onPress={() =>
+								navigate(id && choosing === "copy" ? `/applications/new?resumeId=${id}` : "/applications/new")
+							}
+						/>
+					}
+				/>
 			) : (
 				<SheetScrollView>
-					<View style={{ paddingHorizontal: 24, flexDirection: "row" }}>
-						<Text variant="body" color="ink3">
-							{document.type === "resume" ? t`Resume` : t`Cover letter`}
-							{" · "}
-							{backend.kind === "fake" && id === "resume-lead"
-								? t`edited 3 Oct`
-								: editedLabel(document.editedAt, now).toLocaleLowerCase()}
-						</Text>
-					</View>
-					{error ? <CollectionState message={error} /> : null}
+					{header}
 					{editing ? (
 						<View style={{ padding: 24, gap: 20 }}>
 							<TextField
@@ -170,49 +233,6 @@ function ScopedDocumentActionsScreen() {
 							/>
 							<Button label={t`Cancel`} onPress={() => setEditing(null)} />
 						</View>
-					) : choosing ? (
-						<>
-							{applications.data
-								?.filter((app) => app.status !== "closed")
-								.map((app) => (
-									<ListRow
-										key={app.id}
-										title={app.company}
-										secondary={app.role}
-										trailing="caret"
-										disabled={saving}
-										onPress={() => {
-											setSaving(true);
-											void (async () => {
-												try {
-													if (choosing === "copy") {
-														const copiedId = await queueJobCopy({ resumeId: id, applicationId: app.id });
-														showToast({ message: t`Copy made for ${app.company}. This resume is unchanged.` });
-														navigate(`/builder/${copiedId}`);
-													} else {
-														await actions.linkApplication({ type: document.type, id, applicationId: app.id });
-														setChoosing(null);
-													}
-												} catch {
-													setError(
-														choosing === "copy"
-															? t`Couldn't copy the resume. Try again.`
-															: t`Couldn't save your changes. Try again.`,
-													);
-												} finally {
-													setSaving(false);
-												}
-											})();
-										}}
-									/>
-								))}
-							<ListRow
-								title={t`Save a job`}
-								onPress={() =>
-									navigate(id && choosing === "copy" ? `/applications/new?resumeId=${id}` : "/applications/new")
-								}
-							/>
-						</>
 					) : more ? (
 						<>
 							<ListRow

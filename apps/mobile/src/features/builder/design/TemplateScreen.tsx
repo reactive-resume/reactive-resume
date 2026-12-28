@@ -151,13 +151,14 @@ export function TemplateScreen() {
 				/>
 			</View>
 			<SnapCarousel
+				key={`${filter}:${atsOnly}:${current}`}
 				data={[...ordered, ATS] as const}
 				keyOf={(item) => item}
 				itemWidth={180}
 				gap={16}
 				inset={24}
 				style={{ marginTop: 20 }}
-				renderItem={(tpl) => {
+				renderItem={(tpl, { nearby }) => {
 					if (tpl === ATS)
 						return (
 							<View style={{ flex: 1, justifyContent: "center", alignItems: "flex-start", gap: 12 }}>
@@ -181,7 +182,7 @@ export function TemplateScreen() {
 							accessibilityState={{ selected }}
 							style={{ width: 180 }}
 						>
-							<PageThumbnail width={180} selected={selected} source={image} />
+							<PageThumbnail width={180} selected={selected} source={nearby ? image : undefined} />
 							<View style={{ marginTop: 10, height: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
 								<Text variant="textLink" color="ink">
 									{templateName(tpl)}

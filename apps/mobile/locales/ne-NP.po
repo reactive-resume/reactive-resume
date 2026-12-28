@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} टिपोट"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# पृष्ठ} other {# पृष्ठहरू}}"
 
@@ -3752,7 +3753,9 @@ msgstr "आयात रद्द भयो। फाइल सुरक्ष�
 msgid "Import from CSV"
 msgstr "CSV बाट आयात गर्नुहोस्"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "बायोडाटा आयात गर्नुहोस् वा सिर्जना गर्नुहोस्"
 
@@ -4807,7 +4810,7 @@ msgstr "अर्को · {0}, {1}"
 msgid "Next month"
 msgstr "अर्को महिना"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "अर्को पृष्ठ"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "अफलाइन। सम्पादनहरू यस यन्त्रमा सुरक्षित हुन्छन् र तपाईंले पुन: जडान गर्दा सिंक हुन्छन्।"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "अफलाइन। अन्तिम सुरक्षित पृष्ठ देखाइएको छ।"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "पृष्ठ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "पृष्ठ {0} को {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "हालसम्म"
 msgid "Previous month"
 msgstr "अघिल्लो महिना"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "अघिल्लो पृष्ठ"
 
@@ -5890,8 +5894,7 @@ msgstr "फन्ट एम्बेड गरेर पुनः निर्�
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 पृष्ठ पढियो · 5 खण्ड भेटिए"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "पाठका रूपमा पढ्नुहोस्"
 
@@ -6346,6 +6349,7 @@ msgstr "बायोडाटाहरू"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "पुन: प्रयास गर्नुहोस्"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "जागिर बचाउनुहोस्"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "पहिले जागिर सुरक्षित गर्नुहोस्"
 
@@ -6919,8 +6924,7 @@ msgstr "समस्या देखाउनुहोस्"
 msgid "Show on page"
 msgstr "पृष्ठमा देखाउनुहोस्"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "पृष्ठ देखाउनुहोस्"
 
@@ -7984,7 +7988,7 @@ msgstr "यो भाषामा अनुवाद गर्नुहोस्
 msgid "Trash"
 msgstr "रद्दीटोकरी"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "रद्दीटोकरी · {0}"
@@ -8580,7 +8584,7 @@ msgstr "फराकिलो"
 msgid "With"
 msgstr "साथमा"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} सँग"

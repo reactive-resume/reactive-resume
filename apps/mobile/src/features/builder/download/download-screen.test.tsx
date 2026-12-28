@@ -7,6 +7,7 @@ import { DownloadScreen } from "./download-screen";
 
 let mockDocument: { id: string; isLocked: boolean; data: ResumeData };
 let mockLocked = false;
+let mockStatus = "saved";
 const mockUpdate = jest.fn();
 const mockPrepare = jest.fn(async () => ({}));
 
@@ -32,8 +33,9 @@ jest.mock("@/data", () => {
 	});
 	return {
 		useConnectivity: () => ({ offline: false }),
+		useDataBackend: () => ({ backend: { kind: "real" } }),
 		useResume: () => ({ data: undefined }),
-		useResumeStore: Object.assign(draft, { getState: () => ({ document: mockDocument, status: "saved" }) }),
+		useResumeStore: Object.assign(draft, { getState: () => ({ document: mockDocument, status: mockStatus }) }),
 		useLetterStore: Object.assign(() => ({}), { getState: () => ({}) }),
 	};
 });
@@ -57,7 +59,7 @@ jest.mock("@/ui", () => {
 		SheetScreen: Pass,
 		SheetScrollView: Pass,
 		PushScreen: Pass,
-		ListRow: () => null,
+		ListRow: ({ title, onPress }: { title: string; onPress: () => void }) => <Text onPress={onPress}>{title}</Text>,
 		Radio: () => null,
 		Spinner: () => null,
 		TextLink: () => null,
@@ -70,6 +72,7 @@ jest.mock("@/ui", () => {
 beforeEach(() => {
 	jest.clearAllMocks();
 	mockLocked = false;
+	mockStatus = "saved";
 	const data = structuredClone(defaultResumeData);
 	data.basics.name = "Jordan Lee";
 	mockDocument = { id: "resume", isLocked: false, data };
@@ -85,6 +88,18 @@ test("a resume's typed file name is saved with its draft, and the field follows 
 	await fireEvent(field, "blur");
 	// The mocked draft didn't change, so the field shows the generated name again.
 	expect(field.props.value).toBe("Jordan Lee Resume");
+});
+
+test("Word exports wait for a saved revision and never silently fall back to an older copy", async () => {
+	const view = await render(<DownloadScreen />);
+	await fireEvent.press(view.getByText("Word"));
+	mockStatus = "error";
+	await fireEvent.press(view.getByText("Share"));
+	expect(mockPrepare).not.toHaveBeenCalled();
+	expect(view.getByText("Download failed. Try again.")).toBeTruthy();
+	mockStatus = "saved";
+	await fireEvent.press(view.getByText("Share"));
+	expect(mockPrepare).toHaveBeenCalledWith(mockDocument, "resume", "docx", "Jordan Lee Resume");
 });
 
 test("a locked resume keeps its typed file name for this export only", async () => {

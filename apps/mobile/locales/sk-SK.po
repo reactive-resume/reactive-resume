@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "Poznámky: {notes}"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {Stránka #} other {Stránky #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Import zrušený. Súbor sa zachová."
 msgid "Import from CSV"
 msgstr "Importovať z CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importujte alebo vytvorte životopis"
 
@@ -4807,7 +4810,7 @@ msgstr "Ďalej · {0}, {1}"
 msgid "Next month"
 msgstr "Budúci mesiac"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Ďalšia strana"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline. Úpravy sa uložia do tohto zariadenia a po opätovnom pripojení sa synchronizujú."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Zobrazuje sa posledná uložená strana."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Strana {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Strana {0} z {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Doteraz"
 msgid "Previous month"
 msgstr "Predchádzajúci mesiac"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Predchádzajúca strana"
 
@@ -5890,8 +5894,7 @@ msgstr "Exportujte znova s vloženými písmami, potom otvorte súbor a overte, 
 msgid "Read 2 pages · found 5 sections"
 msgstr "Prečítané 2 strany · nájdených 5 sekcií"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Číta sa ako text"
 
@@ -6346,6 +6349,7 @@ msgstr "Životopisy"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Skúsiť znova"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Uložiť úlohu"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Najprv uložte ponuku"
 
@@ -6919,8 +6924,7 @@ msgstr "Zobraziť problémy"
 msgid "Show on page"
 msgstr "Zobraziť na stránke"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Zobraziť stranu"
 
@@ -7984,7 +7988,7 @@ msgstr "Preložiť do…"
 msgid "Trash"
 msgstr "Kôš"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Kôš · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Širšie"
 msgid "With"
 msgstr "S"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "s {0}"

@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ta qayd"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# sahifasi} other {# sahifalar}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Import bekor qilindi. Faylingiz saqlanadi."
 msgid "Import from CSV"
 msgstr "CSV'dan import qilish"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Rezyumeni import qiling yoki yarating"
 
@@ -4807,7 +4810,7 @@ msgstr "Keyingi · {0}, {1}"
 msgid "Next month"
 msgstr "Keyingi oy"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Keyingi sahifa"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Oflayn. Tahrirlar ushbu qurilmada saqlanadi va qayta ulanganingizda sinxronlanadi."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Oflayn. Oxirgi saqlangan sahifa ko‘rsatilmoqda."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "{0} sahifa"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{0}-sahifa, jami {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Hozirgacha"
 msgid "Previous month"
 msgstr "Oldingi oy"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Oldingi sahifa"
 
@@ -5890,8 +5894,7 @@ msgstr "Shriftlar joylashtirilgan holda qayta eksport qiling, soʻng faylni ochi
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 sahifa o‘qildi · 5 bo‘lim topildi"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Matn sifatida o‘qiladi"
 
@@ -6346,6 +6349,7 @@ msgstr "Rezyumelar"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Qayta urinish"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Ishni saqlang"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Avval ishni saqlang"
 
@@ -6919,8 +6924,7 @@ msgstr "Muammolarni ko‘rsatish"
 msgid "Show on page"
 msgstr "Sahifada ko'rsatish"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Sahifani ko‘rsatish"
 
@@ -7984,7 +7988,7 @@ msgstr "Shu tilga tarjima qilish…"
 msgid "Trash"
 msgstr "Chiqindi"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Chiqindi · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Kengroq"
 msgid "With"
 msgstr "Bilan"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} bilan"

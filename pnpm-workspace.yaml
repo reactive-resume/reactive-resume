@@ -64,6 +64,7 @@ catalog:
   "@vitest/coverage-v8": 5.1.2
   pdf-lib: 1.17.1
   tinypool: ^2.2.0
+  "@shopify/flash-list": 2.3.3
 allowBuilds:
   # jest-expo (apps/mobile) pulls it through jest-haste-map; its prebuilt binary needs no build script.
   "@parcel/watcher": false
@@ -122,6 +123,7 @@ patchedDependencies:
   "@orpc/client@1.17.4": patches/@orpc__client@1.17.4.patch
   deepmerge@4.3.1: patches/deepmerge@4.3.1.patch
   expo-sharing@58.0.25: patches/expo-sharing@58.0.25.patch
+  expo-sqlite@58.0.20: patches/expo-sqlite@58.0.20.patch
   react-native-screens@4.31.0: patches/react-native-screens@4.31.0.patch
 permissions:
   "@tanstack/devtools-vite":

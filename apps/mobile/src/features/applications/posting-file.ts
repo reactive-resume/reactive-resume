@@ -72,7 +72,7 @@ export async function openPostingPdf(url: string, name: string) {
 	directory.create();
 	try {
 		const file = new File(directory, filename);
-		file.write(bytes);
+		await file.write(bytes);
 		if (!(await Sharing.isAvailableAsync())) throw new PostingPdfError(t`Opening PDFs is unavailable on this device.`);
 		assertDataScope(scope);
 		await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf" });

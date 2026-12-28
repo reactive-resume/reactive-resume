@@ -21,6 +21,18 @@ beforeEach(() => {
 	setTimeZone("Europe/Berlin");
 });
 afterEach(() => setTimeZone());
+test("opening another settings consumer does not rewrite an unchanged record", () => {
+	const write = jest.spyOn(Storage, "setItemSync");
+	try {
+		useSettings();
+		expect(write).toHaveBeenCalledTimes(1);
+		useSettings();
+		useSettings();
+		expect(write).toHaveBeenCalledTimes(1);
+	} finally {
+		write.mockRestore();
+	}
+});
 test("home timezone survives restart/travel independently of last notification and remembered application view", async () => {
 	expect(useSettings().data).toMatchObject({
 		homeTimeZone: "Europe/Berlin",

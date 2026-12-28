@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { BuilderScreen, editResume, useBuilderParams, useLocked, useResumeData, useSaveWord } from "../shared/document";
-import { BuilderPageBand } from "../shared/page-band";
+import { BuilderPageBand, usePageImage } from "../shared/page-band";
 import { PAPER, accentName, matchFontPairing, matchMargins, MARGINS, points } from "./presets";
 import { BottomSheet, Dialog, haptic, Icon, IconButton, ListRow, Switch, Text, useSwitchRow } from "@/ui";
 
@@ -28,6 +28,7 @@ export function RowValue({ children, swatch }: { children: string; swatch?: stri
 
 export function DesignScreen() {
 	const { id } = useBuilderParams();
+	const { source } = usePageImage(id);
 	const router = useRouter();
 	const data = useResumeData();
 	const locked = useLocked();
@@ -118,7 +119,7 @@ export function DesignScreen() {
 				</>
 			}
 		>
-			<BuilderPageBand id={id} variant="design" />
+			<BuilderPageBand id={id} variant="design" source={source} />
 			<View style={{ height: 8 }} />
 			{row(t`Template`, templateName(m.template), go("design/template"))}
 			{row(t`Colour`, accent.name, go("design/template"), false, accent.hex ?? undefined)}

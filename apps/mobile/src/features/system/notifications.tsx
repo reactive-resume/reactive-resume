@@ -13,7 +13,7 @@ import {
 	notificationTarget,
 	type Notice,
 } from "./content";
-import { usePlatformActions, useDataBackend, useSettings, useToday } from "@/data";
+import { usePlatformActions, useDataBackend, useSettings, useNotifications } from "@/data";
 import { showToast } from "@/ui";
 
 export async function requestLocalNotifications() {
@@ -31,12 +31,34 @@ export function syncTodayNotifications(
 	const run = flight
 		.catch(() => undefined)
 		.then(async () => {
+			if (!notices.length || !current()) return;
 			const account = await digestStringAsync(CryptoDigestAlgorithm.SHA256, scope);
 			if (!current()) return;
 			const ledgerKey = `${prefix}${account}`;
 			const seen = new Set<string>(JSON.parse(Storage.getItemSync(ledgerKey) ?? "[]"));
 			const allowed = (await Notifications.getPermissionsAsync()).granted;
 			if (!current()) return;
+			const cancel = new Set<string>();
+			const pending = notices.flatMap((notice) => {
+				const category = noticeCategory(notice);
+				const href = notificationTarget(notice);
+				const identifier = `${prefix}${account}:${notice.id}`;
+				if (!allowed || !category || preferences[category] !== true || notice.readAt || !href) {
+					cancel.add(identifier);
+					return [];
+				}
+				return seen.has(notice.id) ? [] : [{ notice, identifier, category, href }];
+			});
+			// Most read or disabled reminders were never scheduled. Query the OS once instead of
+			// dispatching a native cancellation for every row in a potentially long history.
+			if (cancel.size) {
+				const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+				for (const { identifier } of scheduled) {
+					if (!current()) return;
+					if (cancel.has(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+				}
+			}
+			if (!pending.length || !current()) return;
 			const labels = notificationCategories();
 			const buttons = notificationActions();
 			for (const [id, name] of Object.entries(labels)) {
@@ -48,15 +70,8 @@ export function syncTodayNotifications(
 					});
 				await Notifications.setNotificationCategoryAsync(id, buttons[id as keyof typeof buttons]);
 			}
-			for (const notice of notices) {
-				const category = noticeCategory(notice);
-				const href = notificationTarget(notice);
-				const identifier = `${prefix}${account}:${notice.id}`;
+			for (const { notice, category, href, identifier } of pending) {
 				if (!current()) return;
-				if (!allowed || !category || preferences[category] !== true || notice.readAt || !href) {
-					await Notifications.cancelScheduledNotificationAsync(identifier);
-					continue;
-				}
 				if (seen.has(notice.id)) continue;
 				await Notifications.scheduleNotificationAsync({
 					identifier,
@@ -83,28 +98,24 @@ export function syncTodayNotifications(
 
 /** Lead mounts once under DataProvider, after session restoration. No push token or remote push registration. */
 export function TodayNotifications() {
-	const today = useToday();
+	const notifications = useNotifications();
 	const settings = useSettings();
 	const { scope, backend } = useDataBackend();
 	const router = useRouter();
 	const ready = !!useRootNavigationState()?.key;
 	const response = Notifications.useLastNotificationResponse();
 	const actions = usePlatformActions();
+	const categories = settings.data?.notificationCategories;
 	useEffect(() => {
-		if (!scope || backend.kind !== "real" || !today.notifications.data || !settings.data) return;
+		if (!scope || backend.kind !== "real" || !notifications.data || !categories) return;
 		let current = true;
-		void syncTodayNotifications(
-			scope,
-			today.notifications.data,
-			settings.data.notificationCategories,
-			() => current,
-		).catch(() => {
+		void syncTodayNotifications(scope, notifications.data, categories, () => current).catch(() => {
 			if (current) showToast({ message: t`Notifications couldn't sync. Today still shows everything.` });
 		});
 		return () => {
 			current = false;
 		};
-	}, [scope, backend.kind, today.notifications.data, settings.data]);
+	}, [scope, backend.kind, notifications.data, categories]);
 	useEffect(() => {
 		if (!scope || backend.kind !== "real" || !ready || !response) return;
 		let current = true;

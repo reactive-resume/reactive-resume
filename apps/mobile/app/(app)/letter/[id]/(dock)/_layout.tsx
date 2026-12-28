@@ -18,6 +18,7 @@ export default function Layout() {
 			<LetterDocument id={id} />
 			<DockDocumentId value={id}>
 				<Tabs
+					activityEnabled
 					screenOptions={{ headerShown: false, animation: "none" }}
 					tabBar={(props) => <DockTabBar {...props} variant="letter" items={items} />}
 				>

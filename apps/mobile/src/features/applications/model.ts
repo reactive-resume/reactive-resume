@@ -10,6 +10,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { applicationStageSince, getNextStep, latestOfferHints } from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt, computeOutcomes } from "@reactive-resume/schema/applications/outcomes";
+import { dateFormatter, zonedParts } from "@/data/clock";
 
 export type Application = RouterOutput["applications"]["getById"];
 export type ApplicationRow = RouterOutput["applications"]["list"][number];
@@ -98,7 +99,9 @@ export const interviewKindWord = (kind: string) =>
 // their own order.
 const dateLocale = () => (i18n.locale?.startsWith("en") ? "en-GB" : i18n.locale || "en-GB");
 const fmt = (date: Date, zone: string, options: Intl.DateTimeFormatOptions) =>
-	new Intl.DateTimeFormat(dateLocale(), { timeZone: zone, ...options }).format(date).replace(",", "");
+	dateFormatter(dateLocale(), { timeZone: zone, ...options })
+		.format(date)
+		.replace(",", "");
 
 /** "Tue 10 Nov" */
 export const shortDay = (date: Date, zone: string) =>
@@ -115,19 +118,22 @@ export const longWeekday = (date: Date, zone: string) =>
 export const weekday = (date: Date, zone: string) => fmt(date, zone, { weekday: "long" });
 /** "10:00" */
 export const clockTime = (date: Date, zone: string) =>
-	new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-		date,
-	);
+	dateFormatter("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 /** The zone's city: "Europe/Berlin" → "Berlin". */
 export const zoneCity = (zone: string) => (zone.split("/").pop() ?? zone).replaceAll("_", " ");
 /** "CET" / "CEST" for the instant. */
 export const zoneAbbreviation = (date: Date, zone: string) =>
-	new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeZoneName: "short" })
+	dateFormatter("en-GB", { timeZone: zone, timeZoneName: "short" })
 		.formatToParts(date)
 		.find((part) => part.type === "timeZoneName")?.value ?? zone;
 /** The calendar date in the zone, "2026-11-10". */
-export const isoDay = (date: Date, zone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+export function isoDay(date: Date, zone: string) {
+	const value = dateFormatter("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+		date,
+	);
+	// Older Android ICU tables can order or separate the date parts differently.
+	return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : zonedParts(date, zone).date;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -139,14 +145,20 @@ export function monogram(company: string) {
 	return letters.toLocaleUpperCase();
 }
 
-const interviews = (app: Pick<ApplicationRow, "activity">) =>
-	app.activity.filter((entry): entry is InterviewTimelineEntry => entry.type === "interview");
-
 /** The next interview that hasn't ended. */
 export function nextInterview(app: Pick<ApplicationRow, "activity">, now: Date) {
-	return interviews(app)
-		.filter((entry) => new Date(entry.at).getTime() + entry.durationMinutes * 60_000 >= now.getTime())
-		.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())[0];
+	let next: InterviewTimelineEntry | undefined;
+	let earliest = Infinity;
+	for (const entry of app.activity) {
+		if (entry.type !== "interview") continue;
+		const start = new Date(entry.at).getTime();
+		// Locally cached data may predate the API's one-hour duration default.
+		if (start < earliest && start + (entry.durationMinutes ?? 60) * 60_000 >= now.getTime()) {
+			next = entry;
+			earliest = start;
+		}
+	}
+	return next;
 }
 
 export const isLink = (value: string) => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/\S*$/i.test(value.trim());
@@ -206,12 +218,13 @@ export function rowTitles(apps: readonly ApplicationRow[]) {
 
 /** J1's groups: open stages in LIST_ORDER with their rows, most advanced first; closed ones counted apart. */
 export function groupByStage(apps: readonly ApplicationRow[], context: ListContext) {
-	const open = apps.filter((app) => app.status !== "closed");
+	const open = apps.filter((app) => app.status !== "closed").map((app) => ({ app, time: sortTime(app, context) }));
 	const groups = LIST_ORDER.map((status) => ({
 		status,
 		rows: open
-			.filter((app) => app.status === status)
-			.sort((a, b) => sortTime(a, context) - sortTime(b, context) || a.id.localeCompare(b.id)),
+			.filter(({ app }) => app.status === status)
+			.sort((a, b) => a.time - b.time || a.app.id.localeCompare(b.app.id))
+			.map(({ app }) => app),
 	})).filter((group) => group.rows.length > 0);
 	return { groups, closed: apps.filter((app) => app.status === "closed") };
 }
@@ -257,11 +270,12 @@ export function agendaItems(apps: readonly ApplicationRow[], { zone, offers }: L
 	const items: AgendaItem[] = [];
 	for (const app of apps) {
 		if (app.status === "closed") continue;
-		for (const interview of interviews(app)) {
+		for (const interview of app.activity) {
+			if (interview.type !== "interview") continue;
 			const at = new Date(interview.at);
-			const people = interview.participants.map((person) => person.name);
+			const first = interview.participants?.[0];
 			const where = interview.location ? whereLabel(interview.location) : "";
-			const line = [where, people[0] ? t`with ${people[0]}` : ""].filter(Boolean).join(" · ");
+			const line = [where, first?.name ? t`with ${first.name}` : ""].filter(Boolean).join(" · ");
 			items.push({
 				key: interview.id,
 				day: isoDay(at, zone),
@@ -309,6 +323,21 @@ export function weekOf(day: string) {
 }
 export const addDays = (day: string, n: number) =>
 	new Date(new Date(`${day}T12:00:00Z`).getTime() + n * DAY_MS).toISOString().slice(0, 10);
+export function isCalendarDay(day: string | undefined): day is string {
+	if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+	const parsed = dayDate(day);
+	return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
+
+/** Keep the day of the month where possible and clamp to the target month's last day. */
+export function addMonths(day: string, months: number) {
+	const date = dayDate(day);
+	const wanted = date.getUTCDate();
+	date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
+	date.setUTCDate(Math.min(wanted, date.getUTCDate()));
+	return date.toISOString().slice(0, 10);
+}
+
 /** Days of a day's month grid, Monday first, padded to whole weeks. */
 export function monthGrid(day: string) {
 	const first = `${day.slice(0, 7)}-01`;

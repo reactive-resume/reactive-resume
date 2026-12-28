@@ -1,18 +1,13 @@
 import { requireNativeModule } from "expo";
 
-export type PdfPageSize = { width: number; height: number };
-export type PdfDocument = { id: string; pages: PdfPageSize[] };
-export type PageImage = PdfPageSize & { index: number; uri: string };
-
+export type PageImage = { index: number; uri: string; width: number; height: number };
+export type PageOutput = "pdf" | "thumbnail" | "page" | "all";
 type PdfPages = {
-	open: (pdf: Uint8Array) => Promise<PdfDocument>;
-	rasterize: (id: string, pages: number[], scale: number) => Promise<PageImage[]>;
-	close: (id: string) => Promise<void>;
+	/** Read the cached PDF on the native worker. "pdf" only validates and counts pages. */
+	render: (uri: string, output: PageOutput, index: number) => Promise<{ pageCount: number; pages: PageImage[] }>;
 };
-// Looked up on first use, so modules that import the renderer load where the native module is absent (Jest).
-const native = () => requireNativeModule<PdfPages>("PdfPages");
+
+// Resolve on first use. An import alone shouldn't load PDFKit or create a worker.
 export const pdfPages: PdfPages = {
-	open: (pdf) => native().open(pdf),
-	rasterize: (id, pages, scale) => native().rasterize(id, pages, scale),
-	close: (id) => native().close(id),
+	render: (uri, output, index) => requireNativeModule<PdfPages>("PdfPages").render(uri, output, index),
 };

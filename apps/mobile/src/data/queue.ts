@@ -14,6 +14,7 @@ export type QueuedWrite = {
 	createdAt: string;
 	failure?: Failure | undefined;
 };
+type NewWrite = Omit<QueuedWrite, "createdAt" | "failure">;
 export type QueueStorage = {
 	getItemSync(key: string): string | null;
 	setItemSync(key: string, value: string): void;
@@ -81,11 +82,19 @@ export function validateWrites(value: unknown): QueuedWrite[] {
 	}
 	return value;
 }
+function countWrites(rows: readonly QueuedWrite[]) {
+	const counts = Object.fromEntries(queueKinds.map((kind) => [kind, 0])) as Record<QueueKind, number>;
+	for (const row of rows) counts[row.kind]++;
+	return counts;
+}
+
 export function createWriteQueue(storage: QueueStorage = Storage) {
 	const listeners = new Set<() => void>();
 	const flights = new Map<string, Promise<void>>();
 	const locked = new Set<string>();
+	let version = 0;
 	const changed = () => {
+		version++;
 		for (const listener of listeners) listener();
 	};
 	const list = (scope: string): QueuedWrite[] =>
@@ -102,8 +111,33 @@ export function createWriteQueue(storage: QueueStorage = Storage) {
 			throw new Error("Existing changes must be reviewed before restoring.");
 		return rows;
 	};
+	const enqueueMany = (scope: string, writes: readonly NewWrite[]) => {
+		if (!writes.length) return;
+		const rows = list(scope);
+		const ids = new Set(rows.map((row) => row.id));
+		const createdAt = now().toISOString();
+		const additions = writes.map((write) => ({ ...write, createdAt }));
+		if (additions.some((row) => ids.has(row.id))) throw new Error("Change already queued.");
+		// Validate the entire selection before writing once. Replay still checkpoints each server acknowledgement.
+		validateWrites(additions);
+		save(scope, [...rows, ...additions]);
+	};
 	return {
 		list,
+		// A mounted reader owns its cached rows. Repeated React snapshot checks are just a version
+		// comparison, and unmounting releases the rows without a process-wide account cache.
+		reader(scope: string) {
+			let seen = -1;
+			let value: { rows: QueuedWrite[]; counts: Record<QueueKind, number>; saving: boolean };
+			return () => {
+				if (version !== seen) {
+					const rows = list(scope);
+					value = { rows, counts: countWrites(rows), saving: locked.has(scope) };
+					seen = version;
+				}
+				return value;
+			};
+		},
 		validateRestore,
 		subscribe(listener: () => void) {
 			listeners.add(listener);
@@ -113,16 +147,11 @@ export function createWriteQueue(storage: QueueStorage = Storage) {
 		},
 		isSaving: (scope: string) => locked.has(scope),
 		count(scope: string) {
-			const counts = Object.fromEntries(queueKinds.map((kind) => [kind, 0])) as Record<QueueKind, number>;
-			for (const row of list(scope)) counts[row.kind]++;
-			return counts;
+			return countWrites(list(scope));
 		},
-		enqueue(scope: string, write: Omit<QueuedWrite, "createdAt" | "failure">) {
-			const row = { ...write, createdAt: now().toISOString() };
-			const rows = list(scope);
-			if (rows.some((existing) => existing.id === row.id)) throw new Error("Change already queued.");
-			validateWrites([row]);
-			save(scope, [...rows, row]);
+		enqueueMany,
+		enqueue(scope: string, write: NewWrite) {
+			enqueueMany(scope, [write]);
 		},
 		restore(scope: string, entries: unknown) {
 			const rows = validateRestore(scope, entries);

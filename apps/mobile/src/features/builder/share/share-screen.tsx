@@ -1,10 +1,11 @@
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import { setStringAsync } from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 import { isValidSlug, publicResumeUrl } from "@reactive-resume/resume/sharing";
+import { PAPER } from "../design/presets";
 import { prepareExport, deliverExport } from "../download/export-file";
 import { Anchor, useAnchoredMenu, useAnchorRef } from "../shared/anchored-menu";
 import { BuilderActions, DocumentState, useBuilderDocument, useDocumentId, useRenderedPage } from "./document";
@@ -39,7 +40,6 @@ export function ShareScreen() {
 	const document = query.data;
 	const { server } = useSession();
 	const account = useAccount();
-	const draft = useResumeStore();
 	// Storyboard flows reach "Download failed. Try again." with `preset=export-fail`.
 	const { preset } = useLocalSearchParams<{ preset?: string }>();
 	const [busy, setBusy] = useState(false);
@@ -50,22 +50,25 @@ export function ShareScreen() {
 	const [asking, setAsking] = useState<string>();
 	const [error, setError] = useState("");
 	const rendered = useRenderedPage(
-		document
+		!STORYBOARD && document
 			? {
 					kind: "resume",
 					id,
 					revision: document.updatedAt.toISOString(),
 					data: document.data,
 					fixture: "thumb-resume-B11",
+					output: "thumbnail",
 				}
 			: undefined,
 	);
+	const pageCount = rendered.data?.pageCount;
 	const rowMotion = useRowMotion();
 	const publicOn = document?.isPublic ?? false;
 	const sharing = useSharing(id);
 	// Through the open draft when it is this resume's, else straight to the server.
 	const setPublic = (next: boolean, slug?: string) => {
 		setError("");
+		const draft = useResumeStore.getState();
 		if (draft.document?.id === id) {
 			draft.updateDocument((d) => {
 				d.isPublic = next;
@@ -179,14 +182,29 @@ export function ShareScreen() {
 						<View style={{ flexDirection: "row", gap: 20, alignItems: "center", marginTop: -8 }}>
 							<PageThumbnail
 								width={72}
-								source={rendered.data?.pages[0] ? { uri: rendered.data.pages[0].uri } : undefined}
+								source={
+									STORYBOARD
+										? require("../../../../assets/fixtures/thumb-resume-B11.png")
+										: rendered.data?.pages[0]
+											? { uri: rendered.data.pages[0].uri }
+											: undefined
+								}
 							/>
 							<View style={{ flex: 1, gap: 20 }}>
 								<View>
 									<Text variant="label" numberOfLines={1}>
 										{document.data.basics.name} Resume.pdf
 									</Text>
-									<Text color="ink3">{t`1 page · A4`}</Text>
+									<Text color="ink3">
+										{STORYBOARD
+											? t`1 page · A4`
+											: [
+													pageCount ? plural(pageCount, { one: "# page", other: "# pages" }) : null,
+													PAPER[document.data.metadata.page.format](),
+												]
+													.filter(Boolean)
+													.join(" · ")}
+									</Text>
 								</View>
 								<Button
 									label={busy ? t`Preparing…` : t`Share PDF`}

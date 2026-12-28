@@ -23,6 +23,8 @@ export type PageZoomHandle = {
 
 export type PageZoomProps = {
 	children: ReactNode;
+	/** Dimensions of the centred sheet at fit, before any gestures. */
+	pageSize?: { width: number; height: number };
 	/** At fit zoom, a downward swipe past 25% of the height (or a fling) calls this. */
 	onDismiss?: () => void;
 	/** Reports the zoom level after each change settles (for "Fit" / percentage labels). */
@@ -38,15 +40,25 @@ export function bandedScale(s: number) {
 	return s;
 }
 
-export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
+/** Keep a 16 dp margin at each edge. A page smaller than the viewport stays centred on that axis. */
+export function pageOffset(offset: number, scale: number, content: number, viewport: number) {
+	"worklet";
+	const limit = scale > 1 ? Math.max(0, (content * scale - viewport) / 2 + 16) : 0;
+	return limit === 0 ? 0 : Math.max(-limit, Math.min(limit, offset));
+}
+
+export function PageZoom({ children, pageSize, onDismiss, onZoom, ref }: PageZoomProps) {
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	const scale = useSharedValue(1);
 	const x = useSharedValue(0);
 	const y = useSharedValue(0);
 	const start = useSharedValue({ scale: 1, x: 0, y: 0, fx: 0, fy: 0 });
+	const panning = useSharedValue(false);
 	const dismissY = useSharedValue(0);
 	const w = size.w;
 	const h = size.h;
+	const width = pageSize?.width ?? w;
+	const height = pageSize?.height ?? h;
 
 	const report = (s: number) => {
 		"worklet";
@@ -63,8 +75,8 @@ export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
 		const ny = target === 1 ? 0 : cy - (cy - y.value) * k;
 		const cfg = enter(motion.d2);
 		scale.set(withTiming(target, cfg));
-		x.set(withTiming(nx, cfg));
-		y.set(withTiming(ny, cfg));
+		x.set(withTiming(pageOffset(nx, target, width, w), cfg));
+		y.set(withTiming(pageOffset(ny, target, height, h), cfg));
 		if (target === 1 || target === DOUBLE) hapticOnUI("selection");
 		report(target);
 	};
@@ -77,8 +89,8 @@ export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
 			const cfg = release(Math.abs(target - s), MAX - MIN);
 			scale.set(withTiming(target, cfg));
 			const k = target / s;
-			x.set(withTiming(x.value * k, cfg));
-			y.set(withTiming(y.value * k, cfg));
+			x.set(withTiming(pageOffset(x.value * k, target, width, w), cfg));
+			y.set(withTiming(pageOffset(y.value * k, target, height, h), cfg));
 		}
 		report(target);
 	};
@@ -96,6 +108,9 @@ export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
 
 	const pinch = Gesture.Pinch()
 		.onStart((e) => {
+			// A second finger can arrive after the pan has already begun. Only the pinch owns the focal point now.
+			panning.set(false);
+			dismissY.set(0);
 			start.set({ scale: scale.value, x: x.value, y: y.value, fx: e.focalX - w / 2, fy: e.focalY - h / 2 });
 		})
 		.onUpdate((e) => {
@@ -105,32 +120,36 @@ export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
 			const fx = e.focalX - w / 2;
 			const fy = e.focalY - h / 2;
 			scale.set(next);
-			x.set(fx - (s0.fx - s0.x) * k);
-			y.set(fy - (s0.fy - s0.y) * k);
+			x.set(pageOffset(fx - (s0.fx - s0.x) * k, next, width, w));
+			y.set(pageOffset(fy - (s0.fy - s0.y) * k, next, height, h));
 		})
 		.onEnd(() => settle());
 
 	const pan = Gesture.Pan()
-		.averageTouches(true)
+		.maxPointers(1)
 		.onStart(() => {
+			panning.set(true);
 			start.set({ ...start.value, x: x.value, y: y.value });
 		})
 		.onUpdate((e) => {
+			if (!panning.value || e.numberOfPointers > 1) return;
 			if (Math.abs(scale.value - 1) < 0.01 && onDismiss) {
 				dismissY.set(Math.max(0, e.translationY));
 				return;
 			}
-			x.set(start.value.x + e.translationX);
-			y.set(start.value.y + e.translationY);
+			x.set(pageOffset(start.value.x + e.translationX, scale.value, width, w));
+			y.set(pageOffset(start.value.y + e.translationY, scale.value, height, h));
 		})
-		.onEnd((e) => {
-			if (Math.abs(scale.value - 1) < 0.01 && onDismiss) {
+		.onFinalize((e, success) => {
+			if (!panning.value) return;
+			panning.set(false);
+			if (success && Math.abs(scale.value - 1) < 0.01 && onDismiss) {
 				if (sheetShouldDismiss(dismissY.value, h, e.velocityY)) {
 					runOnJS(onDismiss)();
 					return;
 				}
-				dismissY.set(withTiming(0, release(dismissY.value, h)));
 			}
+			if (dismissY.value) dismissY.set(withTiming(0, release(dismissY.value, h)));
 		});
 
 	const doubleTap = Gesture.Tap()
@@ -142,7 +161,12 @@ export function PageZoom({ children, onDismiss, onZoom, ref }: PageZoomProps) {
 
 	const gesture = Gesture.Simultaneous(pinch, pan, doubleTap);
 	const style = useAnimatedStyle(() => ({
-		transform: [{ translateX: x.value }, { translateY: y.value + dismissY.value }, { scale: scale.value }],
+		// Rotation and switching between different paper sizes can change the bounds without a gesture.
+		transform: [
+			{ translateX: pageOffset(x.value, scale.value, width, w) },
+			{ translateY: pageOffset(y.value, scale.value, height, h) + dismissY.value },
+			{ scale: scale.value },
+		],
 	}));
 
 	return (

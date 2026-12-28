@@ -1,5 +1,9 @@
 // Shared Jest setup. Motion owner may append Reanimated setup here.
 
+// Jest has no Fabric UI manager or native view measurements. Use the real recycler with test dimensions.
+import "@shopify/flash-list/jestSetup";
+jest.mock("@shopify/flash-list/dist/isNewArch", () => ({ isNewArch: () => true }));
+
 // Motion (agent M). Reanimated's own test setup (setUpTests, timer-driven animations) needs
 // `"resolver": "react-native-reanimated/jest/resolver"` in the Jest config; until the lead adds it, this stand-in
 // covers what the motion module's pure functions touch: shared values, timing configs (recorded in
@@ -12,7 +16,13 @@ jest.mock("react-native-reanimated", () => {
 	const View = jest.requireActual("react-native").View;
 	return {
 		__esModule: true,
-		default: { View, ScrollView: View, Text: View, createAnimatedComponent: (c: unknown) => c },
+		default: {
+			View,
+			ScrollView: View,
+			FlatList: jest.requireActual("react-native").FlatList,
+			Text: View,
+			createAnimatedComponent: (c: unknown) => c,
+		},
 		Easing,
 		ReduceMotion: { System: "system", Always: "always", Never: "never" },
 		makeMutable: mutable,
@@ -35,7 +45,7 @@ jest.mock("react-native-reanimated", () => {
 		useAnimatedScrollHandler: () => () => {},
 		useDerivedValue: (fn: () => unknown) => mutable(fn()),
 		useReducedMotion: () => false,
-		useFrameCallback: () => {},
+		useFrameCallback: () => ({ setActive: jest.fn() }),
 		useAnimatedRef: () => ({ current: null }),
 		scrollTo: () => {},
 		LayoutAnimationConfig: ({ children }: { children: unknown }) => children,

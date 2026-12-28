@@ -67,9 +67,11 @@ export function useJobMatch(data: ResumeData | null, applicationId: string | nul
 		queryFn: loadEngine,
 		staleTime: Number.POSITIVE_INFINITY,
 		enabled: !!posting && !board,
+		meta: { persist: false },
 	});
 	const hidden = data?.metadata.check?.hiddenTerms;
-	const resumeText = useMemo(() => (data ? buildMarkdown(data) : ""), [data]);
+	const matching = board || !!posting;
+	const resumeText = useMemo(() => (data && matching ? buildMarkdown(data) : ""), [data, matching]);
 	const result = useMemo(() => {
 		if (board) return boardMatch(resumeText, hidden ?? []);
 		const e = engine.data;

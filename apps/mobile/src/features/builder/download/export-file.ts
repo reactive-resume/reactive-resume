@@ -6,10 +6,13 @@ import { composeCoverLetter, createCoverLetterResumeData } from "@reactive-resum
 import { getResumeExportData } from "@reactive-resume/resume/export-sections";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { sanitizeFileName } from "@reactive-resume/utils/file";
-import { generateId, fnv1a } from "@reactive-resume/utils/string";
+import { generateId } from "@reactive-resume/utils/string";
 import { letterBackup } from "./export-model";
+import { getAccountScope } from "@/auth/session";
 import { dataClient as client } from "@/data/client";
+import { savedExportBytes } from "@/data/download";
 import { createFileIn } from "@/data/save-file";
+import { activeDataScope, assertDataScope } from "@/data/scope";
 import { letterWords } from "@/render/letter-words";
 import { pageRenderer } from "@/render/page-renderer";
 
@@ -47,6 +50,29 @@ function withLinkedStyle(draft: Letter, saved: Letter): Letter {
 		},
 	};
 }
+async function resolveLetter(document: Letter) {
+	const scope = getAccountScope();
+	// The server resolves a linked letter's sender live on every read; take that read so the export
+	// matches the PDF, falling back to the draft when it can't be made. Only the linked parts of that
+	// read are taken: the letter's own text is this device's, edits the user has not saved included.
+	// A read that never answers must not hold the export, so it is bounded by a deadline; the deadline
+	// cancels the read itself, so repeated exports leave nothing pending.
+	const savedReadTimeout = 10_000;
+	const savedReadAbort = new AbortController();
+	let savedReadTimer: ReturnType<typeof setTimeout> | undefined;
+	const saved = await Promise.race([
+		client.coverLetters.getById({ id: document.id }, { signal: savedReadAbort.signal }).catch(() => null),
+		new Promise<null>((resolve) => {
+			savedReadTimer = setTimeout(() => {
+				savedReadAbort.abort();
+				resolve(null);
+			}, savedReadTimeout);
+		}),
+	]).finally(() => clearTimeout(savedReadTimer));
+	if (scope !== getAccountScope()) throw new Error("The account changed. Try again.");
+	return saved ? withLinkedStyle(document, saved) : document;
+}
+
 export async function prepareExport(
 	document: Resume | Letter,
 	kind: "resume" | "letter",
@@ -60,48 +86,44 @@ export async function prepareExport(
 		const result = await pageRenderer.render({
 			kind,
 			id: document.id,
-			revision:
-				"revision" in document
-					? document.revision
-					: `${document.updatedAt.toISOString()}:${fnv1a(JSON.stringify(document.data))}`,
-			...("data" in document ? { data: document.data } : {}),
+			output: "pdf",
+			revision: "revision" in document ? document.revision : document.updatedAt.toISOString(),
+			...("data" in document
+				? { data: document.data }
+				: {
+						letter: document.senderLinked || document.designLinked ? await resolveLetter(document) : document,
+					}),
 		});
 		if (result.stale) throw new Error("The page is out of date. Try again.");
-		new File(result.pdfFile).copy(file);
+		await new File(result.pdfFile).copy(file);
 	} else if (format === "json") {
-		file.write(JSON.stringify("data" in document ? document.data : letterBackup(document), null, 2));
+		await file.write(JSON.stringify("data" in document ? document.data : letterBackup(document), null, 2));
 	} else if (format === "md") {
 		if ("content" in document) {
-			// The server resolves a linked letter's sender live on every read; take that read so the export
-			// matches the PDF, falling back to the draft when it can't be made. Only the linked parts of that
-			// read are taken: the letter's own text is this device's, edits the user has not saved included.
-			// A read that never answers must not hold the export, so it is bounded by a deadline; the deadline
-			// cancels the read itself, so repeated exports leave nothing pending.
-			const savedReadTimeout = 10_000;
-			const savedReadAbort = new AbortController();
-			let savedReadTimer: ReturnType<typeof setTimeout> | undefined;
-			const saved = await Promise.race([
-				client.coverLetters.getById({ id: document.id }, { signal: savedReadAbort.signal }).catch(() => null),
-				new Promise<null>((resolve) => {
-					savedReadTimer = setTimeout(() => {
-						savedReadAbort.abort();
-						resolve(null);
-					}, savedReadTimeout);
-				}),
-			]).finally(() => clearTimeout(savedReadTimer));
-			const letter = saved ? withLinkedStyle(document, saved) : document;
+			const letter = await resolveLetter(document);
 			const words = await letterWords(letter.style.metadata.page.locale);
 			const data = createCoverLetterResumeData({ ...letter, ...composeCoverLetter(letter, words) });
-			file.write(
+			await file.write(
 				buildMarkdown(data, (section) => getResumeSectionTitle(data, section), {
 					includeCoverLetterHeader: true,
 				}),
 			);
 		} else {
 			const data = getResumeExportData(document.data, "resume");
-			file.write(buildMarkdown(data, (section) => getResumeSectionTitle(data, section)));
+			await file.write(buildMarkdown(data, (section) => getResumeSectionTitle(data, section)));
 		}
-	} else throw new Error("Connect to make this format.");
+	} else {
+		const scope = activeDataScope();
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 60_000);
+		try {
+			const bytes = await savedExportBytes(document, format, scope, controller.signal);
+			await file.write(bytes);
+			assertDataScope(scope);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
 	return file;
 }
 export function deliverExport(file: File, save: boolean) {
@@ -112,7 +134,7 @@ export async function deliverExports(files: File[], save: boolean) {
 		const directory = await Directory.pickDirectoryAsync();
 		for (const file of files) {
 			const destination = createFileIn(directory, file.name, file.type || null);
-			file.copy(destination);
+			await file.copy(destination, { overwrite: true });
 		}
 	} else {
 		for (const file of files) await shareAsync(file.uri, file.type ? { mimeType: file.type } : {});

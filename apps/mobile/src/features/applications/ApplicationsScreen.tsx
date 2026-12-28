@@ -1,16 +1,20 @@
 // J1 List, J2 Board and J3 Calendar: the Applications tab, one view at a time under a three-option segmented
-// control. The content crossfades (d2) when the view changes; Segmented plays `selection`.
+// control. Each view owns its scroll content, pinned controls and sheets.
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useLocalSearchParams, useRouter, useScrollToTop } from "expo-router";
+import { type ReactElement, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { nextStage, useApplicationActions } from "./actions";
 import { useCsvImport } from "./import-csv";
 import {
 	addDays,
+	addMonths,
+	isCalendarDay,
 	agendaItems,
+	type AgendaItem,
 	applicationHeroId,
 	type ApplicationRow,
 	BOARD_ORDER,
@@ -39,7 +43,8 @@ import {
 import { ApplicationsActions, ChoiceSheet, FadeIn, LoadError, RowPlaceholders, SettingsAvatar } from "./parts";
 import { storyboard } from "./storyboard";
 import { useApplications, useApplicationTags, useCareerOffers, useSettings } from "@/data";
-import { now, timeZone } from "@/data/clock";
+import { dateFormatter } from "@/data/clock";
+import { useVisibleClock } from "@/data/visible-clock";
 import {
 	type as typeScale,
 	prepareHero,
@@ -47,6 +52,10 @@ import {
 	BoardCard,
 	BoardDrag,
 	BoardDragCard,
+	DockScene,
+	RootHeader,
+	Screen,
+	PullToRefresh,
 	Box,
 	BottomSheet,
 	Button,
@@ -71,6 +80,8 @@ import {
 	type SwipeAction,
 	type IconName,
 	TabScreen,
+	type ListSection,
+	type TabScreenProps,
 	Text,
 	TextField,
 	TextLink,
@@ -78,6 +89,7 @@ import {
 	showToast,
 	useTheme,
 } from "@/ui";
+import { SectionedList, type SectionedListRef } from "@/ui/SectionedList";
 
 export type ApplicationsView = "list" | "board" | "calendar";
 // ponytail: the view choice lives for the session; persisting it across launches needs a settings field (requested).
@@ -90,75 +102,72 @@ export function ApplicationsScreen() {
 	// A link may ask for a view (J4's funnel, storyboard scenarios); the tab otherwise keeps the one last chosen. The param stays as
 	// the link set it, so coming back to the tab doesn't undo a later choice.
 	const [view, setView] = useState<ApplicationsView>(requested ?? rememberedView);
-	const [linked, setLinked] = useState(requested);
-	if (requested !== linked) {
-		setLinked(requested);
+	const destination = JSON.stringify([requested, params.stage, params.day]);
+	const [linked, setLinked] = useState(destination);
+	if (destination !== linked) {
+		setLinked(destination);
 		if (requested) setView(requested);
 	}
 	const applications = useApplications();
 	const offers = useCareerOffers();
-	const context = useMemo<ListContext>(
-		() => ({ now: now(), zone: timeZone(), offers: offerHints(offers.data) }),
-		[offers.data],
-	);
+	const clock = useVisibleClock();
+	const hints = useMemo(() => offerHints(offers.data), [offers.data]);
+	const context = useMemo<ListContext>(() => ({ ...clock, offers: hints }), [clock, hints]);
 	const rows = applications.data ?? [];
-	// Select mode's bar (J1), pinned above the dock while the list is in Select mode.
-	const [selectBar, setSelectBar] = useState<ReactNode>(null);
-	// Sheets the list and board open in place, drawn over the whole tab (not inside the scrolling content).
-	const [overlay, setOverlay] = useState<ReactNode>(null);
-
 	const choose = (next: ApplicationsView) => {
 		rememberedView = next;
 		setView(next);
 	};
 
+	const tab = {
+		title: t`Applications`,
+		actions: <ApplicationsActions />,
+		avatar: <SettingsAvatar />,
+		refreshing: applications.isRefetching && !applications.isPlaceholderData,
+		onRefresh: () => void applications.refetch(),
+	};
+	const switcher = (
+		<View style={{ paddingTop: 16, paddingHorizontal: layout.screenMargin }}>
+			<Segmented
+				accessibilityLabel={t`View`}
+				value={view}
+				onChange={choose}
+				options={[
+					{ key: "list", label: t`List` },
+					{ key: "board", label: t`Board` },
+					{ key: "calendar", label: t`Calendar` },
+				]}
+			/>
+		</View>
+	);
+	if (applications.isError || applications.isPending) {
+		return (
+			<TabScreen {...tab}>
+				{switcher}
+				<FadeIn>
+					{applications.isError ? (
+						<View style={{ paddingTop: 4 }}>
+							<LoadError onRetry={tab.onRefresh} />
+						</View>
+					) : (
+						<View style={{ paddingTop: 20 }}>
+							<RowPlaceholders count={5} />
+						</View>
+					)}
+				</FadeIn>
+			</TabScreen>
+		);
+	}
+	const common = { rows, context, tab, switcher };
+	if (view === "board") return <BoardView key={params.stage} {...common} initialStage={params.stage} />;
+	if (view === "calendar") return <CalendarView key={params.day} {...common} initialDay={params.day} />;
 	return (
-		<TabScreen
-			title={t`Applications`}
-			actions={<ApplicationsActions />}
-			avatar={<SettingsAvatar />}
-			refreshing={applications.isRefetching && !applications.isPlaceholderData}
-			onRefresh={() => void applications.refetch()}
-			footer={view === "list" ? selectBar : null}
-			overlay={overlay}
-		>
-			<View style={{ paddingTop: 16, paddingHorizontal: layout.screenMargin }}>
-				<Segmented
-					accessibilityLabel={t`View`}
-					value={view}
-					onChange={choose}
-					options={[
-						{ key: "list", label: t`List` },
-						{ key: "board", label: t`Board` },
-						{ key: "calendar", label: t`Calendar` },
-					]}
-				/>
-			</View>
-			<FadeIn key={view}>
-				{applications.isError ? (
-					<View style={{ paddingTop: 4 }}>
-						<LoadError onRetry={() => void applications.refetch()} />
-					</View>
-				) : applications.isPending ? (
-					<View style={{ paddingTop: 20 }}>
-						<RowPlaceholders count={5} />
-					</View>
-				) : view === "list" ? (
-					<ListView
-						rows={rows}
-						context={context}
-						onSelectBar={setSelectBar}
-						onOverlay={setOverlay}
-						onStages={() => choose("board")}
-						stage={PIPELINE.find((status) => status === params.stage)}
-					/>
-				) : view === "board" ? (
-					<BoardView rows={rows} context={context} initialStage={params.stage} onOverlay={setOverlay} />
-				) : (
-					<CalendarView rows={rows} context={context} initialDay={params.day} />
-				)}
-			</FadeIn>
-		</TabScreen>
+		<ListView
+			key={params.stage}
+			{...common}
+			onStages={() => choose("board")}
+			stage={PIPELINE.find((status) => status === params.stage)}
+		/>
 	);
 }
 
@@ -173,18 +182,21 @@ type Sheet =
 	| { kind: "tags"; apps: ApplicationRow[] }
 	| null;
 
+type ViewProps = {
+	rows: ApplicationRow[];
+	context: ListContext;
+	tab: Omit<TabScreenProps, "children" | "list" | "listRef">;
+	switcher: ReactElement;
+};
+
 function ListView({
 	rows,
 	context,
-	onSelectBar,
-	onOverlay,
+	tab,
+	switcher,
 	onStages,
 	stage,
-}: {
-	rows: ApplicationRow[];
-	context: ListContext;
-	onSelectBar: (bar: ReactNode) => void;
-	onOverlay: (sheet: ReactNode) => void;
+}: ViewProps & {
 	onStages: () => void;
 	/** J4's funnel: only this stage's group, with a way back to all of them. */
 	stage?: ApplicationStatus | undefined;
@@ -198,17 +210,24 @@ function ListView({
 	const importCsv = useCsvImport();
 	const settings = useSettings();
 	const showSalary = settings.data?.showApplicationSalary ?? false;
-	const grouped = groupByStage(rows, context);
+	const grouped = useMemo(() => {
+		const result = groupByStage(rows, context);
+		if (storyboard) for (const group of result.groups) group.rows.sort((a, b) => order(a.id) - order(b.id));
+		return result;
+	}, [rows, context]);
 	const groups = stage ? grouped.groups.filter((group) => group.status === stage) : grouped.groups;
 	const closed = stage ? [] : grouped.closed;
 	// Older applications that went quiet: sent 30 or more days ago and still at Applied.
-	const quiet = rows.filter((row) => {
-		const sent = row.status === "applied" ? (stageDate(row, "applied") ?? new Date(row.appliedAt)) : null;
-		return sent !== null && context.now.getTime() - sent.getTime() >= 30 * 86_400_000;
-	});
-	if (storyboard) for (const group of groups) group.rows.sort((a, b) => order(a.id) - order(b.id));
-	const titles = rowTitles(rows.filter((row) => row.status !== "closed"));
-	const picked = rows.filter((row) => selected.has(row.id));
+	const quiet = useMemo(
+		() =>
+			rows.filter((row) => {
+				const sent = row.status === "applied" ? (stageDate(row, "applied") ?? new Date(row.appliedAt)) : null;
+				return sent !== null && context.now.getTime() - sent.getTime() >= 30 * 86_400_000;
+			}),
+		[rows, context.now],
+	);
+	const titles = useMemo(() => rowTitles(rows.filter((row) => row.status !== "closed")), [rows]);
+	const picked = useMemo(() => (selected.size ? rows.filter((row) => selected.has(row.id)) : []), [rows, selected]);
 
 	const toggle = (id: string) =>
 		setSelected((current) => {
@@ -257,11 +276,6 @@ function ListView({
 			</View>
 		</FooterBar>
 	) : null;
-	// The bar lives in the tab's footer slot: it follows the selection and goes with the list. Its handlers only
-	// read the selection and the rows, so those are what it changes with.
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers are rebuilt every render; see above
-	useEffect(() => onSelectBar(selectBar), [selecting, selected, rows]);
-	useEffect(() => () => onSelectBar(null), [onSelectBar]);
 	const sheets = (
 		<>
 			{sheet?.kind === "actions" ? (
@@ -331,19 +345,18 @@ function ListView({
 			) : null}
 		</>
 	);
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- as the bar above: the sheets change with these
-	useEffect(() => onOverlay(sheets), [sheet, rows, selected]);
-	useEffect(() => () => onOverlay(null), [onOverlay]);
-
 	if (rows.length === 0)
 		return (
-			<HeroCard
-				title={t`Track your first job`}
-				body={t`Paste a job link. We'll save the posting so Check, the assistant and your letter can use it.`}
-			>
-				<Button label={t`Save job`} tone="primary" size="lg" block onPress={() => router.push("/applications/new")} />
-				<Button label={t`Import from CSV`} tone="ghost" size="lg" block onPress={() => void importCsv()} />
-			</HeroCard>
+			<TabScreen {...tab}>
+				{switcher}
+				<HeroCard
+					title={t`Track your first job`}
+					body={t`Paste a job link. We'll save the posting so Check, the assistant and your letter can use it.`}
+				>
+					<Button label={t`Save job`} tone="primary" size="lg" block onPress={() => router.push("/applications/new")} />
+					<Button label={t`Import from CSV`} tone="ghost" size="lg" block onPress={() => void importCsv()} />
+				</HeroCard>
+			</TabScreen>
 		);
 
 	// The company name travels into J6's title: both styles, crossfading.
@@ -403,7 +416,7 @@ function ListView({
 				) : null}
 			</ListRow>
 		);
-		if (selecting) return <View key={app.id}>{row}</View>;
+		if (selecting) return <View>{row}</View>;
 		const trash: SwipeAction = {
 			key: "trash",
 			label: t`Move to Trash`,
@@ -423,18 +436,72 @@ function ListView({
 				}
 			: null;
 		return forward ? (
-			<SwipeRow key={app.id} start={trash} end={forward}>
+			<SwipeRow rowId={app.id} start={trash} end={forward}>
 				{row}
 			</SwipeRow>
 		) : (
-			<SwipeRow key={app.id} start={trash}>
+			<SwipeRow rowId={app.id} start={trash}>
 				{row}
 			</SwipeRow>
 		);
 	};
 
+	const sections: ListSection<ApplicationRow>[] = groups.map((group, index) => ({
+		key: group.status,
+		heading: (
+			<SectionHeading
+				title={stageLabel(group.status)}
+				count={String(storyboard?.groupCounts[group.status] ?? group.rows.length)}
+				first={index === 0}
+			/>
+		),
+		items: group.rows,
+	}));
+	if (closed.length && showClosed)
+		sections.push({
+			key: "closed",
+			heading: <SectionHeading title={stageLabel("closed")} count={String(closed.length)} />,
+			items: closed,
+		});
+	const footer = (
+		<>
+			{closed.length > 0 && !showClosed ? (
+				<View style={{ paddingTop: 8 }}>
+					<ListRow top last title={t`Closed · ${closed.length}`} trailing="caret" onPress={() => setShowClosed(true)} />
+				</View>
+			) : null}
+			<View
+				style={{
+					paddingTop: 12,
+					paddingHorizontal: layout.screenMargin,
+					flexDirection: "row",
+					flexWrap: "wrap",
+					columnGap: 28,
+				}}
+			>
+				{selecting ? null : (
+					<>
+						<ToolLink label={t`Select`} icon="check-square" onPress={() => enterSelect()} />
+						<ToolLink label={t`Stages`} icon="kanban" onPress={onStages} />
+						<ToolLink label={t`Import`} icon="file-csv" onPress={() => void importCsv()} />
+						<ToolLink
+							label={showSalary ? t`Hide salary` : t`Show salary`}
+							icon={showSalary ? "eye-slash" : "eye"}
+							onPress={() => void settings.save({ showApplicationSalary: !showSalary })}
+						/>
+					</>
+				)}
+			</View>
+		</>
+	);
 	return (
-		<View>
+		<TabScreen
+			{...tab}
+			footer={selectBar}
+			overlay={sheets}
+			list={{ sections, renderRow, keyOf: (app) => app.id, footer }}
+		>
+			{switcher}
 			{quiet.length > 0 && !stage && !selecting ? (
 				<View
 					style={{ paddingTop: 16, paddingHorizontal: layout.screenMargin, gap: 4 }}
@@ -477,57 +544,7 @@ function ListView({
 					/>
 				</HeroCard>
 			) : null}
-			{groups.map((group, index) => (
-				<View key={group.status}>
-					<SectionHeading
-						title={stageLabel(group.status)}
-						count={String(storyboard?.groupCounts[group.status] ?? group.rows.length)}
-						first={index === 0}
-					/>
-					{group.rows.map((app, i) => renderRow(app, i === group.rows.length - 1))}
-				</View>
-			))}
-			{closed.length > 0 ? (
-				showClosed ? (
-					<View>
-						<SectionHeading title={stageLabel("closed")} count={String(closed.length)} />
-						{closed.map((app, i) => renderRow(app, i === closed.length - 1))}
-					</View>
-				) : (
-					<View style={{ paddingTop: 8 }}>
-						<ListRow
-							top
-							last
-							title={t`Closed · ${closed.length}`}
-							trailing="caret"
-							onPress={() => setShowClosed(true)}
-						/>
-					</View>
-				)
-			) : null}
-			<View
-				style={{
-					paddingTop: 12,
-					paddingHorizontal: layout.screenMargin,
-					flexDirection: "row",
-					flexWrap: "wrap",
-					columnGap: 28,
-				}}
-			>
-				{selecting ? null : (
-					<>
-						<ToolLink label={t`Select`} icon="check-square" onPress={() => enterSelect()} />
-						<ToolLink label={t`Stages`} icon="kanban" onPress={onStages} />
-						<ToolLink label={t`Import`} icon="file-csv" onPress={() => void importCsv()} />
-						<ToolLink
-							label={showSalary ? t`Hide salary` : t`Show salary`}
-							icon={showSalary ? "eye-slash" : "eye"}
-							onPress={() => void settings.save({ showApplicationSalary: !showSalary })}
-						/>
-					</>
-				)}
-			</View>
-		</View>
+		</TabScreen>
 	);
 }
 
@@ -649,22 +666,33 @@ function BoardView({
 	rows,
 	context,
 	initialStage,
-	onOverlay,
-}: {
-	rows: ApplicationRow[];
-	context: ListContext;
+	tab,
+	switcher,
+}: ViewProps & {
 	initialStage?: string | undefined;
-	onOverlay: (sheet: ReactNode) => void;
 }) {
 	const router = useRouter();
 	const actions = useApplicationActions();
 	const carousel = useRef<SnapCarouselHandle>(null);
-	const busiest = LIST_ORDER.find((status) => rows.some((row) => row.status === status)) ?? "saved";
-	const firstBusy = BOARD_ORDER.indexOf(busiest);
-	const start = BOARD_ORDER.findIndex((status) => status === initialStage);
-	const [index, setIndex] = useState(start >= 0 ? start : Math.max(0, firstBusy));
+	const activeList = useRef<SectionedListRef<ApplicationRow>>(null);
+	useScrollToTop(activeList);
+	const [index, setIndex] = useState(() => {
+		const busiest = LIST_ORDER.find((status) => rows.some((row) => row.status === status)) ?? "saved";
+		const firstBusy = BOARD_ORDER.indexOf(busiest);
+		const start = BOARD_ORDER.findIndex((status) => status === initialStage);
+		return start >= 0 ? start : Math.max(0, firstBusy);
+	});
 	const [choosing, setChoosing] = useState(false);
-	const columns = BOARD_ORDER.map((status) => ({ status, rows: rows.filter((row) => row.status === status) }));
+	const columns = useMemo(() => {
+		const stages = new Map<ApplicationStatus, ApplicationRow[]>();
+		const columns = BOARD_ORDER.map((status) => {
+			const items: ApplicationRow[] = [];
+			stages.set(status, items);
+			return { status, rows: items };
+		});
+		for (const row of rows) stages.get(row.status)?.push(row);
+		return columns;
+	}, [rows]);
 	const current = columns[index] ?? columns[0];
 	const sheets = current ? (
 		<>
@@ -688,9 +716,6 @@ function BoardView({
 			) : null}
 		</>
 	) : null;
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- the sheet changes with these
-	useEffect(() => onOverlay(sheets), [choosing, index, rows]);
-	useEffect(() => () => onOverlay(null), [onOverlay]);
 	if (!current) return null;
 	const columnOf = (id: string) => BOARD_ORDER.indexOf(rows.find((row) => row.id === id)?.status ?? "saved");
 	const onDrop = (id: string, _from: number, to: number) => {
@@ -699,66 +724,89 @@ function BoardView({
 		return app && status ? actions.moveTo(app, status) : false;
 	};
 	return (
-		<View>
-			<View style={{ paddingTop: 8, paddingHorizontal: layout.screenMargin }}>
-				<StageButton
-					stage={stageLabel(current.status)}
-					dot={current.status}
-					count={t`${index + 1} of ${columns.length}`}
-					onPress={() => setChoosing(true)}
-				/>
-			</View>
-			<BoardDrag carousel={carousel} columnOf={columnOf} onDrop={onDrop}>
-				<SnapCarousel
-					ref={carousel}
-					data={columns}
-					keyOf={(column) => column.status}
-					itemWidth={COLUMN}
-					gap={COLUMN_GAP}
-					inset={layout.screenMargin}
-					index={index}
-					onIndexChange={setIndex}
-					style={{ paddingTop: 20 }}
-					renderItem={(column, { index: at }) => (
-						<View>
-							<View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-								<Text variant="sheetTitle" accessibilityRole="header">
-									{stageLabel(column.status)}
-								</Text>
-								<Text variant="ui" color="ink3">
-									{String(column.rows.length)}
-								</Text>
+		<DockScene>
+			<Screen>
+				<RootHeader title={tab.title} actions={tab.actions} avatar={tab.avatar} />
+				{switcher}
+				<View style={{ paddingTop: 8, paddingHorizontal: layout.screenMargin }}>
+					<StageButton
+						stage={stageLabel(current.status)}
+						dot={current.status}
+						count={t`${index + 1} of ${columns.length}`}
+						onPress={() => setChoosing(true)}
+					/>
+				</View>
+				<BoardDrag carousel={carousel} columnOf={columnOf} onDrop={onDrop}>
+					<SnapCarousel
+						ref={carousel}
+						data={columns}
+						fillHeight
+						keyOf={(column) => column.status}
+						itemWidth={COLUMN}
+						gap={COLUMN_GAP}
+						inset={layout.screenMargin}
+						index={index}
+						onIndexChange={setIndex}
+						style={{ paddingTop: 20 }}
+						renderItem={(column, { index: at, selected }) => (
+							<View
+								style={{ flex: 1 }}
+								accessibilityElementsHidden={!selected}
+								importantForAccessibility={selected ? "auto" : "no-hide-descendants"}
+							>
+								<View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, paddingBottom: 16 }}>
+									<Text variant="sheetTitle" accessibilityRole="header">
+										{stageLabel(column.status)}
+									</Text>
+									<Text variant="ui" color="ink3">
+										{String(column.rows.length)}
+									</Text>
+								</View>
+								{/* Each stage retains its own offset. Moving across to a short stage from deep
+									inside a long one always leaves the stage switcher and drop target reachable. */}
+								<PullToRefresh
+									refreshing={!!tab.refreshing && selected}
+									onRefresh={() => tab.onRefresh?.()}
+									renderList={(pull) => (
+										<SectionedList
+											pull={pull}
+											{...(selected ? { listRef: activeList } : {})}
+											header={
+												column.rows.length || at < index ? (
+													<></>
+												) : (
+													<Box radius={radius.xl} style={{ padding: 16, alignItems: "center" }}>
+														<Ring color="line2" radius={radius.xl} dashed />
+														<Text variant="ui" color="ink3">{t`Drag an application here`}</Text>
+													</Box>
+												)
+											}
+											list={{
+												sections: [{ key: column.status, items: column.rows }],
+												keyOf: (app) => app.id,
+												renderRow: (app) => (
+													<View style={{ paddingBottom: 12 }}>
+														<BoardDragCard id={app.id}>
+															<BoardCard
+																company={app.company}
+																role={app.role}
+																next={cardLine(app, context)}
+																onPress={() => router.push(`/applications/${app.id}`)}
+															/>
+														</BoardDragCard>
+													</View>
+												),
+											}}
+										/>
+									)}
+								/>
 							</View>
-							<View style={{ paddingTop: 16, gap: 12 }}>
-								{column.rows.length === 0 ? (
-									// The boards start at the current column: an empty one before it would peek 8 dp at
-									// the edge, so its placeholder appears once it is reached.
-									at < index ? null : (
-										<Box radius={radius.xl} style={{ padding: 16, alignItems: "center" }}>
-											<Ring color="line2" radius={radius.xl} dashed />
-											<Text variant="ui" color="ink3">
-												{t`Drag an application here`}
-											</Text>
-										</Box>
-									)
-								) : (
-									column.rows.map((app) => (
-										<BoardDragCard key={app.id} id={app.id}>
-											<BoardCard
-												company={app.company}
-												role={app.role}
-												next={cardLine(app, context)}
-												onPress={() => router.push(`/applications/${app.id}`)}
-											/>
-										</BoardDragCard>
-									))
-								)}
-							</View>
-						</View>
-					)}
-				/>
-			</BoardDrag>
-		</View>
+						)}
+					/>
+				</BoardDrag>
+				{sheets}
+			</Screen>
+		</DockScene>
 	);
 }
 
@@ -770,25 +818,46 @@ function CalendarView({
 	rows,
 	context,
 	initialDay,
-}: {
-	rows: ApplicationRow[];
-	context: ListContext;
+	tab,
+	switcher,
+}: ViewProps & {
 	initialDay?: string | undefined;
 }) {
 	const router = useRouter();
 	const today = isoDay(context.now, context.zone);
-	const [day, setDay] = useState(initialDay && /^\d{4}-\d{2}-\d{2}$/.test(initialDay) ? initialDay : today);
+	const [day, setDay] = useState(isCalendarDay(initialDay) ? initialDay : today);
 	const [month, setMonth] = useState(false);
-	const items = agendaItems(rows, context);
-	const marked = new Set(items.map((item) => item.day));
+	const { i18n } = useLingui();
+	const byDay = useMemo(() => {
+		const days = new Map<string, AgendaItem[]>();
+		for (const item of agendaItems(rows, context)) {
+			const group = days.get(item.day);
+			if (group) group.push(item);
+			else days.set(item.day, [item]);
+		}
+		return days;
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- agendaItems translates labels with the active Lingui catalog.
+	}, [rows, context, i18n.locale]);
 	const { width } = useWindowDimensions();
 	const weeks = useRef<SnapCarouselHandle>(null);
-	// Weeks page around the week first shown; the arrows page the same carousel (same motion and haptic).
-	const [anchor] = useState(() => weekOf(day)[0] ?? day);
-	const weekIndex =
-		WEEK_SPAN + Math.round((dayDate(weekOf(day)[0] ?? day).getTime() - dayDate(anchor).getTime()) / (7 * 86_400_000));
-	const agenda = items.filter((item) => item.day >= day);
-	const byDay = [...new Set(agenda.map((item) => item.day))];
+	// Recenter near the boundary, including when month navigation leaves the current window.
+	const monday = weekOf(day)[0] ?? day;
+	const [anchor, setAnchor] = useState(monday);
+	const weekIndex = WEEK_SPAN + Math.round((dayDate(monday).getTime() - dayDate(anchor).getTime()) / (7 * 86_400_000));
+	if (weekIndex <= 0 || weekIndex >= WEEKS.length - 1) setAnchor(monday);
+	const sections = useMemo(() => {
+		const visible = [];
+		for (const [date, items] of byDay) {
+			if (date < day) continue;
+			visible.push({
+				key: date,
+				heading: <SectionHeading title={longDay(dayDate(date), "UTC")} first={visible.length === 0} />,
+				items,
+			});
+		}
+		return visible;
+	}, [byDay, day]);
+	const daysOfMonth = useMemo(() => monthGrid(day), [day]);
 
 	const pick = (next: string) => {
 		if (next === day) return;
@@ -798,12 +867,35 @@ function CalendarView({
 	const page = (step: number) => {
 		if (month) {
 			haptic("selection");
-			setDay(addDays(day, step * 7));
+			setDay(addMonths(day, step));
 		} else weeks.current?.scrollToIndex(weekIndex + step);
 	};
 
+	const renderRow = (item: AgendaItem, last: boolean) => (
+		<ListRow
+			title={item.title}
+			secondary={item.line}
+			leading={
+				<Text variant="monoUi" color="ink2" weight={500} style={{ width: 60 }}>
+					{item.at ? clockTime(item.at, context.zone) : t`All day`}
+				</Text>
+			}
+			trailing="caret"
+			last={last}
+			onPress={() =>
+				router.push(
+					item.kind === "interview"
+						? `/applications/${item.applicationId}`
+						: item.kind === "follow-up"
+							? `/applications/${item.applicationId}/messages`
+							: "/career/offers",
+				)
+			}
+		/>
+	);
 	return (
-		<View>
+		<TabScreen {...tab} list={{ sections, renderRow, keyOf: (item) => `${item.applicationId}:${item.key}` }}>
+			{switcher}
 			<View
 				style={{
 					paddingTop: 12,
@@ -826,15 +918,11 @@ function CalendarView({
 						{`${month ? monthLabel(day) : weekRange(weekOf(day))} `}
 					</Text>
 				</View>
-				<IconButton
-					icon="caret-left"
-					label={month ? t`Previous month` : t`Previous week`}
-					onPress={() => page(month ? -4 : -1)}
-				/>
+				<IconButton icon="caret-left" label={month ? t`Previous month` : t`Previous week`} onPress={() => page(-1)} />
 				<IconButton
 					icon="caret-right"
 					label={month ? t`Next month` : t`Next week`}
-					onPress={() => page(month ? 4 : 1)}
+					onPress={() => page(1)}
 					style={{ marginStart: 8 }}
 				/>
 				<Button
@@ -848,19 +936,20 @@ function CalendarView({
 			<View style={{ paddingTop: 20, paddingHorizontal: 16 }}>
 				<ExpandingStrip
 					collapsedHeight={DAY_CELL}
-					expandedHeight={(monthGrid(day).length / 7) * DAY_CELL}
+					expandedHeight={(daysOfMonth.length / 7) * DAY_CELL}
 					expanded={month}
 					onExpandedChange={setMonth}
 				>
 					{() =>
 						month ? (
 							<View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-								{monthGrid(day).map((d) => (
-									<DayCell key={d} day={d} selected={d === day} marked={marked.has(d)} onPress={() => pick(d)} />
+								{daysOfMonth.map((d) => (
+									<DayCell key={d} day={d} selected={d === day} marked={byDay.has(d)} onPress={() => pick(d)} />
 								))}
 							</View>
 						) : (
 							<SnapCarousel
+								key={anchor}
 								ref={weeks}
 								data={WEEKS}
 								keyOf={(offset) => String(offset)}
@@ -874,7 +963,7 @@ function CalendarView({
 									) : (
 										<View style={{ flexDirection: "row" }}>
 											{weekOf(addDays(anchor, (offset - WEEK_SPAN) * 7)).map((d) => (
-												<DayCell key={d} day={d} selected={d === day} marked={marked.has(d)} onPress={() => pick(d)} />
+												<DayCell key={d} day={d} selected={d === day} marked={byDay.has(d)} onPress={() => pick(d)} />
 											))}
 										</View>
 									)
@@ -884,56 +973,24 @@ function CalendarView({
 					}
 				</ExpandingStrip>
 			</View>
-			{items.length === 0 ? (
+			{byDay.size === 0 ? (
 				<HeroCard
 					title={t`Nothing scheduled yet`}
 					body={t`Nothing scheduled yet. Add screening calls and technical interviews to see them here and on the calendar.`}
 				/>
-			) : (
-				byDay.map((d, index) => {
-					const dayItems = agenda.filter((item) => item.day === d);
-					return (
-						<View key={d}>
-							<SectionHeading title={longDay(dayDate(d), "UTC")} first={index === 0} />
-							{dayItems.map((item, i) => (
-								<ListRow
-									key={item.key}
-									title={item.title}
-									secondary={item.line}
-									leading={
-										<Text variant="monoUi" color="ink2" weight={500} style={{ width: 60 }}>
-											{item.at ? clockTime(item.at, context.zone) : t`All day`}
-										</Text>
-									}
-									trailing="caret"
-									last={i === dayItems.length - 1}
-									onPress={() =>
-										router.push(
-											item.kind === "interview"
-												? `/applications/${item.applicationId}`
-												: item.kind === "follow-up"
-													? `/applications/${item.applicationId}/messages`
-													: "/career/offers",
-										)
-									}
-								/>
-							))}
-						</View>
-					);
-				})
-			)}
-		</View>
+			) : null}
+		</TabScreen>
 	);
 }
 
 const DAY_CELL = 71;
 /** Weeks either side of the first one shown. */
-const WEEK_SPAN = 26;
+const WEEK_SPAN = 6;
 const WEEKS = Array.from({ length: WEEK_SPAN * 2 + 1 }, (_, i) => i);
 const dayOfWeek = (day: string) => (dayDate(day).getUTCDay() + 6) % 7;
 
 const monthLabel = (day: string) =>
-	new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(dayDate(day));
+	dateFormatter("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(dayDate(day));
 
 function DayCell({
 	day,
@@ -948,7 +1005,7 @@ function DayCell({
 }) {
 	const { colors } = useTheme();
 	const date = dayDate(day);
-	const label = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(date);
+	const label = dateFormatter("en-GB", { weekday: "short", timeZone: "UTC" }).format(date);
 	return (
 		<Touch
 			onPress={onPress}

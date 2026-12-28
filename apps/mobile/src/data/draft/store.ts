@@ -136,19 +136,27 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		aiUsage: document.aiUsage,
 	});
 
-	function publish(document: D, proposalApplications: ProposalApplications = state().proposalApplications) {
-		store.setState({ document, data: adapter.data(document), locked: document.isLocked, proposalApplications });
-	}
-
-	function history() {
-		store.setState({ canUndo: undo.length > 0, canRedo: redo.length > 0 });
+	function publish(
+		document: D,
+		proposalApplications: ProposalApplications = state().proposalApplications,
+		status = state().status,
+	) {
+		// One snapshot per edit. Subscribers must never see new history with old content.
+		store.setState({
+			document,
+			data: adapter.data(document),
+			locked: document.isLocked,
+			proposalApplications,
+			canUndo: undo.length > 0,
+			canRedo: redo.length > 0,
+			status,
+		});
 	}
 
 	function resetHistory() {
 		undo = [];
 		redo = [];
 		last = null;
-		history();
 	}
 
 	function notifyPending() {
@@ -259,9 +267,9 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 				dirty =
 					!adapter.matches(record.baseline, record.document) ||
 					Object.keys(record.pendingProposalApplications ?? {}).length > 0;
-				publish(record.document, record.proposalApplications ?? {});
+				const status = !dirty ? "saved" : !durable ? "error" : env.online() ? "saving" : "offline";
+				publish(record.document, record.proposalApplications ?? {}, status);
 				store.setState({ proposalRevision: adapter.version(record.baseline) });
-				store.setState({ status: !dirty ? "saved" : !durable ? "error" : env.online() ? "saving" : "offline" });
 			}
 			if (!env.online() && record) return;
 			const restored = record?.document;
@@ -279,7 +287,8 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 			if (record && !dirty && adapter.version(remote) !== adapter.version(record.baseline)) record = null;
 			if (!record) {
 				record = { document: remote, baseline: remote, sessionId: generateId(), proposalSafety: "v1" };
-				publish(remote, {});
+				// A fresh read has no local edits. A no-op flush won't change idle to saved for export.
+				publish(remote, {}, "saved");
 				store.setState({ proposalRevision: adapter.version(remote) });
 				settleStored();
 			} else if (adapter.version(remote) < adapter.version(record.baseline)) {
@@ -310,8 +319,11 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 					!adapter.matches(remote, record.document) || Object.keys(record.pendingProposalApplications ?? {}).length > 0;
 				publish(record.document);
 				store.setState({ conflict: null, status: dirty ? "saving" : "saved" });
-				if (dirty) await flush();
-				else {
+				if (dirty) {
+					// Reconciliation changed the baseline even if typing already reached disk.
+					durable = false;
+					await flush();
+				} else {
 					clearTimeout(persistenceTimer);
 					persistenceTimer = undefined;
 					settleStored();
@@ -348,20 +360,21 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 
 	function queue(document: D, applications: ProposalApplications = state().proposalApplications) {
 		if (!record) return;
-		record.pendingProposalApplications = queueProposalApplications(
-			record.proposalApplications ?? {},
-			applications,
-			record.pendingProposalApplications ?? {},
-		);
+		if (applications !== state().proposalApplications) {
+			record.pendingProposalApplications = queueProposalApplications(
+				record.proposalApplications ?? {},
+				applications,
+				record.pendingProposalApplications ?? {},
+			);
+		}
 		record.proposalApplications = applications;
 		record.document = document;
 		dirty = true;
 		deferred = null;
-		publish(document, applications);
-		store.setState({ status: env.online() ? "saving" : "offline" });
 		schedulePersistence();
 		clearTimeout(timer);
 		timer = setTimeout(() => void flush(), adapter.delay);
+		publish(document, applications, env.online() ? "saving" : "offline");
 	}
 
 	function update(recipe: (draft: WritableDraft<T>) => void, options: UpdateOptions = {}) {
@@ -369,7 +382,9 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		const before = adapter.data(record.document);
 		const next = produce(before, recipe);
 		const existingSources = record.document.aiOperationIds ?? [];
-		const sources = [...(options.aiOperationIds ?? []), ...proposalAiOperationIds(options.applied ?? [])];
+		const sources = options.applied?.length
+			? [...(options.aiOperationIds ?? []), ...proposalAiOperationIds(options.applied)]
+			: (options.aiOperationIds ?? []);
 		const newSources = sources.some((id) => !existingSources.includes(id));
 		if (next === before && !newSources) return;
 		const now = clockNow().getTime();
@@ -381,7 +396,6 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		if (!coalesce) undo = [...undo.slice(-199), checkpoint(record.document)];
 		redo = [];
 		last = { at: now, key: options.coalesceKey, coalesce: !options.newStep };
-		history();
 		const document = adapter.withData(record.document, next);
 		queue(
 			newSources
@@ -391,10 +405,9 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 						aiUsage: null,
 					}
 				: document,
-			{
-				...state().proposalApplications,
-				...appliedApplications(options.applied ?? []),
-			},
+			options.applied?.length
+				? { ...state().proposalApplications, ...appliedApplications(options.applied) }
+				: state().proposalApplications,
 		);
 	}
 
@@ -403,6 +416,8 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		const before = record.document;
 		const document = produce(before, recipe);
 		if (document === before) return;
+		// Resume sharing and name changes live outside the data stored in undo snapshots.
+		if (adapter.data(before) === adapter.data(document)) return queue(document);
 		const fields = (Object.keys(document) as (keyof D)[]).filter((field) => document[field] !== before[field]);
 		const rebase = (snapshot: ProposalSnapshot<T>): ProposalSnapshot<T> => {
 			const historical = { ...adapter.withData(before, snapshot.data) };
@@ -422,7 +437,6 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		to.push(checkpoint(record.document));
 		if (to.length > 200) to.shift();
 		last = null;
-		history();
 		queue(
 			{
 				...adapter.withData(record.document, next.data),
@@ -435,7 +449,8 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 
 	async function flush(): Promise<void> {
 		clearTimeout(timer);
-		persist();
+		// The fixed persistence window usually completed before autosave, blur or close.
+		if (!durable) persist();
 		if (inflight) {
 			await inflight;
 			return flush();
@@ -447,7 +462,8 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 			return flush();
 		}
 		if (!env.online()) {
-			store.setState({ status: durable ? "offline" : "error" });
+			const status = durable ? "offline" : "error";
+			if (state().status !== status) store.setState({ status });
 			return;
 		}
 		const active = record;
@@ -455,7 +471,7 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		inflight = (async () => {
 			try {
 				if (!(await currentOwner()) || visit !== generation) return;
-				store.setState({ status: "saving" });
+				if (state().status !== "saving") store.setState({ status: "saving" });
 				while (dirty && record === active && !state().conflict && !state().locked) {
 					const submitted = active.document;
 					const submittedApplications = active.pendingProposalApplications ?? {};
@@ -665,8 +681,10 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 			// unlocking moved the server's revision without touching the content: when the content is still what these
 			// edits build on, adopt that revision first; a real change elsewhere still meets them as a conflict.
 			if (unlocked && dirty && !inflight) {
-				if (JSON.stringify(adapter.data(remote)) === JSON.stringify(adapter.data(active.baseline)))
+				if (JSON.stringify(adapter.data(remote)) === JSON.stringify(adapter.data(active.baseline))) {
 					active.baseline = remote;
+					durable = false;
+				}
 				void flush();
 			}
 			return;
@@ -686,7 +704,7 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		record.proposalApplications = {};
 		record.pendingProposalApplications = {};
 		record.proposalSafety = "v1";
-		publish(remote, {});
+		publish(remote, {}, "saved");
 		store.setState({ proposalRevision: adapter.version(remote) });
 		try {
 			settleStored();
@@ -822,7 +840,7 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 
 	return {
 		exportPending: async () => {
-			persist();
+			if (!durable) persist();
 			const owner = await env.scope();
 			if (!owner) return [];
 			return [...new Set([...env.storage.getAllKeysSync(), ...pending.keys()])]
@@ -857,7 +875,7 @@ export function createDraftStore<D extends Document, T>(adapter: DraftAdapter<D,
 		},
 		/** Session changes stop requests and hide the old account's in-memory draft immediately. */
 		suspend: () => {
-			persist();
+			if (!durable) persist();
 			reset();
 		},
 	};

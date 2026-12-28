@@ -14,6 +14,7 @@ export default function Layout() {
 	return (
 		<FadeThroughProvider>
 			<Tabs
+				activityEnabled
 				screenOptions={{ headerShown: false, animation: "none" }}
 				tabBar={(props) => <DockTabBar {...props} variant="tabs" items={items} />}
 			>

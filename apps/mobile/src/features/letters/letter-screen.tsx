@@ -17,6 +17,7 @@ import {
 	useTheme,
 	Touch,
 	BottomSheet,
+	SheetList,
 	Icon,
 	TextLink,
 	haptic,
@@ -42,8 +43,6 @@ export function LetterScreen() {
 	const ready = store.document?.id === id;
 	// The Resume and Application pickers.
 	const [picker, setPicker] = useState<"resume" | "application" | null>(null);
-	const resumes = useDocuments();
-	const applications = useApplications();
 	const sent = !!application.data?.sentCoverLetterVersionId;
 	const pick = (field: "sourceResumeId" | "sourceApplicationId", value: string) => {
 		setPicker(null);
@@ -99,41 +98,11 @@ export function LetterScreen() {
 							height={480}
 							onClose={() => setPicker(null)}
 						>
-							{picker === "resume"
-								? (resumes.data ?? [])
-										.filter((row) => row.type === "resume" && !row.trashedAt)
-										.map((row, index, all) => (
-											<ListRow
-												key={row.id}
-												title={row.name}
-												top={index === 0}
-												last={index === all.length - 1}
-												accessibilityRole="radio"
-												accessibilityState={{ selected: row.id === document?.sourceResumeId }}
-												trailing={
-													row.id === document?.sourceResumeId ? (
-														<Icon name="check" size={24} color="accentText" />
-													) : undefined
-												}
-												onPress={() => pick("sourceResumeId", row.id)}
-											/>
-										))
-								: (applications.data ?? []).map((row, index, all) => (
-										<ListRow
-											key={row.id}
-											title={`${row.company} · ${row.role}`}
-											top={index === 0}
-											last={index === all.length - 1}
-											accessibilityRole="radio"
-											accessibilityState={{ selected: row.id === document?.sourceApplicationId }}
-											trailing={
-												row.id === document?.sourceApplicationId ? (
-													<Icon name="check" size={24} color="accentText" />
-												) : undefined
-											}
-											onPress={() => pick("sourceApplicationId", row.id)}
-										/>
-									))}
+							<LetterSourcePicker
+								kind={picker}
+								selected={picker === "resume" ? document?.sourceResumeId : document?.sourceApplicationId}
+								onPick={(id) => pick(picker === "resume" ? "sourceResumeId" : "sourceApplicationId", id)}
+							/>
 						</BottomSheet>
 					) : null
 				}
@@ -258,5 +227,48 @@ export function LetterScreen() {
 				)}
 			</PushScreen>
 		</>
+	);
+}
+
+/** Only observe the two collections while choosing a link. Typing never loads or filters them. */
+function LetterSourcePicker({
+	kind,
+	selected,
+	onPick,
+}: {
+	kind: "resume" | "application";
+	selected: string | null | undefined;
+	onPick: (id: string) => void;
+}) {
+	const resumes = useDocuments(undefined, kind === "resume");
+	const applications = useApplications(undefined, kind === "application");
+	const query = kind === "resume" ? resumes : applications;
+	const rows =
+		kind === "resume"
+			? (resumes.data ?? [])
+					.filter((row) => row.type === "resume" && !row.trashedAt)
+					.map(({ id, name }) => ({ id, title: name }))
+			: (applications.data ?? []).map(({ id, company, role }) => ({ id, title: `${company} · ${role}` }));
+	return (
+		<SheetList
+			data={rows}
+			keyExtractor={(row) => row.id}
+			loading={query.isPending}
+			onRetry={query.isError ? () => void query.refetch() : undefined}
+			ListEmptyComponent={
+				<ListRow title={kind === "resume" ? t`Import or create a resume` : t`Save a job first`} last />
+			}
+			renderItem={({ item, index }) => (
+				<ListRow
+					title={item.title}
+					top={index === 0}
+					last={index === rows.length - 1}
+					accessibilityRole="radio"
+					accessibilityState={{ selected: item.id === selected }}
+					trailing={item.id === selected ? <Icon name="check" size={24} color="accentText" /> : undefined}
+					onPress={() => onPick(item.id)}
+				/>
+			)}
+		/>
 	);
 }

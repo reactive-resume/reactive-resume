@@ -14,7 +14,6 @@ jest.mock("react-native-safe-area-context", () => ({
 jest.mock("@/auth/session", () => ({ getAccountScope: () => "test" }));
 jest.mock("@/data", () => ({
 	useDataBackend: () => ({ scope: "test" }),
-	useToday: () => ({ now: new Date("2026-11-07T12:00:00Z") }),
 	timeZone: () => "UTC",
 	useTrash: () => ({
 		snapshot: {

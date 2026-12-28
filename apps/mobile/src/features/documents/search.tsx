@@ -1,13 +1,14 @@
 import { t } from "@lingui/core/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Keyboard, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { editedLabel } from "./display";
 import { documentHref } from "./model";
 import { searchGroup } from "./search-model";
 import { CollectionState, DocumentPlaceholders } from "./shared";
-import { useDataBackend, useSearch, useToday } from "@/data";
+import { useDataBackend, useSearch } from "@/data";
+import { now as clockNow } from "@/data/clock";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Chip,
@@ -54,7 +55,7 @@ function ScopedSearchScreen() {
 		{ id: "job", label: t`Save a job`, href: "/applications/new" },
 	]);
 	const recent = search.recent.data ?? [];
-	const { now } = useToday();
+	const now = clockNow();
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
 	useEffect(() => {
@@ -65,15 +66,19 @@ function ScopedSearchScreen() {
 		if (query.trim()) void search.recent.add(query.trim());
 		Keyboard.dismiss();
 	};
-	const documents = (search.documents.data ?? [])
-		.filter((doc) => (kind === "all" || kind === doc.type) && (!tag || doc.tags.includes(tag)))
-		.toSorted((a, b) =>
-			sort === "name"
-				? a.name.localeCompare(b.name)
-				: sort === "created"
-					? b.createdAt.getTime() - a.createdAt.getTime()
-					: b.editedAt.getTime() - a.editedAt.getTime(),
-		);
+	const documents = useMemo(
+		() =>
+			(search.documents.data ?? [])
+				.filter((doc) => (kind === "all" || kind === doc.type) && (!tag || doc.tags.includes(tag)))
+				.sort((a, b) =>
+					sort === "name"
+						? a.name.localeCompare(b.name)
+						: sort === "created"
+							? b.createdAt.getTime() - a.createdAt.getTime()
+							: b.editedAt.getTime() - a.editedAt.getTime(),
+				),
+		[search.documents.data, kind, tag, sort],
+	);
 	const applications = kind === "all" || kind === "application" ? (search.applications.data ?? []) : [];
 	// No hook searches drafted messages yet; the fixture's one draft stands in until the data layer exposes them.
 	const { backend } = useDataBackend();
@@ -118,7 +123,10 @@ function ScopedSearchScreen() {
 		(message) =>
 			!!debounced && `${message.title} ${message.detail}`.toLocaleLowerCase().includes(debounced.toLocaleLowerCase()),
 	);
-	const tags = [...new Set(search.documents.data?.flatMap((doc) => doc.tags) ?? [])];
+	const tags = useMemo(
+		() => [...new Set(search.documents.data?.flatMap((doc) => doc.tags) ?? [])],
+		[search.documents.data],
+	);
 	const kinds = [
 		{ label: t`All kinds`, value: "all" },
 		{ label: t`Resumes`, value: "resume" },

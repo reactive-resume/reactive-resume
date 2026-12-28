@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} muistiinpanoa"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# sivu} other {# sivut}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Tuonti peruutettu. Tiedostosi säilytetään."
 msgid "Import from CSV"
 msgstr "Tuo CSV:stä"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Tuo tai luo ansioluettelo"
 
@@ -4807,7 +4810,7 @@ msgstr "Seuraava · {0}, {1}"
 msgid "Next month"
 msgstr "Ensi kuussa"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Seuraava sivu"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline-tilassa. Muokkaukset tallennetaan tälle laitteelle ja synkronoidaan, kun muodostat yhteyden uudelleen."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Näytetään viimeksi tallennettu sivu."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Sivu {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1}:n sivu {0}"
 
@@ -5735,7 +5739,7 @@ msgstr "Nykyhetki"
 msgid "Previous month"
 msgstr "Edellinen kuukausi"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Edellinen sivu"
 
@@ -5890,8 +5894,7 @@ msgstr "Vie tiedosto uudelleen fontit upotettuina, avaa se sitten ja tarkista, e
 msgid "Read 2 pages · found 5 sections"
 msgstr "Luettu 2 sivua · löytyi 5 osiota"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Lue tekstinä"
 
@@ -6346,6 +6349,7 @@ msgstr "Ansioluettelot"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Yritä uudelleen"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Tallenna työpaikka"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Tallenna ensin työpaikka"
 
@@ -6919,8 +6924,7 @@ msgstr "Näytä ongelmat"
 msgid "Show on page"
 msgstr "Näytä sivulla"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Näytä sivu"
 
@@ -7984,7 +7988,7 @@ msgstr "Käännä kielelle…"
 msgid "Trash"
 msgstr "Roskakori"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Roskakori · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Leveämpi"
 msgid "With"
 msgstr "Mukana"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "palvelulla {0}"

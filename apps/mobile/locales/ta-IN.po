@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} குறிப்புகள்"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# பக்கம்} other {# பக்கங்கள்}}"
 
@@ -3752,7 +3753,9 @@ msgstr "இறக்குமதி ரத்து செய்யப்பட�
 msgid "Import from CSV"
 msgstr "CSV இலிருந்து இறக்குமதி செய்யவும்"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ரெஸ்யூமை இறக்குமதி செய்யவும் அல்லது உருவாக்கவும்"
 
@@ -4807,7 +4810,7 @@ msgstr "அடுத்து · {0}, {1}"
 msgid "Next month"
 msgstr "அடுத்த மாதம்"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "அடுத்த பக்கம்"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ஆஃப்லைன். இந்தச் சாதனத்தில் திருத்தங்கள் சேமிக்கப்பட்டு மீண்டும் இணைக்கப்படும்போது ஒத்திசைக்கப்படும்."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "இணையமில்லை. கடைசியாகச் சேமித்த பக்கம் காட்டப்படுகிறது."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "பக்கம் {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "{1} இன் பக்கம் {0}"
 
@@ -5735,7 +5739,7 @@ msgstr "தற்போது"
 msgid "Previous month"
 msgstr "முந்தைய மாதம்"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "முந்தைய பக்கம்"
 
@@ -5890,8 +5894,7 @@ msgstr "எழுத்துருக்கள் உட்பொதிக்�
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 பக்கங்கள் படிக்கப்பட்டன · 5 பிரிவுகள் கண்டறியப்பட்டன"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "உரையாகப் படிக்கப்படுகிறது"
 
@@ -6346,6 +6349,7 @@ msgstr "வாழ்க்கைக் குறிப்புகள்"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "மீண்டும் முயற்சிக்கவும்"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ஒரு வேலையைச் சேமிக்கவும்"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "முதலில் பணியைச் சேமிக்கவும்"
 
@@ -6919,8 +6924,7 @@ msgstr "சிக்கல்களைக் காட்டவும்"
 msgid "Show on page"
 msgstr "பக்கத்தில் காட்டு"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "பக்கத்தைக் காட்டவும்"
 
@@ -7984,7 +7988,7 @@ msgstr "இந்த மொழியில் மொழிபெயர்…"
 msgid "Trash"
 msgstr "குப்பை"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "குப்பை · {0}"
@@ -8580,7 +8584,7 @@ msgstr "அகலமானது"
 msgid "With"
 msgstr "உடன்"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} உடன்"

@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type CoachMessage, SearchApproval, useCoachResearch } from "./coach-research";
@@ -172,21 +172,45 @@ function ScopedCoachScreen() {
 				dispatched.current = undefined;
 			});
 	}, [threadId, pending, stream]);
-	const latestMessage = conversation.data?.messages.at(-1);
-	// Each question settles near the top (a saved thread opens on its last one); the reply is followed only while the
-	// reader stays at the bottom.
-	const lastQuestion = conversation.data?.messages.findLast((message) => message.role === "user")?.id;
+	const messages = conversation.data?.messages;
+	const latestMessage = messages?.at(-1);
+	// Stream frames and composer keystrokes only change the live reply and composer. Keep saved
+	// text, action handlers and views stable until history or the question anchor changes.
+	const history = useMemo(
+		() =>
+			messages?.map((message) => ({
+				id: message.id,
+				role: message.role,
+				text: message.parts
+					.filter((part) => part.type === "text")
+					.map((part) => part.text)
+					.join("\n"),
+			})),
+		[messages],
+	);
+	const lastQuestion = useMemo(() => history?.findLast((message) => message.role === "user")?.id, [history]);
 	const { attach, scrollProps, room, anchor, latest } = useChatFollow({ question: lastQuestion, settle: true });
+	const savedReplies = useMemo(
+		() =>
+			history?.map((message) => {
+				if (message.id === stream.messageId) return null;
+				const open = () => setReplyActions(message.text);
+				return (
+					<Text
+						key={message.id}
+						variant="body"
+						onLayout={message.id === lastQuestion ? anchor : undefined}
+						onPress={open}
+						onLongPress={open}
+					>
+						{message.text}
+					</Text>
+				);
+			}),
+		[history, stream.messageId, anchor, lastQuestion],
+	);
 	const copyConversation = async () => {
-		const text =
-			conversation.data?.messages
-				.map((message) =>
-					message.parts
-						.filter((part) => part.type === "text")
-						.map((part) => ("text" in part ? part.text : ""))
-						.join("\n"),
-				)
-				.join("\n\n") ?? stream.text;
+		const text = history?.map((message) => message.text).join("\n\n") ?? stream.text;
 		await Clipboard.setStringAsync(text);
 	};
 	return (
@@ -369,36 +393,7 @@ function ScopedCoachScreen() {
 						{...scrollProps}
 						contentContainerStyle={{ padding: 24, paddingBottom: 24 + room, gap: 16 }}
 					>
-						{conversation.data?.messages
-							.filter((message) => message.id !== stream.messageId)
-							.map((message) => (
-								<Text
-									key={message.id}
-									variant="body"
-									onLayout={message.id === lastQuestion ? anchor : undefined}
-									onPress={() =>
-										setReplyActions(
-											message.parts
-												.filter((part) => part.type === "text")
-												.map((part) => ("text" in part ? part.text : ""))
-												.join("\n"),
-										)
-									}
-									onLongPress={() =>
-										setReplyActions(
-											message.parts
-												.filter((part) => part.type === "text")
-												.map((part) => ("text" in part ? part.text : ""))
-												.join("\n"),
-										)
-									}
-								>
-									{message.parts
-										.filter((part) => part.type === "text")
-										.map((part) => ("text" in part ? part.text : ""))
-										.join("\n")}
-								</Text>
-							))}
+						{savedReplies}
 						{stream.text ? (
 							<Text
 								variant="body"

@@ -116,6 +116,7 @@ export function PageThumbnail({
 					source={source}
 					{...trackImage()}
 					resizeMode="cover"
+					resizeMethod="resize"
 					style={{ width, height }}
 					accessibilityIgnoresInvertColors
 				/>

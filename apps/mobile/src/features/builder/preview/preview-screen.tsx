@@ -1,39 +1,28 @@
-import type { PageZoomHandle } from "@/ui";
 import { t } from "@lingui/core/macro";
+import { File } from "expo-file-system";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 import { getResumeSectionTitle } from "@reactive-resume/pdf/section-title";
 import { getResumeExportData } from "@reactive-resume/resume/export-sections";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
+import { PageNavigation, PageReader } from "../../documents/page-reader";
 import { prepareExport, deliverExport } from "../download/export-file";
 import { useBuilderDocument, useDocumentId, useRenderedPage, DocumentState } from "../share/document";
+import { previewHeroId } from "../shared/page-band";
 import { useResumeStore, useVersionActions, useVersionPreview } from "@/data";
 import { STORYBOARD } from "@/dev/storyboard/harness";
-import {
-	PushScreen,
-	HeroTarget,
-	PageZoom,
-	ZoomBar,
-	Page,
-	Button,
-	IconButton,
-	Text,
-	FooterBar,
-	Spinner,
-	flyBack,
-	haptic,
-	showToast,
-} from "@/ui";
+import { PushScreen, Button, IconButton, Text, FooterBar, Spinner, flyBack, haptic, showToast } from "@/ui";
 
 export function PreviewScreen({ version = false }: { version?: boolean }) {
 	const id = useDocumentId();
 	const router = useRouter();
 	// Storyboard flows reach B18's states with `preset=updating` and `preset=offline`.
 	const params = useLocalSearchParams<{ marker?: string; version?: string; name?: string; preset?: string }>();
-	const document = useBuilderDocument(id);
+	const [index, setIndex] = useState(0);
+	const document = useBuilderDocument(version ? "" : id);
 	// B15: a version's own page, and Restore this version.
-	const versionPreview = useVersionPreview(version ? id : "", version ? (params.version ?? "") : "");
+	const versionPreview = useVersionPreview(version ? id : "", version ? (params.version ?? "") : "", index);
 	const versionActions = useVersionActions();
 	const [restoring, setRestoring] = useState(false);
 	const restore = async () => {
@@ -70,10 +59,11 @@ export function PreviewScreen({ version = false }: { version?: boolean }) {
 					revision: document.data.updatedAt.toISOString(),
 					data: document.data.data,
 					fixture: "page-resume-full",
+					output: "page",
+					page: index,
 				}
 			: undefined,
 	);
-	const zoom = useRef<PageZoomHandle>(null);
 	const [asText, setAsText] = useState(false);
 	const [shareError, setShareError] = useState("");
 	useEffect(() => {
@@ -85,18 +75,37 @@ export function PreviewScreen({ version = false }: { version?: boolean }) {
 			active = false;
 		};
 	}, []);
-	const textData = document.data ? getResumeExportData(document.data.data, "resume") : null;
-	const readable = textData ? buildMarkdown(textData, (section) => getResumeSectionTitle(textData, section)) : "";
-	const [index, setIndex] = useState(0);
-	const { width } = useWindowDimensions();
-	const pageWidth = width - 32;
-	const pageHeight = Math.round((pageWidth * 297) / 210);
+	const data = version ? versionPreview.version.data?.data : document.data?.data;
+	const readable = useMemo(() => {
+		if (!asText || !data) return [];
+		const exported = getResumeExportData(data, "resume");
+		return buildMarkdown(exported, (section) => getResumeSectionTitle(exported, section))
+			.split("\n\n")
+			.filter(Boolean);
+	}, [asText, data]);
 	const close = () => {
-		void flyBack(`resume-page-${id}`);
+		if (!version && !asText) void flyBack(previewHeroId(id));
 		router.back();
 	};
 	const shown = version ? versionPreview.preview : page;
-	const current = shown.data?.pages[Math.min(index, (shown.data?.pageCount ?? 1) - 1)];
+	const current = shown.data?.pages[0];
+	const count = shown.data?.pageCount ?? 1;
+	if (shown.data && !shown.isPlaceholderData && index >= count) setIndex(count - 1);
+	const share = async () => {
+		try {
+			if (version) {
+				if (shown.data && !shown.data.stale) await deliverExport(new File(shown.data.pdfFile), false);
+			} else if (document.data) {
+				await deliverExport(
+					await prepareExport(document.data, "resume", "pdf", `${document.data.data.basics.name} Resume`),
+					false,
+				);
+			}
+		} catch {
+			setShareError(t`Download failed. Try again.`);
+			haptic("error");
+		}
+	};
 	const footer = version ? (
 		<FooterBar>
 			<Button label={t`Back to now`} onPress={close} grow size="lg" />
@@ -121,107 +130,72 @@ export function PreviewScreen({ version = false }: { version?: boolean }) {
 			onBack={close}
 			bg="sunken"
 			barCenter={
-				<Text variant="topBarTitle" weight={500}>{t`Page ${index + 1} of ${shown.data?.pageCount ?? 1}`}</Text>
+				<PageNavigation
+					count={count}
+					index={current?.index ?? 0}
+					onPage={asText ? undefined : setIndex}
+					loading={shown.isFetching}
+				/>
 			}
 			barEnd={
 				<IconButton
 					icon="share-network"
 					label={t`Share PDF`}
-					onPress={() => {
-						if (document.data)
-							void prepareExport(document.data, "resume", "pdf", `${document.data.data.basics.name} Resume`)
-								.then((file) => deliverExport(file, false))
-								.catch(() => {
-									setShareError(t`Download failed. Try again.`);
-									haptic("error");
-								});
-					}}
+					disabled={version ? !shown.data || shown.data.stale : !document.data}
+					onPress={() => void share()}
 				/>
 			}
 			footer={footer}
-			overlay={
-				<View
-					style={{
-						position: "absolute",
-						bottom: footer ? 120 : 50,
-						left: 0,
-						right: 0,
-						flexDirection: "row",
-						justifyContent: "center",
-						alignItems: "center",
-						gap: 12,
-					}}
-				>
-					<ZoomBar
-						onZoomIn={() => zoom.current?.zoomIn()}
-						onZoomOut={() => zoom.current?.zoomOut()}
-						onFit={() => zoom.current?.fit()}
-						trailing={{
-							label: asText ? t`Show page` : t`Read as text`,
-							icon: "text-aa",
-							onPress: () => setAsText(!asText),
-						}}
-					/>
-				</View>
-			}
 		>
-			{asText && document.data ? (
-				<ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
-					{readable
-						.split("\n\n")
-						.filter(Boolean)
-						.map((paragraph, i) => (
-							<Text
-								key={i}
-								variant={/^#{1,6} /.test(paragraph) ? "sheetTitle" : "prose"}
-								accessibilityRole={/^#{1,6} /.test(paragraph) ? "header" : undefined}
-							>
-								{paragraph.replace(/^#{1,6} /, "")}
+			<PageReader
+				page={current}
+				hasFooter={!!footer}
+				onDismiss={close}
+				{...(!version ? { heroId: previewHeroId(id) } : {})}
+				toggleText={() => setAsText(!asText)}
+				text={
+					asText && data ? (
+						<ScrollView contentContainerStyle={{ padding: 24, gap: 16 }}>
+							{readable.map((paragraph, i) => (
+								<Text
+									key={i}
+									variant={/^#{1,6} /.test(paragraph) ? "sheetTitle" : "prose"}
+									accessibilityRole={/^#{1,6} /.test(paragraph) ? "header" : undefined}
+								>
+									{paragraph.replace(/^#{1,6} /, "")}
+								</Text>
+							))}
+						</ScrollView>
+					) : null
+				}
+				panel={
+					<>
+						<DocumentState
+							loading={false}
+							error={shown.isError || (version ? versionPreview.version.isError : document.isError)}
+							retry={() => {
+								if (!data) void (version ? versionPreview.version.refetch() : document.refetch());
+								else void shown.refetch();
+							}}
+						/>
+						{shareError && (
+							<Text color="dangerText" accessibilityRole="alert" style={{ marginHorizontal: 24 }}>
+								{shareError}
 							</Text>
-						))}
-				</ScrollView>
-			) : (
-				<PageZoom ref={zoom} onDismiss={close}>
-					<View style={{ alignItems: "center", paddingTop: 16 }}>
-						{current ? (
-							<HeroTarget id={`resume-page-${id}`}>
-								<Page source={{ uri: current.uri }} width={pageWidth} height={pageHeight} />
-							</HeroTarget>
-						) : (
-							<DocumentState
-								loading={shown.isPending}
-								error={shown.isError}
-								retry={() => void shown.refetch()}
-								height={pageHeight}
-							/>
 						)}
-					</View>
-				</PageZoom>
-			)}
-			{shareError && (
-				<Text color="dangerText" accessibilityRole="alert" style={{ marginHorizontal: 24 }}>
-					{shareError}
-				</Text>
-			)}
-			{((shown.isFetching && shown.data) || (STORYBOARD && params.preset === "updating")) && (
-				<View style={{ flexDirection: "row", gap: 8, margin: 16 }}>
-					<Spinner />
-					<Text>{t`Updating…`}</Text>
-				</View>
-			)}
-			{(shown.data?.stale || (STORYBOARD && params.preset === "offline")) && (
-				<Text style={{ marginHorizontal: 24 }}>{t`Offline. Showing the last saved page.`}</Text>
-			)}
-			{(shown.data?.pageCount ?? 0) > 1 && (
-				<View style={{ flexDirection: "row", justifyContent: "center", gap: 12 }}>
-					<Button label={t`Previous page`} disabled={index === 0} onPress={() => setIndex(index - 1)} />
-					<Button
-						label={t`Next page`}
-						disabled={index + 1 === shown.data?.pageCount}
-						onPress={() => setIndex(index + 1)}
-					/>
-				</View>
-			)}
+						{((shown.isFetching && shown.data && !shown.isPlaceholderData) ||
+							(STORYBOARD && params.preset === "updating")) && (
+							<View style={{ flexDirection: "row", gap: 8, margin: 16 }}>
+								<Spinner />
+								<Text>{t`Updating…`}</Text>
+							</View>
+						)}
+						{(shown.data?.stale || (STORYBOARD && params.preset === "offline")) && (
+							<Text style={{ marginHorizontal: 24 }}>{t`Offline. Showing the last saved page.`}</Text>
+						)}
+					</>
+				}
+			/>
 		</PushScreen>
 	);
 }

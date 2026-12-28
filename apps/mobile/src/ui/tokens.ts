@@ -104,7 +104,7 @@ export const shadows = {
 	},
 } as const;
 
-/** Font family names as registered with expo-font (one family per static weight). Adjust to the app's names. */
+/** Native names for the six static weights embedded by expo-font in app.config.ts. */
 export const fonts = {
 	ui400: "Figtree-Regular",
 	ui500: "Figtree-Medium",

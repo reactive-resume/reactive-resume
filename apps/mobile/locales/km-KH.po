@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "កំណត់ត្រា {notes}"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {ទំព័រ #} other {ទំព័រ #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "បានបោះបង់ការនាំចូល។ ឯកសា�
 msgid "Import from CSV"
 msgstr "នាំចូលពី CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "នាំចូល ឬបង្កើតប្រវត្តិរូបសង្ខេប"
 
@@ -4807,7 +4810,7 @@ msgstr "បន្ទាប់ · {0}, {1}"
 msgid "Next month"
 msgstr "ខែក្រោយ"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "ទំព័របន្ទាប់"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "គ្មានអ៊ីនធឺណិត។ ការកែសម្រួលត្រូវបានរក្សាទុកនៅលើឧបករណ៍នេះ ហើយធ្វើសមកាលកម្មនៅពេលអ្នកភ្ជាប់ឡើងវិញ។"
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "គ្មានអ៊ីនធឺណិត។ បង្ហាញទំព័ររក្សាទុកចុងក្រោយ។"
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "ទំព័រ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "ទំព័រ {0} នៃ {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "បច្ចុប្បន្ន"
 msgid "Previous month"
 msgstr "ខែមុន។"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "ទំព័រមុន។"
 
@@ -5890,8 +5894,7 @@ msgstr "នាំចេញម្តងទៀតជាមួយពុម្ពអ
 msgid "Read 2 pages · found 5 sections"
 msgstr "បានអាន 2 ទំព័រ · រកឃើញ 5 ផ្នែក"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "អានជាអត្ថបទ"
 
@@ -6346,6 +6349,7 @@ msgstr "ប្រវត្តិរូបសង្ខេប"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "សាកល្បងម្តងទៀត"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "រក្សាទុកការងារ"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "រក្សាទុកការងារជាមុន"
 
@@ -6919,8 +6924,7 @@ msgstr "បង្ហាញបញ្ហា"
 msgid "Show on page"
 msgstr "បង្ហាញនៅលើទំព័រ"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "បង្ហាញទំព័រ"
 
@@ -7984,7 +7988,7 @@ msgstr "បកប្រែទៅជា…"
 msgid "Trash"
 msgstr "ធុងសំរាម"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ធុងសំរាម · {0}"
@@ -8580,7 +8584,7 @@ msgstr "ទូលាយជាង"
 msgid "With"
 msgstr "ជាមួយ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "ជាមួយ {0}"

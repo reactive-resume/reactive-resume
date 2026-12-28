@@ -1,6 +1,5 @@
 import "@/polyfills";
 import { I18nProvider } from "@lingui/react";
-import { useFonts } from "expo-font";
 import { DefaultTheme, ThemeProvider } from "expo-router";
 import { Stack } from "expo-router/js-stack";
 import { StatusBar } from "expo-status-bar";
@@ -15,13 +14,13 @@ import { registerStoryboardDeps, StoryboardController } from "@/dev/storyboard/c
 import { StoryboardInsets } from "@/dev/storyboard/harness";
 import { registerFirstSend } from "@/features/settings/first-send";
 import { TodayNotifications } from "@/features/system/notifications";
+import { DevicePreferences } from "@/features/system/preferences";
 import { i18n, initI18n } from "@/i18n";
 import { DevHost } from "@/ui/DevMenu";
 import { HeroOverlay } from "@/ui/Hero";
 import { useScreenOptions } from "@/ui/navigation";
 import { useTheme } from "@/ui/theme";
 import { ToastHost } from "@/ui/Toast";
-import { fonts } from "@/ui/tokens";
 
 registerStoryboardDeps({ seed: (fixture) => seed(fixture as "storyboard" | "empty-account"), setNow, isBusy });
 // S7: the first time a kind of data goes to an AI connection, ask before sending.
@@ -32,14 +31,6 @@ export default function RootLayout() {
 	useEffect(() => {
 		void Promise.all([initI18n(), restoreSession()]).finally(() => setReady(true));
 	}, []);
-	const [loaded] = useFonts({
-		[fonts.ui400]: require("../assets/fonts/Figtree-Regular.ttf"),
-		[fonts.ui500]: require("../assets/fonts/Figtree-Medium.ttf"),
-		[fonts.ui600]: require("../assets/fonts/Figtree-SemiBold.ttf"),
-		[fonts.ui700]: require("../assets/fonts/Figtree-Bold.ttf"),
-		[fonts.display]: require("../assets/fonts/InstrumentSerif-Regular.ttf"),
-		[fonts.mono]: require("../assets/fonts/GeistMono-Regular.ttf"),
-	});
 	const { name, colors } = useTheme();
 	const options = useScreenOptions();
 	// Navigators paint their own background behind screens (visible under transparent sheet routes): use the token.
@@ -58,7 +49,7 @@ export default function RootLayout() {
 		}),
 		[name, colors],
 	);
-	if (!loaded || !ready) return null;
+	if (!ready) return null;
 	return (
 		<GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
 			<SafeAreaProvider>
@@ -67,6 +58,7 @@ export default function RootLayout() {
 						<StatusBar style={name === "dark" ? "light" : "dark"} />
 						<I18nProvider i18n={i18n}>
 							<DataProvider>
+								<DevicePreferences />
 								<ThemeProvider value={navigationTheme}>
 									<Stack screenOptions={options.push}>
 										{/* The storyboard link only hands its request to the storyboard controller, which replaces this route

@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} note"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {Pagina #} other {# pagini}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Import anulat. Fișierul se păstrează."
 msgid "Import from CSV"
 msgstr "Importă din CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importați sau creați un CV"
 
@@ -4807,7 +4810,7 @@ msgstr "Urmează · {0}, {1}"
 msgid "Next month"
 msgstr "Luna viitoare"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Pagina următoare"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline. Editările sunt salvate pe acest dispozitiv și se sincronizează când vă reconectați."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Se afișează ultima pagină salvată."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Pagina {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Pagina {0} din {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Prezent"
 msgid "Previous month"
 msgstr "Luna anterioară"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Pagina anterioară"
 
@@ -5890,8 +5894,7 @@ msgstr "Exportați din nou cu fonturile încorporate, apoi deschideți fișierul
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 pagini citite · 5 secțiuni găsite"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Citit ca text"
 
@@ -6346,6 +6349,7 @@ msgstr "CV-uri"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Reîncercați"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Salvați un loc de muncă"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Salvează mai întâi un post"
 
@@ -6919,8 +6924,7 @@ msgstr "Afișează problemele"
 msgid "Show on page"
 msgstr "Afișați pe pagină"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Afișează pagina"
 
@@ -7984,7 +7988,7 @@ msgstr "Tradu în…"
 msgid "Trash"
 msgstr "Coșul de gunoi"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Coș · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Mai lat"
 msgid "With"
 msgstr "Cu"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "cu {0}"

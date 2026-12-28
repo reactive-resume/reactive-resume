@@ -186,9 +186,18 @@ export function LayoutScreen() {
 						? new Promise<{ pageCount: number }>(() => {})
 						: fitPreset === "over" && guard === 0
 							? Promise.resolve({ pageCount: 2 })
-							: pageRenderer.render({ kind: "resume", id, revision: `fit:${Date.now()}:${guard}`, data: current });
-				const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), FIT_TIMEOUT));
-				const { pageCount } = await Promise.race([render, timeout]);
+							: pageRenderer.render({
+									kind: "resume",
+									id,
+									revision: useResumeStore.getState().document?.updatedAt.toISOString() ?? "fit",
+									data: current,
+									output: "pdf",
+								});
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				const timeout = new Promise<never>((_, reject) => {
+					timer = setTimeout(() => reject(new Error("timeout")), FIT_TIMEOUT);
+				});
+				const { pageCount } = await Promise.race([render, timeout]).finally(() => clearTimeout(timer));
 				if (pageCount <= 1) {
 					haptic("success");
 					if (guard > 0)

@@ -17,6 +17,7 @@ import { CollapsedBar, useTitleCollapse } from "./CollapsingHeader";
 import { DockScene } from "./Dock";
 import { PageSubtitle, PageTitle, RootHeader, StatusLine } from "./layout";
 import { PullToRefresh } from "./PullToRefresh";
+import { SectionedList, type SectionedListProps, type SectionedListRef } from "./SectionedList";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
 import { type ColorToken, layout } from "./tokens";
@@ -24,7 +25,9 @@ import { STORYBOARD } from "@/dev/storyboard/harness";
 
 type ScrollHandle = { scrollToEnd: (o?: { animated?: boolean }) => void };
 
-type TabScreenProps = {
+export type { ListSection } from "./SectionedList";
+
+export type TabScreenProps<T = never> = {
 	title: string;
 	subtitle?: string | undefined;
 	/** At most two icon buttons. The same nodes appear in the collapsed bar. */
@@ -39,10 +42,12 @@ type TabScreenProps = {
 	overlay?: ReactNode;
 	bottomPadding?: number;
 	/** Lets a tab jump to one of its own sections without changing dock re-tap behavior. */
-	scrollRef?: RefObject<Animated.ScrollView | null>;
+	listRef?: RefObject<SectionedListRef<T> | null>;
+	/** Render children as the list header, keeping the pull gesture and collapsing title on the same list. */
+	list?: SectionedListProps<T>;
 };
 
-export function TabScreen({
+export function TabScreen<T>({
 	title,
 	subtitle,
 	actions,
@@ -53,13 +58,21 @@ export function TabScreen({
 	footer,
 	overlay,
 	bottomPadding = 24,
-	scrollRef,
-}: TabScreenProps) {
+	listRef: suppliedRef,
+	list,
+}: TabScreenProps<T>) {
 	const collapse = useTitleCollapse();
-	const fallback = useRef<Animated.ScrollView>(null);
-	const scroll = scrollRef ?? fallback;
+	const scroll = useRef<Animated.ScrollView>(null);
+	const fallback = useRef<SectionedListRef<T>>(null);
+	const listRef = suppliedRef ?? fallback;
 	// Re-tapping the selected tab in the dock scrolls back to the top.
-	useScrollToTop(scroll);
+	useScrollToTop(list ? listRef : scroll);
+	const header = (
+		<>
+			<RootHeader title={title} subtitle={subtitle} actions={actions} avatar={avatar} />
+			{children}
+		</>
+	);
 	return (
 		<DockScene>
 			<Screen>
@@ -68,11 +81,23 @@ export function TabScreen({
 					onRefresh={onRefresh ?? (() => {})}
 					scrollOffset={collapse.scrollY}
 					scrollRef={scroll}
+					renderList={
+						list
+							? (pull) => (
+									<SectionedList
+										list={list}
+										header={header}
+										bottomPadding={bottomPadding}
+										pull={pull}
+										listRef={listRef}
+									/>
+								)
+							: undefined
+					}
 					showsVerticalScrollIndicator={!STORYBOARD}
 					contentContainerStyle={{ paddingBottom: bottomPadding }}
 				>
-					<RootHeader title={title} subtitle={subtitle} actions={actions} avatar={avatar} />
-					{children}
+					{header}
 				</PullToRefresh>
 				{footer}
 				<CollapsedBar

@@ -179,7 +179,7 @@ export function ReorderList<T>({
 	}));
 
 	// Auto-scroll while the finger is in the outer 8% of the scroll view.
-	useFrameCallback(() => {
+	const autoScroll = useFrameCallback(() => {
 		const d = drag.value;
 		if (!d || !scroll || d.fingerY < 0) return;
 		const edge = scroll.height * motion.autoScrollEdge;
@@ -194,7 +194,14 @@ export function ReorderList<T>({
 		scrollTo(scroll.ref, 0, to, false);
 		drag.set({ ...d, scrolled: d.scrolled + moved });
 		moveTo(d.key, d.startTop + d.dy + d.scrolled + moved);
-	});
+	}, false);
+	const setAutoScroll = (active: boolean) => autoScroll.setActive(active);
+	useAnimatedReaction(
+		() => !!scroll && drag.value !== null,
+		(active, previous) => {
+			if (active !== previous && (active || previous !== null)) runOnJS(setAutoScroll)(active);
+		},
+	);
 
 	return (
 		<View style={{ height: n * itemHeight }}>

@@ -24,6 +24,12 @@ const useHero = create<HeroState>(() => ({ flight: null, pending: null }));
 const sources = new Map<string, RefObject<HostInstance | null>>();
 const targets = new Map<string, RefObject<HostInstance | null>>();
 const flights = new Map<string, { render: Render; renderFrom?: Render }>();
+let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+
+function clearPending() {
+	clearTimeout(pendingTimer);
+	useHero.setState({ pending: null });
+}
 
 const measure = (ref: RefObject<HostInstance | null> | undefined) =>
 	new Promise<HeroRect | null>((resolve) => {
@@ -34,18 +40,22 @@ const measure = (ref: RefObject<HostInstance | null> | undefined) =>
 
 /** Measure the source before navigating. False when it can't be measured: push without a hero. */
 export async function prepareHero(id: string, render: Render, renderFrom?: Render): Promise<boolean> {
-	const from = await measure(sources.get(id));
-	if (!from) return false;
-	flights.set(id, { render, ...(renderFrom ? { renderFrom } : {}) });
+	const source = sources.get(id);
+	const from = await measure(source);
+	if (!from || source !== sources.get(id)) return false;
+	clearTimeout(pendingTimer);
 	useHero.setState({ pending: { id, from, render, ...(renderFrom ? { renderFrom } : {}) } });
+	// A failed navigation or page load should not retain a thumbnail or hide a later visit.
+	pendingTimer = setTimeout(clearPending, 1_500);
 	return true;
 }
 
 /** Before going back: fly the destination element home (224 ms). False when either end can't be measured. */
 export async function flyBack(id: string): Promise<boolean> {
-	const [from, to] = await Promise.all([measure(targets.get(id)), measure(sources.get(id))]);
 	const f = flights.get(id);
-	if (!from || !to || !f) return false;
+	if (!f) return false;
+	const [from, to] = await Promise.all([measure(targets.get(id)), measure(sources.get(id))]);
+	if (!from || !to) return false;
 	// The overlay always draws at the larger (destination) rect: `to` of the forward flight.
 	useHero.setState({
 		flight: {
@@ -88,17 +98,20 @@ export function HeroTarget({ id, style, children }: HeroProps) {
 	useEffect(() => {
 		targets.set(id, ref);
 		return () => {
-			if (targets.get(id) === ref) targets.delete(id);
+			if (targets.get(id) !== ref) return;
+			targets.delete(id);
+			flights.delete(id);
+			if (useHero.getState().pending?.id === id) clearPending();
 		};
 	}, [id]);
 	const onLayout = async () => {
 		const p = useHero.getState().pending;
 		if (!p || p.id !== id) return;
 		const to = await measure(ref);
-		if (!to) {
-			useHero.setState({ pending: null });
-			return;
-		}
+		if (useHero.getState().pending !== p) return;
+		if (!to || !ref.current) return clearPending();
+		clearTimeout(pendingTimer);
+		flights.set(id, { render: p.render, ...(p.renderFrom ? { renderFrom: p.renderFrom } : {}) });
 		useHero.setState({
 			pending: null,
 			flight: {
@@ -129,7 +142,9 @@ function FlightView({ flight }: { flight: Flight }) {
 	const { from, to, back } = flight;
 	// p: 0 at the small (source) rect, 1 at the destination rect.
 	const p = useSharedValue(back ? 1 : 0);
-	const land = () => useHero.setState({ flight: null });
+	const land = () => {
+		if (useHero.getState().flight === flight) useHero.setState({ flight: null });
+	};
 
 	useEffect(() => {
 		if (reduced) {

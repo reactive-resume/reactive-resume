@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} ಟಿಪ್ಪಣಿಗಳು"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# ಪುಟ} other {# ಪುಟಗಳು}}"
 
@@ -3752,7 +3753,9 @@ msgstr "ಆಮದು ರದ್ದಾಗಿದೆ. ನಿಮ್ಮ ಫೈಲ್ �
 msgid "Import from CSV"
 msgstr "CSV ನಿಂದ ಆಮದು ಮಾಡಿ"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ರೆಸ್ಯೂಮೆಯನ್ನು ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ ಅಥವಾ ರಚಿಸಿ"
 
@@ -4807,7 +4810,7 @@ msgstr "ಮುಂದಿನದು · {0}, {1}"
 msgid "Next month"
 msgstr "ಮುಂದಿನ ತಿಂಗಳು"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "ಮುಂದಿನ ಪುಟ"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ಆಫ್‌ಲೈನ್. ಈ ಸಾಧನದಲ್ಲಿ ಸಂಪಾದನೆಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ನೀವು ಮರುಸಂಪರ್ಕಿಸಿದಾಗ ಸಿಂಕ್ ಮಾಡಲಾಗುತ್ತದೆ."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ಆಫ್‌ಲೈನ್. ಕೊನೆಯದಾಗಿ ಉಳಿಸಿದ ಪುಟ ತೋರಿಸಲಾಗುತ್ತಿದೆ."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "ಪುಟ {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "ಪುಟ {1} ರಲ್ಲಿ {0}"
 
@@ -5735,7 +5739,7 @@ msgstr "ಪ್ರಸ್ತುತ"
 msgid "Previous month"
 msgstr "ಹಿಂದಿನ ತಿಂಗಳು"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "ಹಿಂದಿನ ಪುಟ"
 
@@ -5890,8 +5894,7 @@ msgstr "ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ ಮ
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 ಪುಟ ಓದಿದೆ · 5 ವಿಭಾಗ ಸಿಕ್ಕಿವೆ"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "ಪಠ್ಯವಾಗಿ ಓದಲಾಗುತ್ತದೆ"
 
@@ -6346,6 +6349,7 @@ msgstr "ರೆಸ್ಯೂಮ್‌ಗಳು"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "ಮರುಪ್ರಯತ್ನಿಸಿ"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ಉದ್ಯೋಗವನ್ನು ಉಳಿಸಿ"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "ಮೊದಲು ಉದ್ಯೋಗ ಉಳಿಸಿ"
 
@@ -6919,8 +6924,7 @@ msgstr "ಸಮಸ್ಯೆಗಳನ್ನು ತೋರಿಸಿ"
 msgid "Show on page"
 msgstr "ಪುಟದಲ್ಲಿ ತೋರಿಸಿ"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "ಪುಟ ತೋರಿಸಿ"
 
@@ -7984,7 +7988,7 @@ msgstr "ಈ ಭಾಷೆಗೆ ಅನುವಾದಿಸಿ…"
 msgid "Trash"
 msgstr "ಅನುಪಯುಕ್ತ"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ಕಸದ ಬುಟ್ಟಿ · {0}"
@@ -8580,7 +8584,7 @@ msgstr "ಅಗಲವಾದ"
 msgid "With"
 msgstr "ಜೊತೆ"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} ಜೊತೆ"

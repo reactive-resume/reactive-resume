@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} notes"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {Pàgina #} other {Pàgines #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Importació cancel·lada. Es conserva el fitxer."
 msgid "Import from CSV"
 msgstr "Importa des de CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importa o crea un currículum"
 
@@ -4807,7 +4810,7 @@ msgstr "Següent · {0}, {1}"
 msgid "Next month"
 msgstr "El mes vinent"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Pàgina següent"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Fora de línia. Les modificacions es desen en aquest dispositiu i se sincronitzen quan us torneu a connectar."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Sense connexió. Es mostra la darrera pàgina desada."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Pàgina {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Pàgina {0} de {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Actualitat"
 msgid "Previous month"
 msgstr "Mes anterior"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Pàgina anterior"
 
@@ -5890,8 +5894,7 @@ msgstr "Torna a exportar amb els tipus de lletra incrustats i després obre el f
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 pàgines llegides · 5 seccions trobades"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Llegeix com a text"
 
@@ -6346,6 +6349,7 @@ msgstr "Currículums"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Torna-ho a intentar"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Guardar una feina"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Desa primer una feina"
 
@@ -6919,8 +6924,7 @@ msgstr "Mostra els problemes"
 msgid "Show on page"
 msgstr "Mostra a la pàgina"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Mostra la pàgina"
 
@@ -7984,7 +7988,7 @@ msgstr "Tradueix a…"
 msgid "Trash"
 msgstr "Paperera de reciclatge"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Paperera · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Més ample"
 msgid "With"
 msgstr "Amb"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "amb {0}"

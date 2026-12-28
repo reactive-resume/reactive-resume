@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} noter"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# side} other {# sider}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Import annulleret. Din fil bevares."
 msgid "Import from CSV"
 msgstr "Importer fra CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importer eller opret et CV"
 
@@ -4807,7 +4810,7 @@ msgstr "Næste · {0}, {1}"
 msgid "Next month"
 msgstr "Næste måned"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Næste side"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline. Redigeringer gemmes på denne enhed og synkroniseres, når du genopretter forbindelsen."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Viser den senest gemte side."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Side {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Side {0} af {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Nu"
 msgid "Previous month"
 msgstr "Forrige måned"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Forrige side"
 
@@ -5890,8 +5894,7 @@ msgstr "Eksporter igen med indlejrede skrifttyper, åbn derefter filen, og tjek 
 msgid "Read 2 pages · found 5 sections"
 msgstr "Læste 2 sider · fandt 5 afsnit"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Læs som tekst"
 
@@ -6346,6 +6349,7 @@ msgstr "CV'er"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Prøv igen"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Gem et job"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Gem et job først"
 
@@ -6919,8 +6924,7 @@ msgstr "Vis problemer"
 msgid "Show on page"
 msgstr "Vis på side"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Vis side"
 
@@ -7984,7 +7988,7 @@ msgstr "Oversæt til…"
 msgid "Trash"
 msgstr "Papirkurv"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Papirkurv · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Bredere"
 msgid "With"
 msgstr "Med"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "med {0}"

@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} കുറിപ്പുകൾ"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {# പേജ്} other {# പേജുകൾ}}"
 
@@ -3752,7 +3753,9 @@ msgstr "ഇറക്കുമതി റദ്ദാക്കി. ഫയൽ സ�
 msgid "Import from CSV"
 msgstr "CSV-ൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ഒരു റെസ്യൂമെ ഇറക്കുമതി ചെയ്യുക അല്ലെങ്കിൽ സൃഷ്‌ടിക്കുക"
 
@@ -4807,7 +4810,7 @@ msgstr "അടുത്തത് · {0}, {1}"
 msgid "Next month"
 msgstr "അടുത്ത മാസം"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "അടുത്ത പേജ്"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "ഓഫ്‌ലൈൻ. എഡിറ്റുകൾ ഈ ഉപകരണത്തിൽ സംരക്ഷിക്കുകയും നിങ്ങൾ വീണ്ടും കണക്‌റ്റ് ചെയ്യുമ്പോൾ സമന്വയിപ്പിക്കുകയും ചെയ്യുന്നു."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ഓഫ്‌ലൈൻ. അവസാനം സംരക്ഷിച്ച പേജ് കാണിക്കുന്നു."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "പേജ് {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "പേജ് {0} / {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "ഇതുവരെ"
 msgid "Previous month"
 msgstr "മുൻ മാസം"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "മുൻ പേജ്"
 
@@ -5890,8 +5894,7 @@ msgstr "ഫോണ്ടുകൾ എംബെഡ് ചെയ്ത് വീണ
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 പേജ് വായിച്ചു · 5 വിഭാഗം കണ്ടെത്തി"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "വാചകമായി വായിക്കുക"
 
@@ -6346,6 +6349,7 @@ msgstr "റെസ്യൂമെകൾ"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "വീണ്ടും ശ്രമിക്കുക"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "ഒരു ജോലി സംരക്ഷിക്കുക"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "ആദ്യം ജോലി സംരക്ഷിക്കുക"
 
@@ -6919,8 +6924,7 @@ msgstr "പ്രശ്നങ്ങൾ കാണിക്കുക"
 msgid "Show on page"
 msgstr "പേജിൽ കാണിക്കുക"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "പേജ് കാണിക്കുക"
 
@@ -7984,7 +7988,7 @@ msgstr "ഈ ഭാഷയിലേക്ക് വിവർത്തനം ചെ
 msgid "Trash"
 msgstr "ട്രാഷ്"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "ട്രാഷ് · {0}"
@@ -8580,7 +8584,7 @@ msgstr "വീതിയേറിയത്"
 msgid "With"
 msgstr "ഒപ്പം"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "{0} നൊപ്പം"

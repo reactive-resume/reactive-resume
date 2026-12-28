@@ -6,7 +6,10 @@ export type SearchCommand = { id: string; label: string; href: string };
 export function matching<T>(query: string, values: readonly T[], text: (value: T) => string): T[] {
 	const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
 	if (!words.length) return [];
-	return values.filter((value) => words.every((word) => text(value).toLocaleLowerCase().includes(word)));
+	return values.filter((value) => {
+		const normalized = text(value).toLocaleLowerCase();
+		return words.every((word) => normalized.includes(word));
+	});
 }
 export function updateRecentSearches(previous: readonly string[], query: string) {
 	const value = query.trim().slice(0, 500);

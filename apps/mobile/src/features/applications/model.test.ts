@@ -5,7 +5,19 @@ jest.mock("@lingui/core", () => ({
 			(d.message ?? d.id).replace(/\{(\w+)\}/g, (_, key: string) => String(d.values?.[key] ?? "")),
 	},
 }));
-import { agendaItems, groupByStage, type ApplicationRow, rowLine, stageBeforeClose, stageDate, weekOf } from "./model";
+import {
+	addMonths,
+	isCalendarDay,
+	isoDay,
+	agendaItems,
+	groupByStage,
+	nextInterview,
+	type ApplicationRow,
+	rowLine,
+	stageBeforeClose,
+	stageDate,
+	weekOf,
+} from "./model";
 
 const now = new Date("2026-11-07T08:41:00Z");
 const zone = "Europe/Berlin";
@@ -65,6 +77,20 @@ test("rows say the one thing that matters next, groups put what needs you first 
 		["2026-11-10", "Lumen · Technical interview", "Video call · with Priya Raman"],
 		["2026-11-13", "Lumen · Offer deadline", "Reply by end of day"],
 	]);
+});
+
+test("an interview missing optional details in the local cache still appears on the agenda", () => {
+	const entry = interview("unfilled", "2026-11-10T10:00:00+01:00");
+	// Rehydration can bypass the defaults applied by the API schema.
+	Reflect.deleteProperty(entry, "participants");
+	Reflect.deleteProperty(entry, "durationMinutes");
+	Reflect.deleteProperty(entry, "location");
+	const app = row({ status: "interview", activity: [entry] });
+	expect(agendaItems([app], { now, zone, offers: new Map() })).toMatchObject([
+		{ day: "2026-11-10", title: "Lumen · Technical interview", line: "" },
+	]);
+	expect(nextInterview(app, new Date("2026-11-10T09:59:00Z"))).toBe(entry);
+	expect(nextInterview(app, new Date("2026-11-10T10:01:00Z"))).toBeUndefined();
 });
 
 test("weeks start on Monday and Reopen returns to the stage before Closed", () => {
@@ -189,4 +215,15 @@ test("a sent job whose applied entry was deleted does not show the recomputed ap
 		activity: [stage("saved", "2026-11-20T09:00:00Z"), stage("closed", "2026-12-01T09:00:00Z")],
 	});
 	expect(stageDate(closedWithSentVersion, "applied")).toBeNull();
+});
+
+test("calendar links reject impossible dates, and month arrows advance by calendar months", () => {
+	expect(isCalendarDay("2026-02-29")).toBe(false);
+	expect(isCalendarDay("2026-19-45")).toBe(false);
+	expect(isCalendarDay("2028-02-29")).toBe(true);
+	expect(addMonths("2026-11-01", 1)).toBe("2026-12-01");
+	expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+	expect(addMonths("2026-03-31", -1)).toBe("2026-02-28");
+	expect(addMonths("2026-01-05", -1)).toBe("2025-12-05");
+	expect(isoDay(new Date("2026-12-31T20:30:00Z"), "Asia/Kolkata")).toBe("2027-01-01");
 });

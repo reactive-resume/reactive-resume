@@ -1,5 +1,6 @@
 let mockScope = "account";
 const mockQueuedWrite = jest.fn();
+const mockBatch = jest.fn();
 const mockWrite = jest.fn(async (..._args: unknown[]) => undefined);
 const mockInvalidate = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock("./provider", () => ({
@@ -7,7 +8,11 @@ jest.mock("./provider", () => ({
 		backend: { kind: "real", write: (...args: unknown[]) => mockWrite(...args) },
 		scope: "account",
 	}),
-	useDataActions: () => ({ write: (...args: unknown[]) => mockQueuedWrite(...args), flush: jest.fn() }),
+	useDataActions: () => ({
+		write: (...args: unknown[]) => mockQueuedWrite(...args),
+		writeMany: mockBatch,
+		flush: jest.fn(),
+	}),
 }));
 jest.mock("@tanstack/react-query", () => ({
 	useQueryClient: () => ({ invalidateQueries: (...args: unknown[]) => mockInvalidate(...args) }),
@@ -52,4 +57,15 @@ test("letter metadata writes stay in the letter group for S8 pending counts", ()
 		id: "letter",
 		tags: ["Design"],
 	});
+});
+
+test("tagging a mixed selection submits one ordered batch with separate pending groups", async () => {
+	const letter = { type: "letter" as const, id: "l", tags: ["Design"] };
+	const resume = { type: "resume" as const, id: "r", tags: ["Design"] };
+	await useDocumentActions().batchTags([letter, resume]);
+	expect(mockBatch).toHaveBeenCalledTimes(1);
+	expect(mockBatch).toHaveBeenCalledWith("documents.setTags", [
+		{ kind: "letters", input: letter },
+		{ kind: "documents", input: resume },
+	]);
 });

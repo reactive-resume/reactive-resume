@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} یادداشت"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {صفحه #} other {صفحات #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "ورود فایل لغو شد. فایل شما حفظ شده است."
 msgid "Import from CSV"
 msgstr "وارد کردن از CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "وارد کردن یا ایجاد رزومه"
 
@@ -4807,7 +4810,7 @@ msgstr "بعدی · {0}، {1}"
 msgid "Next month"
 msgstr "ماه آینده"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "صفحه بعدی"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "آفلاین. ویرایش‌ها در این دستگاه ذخیره می‌شوند و با اتصال مجدد همگام‌سازی می‌شوند."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "آفلاین. آخرین صفحه ذخیره‌شده نمایش داده می‌شود."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "صفحه {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "صفحه {0} از {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "تاکنون"
 msgid "Previous month"
 msgstr "ماه قبل"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "صفحه قبلی"
 
@@ -5890,8 +5894,7 @@ msgstr "با فونت‌های جاسازی‌شده دوباره خروجی ب�
 msgid "Read 2 pages · found 5 sections"
 msgstr "۲ صفحه خوانده شد · ۵ بخش پیدا شد"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "خواندن به‌صورت متن"
 
@@ -6346,6 +6349,7 @@ msgstr "رزومه‌ها"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "دوباره امتحان کنید"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "یک شغل را ذخیره کنید"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "ابتدا شغلی ذخیره کنید"
 
@@ -6919,8 +6924,7 @@ msgstr "نمایش مشکلات"
 msgid "Show on page"
 msgstr "نمایش در صفحه"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "نمایش صفحه"
 
@@ -7984,7 +7988,7 @@ msgstr "ترجمه به…"
 msgid "Trash"
 msgstr "سطل زباله"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "سطل زباله · {0}"
@@ -8580,7 +8584,7 @@ msgstr "پهن‌تر"
 msgid "With"
 msgstr "با"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "با {0}"

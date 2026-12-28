@@ -5,7 +5,7 @@
 // and onCommit runs (the list then folds it with `foldOut`); `slides: false` (D6) settles back and runs onCommit
 // (it opens its dialog). Release before 40% settles back with `release()`. Every action is also an accessibility
 // action, and the same actions live in the row's ··· and long-press sheet.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { I18nManager, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -33,6 +33,8 @@ export type SwipeAction = {
 };
 
 export type SwipeRowProps = {
+	/** A recycled cell can receive a different row without unmounting. Also change this to reset a failed swipe. */
+	rowId?: string;
 	/** Revealed when the row moves toward the start. */
 	start?: SwipeAction;
 	/** Revealed when the row moves toward the end. */
@@ -55,9 +57,9 @@ const fills: Record<SwipeAction["tone"], { bg: ColorToken; on: ColorToken; idle:
 	accent: { bg: "accent", on: "onAccent", idle: "accentText" },
 };
 
-export function SwipeRow({ start, end, children }: SwipeRowProps) {
+export function SwipeRow({ start, end, children, rowId }: SwipeRowProps) {
 	const { colors } = useTheme();
-	const [width, setWidth] = useState(0);
+	const width = useSharedValue(0);
 	const tx = useSharedValue(0); // physical px, + = right
 	const armed = useSharedValue(0); // 0 | 1, for the action's look
 	const rtl = I18nManager.isRTL;
@@ -81,7 +83,7 @@ export function SwipeRow({ start, end, children }: SwipeRowProps) {
 			const towardStart = x * startSign > 0;
 			if ((towardStart && !canStart) || (!towardStart && !canEnd)) x = 0;
 			tx.set(x);
-			const next = swipeArm(armed.value === 1, x, width);
+			const next = swipeArm(armed.value === 1, x, width.value);
 			armed.set(next.armed ? 1 : 0);
 			if (next.buzz) hapticOnUI("light");
 		})
@@ -92,21 +94,26 @@ export function SwipeRow({ start, end, children }: SwipeRowProps) {
 				const slides = which === "start" ? startSlides : endSlides;
 				if (slides) {
 					tx.set(
-						withTiming(Math.sign(x) * width, enter(motion.d2), (done) => {
+						withTiming(Math.sign(x) * width.value, enter(motion.d2), (done) => {
 							if (done) runOnJS(commit)(which);
 						}),
 					);
 				} else {
 					armed.set(0);
-					tx.set(withTiming(0, release(x, width)));
+					tx.set(withTiming(0, release(x, width.value)));
 					runOnJS(commit)(which);
 				}
 				return;
 			}
-			tx.set(withTiming(0, release(x, width)));
+			tx.set(withTiming(0, release(x, width.value)));
 		});
 
 	const [side, setSide] = useState<"start" | "end" | null>(null);
+	useLayoutEffect(() => {
+		if (rowId === undefined) return;
+		tx.set(0);
+		armed.set(0);
+	}, [rowId, tx, armed]);
 	useAnimatedReaction(
 		() => (tx.value === 0 ? null : tx.value * startSign > 0 ? "start" : "end"),
 		(now, before) => {
@@ -119,7 +126,7 @@ export function SwipeRow({ start, end, children }: SwipeRowProps) {
 	const actions = [start, end].filter((a): a is SwipeAction => !!a);
 	return (
 		<View
-			onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+			onLayout={(e) => width.set(e.nativeEvent.layout.width)}
 			accessibilityActions={actions.map((a) => ({ name: a.key, label: a.label }))}
 			onAccessibilityAction={(e) => {
 				const a = actions.find((x) => x.key === e.nativeEvent.actionName);

@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} הערות"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {עמוד #} other {דפי #}}"
 
@@ -3752,7 +3753,9 @@ msgstr "הייבוא בוטל. הקובץ שלך נשמר."
 msgid "Import from CSV"
 msgstr "ייבוא מ-CSV"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "ייבא או צור קורות חיים"
 
@@ -4807,7 +4810,7 @@ msgstr "הבא · {0}, {1}"
 msgid "Next month"
 msgstr "בחודש הבא"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "העמוד הבא"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "לא מקוון. העריכות נשמרות במכשיר הזה ומסתנכרנות כשאתה מתחבר מחדש."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "ללא רשת. מוצג העמוד האחרון שנשמר."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "עמוד {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "עמוד {0} של {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "עד היום"
 msgid "Previous month"
 msgstr "החודש הקודם"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "העמוד הקודם"
 
@@ -5890,8 +5894,7 @@ msgstr "ייצא מחדש עם גופנים מוטבעים, ולאחר מכן פ
 msgid "Read 2 pages · found 5 sections"
 msgstr "נקראו 2 עמודים · נמצאו 5 סעיפים"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "קריאה כטקסט"
 
@@ -6346,6 +6349,7 @@ msgstr "מסמכי קורות חיים"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "נסה שוב"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "שמור עבודה"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "יש לשמור משרה תחילה"
 
@@ -6919,8 +6924,7 @@ msgstr "הצגת בעיות"
 msgid "Show on page"
 msgstr "הצג בעמוד"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "הצגת עמוד"
 
@@ -7984,7 +7988,7 @@ msgstr "תרגום לשפה…"
 msgid "Trash"
 msgstr "אשפה"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "אשפה · {0}"
@@ -8580,7 +8584,7 @@ msgstr "רחב יותר"
 msgid "With"
 msgstr "עם"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "עם {0}"

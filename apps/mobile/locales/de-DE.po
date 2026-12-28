@@ -490,6 +490,7 @@ msgid "{notes} notes"
 msgstr "{notes} Notizen"
 
 #: src/features/builder/overview/OverviewScreen.tsx
+#: src/features/builder/share/share-screen.tsx
 msgid "{pageCount, plural, one {# page} other {# pages}}"
 msgstr "{pageCount, plural, one {Seite #} other {# Seiten}}"
 
@@ -3752,7 +3753,9 @@ msgstr "Import abgebrochen. Die Datei bleibt erhalten."
 msgid "Import from CSV"
 msgstr "Aus CSV importieren"
 
+#: src/features/applications/detail-sheets.tsx
 #: src/features/documents/library.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Import or create a resume"
 msgstr "Importieren oder erstellen Sie einen Lebenslauf"
 
@@ -4807,7 +4810,7 @@ msgstr "Als Nächstes · {0}, {1}"
 msgid "Next month"
 msgstr "Nächsten Monat"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Next page"
 msgstr "Nächste Seite"
 
@@ -5245,6 +5248,7 @@ msgid "Offline. Edits are saved on this device and sync when you reconnect."
 msgstr "Offline. Änderungen werden auf diesem Gerät gespeichert und synchronisiert, wenn Sie die Verbindung wiederherstellen."
 
 #: src/features/builder/preview/preview-screen.tsx
+#: src/features/public/resume.tsx
 msgid "Offline. Showing the last saved page."
 msgstr "Offline. Zuletzt gespeicherte Seite wird angezeigt."
 
@@ -5438,8 +5442,8 @@ msgid "Page {0}"
 msgstr "Seite {0}"
 
 #. placeholder {0}: index + 1
-#. placeholder {1}: shown.data?.pageCount ?? 1
-#: src/features/builder/preview/preview-screen.tsx
+#. placeholder {1}: count ?? 1
+#: src/features/documents/page-reader.tsx
 msgid "Page {0} of {1}"
 msgstr "Seite {0} von {1}"
 
@@ -5735,7 +5739,7 @@ msgstr "Heute"
 msgid "Previous month"
 msgstr "Vorheriger Monat"
 
-#: src/features/builder/preview/preview-screen.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
@@ -5890,8 +5894,7 @@ msgstr "Exportieren Sie erneut mit eingebetteten Schriftarten, öffnen Sie dann 
 msgid "Read 2 pages · found 5 sections"
 msgstr "2 Seiten gelesen · 5 Abschnitte gefunden"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Read as text"
 msgstr "Als Text lesen"
 
@@ -6346,6 +6349,7 @@ msgstr "Lebensläufe"
 #: src/features/documents/trash.tsx
 #: src/features/settings/ProviderScreen.tsx
 #: src/features/today/screen.tsx
+#: src/ui/BottomSheet.tsx
 msgid "Retry"
 msgstr "Wiederholen"
 
@@ -6499,6 +6503,7 @@ msgid "Save a job"
 msgstr "Speichern Sie einen Job"
 
 #: src/features/documents/new.tsx
+#: src/features/letters/letter-screen.tsx
 msgid "Save a job first"
 msgstr "Zuerst eine Stelle speichern"
 
@@ -6919,8 +6924,7 @@ msgstr "Probleme anzeigen"
 msgid "Show on page"
 msgstr "Auf Seite anzeigen"
 
-#: src/features/builder/preview/preview-screen.tsx
-#: src/features/public/resume.tsx
+#: src/features/documents/page-reader.tsx
 msgid "Show page"
 msgstr "Seite anzeigen"
 
@@ -7984,7 +7988,7 @@ msgstr "Übersetzen in…"
 msgid "Trash"
 msgstr "Papierkorb"
 
-#. placeholder {0}: trash.documents.data?.length ?? 0
+#. placeholder {0}: trash.data?.length ?? 0
 #: src/features/documents/library.tsx
 msgid "Trash · {0}"
 msgstr "Papierkorb · {0}"
@@ -8580,7 +8584,7 @@ msgstr "Breiter"
 msgid "With"
 msgstr "Mit"
 
-#. placeholder {0}: people[0]
+#. placeholder {0}: first.name
 #: src/features/applications/model.ts
 msgid "with {0}"
 msgstr "mit {0}"

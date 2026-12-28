@@ -1,12 +1,12 @@
+import type { PageRenderResult } from "@/render/page-renderer";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
 import { View } from "react-native";
 import { documentHref, type Document } from "./model";
 import { getAccountScope } from "@/auth/session";
 import { archive, moveToTrash, restore, unarchive, useAccount, useDataBackend } from "@/data";
-import { pageRenderer, type PageRenderResult } from "@/render/page-renderer";
+import { STORYBOARD } from "@/dev/storyboard/harness";
 import { AvatarButton, Button, HeroSource, DocThumb, Page, prepareHero, showToast, haptic, Skeleton, Text } from "@/ui";
 
 export function AccountAvatar() {
@@ -22,16 +22,6 @@ export function AccountAvatar() {
 
 type DocumentThumbnailProps = { document: Document };
 export function DocumentThumbnail({ document }: DocumentThumbnailProps) {
-	const cache = useQueryClient();
-	const { scope } = useDataBackend();
-	const revision = document.updatedAt.toISOString();
-	useEffect(() => {
-		if (document.type !== "resume") return;
-		void cache.prefetchQuery({
-			queryKey: [scope, "documentHero", document.id, revision],
-			queryFn: () => pageRenderer.render({ kind: "resume", id: document.id, revision, fixture: "page-resume-B1" }),
-		});
-	}, [cache, scope, document.id, document.type, revision]);
 	return (
 		<HeroSource id={`page-${document.id}`}>
 			<DocThumb letter={document.type === "letter"} />
@@ -45,17 +35,22 @@ export function useOpenDocument() {
 	const { scope } = useDataBackend();
 	return async (document: Document) => {
 		if (getAccountScope() !== scope) return;
-		const render = cache.getQueryData<PageRenderResult>([
-			scope,
-			"documentHero",
-			document.id,
-			document.updatedAt.toISOString(),
-		]);
-		const page = render?.pages[0];
-		if (document.type === "resume" && page && !render?.stale)
-			await prepareHero(`page-${document.id}`, ({ width, height }) => (
-				<Page source={{ uri: page.uri }} width={width} height={height} shadow={false} />
-			));
+		// A list row shows a glyph. Reuse a warm page for the transition, but never fetch or print a resume on mount.
+		if (document.type === "resume") {
+			const cached = cache.getQueriesData<PageRenderResult>({
+				queryKey: [scope, "document-page", "resume", document.id, document.updatedAt.toISOString()],
+			});
+			const page = cached.find(([, result]) => result?.pages[0]?.index === 0 && !result.stale)?.[1]?.pages[0];
+			const source = STORYBOARD
+				? require("../../../assets/fixtures/page-resume-B1.png")
+				: page
+					? { uri: page.uri }
+					: undefined;
+			if (source)
+				await prepareHero(`page-${document.id}`, ({ width, height }) => (
+					<Page source={source} width={width} height={height} shadow={false} />
+				));
+		}
 		if (getAccountScope() !== scope) return;
 		router.push(documentHref(document));
 	};
@@ -64,14 +59,14 @@ export function useOpenDocument() {
 export function useTrashDocument() {
 	const cache = useQueryClient();
 	const { scope } = useDataBackend();
-	return async (document: Document, swipe = false): Promise<boolean> => {
+	return async (document: Document, swipe = false, refresh = true): Promise<boolean> => {
 		if (!scope || getAccountScope() !== scope) return false;
 		const ref = { type: document.type, id: document.id };
 		try {
 			await moveToTrash(ref);
 			if (getAccountScope() !== scope) return false;
 			if (!swipe) haptic("light");
-			await cache.invalidateQueries();
+			if (refresh) await cache.invalidateQueries();
 			showToast({
 				message: t`“${document.name}” moved to Trash`,
 				action: {
@@ -98,14 +93,14 @@ export function useTrashDocument() {
 export function useArchiveDocument() {
 	const cache = useQueryClient();
 	const { scope } = useDataBackend();
-	return async (document: Document, swipe = false): Promise<boolean> => {
+	return async (document: Document, swipe = false, refresh = true): Promise<boolean> => {
 		if (!scope || getAccountScope() !== scope) return false;
 		const ref = { type: document.type, id: document.id };
 		try {
 			const { archived } = await archive(ref);
 			if (getAccountScope() !== scope) return false;
 			if (!swipe) haptic("light");
-			await cache.invalidateQueries();
+			if (refresh) await cache.invalidateQueries();
 			if (getAccountScope() !== scope) return false;
 			// Already archived elsewhere: nothing of ours to undo.
 			if (!archived) {

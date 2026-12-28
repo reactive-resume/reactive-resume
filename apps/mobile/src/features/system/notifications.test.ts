@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import Storage from "expo-sqlite/kv-store";
+import { Platform } from "react-native";
 import { notificationActions, notificationCommand, notificationTarget, type Notice } from "./content";
 import { syncTodayNotifications } from "./notifications";
 
@@ -22,7 +23,10 @@ jest.mock("expo-sqlite/kv-store", () => {
 	};
 });
 jest.mock("expo-notifications", () => ({
+	AndroidImportance: { DEFAULT: 5 },
+	setNotificationChannelAsync: jest.fn(async () => {}),
 	getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+	getAllScheduledNotificationsAsync: jest.fn(async () => []),
 	scheduleNotificationAsync: jest.fn(async () => "scheduled"),
 	cancelScheduledNotificationAsync: jest.fn(async () => {}),
 	dismissNotificationAsync: jest.fn(async () => {}),
@@ -50,6 +54,33 @@ beforeEach(() => {
 		.mocked(Notifications.getPermissionsAsync)
 		.mockResolvedValue({ granted: true } as Notifications.NotificationPermissionsStatus);
 });
+it("skips native work on empty history and only cancels pending reminders for this account", async () => {
+	await syncTodayNotifications("a", [], {}, () => true);
+	expect(Notifications.getPermissionsAsync).not.toHaveBeenCalled();
+	const rows = Array.from({ length: 160 }, (_, index) => ({ ...notice, id: String(index), readAt: new Date(0) }));
+	jest
+		.mocked(Notifications.getAllScheduledNotificationsAsync)
+		.mockResolvedValueOnce(
+			["rr-today:hash-a:8", "rr-today:hash-b:8", "rr-today:hash-a:999", "another-channel"].map(
+				(identifier) => ({ identifier }) as Notifications.NotificationRequest,
+			),
+		);
+	await syncTodayNotifications("a", rows, { interviews: true }, () => true);
+	expect(Notifications.getAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+	expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+	expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith("rr-today:hash-a:8");
+	expect(Notifications.setNotificationCategoryAsync).not.toHaveBeenCalled();
+	expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+});
+it("stops processing the schedule if the account changes during the native lookup", async () => {
+	let current = true;
+	jest.mocked(Notifications.getAllScheduledNotificationsAsync).mockImplementationOnce(async () => {
+		current = false;
+		return [{ identifier: "rr-today:hash-a:notice" } as Notifications.NotificationRequest];
+	});
+	await syncTodayNotifications("a", [notice, { ...notice, id: "next" }], {}, () => current);
+	expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+});
 it("does not send when permission or category is off", async () => {
 	await syncTodayNotifications("scope", [notice], {}, () => true);
 	expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
@@ -65,6 +96,15 @@ it("serializes refreshes and persists deduplication per account", async () => {
 		syncTodayNotifications("a", [notice], { interviews: true }, () => true),
 	]);
 	expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+	if (Platform.OS === "android") {
+		expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith("interviews", {
+			name: expect.any(String),
+			importance: Notifications.AndroidImportance.DEFAULT,
+		});
+	} else expect(Notifications.setNotificationChannelAsync).not.toHaveBeenCalled();
+	expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+		expect.objectContaining({ trigger: Platform.OS === "android" ? { channelId: "interviews" } : null }),
+	);
 	await syncTodayNotifications("b", [notice], { interviews: true }, () => true);
 	expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
 });

@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createEntry } from "@reactive-resume/resume/entries";
-import { dateFormatOf, formatYearMonth, readLegacyDates, syncResumeDates } from "@reactive-resume/schema/resume/dates";
+import { dateFormatOf, formatYearMonth, readLegacyDates } from "@reactive-resume/schema/resume/dates";
 import { stripHtml } from "@reactive-resume/utils/string";
 import { BuilderScreen, editResume, useBuilderParams, useLocked, useResumeData, useSaveWord } from "../shared/document";
 import { createEntryWith, deleteEntry } from "../shared/entries";
@@ -134,7 +134,6 @@ export function EntryScreen({ isNew = false }: { isNew?: boolean }) {
 			(d) => {
 				const target = getEntries(d, section).find((e) => e.id === entryId) as Values | undefined;
 				if (target) apply(target, d as ResumeData);
-				if (field === "dates") syncResumeDates(d as ResumeData);
 			},
 			{ coalesceKey: visit.key(`${entryId}.${field}`), sameStep: true },
 		);

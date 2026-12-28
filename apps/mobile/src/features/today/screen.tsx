@@ -1,3 +1,4 @@
+import type { ListSection, SectionedListRef } from "@/ui/SectionedList";
 import { t } from "@lingui/core/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -22,6 +23,7 @@ import {
 	useToday,
 	useTravelNotice,
 } from "@/data";
+import { dateFormatter } from "@/data/clock";
 import { STORYBOARD } from "@/dev/storyboard/harness";
 import {
 	Button,
@@ -66,12 +68,22 @@ function FirstRunPart({ index, children }: FirstRunPartProps) {
 	return <Animated.View style={style}>{children}</Animated.View>;
 }
 
+type Today = ReturnType<typeof useToday>;
+type Notice = Today["model"]["notifications"][number];
+type FeedRow =
+	| { kind: "need"; value: Today["model"]["needsYou"][number] }
+	| { kind: "interview"; value: Today["model"]["comingUp"][number] }
+	| { kind: "notice" | "done"; value: Notice }
+	| { kind: "role"; value: Today["model"]["newRoles"][number] };
+
+const feedKey = ({ kind, value }: FeedRow) =>
+	`${kind}:${kind === "need" || kind === "interview" ? value.application.id : value.id}`;
+
 export function TodayScreen() {
 	const today = useToday();
 	const actions = usePlatformActions();
 	const { selectOpportunity } = useApplicationActions();
-	const scroll = useRef<Animated.ScrollView>(null);
-	const rolesTop = useRef(0);
+	const list = useRef<SectionedListRef<FeedRow>>(null);
 	const { top } = useSafeAreaInsets();
 	const { reduced } = useMotionPolicy();
 	const [roleReview, setRoleReview] = useState<{ query: string | null }>();
@@ -102,18 +114,21 @@ export function TodayScreen() {
 			showToast({ message: t`Couldn't save the timezone. Try again.` });
 		}
 	};
-	const applications = (today.applications.data ?? []).map((app) =>
-		fake && app.id === "fieldnote" ? { ...app, appliedAt: new Date("2026-10-28T08:00:00Z") } : app,
-	);
-	// Swiping a Needs-you row hides its step on this device (completeStep); the revision re-reads that local state.
-	const [, setStepRevision] = useState(0);
-	const steps = todaySteps(applications, today.offers.data ?? [], today.now, today.timeZone).filter(
-		(item) => !isStepComplete({ applicationId: item.application.id, kind: item.step.kind }),
-	);
+	const applications = today.applications.data ?? [];
+	// Only the storyboard substitutes dates and a pinned hero. Real accounts already have their ranked model.
+	const steps = fake
+		? todaySteps(
+				applications.map((app) =>
+					app.id === "fieldnote" ? { ...app, appliedAt: new Date("2026-10-28T08:00:00Z") } : app,
+				),
+				today.offers.data ?? [],
+				today.now,
+				today.timeZone,
+			).filter((item) => !isStepComplete({ applicationId: item.application.id, kind: item.step.kind }))
+		: [];
 	const completeNextStep = (applicationId: string, kind: string) => {
 		try {
 			const handle = completeStep({ applicationId, kind });
-			setStepRevision((n) => n + 1);
 			showToast({
 				message: t`Marked done`,
 				action: {
@@ -121,7 +136,6 @@ export function TodayScreen() {
 					onPress: () => {
 						try {
 							undoStep(handle);
-							setStepRevision((n) => n + 1);
 						} catch {
 							setFailure(true);
 						}
@@ -154,9 +168,9 @@ export function TodayScreen() {
 			: today.model.needsYou;
 	const upcoming = upToDate ? [] : fake ? steps.filter((item) => item.step.kind === "interview") : today.model.comingUp;
 	const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
-		date.toLocaleDateString("en-GB", { ...options, timeZone: today.timeZone });
+		dateFormatter("en-GB", { ...options, timeZone: today.timeZone }).format(date);
 	const time = (date: Date) =>
-		date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: today.timeZone });
+		dateFormatter("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: today.timeZone }).format(date);
 	const refresh = () => {
 		void today.applications.refetch();
 		void today.notifications.refetch();
@@ -179,9 +193,12 @@ export function TodayScreen() {
 		setSelectingRoles(false);
 		setRoleReview({ query });
 	};
+
 	useEffect(() => {
-		if (!roleReview) return;
-		scroll.current?.scrollTo({ y: Math.max(0, rolesTop.current - top - layout.topBar), animated: !reduced });
+		if (!roleReview || !list.current) return;
+		// The heading may be hundreds of rows away and have no mounted view to measure.
+		const index = list.current.props.data?.findIndex((cell) => "heading" in cell && cell.key === "roles") ?? -1;
+		if (index >= 0) void list.current.scrollToIndex({ index, animated: !reduced, viewOffset: -top - layout.topBar });
 	}, [roleReview, top, reduced]);
 	const track = async (id: string) => {
 		if (tracking) return;
@@ -212,10 +229,285 @@ export function TodayScreen() {
 			setFailure(true);
 		}
 	};
+
+	const ready = !today.applications.isPending && !documents.isPending && !firstRun;
+	const sections: ListSection<FeedRow>[] = [];
+	if (ready) {
+		if (needs.length || notifications.length)
+			sections.push({
+				key: "needs",
+				heading: <SectionHeading title={t`Needs you`} />,
+				items: [
+					...needs.map((value) => ({ kind: "need" as const, value })),
+					...notifications.map((value) => ({ kind: "notice" as const, value })),
+				],
+			});
+		if (upcoming.length)
+			sections.push({
+				key: "upcoming",
+				heading: (
+					<SectionHeading
+						title={t`Coming up`}
+						action={t`Calendar`}
+						onAction={() => router.push("/applications?view=calendar")}
+					/>
+				),
+				items: upcoming.map((value) => ({ kind: "interview", value })),
+			});
+		sections.push({
+			key: "roles",
+			heading: (
+				<View>
+					<SectionHeading
+						title={roleQuery === null ? t`New roles` : t`Matching roles`}
+						count={fake && roles.length && roleQuery === null ? t`4 today` : String(roles.length)}
+						action={selectingRoles ? t`Done` : roles.length ? t`Select` : undefined}
+						onAction={() => {
+							setSelectedRoles([]);
+							setSelectingRoles(!selectingRoles);
+						}}
+					/>
+					{roleQuery !== null && (
+						<View
+							style={{
+								paddingHorizontal: layout.screenMargin,
+								flexDirection: "row",
+								alignItems: "center",
+								gap: 12,
+							}}
+						>
+							<View style={{ flex: 1 }}>
+								<Text variant="ui" color="ink2">
+									{roleQuery}
+								</Text>
+							</View>
+							<TextLink label={t`See all`} onPress={() => reviewRoles(null)} />
+						</View>
+					)}
+					{today.opportunities.isError ? (
+						<CollectionState
+							message={t`Couldn't load Today. Try again.`}
+							action={t`Retry`}
+							onPress={() => void today.opportunities.refetch()}
+						/>
+					) : roles.length ? null : roleQuery !== null ? (
+						<CollectionState message={t`No matching roles left to review.`} />
+					) : (
+						<CollectionState
+							message={
+								discovery?.enabled
+									? t`No new roles today. Next run tomorrow, 07:00.`
+									: discovery
+										? t`Discovery is paused.`
+										: t`Discovery is off.`
+							}
+							action={discovery?.enabled ? undefined : discovery ? t`Resume` : t`Turn on`}
+							onPress={() =>
+								router.push(discovery ? `/career/schedules/${discovery.id}` : "/career/knowledge/preferences")
+							}
+						/>
+					)}
+				</View>
+			),
+			items: today.opportunities.isError ? [] : roles.map((value) => ({ kind: "role", value })),
+		});
+		sections.push({
+			key: "recent",
+			heading: (
+				<>
+					{selectingRoles && selectedRoles.length ? (
+						<View style={{ padding: 24 }}>
+							<Button
+								label={t`Not for me`}
+								onPress={() => {
+									void (async () => {
+										try {
+											await actions.writeMany(
+												"career.dismissOpportunity",
+												selectedRoles.map((id) => ({ kind: "stories-and-facts", input: { id } })),
+											);
+											setSelectedRoles([]);
+										} catch {
+											setFailure(true);
+										}
+									})();
+								}}
+							/>
+						</View>
+					) : null}
+					<SectionHeading title={t`Pick up where you left off`} />
+					{documents.data?.slice(0, 3).map((doc, index) => (
+						<ListRow
+							wrapTitle
+							wrapSecondary
+							key={doc.id}
+							title={doc.name}
+							leading={<DocThumb letter={doc.type === "letter"} />}
+							trailing="caret"
+							last={index === 2}
+							onPress={() => {
+								void openDocument(doc);
+							}}
+						/>
+					))}
+				</>
+			),
+			items: [],
+		});
+	}
+	const completed = today.notifications.data?.filter(
+		(notice) => today.completion.data?.[notice.id] && today.completion.data[notice.id] !== "undone",
+	);
+	if (completed?.length)
+		sections.push({ key: "completed", items: completed.map((value) => ({ kind: "done", value })) });
+
+	function renderRow(row: FeedRow, last: boolean) {
+		switch (row.kind) {
+			case "need": {
+				const { application, step } = row.value;
+				return (
+					<SwipeRow
+						rowId={feedKey(row)}
+						start={{
+							key: "done",
+							label: t`Done`,
+							icon: "check",
+							tone: "accent",
+							onCommit: () => completeNextStep(application.id, step.kind),
+						}}
+					>
+						<ListRow
+							wrapTitle
+							wrapSecondary
+							title={
+								step.kind === "offer" ? t`Reply to ${application.company}` : t`Follow up with ${application.company}`
+							}
+							secondary={
+								step.kind === "offer"
+									? step.respondBy
+										? t`Offer · by ${format(step.respondBy, { weekday: "long", day: "numeric", month: "short" }).replace(",", "")}`
+										: t`Compare it with your other offers`
+									: fake && application.id === "fieldnote"
+										? t`Applied 28 Oct · a short note is fine now`
+										: t`A short follow-up is usually fine now`
+							}
+							leading={<StageDot stage={application.status} />}
+							trailing="caret"
+							last={last}
+							onPress={() =>
+								router.push(step.kind === "offer" ? "/career/offers" : `/applications/${application.id}/messages`)
+							}
+							testID={`today-needs-${application.id}`}
+						/>
+					</SwipeRow>
+				);
+			}
+			case "notice": {
+				const notice = row.value;
+				const query = notice.notice.type === "opportunities" ? notice.notice.query : null;
+				const matching = query !== null && !today.opportunities.isError && queries.has(query);
+				const open =
+					query !== null
+						? matching
+							? () => reviewRoles(query)
+							: undefined
+						: () =>
+								router.push(
+									notice.applicationId
+										? `/applications/${notice.applicationId}/${notice.notice.type === "briefing" ? "prepare" : "messages"}`
+										: "/career",
+								);
+				return (
+					<SwipeRow
+						rowId={feedKey(row)}
+						start={{
+							key: "done",
+							label: t`Done`,
+							icon: "check",
+							tone: "accent",
+							onCommit: () => void complete(notice.id),
+						}}
+					>
+						<ListRow
+							wrapTitle
+							wrapSecondary
+							title={notice.title}
+							secondary={notice.body}
+							trailing={open ? "caret" : undefined}
+							last={last}
+							onPress={open}
+							accessibilityHint={matching ? t`See matching roles` : undefined}
+						>
+							{matching && <Text variant="linkSmall" color="accentText">{t`See matching roles`}</Text>}
+						</ListRow>
+					</SwipeRow>
+				);
+			}
+			case "interview": {
+				const { application, step } = row.value;
+				if (step.kind !== "interview") return <></>;
+				return (
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={application.company}
+						secondary={`${step.interview.kind === "screening" ? t`Screening call` : t`Technical interview`} · ${time(step.at)}`}
+						leading={<RowDate day={format(step.at, { weekday: "short" })} date={format(step.at, { day: "numeric" })} />}
+						trailing="caret"
+						last={last}
+						onPress={() => router.push(`/applications/${application.id}`)}
+					/>
+				);
+			}
+			case "role": {
+				const role = row.value;
+				return (
+					<ListRow
+						wrapTitle
+						wrapSecondary
+						title={role.role}
+						secondary={[role.company, role.location, role.snippet].filter(Boolean).join(" · ")}
+						leading={
+							selectingRoles ? (
+								<Checkbox value={selectedRoles.includes(role.id)} interactive={false} />
+							) : (
+								<Monogram letters={monogram(role.company)} />
+							)
+						}
+						trailing="caret"
+						onPress={() =>
+							selectingRoles
+								? setSelectedRoles((ids) =>
+										ids.includes(role.id) ? ids.filter((id) => id !== role.id) : [...ids, role.id],
+									)
+								: setRoleId(role.id)
+						}
+						onLongPress={() => {
+							setSelectingRoles(true);
+							setSelectedRoles([role.id]);
+						}}
+						testID={`today-role-${role.id}`}
+						last
+					/>
+				);
+			}
+			case "done": {
+				const notice = row.value;
+				return (
+					<ListRow
+						title={notice.title}
+						secondary={t`Done`}
+						trailing={<TextLink label={t`Undo`} onPress={() => undo(notice.id)} />}
+					/>
+				);
+			}
+		}
+	}
 	return (
 		<>
 			<TabScreen
-				scrollRef={scroll}
+				listRef={list}
+				list={{ sections, keyOf: feedKey, typeOf: (row) => row.kind, renderRow }}
 				title={t`Today`}
 				subtitle={
 					firstRun
@@ -374,252 +666,8 @@ export function TodayScreen() {
 								message={t`You're up to date. New roles, reminders and finished briefings appear here.`}
 							/>
 						)}
-						{needs.length || notifications.length ? (
-							<>
-								<SectionHeading title={t`Needs you`} />
-								{needs.map(({ application, step }, index) => (
-									<SwipeRow
-										key={application.id}
-										start={{
-											key: "done",
-											label: t`Done`,
-											icon: "check",
-											tone: "accent",
-											onCommit: () => completeNextStep(application.id, step.kind),
-										}}
-									>
-										<ListRow
-											wrapTitle
-											wrapSecondary
-											key={application.id}
-											title={
-												step.kind === "offer"
-													? t`Reply to ${application.company}`
-													: t`Follow up with ${application.company}`
-											}
-											secondary={
-												step.kind === "offer"
-													? step.respondBy
-														? t`Offer · by ${format(step.respondBy, { weekday: "long", day: "numeric", month: "short" }).replace(",", "")}`
-														: t`Compare it with your other offers`
-													: fake && application.id === "fieldnote"
-														? t`Applied 28 Oct · a short note is fine now`
-														: t`A short follow-up is usually fine now`
-											}
-											leading={<StageDot stage={application.status} />}
-											trailing="caret"
-											last={index === needs.length - 1 && !notifications.length}
-											onPress={() =>
-												router.push(
-													step.kind === "offer" ? "/career/offers" : `/applications/${application.id}/messages`,
-												)
-											}
-											testID={`today-needs-${application.id}`}
-										/>
-									</SwipeRow>
-								))}
-								{notifications.map((notice, index) => {
-									const query = notice.notice.type === "opportunities" ? notice.notice.query : null;
-									const matching = query !== null && !today.opportunities.isError && queries.has(query);
-									const open =
-										query !== null
-											? matching
-												? () => reviewRoles(query)
-												: undefined
-											: () =>
-													router.push(
-														notice.applicationId
-															? `/applications/${notice.applicationId}/${notice.notice.type === "briefing" ? "prepare" : "messages"}`
-															: "/career",
-													);
-									return (
-										<SwipeRow
-											key={notice.id}
-											start={{
-												key: "done",
-												label: t`Done`,
-												icon: "check",
-												tone: "accent",
-												onCommit: () => void complete(notice.id),
-											}}
-										>
-											<ListRow
-												wrapTitle
-												wrapSecondary
-												title={notice.title}
-												secondary={notice.body}
-												trailing={open ? "caret" : undefined}
-												last={index === notifications.length - 1}
-												onPress={open}
-												accessibilityHint={matching ? t`See matching roles` : undefined}
-											>
-												{matching && <Text variant="linkSmall" color="accentText">{t`See matching roles`}</Text>}
-											</ListRow>
-										</SwipeRow>
-									);
-								})}
-							</>
-						) : null}
-						{upcoming.length ? (
-							<>
-								<SectionHeading
-									title={t`Coming up`}
-									action={t`Calendar`}
-									onAction={() => router.push("/applications?view=calendar")}
-								/>
-								{upcoming.map(({ application, step }, index) =>
-									step.kind === "interview" ? (
-										<ListRow
-											wrapTitle
-											wrapSecondary
-											key={application.id}
-											title={application.company}
-											secondary={`${step.interview.kind === "screening" ? t`Screening call` : t`Technical interview`} · ${time(step.at)}`}
-											leading={
-												<RowDate
-													day={format(step.at, { weekday: "short" })}
-													date={format(step.at, { day: "numeric" })}
-												/>
-											}
-											trailing="caret"
-											last={index === upcoming.length - 1}
-											onPress={() => router.push(`/applications/${application.id}`)}
-										/>
-									) : null,
-								)}
-							</>
-						) : null}
-						<View
-							onLayout={(event) => {
-								rolesTop.current = event.nativeEvent.layout.y;
-							}}
-						>
-							<SectionHeading
-								title={roleQuery === null ? t`New roles` : t`Matching roles`}
-								count={fake && roles.length && roleQuery === null ? t`4 today` : String(roles.length)}
-								action={selectingRoles ? t`Done` : roles.length ? t`Select` : undefined}
-								onAction={() => {
-									setSelectedRoles([]);
-									setSelectingRoles(!selectingRoles);
-								}}
-							/>
-							{roleQuery !== null && (
-								<View
-									style={{
-										paddingHorizontal: layout.screenMargin,
-										flexDirection: "row",
-										alignItems: "center",
-										gap: 12,
-									}}
-								>
-									<View style={{ flex: 1 }}>
-										<Text variant="ui" color="ink2">
-											{roleQuery}
-										</Text>
-									</View>
-									<TextLink label={t`See all`} onPress={() => reviewRoles(null)} />
-								</View>
-							)}
-						</View>
-						{today.opportunities.isError ? (
-							<CollectionState
-								message={t`Couldn't load Today. Try again.`}
-								action={t`Retry`}
-								onPress={() => void today.opportunities.refetch()}
-							/>
-						) : roles.length ? (
-							roles.map((role) => (
-								<ListRow
-									wrapTitle
-									wrapSecondary
-									key={role.id}
-									title={role.role}
-									secondary={[role.company, role.location, role.snippet].filter(Boolean).join(" · ")}
-									leading={
-										selectingRoles ? (
-											<Checkbox value={selectedRoles.includes(role.id)} interactive={false} />
-										) : (
-											<Monogram letters={monogram(role.company)} />
-										)
-									}
-									trailing="caret"
-									onPress={() =>
-										selectingRoles
-											? setSelectedRoles((ids) =>
-													ids.includes(role.id) ? ids.filter((id) => id !== role.id) : [...ids, role.id],
-												)
-											: setRoleId(role.id)
-									}
-									onLongPress={() => {
-										setSelectingRoles(true);
-										setSelectedRoles([role.id]);
-									}}
-									testID={`today-role-${role.id}`}
-									last
-								/>
-							))
-						) : roleQuery !== null ? (
-							<CollectionState message={t`No matching roles left to review.`} />
-						) : (
-							<CollectionState
-								message={
-									discovery?.enabled
-										? t`No new roles today. Next run tomorrow, 07:00.`
-										: discovery
-											? t`Discovery is paused.`
-											: t`Discovery is off.`
-								}
-								action={discovery?.enabled ? undefined : discovery ? t`Resume` : t`Turn on`}
-								onPress={() =>
-									router.push(discovery ? `/career/schedules/${discovery.id}` : "/career/knowledge/preferences")
-								}
-							/>
-						)}
-						{selectingRoles && selectedRoles.length ? (
-							<View style={{ padding: 24 }}>
-								<Button
-									label={t`Not for me`}
-									onPress={() => {
-										void (async () => {
-											try {
-												for (const id of selectedRoles)
-													await actions.write("stories-and-facts", "career.dismissOpportunity", { id });
-												setSelectedRoles([]);
-											} catch {
-												setFailure(true);
-											}
-										})();
-									}}
-								/>
-							</View>
-						) : null}
-						<SectionHeading title={t`Pick up where you left off`} />
-						{documents.data?.slice(0, 3).map((doc, index) => (
-							<ListRow
-								wrapTitle
-								wrapSecondary
-								key={doc.id}
-								title={doc.name}
-								leading={<DocThumb letter={doc.type === "letter"} />}
-								trailing="caret"
-								last={index === 2}
-								onPress={() => {
-									void openDocument(doc);
-								}}
-							/>
-						))}
 					</>
 				)}
-				{today.notifications.data
-					?.filter((notice) => today.completion.data?.[notice.id] && today.completion.data[notice.id] !== "undone")
-					.map((notice) => (
-						<ListRow
-							key={notice.id}
-							title={notice.title}
-							secondary={t`Done`}
-							trailing={<TextLink label={t`Undo`} onPress={() => undo(notice.id)} />}
-						/>
-					))}
 			</TabScreen>
 			{selectedRole ? (
 				<BottomSheet title={selectedRole.role} height={480} onClose={() => setRoleId(undefined)}>

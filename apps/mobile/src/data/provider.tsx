@@ -4,7 +4,7 @@ import { generateId } from "@reactive-resume/utils/string";
 import { fakeBackend, fixtureGeneration, isFake, subscribeFixture, seed, selectRealData } from "./fixtures";
 import { guestBackend } from "./guest";
 import { createAccountQueryClient } from "./query-client";
-import { writeQueue, writableOperations, type QueueKind, type QueuedWrite } from "./queue";
+import { writeQueue, writableOperations, type QueueKind } from "./queue";
 import {
 	realBackend,
 	type Backend,
@@ -35,7 +35,10 @@ export function DataProvider({ children, backend }: DataProviderProps) {
 				? fakeBackend
 				: realBackend;
 	const scope = selected.kind === "fake" ? "storyboard" : getAccountScope();
-	const owner = useMemo(() => createAccountQueryClient(scope ?? "signed-out"), [scope]);
+	const owner = useMemo(
+		() => createAccountQueryClient(scope ?? "signed-out", () => !!scope && scope === getAccountScope()),
+		[scope],
+	);
 	useEffect(() => () => owner.dispose(), [owner]);
 	useEffect(
 		() =>
@@ -69,13 +72,16 @@ export function useResource<K extends Resource>(resource: K, input: ResourceInpu
 		placeholderData: (previous, query) =>
 			JSON.stringify(query?.queryKey.slice(0, 3)) === JSON.stringify([scope, resource, input]) ? previous : undefined,
 		enabled: enabled && (scope !== null || resource === "publicResume" || resource === "feedbackView"),
+		...(resource === "documents" && input && "q" in input && input.q ? { gcTime: 30_000 } : {}),
 		meta: { persist: scope !== null && backend.kind === "real" },
 	});
 }
-export const useDocuments = (input: ResourceInput<"documents"> = {}) => useResource("documents", input);
-export const useResume = (id: string) => useResource("resume", { id }, !!id);
-export const useLetter = (id: string) => useResource("letter", { id }, !!id);
-export const useApplications = (input: ResourceInput<"applications"> = {}) => useResource("applications", input);
+export const useDocuments = (input: ResourceInput<"documents"> = {}, enabled = true) =>
+	useResource("documents", input, enabled);
+export const useResume = (id: string, enabled = true) => useResource("resume", { id }, !!id && enabled);
+export const useLetter = (id: string, enabled = true) => useResource("letter", { id }, !!id && enabled);
+export const useApplications = (input: ResourceInput<"applications"> = {}, enabled = true) =>
+	useResource("applications", input, enabled);
 export const useApplication = (id: string) => useResource("application", { id }, !!id);
 export const useApplicationWorkspace = (applicationId: string) =>
 	useResource("workspace", { applicationId }, !!applicationId);
@@ -93,23 +99,13 @@ export const useFeedbackView = (token: string) => useResource("feedbackView", { 
 export const useResumeVersions = (id: string) => useResource("versions", { resumeId: id }, !!id);
 export const useLetterVersions = (id: string) => useResource("letterVersions", { id }, !!id);
 export function useQueuedWrites() {
-	const { scope } = useDataBackend();
-	const raw = useSyncExternalStore(writeQueue.subscribe, () =>
-		scope
-			? JSON.stringify({ rows: writeQueue.list(scope), saving: writeQueue.isSaving(scope) })
-			: '{"rows":[],"saving":false}',
-	);
-	return useMemo(
-		() =>
-			scope
-				? {
-						...(JSON.parse(raw) as { rows: QueuedWrite[]; saving: boolean }),
-						counts: writeQueue.count(scope),
-						saving: writeQueue.isSaving(scope),
-					}
-				: { rows: [], counts: null, saving: false },
-		[scope, raw],
-	);
+	const context = useDataBackend();
+	const snapshot = useMemo(() => {
+		if (context.scope) return writeQueue.reader(context.scope);
+		const empty = { rows: [], counts: null, saving: false };
+		return () => empty;
+	}, [context]);
+	return useSyncExternalStore<ReturnType<typeof snapshot>>(writeQueue.subscribe, snapshot);
 }
 export function useDataActions() {
 	const { backend, scope } = useDataBackend();
@@ -119,20 +115,37 @@ export function useDataActions() {
 		await syncQueued(scope, backend);
 		await queryClient.invalidateQueries();
 	};
-	return {
-		async write<K extends keyof MutationInputs>(kind: QueueKind, operation: K, input: MutationInputs[K]) {
-			if (!scope || (backend.kind !== "fake" && getAccountScope() !== scope)) throw new Error("Sign in again.");
-			assertStageGate(operation, input);
-			if (!(writableOperations as readonly string[]).includes(operation))
-				throw new Error("This action requires an online request.");
-			if (backend.kind !== "guest") writeQueue.enqueue(scope, { id: generateId(), kind, operation, input });
-			if (backend.kind === "guest") {
-				await backend.write(operation, input, scope);
-				await queryClient.invalidateQueries();
-				return;
+	async function writeMany<K extends keyof MutationInputs>(
+		operation: K,
+		changes: readonly { kind: QueueKind; input: MutationInputs[K] }[],
+	) {
+		if (!changes.length) return;
+		if (!scope || (backend.kind !== "fake" && getAccountScope() !== scope)) throw new Error("Sign in again.");
+		if (!(writableOperations as readonly string[]).includes(operation))
+			throw new Error("This action requires an online request.");
+		for (const { input } of changes) assertStageGate(operation, input);
+		if (backend.kind === "guest") {
+			try {
+				for (const { input } of changes) {
+					if (getAccountScope() !== scope) throw new Error("Sign in again.");
+					await backend.write(operation, input, scope);
+				}
+			} finally {
+				if (getAccountScope() === scope) await queryClient.invalidateQueries();
 			}
-			await flush();
+			return;
+		}
+		writeQueue.enqueueMany(
+			scope,
+			changes.map(({ kind, input }) => ({ id: generateId(), kind, operation, input })),
+		);
+		await flush();
+	}
+	return {
+		write<K extends keyof MutationInputs>(kind: QueueKind, operation: K, input: MutationInputs[K]) {
+			return writeMany(operation, [{ kind, input }]);
 		},
+		writeMany,
 		flush,
 	};
 }
