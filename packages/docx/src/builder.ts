@@ -1,3 +1,4 @@
+import type { DocxBlock } from "./html-to-docx";
 import type { LayoutPage, ResumeData, SectionType } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import {
@@ -107,7 +108,7 @@ function renderSection(
 	data: ResumeData,
 	colorHex: string,
 	resolveTitle?: SectionTitleResolver,
-): Paragraph[] {
+): DocxBlock[] {
 	const titled = <T extends { title: string }>(section: T): T => ({
 		...section,
 		title: resolveTitle?.(sectionId)?.trim() || section.title,
@@ -223,8 +224,8 @@ function buildHeader(data: ResumeData, colorHex: string, textColorHex: string): 
 // --- Two-column table layout ---
 
 function buildTwoColumnTable(
-	mainParagraphs: Paragraph[],
-	sidebarParagraphs: Paragraph[],
+	mainParagraphs: DocxBlock[],
+	sidebarParagraphs: DocxBlock[],
 	sidebarWidthPct: number,
 	gapXTwips: number,
 	sidebarSide: "left" | "right",
@@ -357,7 +358,7 @@ export function buildDocument(
 			// Render main sections with normal colors
 			setRenderConfig(mainConfig);
 
-			const mainParagraphs: Paragraph[] = [];
+			const mainParagraphs: DocxBlock[] = [];
 			if (pageIndex === 0 && headerPlacement === "main-only" && showHeader) {
 				mainParagraphs.push(...buildHeader(data, colorHex, textColorHex));
 			}
@@ -368,7 +369,7 @@ export function buildDocument(
 			// Render sidebar sections with potentially inverted colors
 			setRenderConfig({ ...mainConfig, textColorHex: sidebarTextColorHex, primaryColorHex: sidebarHeadingColorHex });
 
-			const sidebarParagraphs: Paragraph[] = [];
+			const sidebarParagraphs: DocxBlock[] = [];
 			if (pageIndex === 0 && headerPlacement === "sidebar-only" && showHeader) {
 				sidebarParagraphs.push(...buildHeader(data, sidebarHeadingColorHex, sidebarTextColorHex));
 			}

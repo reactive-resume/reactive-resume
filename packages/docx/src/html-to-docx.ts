@@ -1,6 +1,17 @@
-import type { IShadingAttributesProperties } from "docx";
+import type { IShadingAttributesProperties, ITableCellOptions } from "docx";
 import type { HTMLElement, Node } from "node-html-parser";
-import { ExternalHyperlink, HeadingLevel, Paragraph, TextRun } from "docx";
+import {
+	BorderStyle,
+	ExternalHyperlink,
+	HeadingLevel,
+	Paragraph,
+	Table,
+	TableBorders,
+	TableCell,
+	TableRow,
+	TextRun,
+	WidthType,
+} from "docx";
 import { parse, NodeType } from "node-html-parser";
 import { isDarkColor, parseColorString } from "@reactive-resume/utils/color";
 import { toSafeLink } from "@reactive-resume/utils/link";
@@ -24,6 +35,8 @@ interface InlineStyle {
 }
 
 type InlineChild = TextRun | ExternalHyperlink;
+
+export type DocxBlock = Paragraph | Table;
 
 const preservesWhitespace = (node: Node) => {
 	let ancestor = node.parentNode;
@@ -72,6 +85,7 @@ function mergeStyle(parent: InlineStyle, tag: string, element?: HTMLElement): In
 	switch (tag) {
 		case "STRONG":
 		case "B":
+		case "TH":
 			next.bold = true;
 			break;
 		case "EM":
@@ -150,10 +164,91 @@ function collectInlineChildren(node: Node, style: InlineStyle): InlineChild[] {
 	return children;
 }
 
+/** Converts the children of a quote or a table cell. Adjacent inline content becomes one paragraph. */
+function processChildren(
+	el: HTMLElement,
+	style: InlineStyle,
+	blocks: DocxBlock[],
+	listLevel?: number,
+	quoteIndent = 0,
+): void {
+	const inline = parse("<p></p>").firstChild as HTMLElement;
+	const flushInline = () => {
+		if (inline.childNodes.length === 0) return;
+		processBlockElement(inline, style, blocks, listLevel, quoteIndent);
+		inline.set_content([]);
+	};
+	for (const child of el.childNodes) {
+		if (child.nodeType === NodeType.ELEMENT_NODE) {
+			const element = child as HTMLElement;
+			if (HEADING_MAP[element.tagName] || /^(P|DIV|UL|OL|BLOCKQUOTE|PRE|HR|TABLE)$/.test(element.tagName)) {
+				flushInline();
+				processBlockElement(element, style, blocks, listLevel, quoteIndent);
+				continue;
+			}
+		}
+		if (child.nodeType === NodeType.TEXT_NODE && !child.textContent?.trim() && inline.childNodes.length === 0) continue;
+		inline.appendChild(child.clone());
+	}
+	flushInline();
+}
+
+/** The borders of a table cell. As in the PDF, a side without a border style has no line. */
+function cellBorders(cell: HTMLElement): NonNullable<ITableCellOptions["borders"]> {
+	const side = (name: string) => {
+		const border = styleProperty(cell, `border-${name}`) ?? styleProperty(cell, "border");
+		const visible = border && !/\b(none|hidden)\b|^0/.test(border);
+		return { style: visible ? BorderStyle.SINGLE : BorderStyle.NONE, size: visible ? 4 : 0 };
+	};
+	return { top: side("top"), bottom: side("bottom"), left: side("left"), right: side("right") };
+}
+
+const cellSpan = (cell: HTMLElement, attribute: "colspan" | "rowspan") =>
+	Math.max(1, Math.trunc(Number(cell.getAttribute(attribute))) || 1);
+
+function processTable(el: HTMLElement, style: InlineStyle, blocks: DocxBlock[], quoteIndent: number): void {
+	const rows = el.children
+		.flatMap((child) => (child.tagName === "TR" ? [child] : child.children.filter((row) => row.tagName === "TR")))
+		.map((row) => row.children.filter((cell) => cell.tagName === "TD" || cell.tagName === "TH"))
+		.filter((cells) => cells.length > 0);
+	if (rows.length === 0) return;
+
+	const columns = Math.max(...rows.map((cells) => cells.reduce((sum, cell) => sum + cellSpan(cell, "colspan"), 0)));
+
+	// Word joins two tables that have no paragraph between them.
+	if (blocks.at(-1) instanceof Table) blocks.push(new Paragraph({}));
+
+	blocks.push(
+		new Table({
+			width: { size: 100, type: WidthType.PERCENTAGE },
+			borders: TableBorders.NONE,
+			...(quoteIndent ? { indent: { size: quoteIndent, type: WidthType.DXA } } : {}),
+			rows: rows.map(
+				(cells) =>
+					new TableRow({
+						children: cells.map((cell) => {
+							const children: DocxBlock[] = [];
+							processChildren(cell, mergeStyle(style, cell.tagName, cell), children);
+							const columnSpan = cellSpan(cell, "colspan");
+							const rowSpan = cellSpan(cell, "rowspan");
+							return new TableCell({
+								children: children.length > 0 ? children : [new Paragraph({})],
+								...(columnSpan > 1 ? { columnSpan } : {}),
+								...(rowSpan > 1 ? { rowSpan } : {}),
+								width: { size: (columnSpan / columns) * 100, type: WidthType.PERCENTAGE },
+								borders: cellBorders(cell),
+							});
+						}),
+					}),
+			),
+		}),
+	);
+}
+
 function processBlockElement(
 	el: HTMLElement,
 	style: InlineStyle,
-	paragraphs: Paragraph[],
+	paragraphs: DocxBlock[],
 	listLevel?: number,
 	quoteIndent = 0,
 ): void {
@@ -237,29 +332,13 @@ function processBlockElement(
 	}
 
 	if (tag === "BLOCKQUOTE") {
-		const quoteStyle = { ...mergedStyle, italics: true };
-		const inline = parse("<p></p>").firstChild as HTMLElement;
-		const flushInline = () => {
-			if (inline.childNodes.length === 0) return;
-			processBlockElement(inline, quoteStyle, paragraphs, listLevel, quoteIndent + 720);
-			inline.set_content([]);
-		};
-		// Keep each semantic paragraph's own offset and preserve adjacent inline
-		// content as one paragraph. Nested quotes add their existing 720-twip inset.
-		for (const child of el.childNodes) {
-			if (child.nodeType === NodeType.ELEMENT_NODE) {
-				const element = child as HTMLElement;
-				if (HEADING_MAP[element.tagName] || /^(P|DIV|UL|OL|BLOCKQUOTE|PRE|HR)$/.test(element.tagName)) {
-					flushInline();
-					processBlockElement(element, quoteStyle, paragraphs, listLevel, quoteIndent + 720);
-					continue;
-				}
-			}
-			if (child.nodeType === NodeType.TEXT_NODE && !child.textContent?.trim() && inline.childNodes.length === 0)
-				continue;
-			inline.appendChild(child.clone());
-		}
-		flushInline();
+		// Keep each semantic paragraph's own offset. Nested quotes add their existing 720-twip inset.
+		processChildren(el, { ...mergedStyle, italics: true }, paragraphs, listLevel, quoteIndent + 720);
+		return;
+	}
+
+	if (tag === "TABLE") {
+		processTable(el, mergedStyle, paragraphs, quoteIndent);
 		return;
 	}
 
@@ -302,14 +381,14 @@ function processBlockElement(
 }
 
 /**
- * Converts an HTML string (from TipTap rich text editor) into an array of docx Paragraphs.
+ * Converts an HTML string (from TipTap rich text editor) into an array of docx Paragraphs and Tables.
  * Parses HTML without browser globals, then walks the tree to produce
  * structured docx content with proper formatting (bold, italic, lists, links, etc.).
  *
  * @param html - The HTML string to convert
  * @param styleConfig - Optional base typography (font, size, color) to apply to all text runs
  */
-export function htmlToParagraphs(html: string, styleConfig?: HtmlStyleConfig): Paragraph[] {
+export function htmlToParagraphs(html: string, styleConfig?: HtmlStyleConfig): DocxBlock[] {
 	if (!html?.trim()) return [];
 
 	currentLinkColor = styleConfig?.linkColor ?? "0563C1";
@@ -322,7 +401,7 @@ export function htmlToParagraphs(html: string, styleConfig?: HtmlStyleConfig): P
 	const doc = parse(html);
 	// Script and style text is code, not content: drop it before any walk below prints it.
 	for (const element of doc.querySelectorAll("script, style")) element.remove();
-	const paragraphs: Paragraph[] = [];
+	const paragraphs: DocxBlock[] = [];
 
 	for (const child of doc.childNodes) {
 		if (child.nodeType === NodeType.TEXT_NODE) {
