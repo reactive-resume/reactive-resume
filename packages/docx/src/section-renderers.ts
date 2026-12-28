@@ -1,4 +1,5 @@
 import type { HtmlStyleConfig } from "./html-to-docx";
+import type { DocxBlock } from "./html-to-docx";
 import type {
 	CustomSection,
 	CustomSectionType,
@@ -81,8 +82,8 @@ type RenderableSection<T> = { hidden: boolean; title: string; showHeading?: bool
 function renderEntries<T>(
 	section: RenderableSection<T>,
 	colorHex: string,
-	renderItem: (item: T, baseRun: BaseRun) => Paragraph[],
-): Paragraph[] {
+	renderItem: (item: T, baseRun: BaseRun) => DocxBlock[],
+): DocxBlock[] {
 	if (section.hidden || section.items.length === 0) return [];
 
 	const baseRun = getBaseRun();
@@ -157,14 +158,14 @@ function websiteParagraph(url: string, label: string): Paragraph[] {
 }
 
 /** The description and website paragraphs most entries end with. */
-const itemTrailer = (item: { description: string; website: { url: string; label: string } }): Paragraph[] => [
+const itemTrailer = (item: { description: string; website: { url: string; label: string } }): DocxBlock[] => [
 	...(item.description ? htmlToParagraphs(item.description, getHtmlStyle()) : []),
 	...websiteParagraph(item.website.url, item.website.label),
 ];
 
 // --- Section-specific renderers ---
 
-export function renderSummary(summary: ResumeData["summary"], colorHex: string): Paragraph[] {
+export function renderSummary(summary: ResumeData["summary"], colorHex: string): DocxBlock[] {
 	if (summary.hidden || !summary.content) return [];
 
 	return [...headingOf(summary, colorHex), ...htmlToParagraphs(summary.content, getHtmlStyle())];
@@ -298,25 +299,25 @@ const renderProfiles = (section: Sections["profiles"], colorHex: string) =>
 /**
  * Mapping from built-in section type to its renderer.
  */
-const sectionRenderers: Record<SectionType, (section: Sections[SectionType], colorHex: string) => Paragraph[]> = {
-	experience: renderExperience as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	education: renderEducation as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	projects: renderProjects as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	skills: renderSkills as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	languages: renderLanguages as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	interests: renderInterests as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	awards: renderAwards as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	certifications: renderCertifications as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	publications: renderPublications as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	volunteer: renderVolunteer as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	references: renderReferences as (section: Sections[SectionType], colorHex: string) => Paragraph[],
-	profiles: renderProfiles as (section: Sections[SectionType], colorHex: string) => Paragraph[],
+const sectionRenderers: Record<SectionType, (section: Sections[SectionType], colorHex: string) => DocxBlock[]> = {
+	experience: renderExperience as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	education: renderEducation as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	projects: renderProjects as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	skills: renderSkills as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	languages: renderLanguages as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	interests: renderInterests as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	awards: renderAwards as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	certifications: renderCertifications as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	publications: renderPublications as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	volunteer: renderVolunteer as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	references: renderReferences as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
+	profiles: renderProfiles as (section: Sections[SectionType], colorHex: string) => DocxBlock[],
 };
 
 /**
  * Renders the printed entries of a built-in section by type.
  */
-export function renderBuiltInSection(type: SectionType, section: Sections[SectionType], colorHex: string): Paragraph[] {
+export function renderBuiltInSection(type: SectionType, section: Sections[SectionType], colorHex: string): DocxBlock[] {
 	const renderer = sectionRenderers[type];
 	if (!renderer) return [];
 	const items = printedEntries<Sections[SectionType]["items"][number]>(type, section.items);
@@ -326,7 +327,7 @@ export function renderBuiltInSection(type: SectionType, section: Sections[Sectio
 /**
  * Renders a custom section by dispatching to the matching built-in renderer based on its type.
  */
-export function renderCustomSection(section: CustomSection, colorHex: string): Paragraph[] {
+export function renderCustomSection(section: CustomSection, colorHex: string): DocxBlock[] {
 	if (section.hidden) return [];
 
 	const visibleItems = section.items.filter((item) => !item.hidden);
@@ -336,7 +337,7 @@ export function renderCustomSection(section: CustomSection, colorHex: string): P
 
 	// Summary-type custom sections render HTML content
 	if (sectionType === "summary") {
-		const paragraphs = headingOf(section, colorHex);
+		const paragraphs: DocxBlock[] = headingOf(section, colorHex);
 		for (const item of visibleItems) {
 			if ("content" in item && item.content) {
 				paragraphs.push(...htmlToParagraphs(item.content, getHtmlStyle()));
@@ -347,7 +348,7 @@ export function renderCustomSection(section: CustomSection, colorHex: string): P
 
 	// Cover letter type — render recipient + content
 	if (sectionType === "cover-letter") {
-		const paragraphs: Paragraph[] = [];
+		const paragraphs: DocxBlock[] = [];
 		for (const item of visibleItems) {
 			if ("recipient" in item && item.recipient) {
 				paragraphs.push(...htmlToParagraphs(item.recipient, getHtmlStyle()));

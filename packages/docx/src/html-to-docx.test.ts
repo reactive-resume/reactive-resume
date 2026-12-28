@@ -74,3 +74,83 @@ describe("list paragraphs", () => {
 		expect(item).toContain("First");
 	});
 });
+
+/** Every `tag` element below a node of the generated XML, without looking inside a match. */
+function findAll(node: unknown, tag: string): unknown[] {
+	if (Array.isArray(node)) return node.flatMap((child) => findAll(child, tag));
+	if (typeof node !== "object" || !node) return [];
+	return Object.entries(node).flatMap(([name, value]) => (name === tag ? [value] : findAll(value, tag)));
+}
+
+const xmlTree = (html: string): unknown[] => paragraphXml(html).map((block) => JSON.parse(block));
+
+/** The text of each paragraph, by row and cell. */
+const tableTexts = (html: string) =>
+	findAll(xmlTree(html), "w:tr").map((row) =>
+		findAll(row, "w:tc").map((cell) =>
+			findAll(cell, "w:p").map((paragraph) =>
+				findAll(paragraph, "w:t")
+					.flat()
+					.filter((text) => typeof text === "string")
+					.join(""),
+			),
+		),
+	);
+
+describe("tables", () => {
+	it("keeps the rows and cells", () => {
+		const html =
+			"<table><tbody><tr><th>Skill</th><th>Years</th></tr><tr><td><p>Go</p></td><td><p>4</p><p>since 2022</p></td></tr></tbody></table>";
+
+		expect(tableTexts(html)).toEqual([
+			[["Skill"], ["Years"]],
+			[["Go"], ["4", "since 2022"]],
+		]);
+		const [header, body] = findAll(xmlTree(html), "w:tr");
+		expect(findAll(header, "w:b")).toHaveLength(2);
+		expect(findAll(body, "w:b")).toHaveLength(0);
+	});
+
+	it("keeps the inline content of a cell in one paragraph", () => {
+		expect(tableTexts("<table><tr><td>Go <strong>and</strong> Rust</td></tr></table>")).toEqual([[["Go and Rust"]]]);
+	});
+
+	it("keeps lists and empty cells", () => {
+		const html = "<table><tr><td><ul><li><p>One</p></li><li><p>Two</p></li></ul></td><td><p></p></td></tr></table>";
+
+		expect(tableTexts(html)).toEqual([[["One", "Two"], [""]]]);
+		expect(findAll(xmlTree(html), "w:numPr")).toHaveLength(2);
+	});
+
+	it("keeps merged cells", () => {
+		const html =
+			'<table><tr><td colspan="2">Wide</td></tr><tr><td rowspan="2">Tall</td><td>B</td></tr><tr><td>C</td></tr></table>';
+
+		expect(findAll(xmlTree(html), "w:gridSpan")).toEqual([{ _attr: { "w:val": 2 } }]);
+		expect(findAll(xmlTree(html), "w:vMerge")).toEqual([
+			{ _attr: { "w:val": "restart" } },
+			{ _attr: { "w:val": "continue" } },
+		]);
+		expect(tableTexts(html)).toEqual([[["Wide"]], [["Tall"], ["B"]], [[""], ["C"]]]);
+	});
+
+	it("draws only the borders that a cell has", () => {
+		const drawn = (style: string) => {
+			const [borders] = findAll(xmlTree(`<table><tr><td style="${style}">A</td></tr></table>`), "w:tcBorders");
+			return ["top", "left", "bottom", "right"].filter((side) =>
+				JSON.stringify(findAll(borders, `w:${side}`)).includes('"single"'),
+			);
+		};
+
+		expect(drawn("")).toEqual([]);
+		expect(JSON.stringify(xmlTree("<table><tr><td>A</td></tr></table>"))).not.toContain('"single"');
+		expect(drawn("border: 1pt solid black")).toEqual(["top", "left", "bottom", "right"]);
+		expect(drawn("border: none; border-bottom: 1px solid #000")).toEqual(["bottom"]);
+	});
+
+	it("separates two tables, which Word would join otherwise", () => {
+		const table = "<table><tr><td>A</td></tr></table>";
+
+		expect(xmlTree(table + table).map((block) => Object.keys(block as object)[0])).toEqual(["w:tbl", "w:p", "w:tbl"]);
+	});
+});
