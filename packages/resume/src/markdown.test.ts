@@ -43,6 +43,19 @@ describe("htmlToMarkdown", () => {
 		expect(htmlToMarkdown(html)).toBe("Led **teams** of _engineers_.\n\n- Shipped X\n- Owned Y");
 	});
 
+	it.each([
+		["<strong>Languages: </strong>Java", "**Languages:** Java"],
+		["with<strong> Java</strong>", "with **Java**"],
+		["<em>Led&nbsp;</em>a <s>big </s>team", "_Led_ a ~~big~~ team"],
+		["<strong><em>Led </em></strong>a team", "**_Led_** a team"],
+		['<strong><span style="color: red">Led </span></strong>a team', "**Led** a team"],
+		["<strong>Northwind<br></strong>Berlin", "**Northwind**\nBerlin"],
+		["one<strong> </strong>two", "one two"],
+	])("keeps the edge spaces of %s outside the Markdown marks", (html, markdown) => {
+		expect(htmlToMarkdown(`<p>${html}</p>`)).toBe(markdown);
+		expect(htmlToMarkdown(`<ul><li><p>${html}</p></li></ul>`)).toBe(`- ${markdown.replace("\n", "\n  ")}`);
+	});
+
 	it("converts anchors to Markdown links and decodes entities", () => {
 		expect(htmlToMarkdown('<p>See <a href="https://x.com">Tom &amp; Jerry</a></p>')).toBe(
 			"See [Tom & Jerry](https://x.com/)",

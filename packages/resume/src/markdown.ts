@@ -436,6 +436,20 @@ const ENTITIES: Record<string, string> = {
 	"&#39;": "'",
 };
 
+// The bounds keep both patterns linear. The editor nests fewer marks than this.
+const inlineTag = (slash: string) => `(?:<${slash}(?:strong|b|em|i|s|strike|del|u|span|mark|code|a)\\b[^<>]*>){1,12}`;
+const EDGE_SPACE = String.raw`(?:\s|&nbsp;|<br\s*\/?>){1,12}`;
+const SPACE_AFTER_OPENING_TAGS = new RegExp(`(${inlineTag("")})(${EDGE_SPACE})`, "gi");
+const SPACE_BEFORE_CLOSING_TAGS = new RegExp(`(${EDGE_SPACE})(${inlineTag("/")})`, "gi");
+
+/** Moves spaces and line breaks at the edge of a mark outside it: Markdown prints `**Led **` with its asterisks. */
+const moveEdgeSpace = (html: string) =>
+	html.replace(SPACE_AFTER_OPENING_TAGS, "$2$1").replace(SPACE_BEFORE_CLOSING_TAGS, "$2$1");
+
+/** Wraps text in a Markdown mark, or leaves it as it is when there is nothing to mark. */
+const wrapIn = (mark: string) => (_match: string, _tag: string, inner: string) =>
+	inner.trim() ? `${mark}${inner}${mark}` : inner;
+
 /**
  * shortcut: converts the supported formatting tags and flattens others; use a parser if full HTML fidelity is needed.
  */
@@ -443,7 +457,7 @@ export function htmlToMarkdown(html: string): string {
 	if (!html) return "";
 	assertRichTextComplexity(html);
 	// Decoded last, and once: a "<" decoded inside a list item or link would be stripped as a tag further out.
-	return convertHtml(html, { remaining: 2_000_000 }).replace(
+	return convertHtml(moveEdgeSpace(html), { remaining: 2_000_000 }).replace(
 		/&#39;|&quot;|&amp;|&lt;|&gt;/g,
 		(entity) => ENTITIES[entity] ?? entity,
 	);
@@ -482,9 +496,9 @@ function convertHtml(html: string, budget: { remaining: number }): string {
 				const href = markdownHref(url);
 				return href ? `[${convertHtml(inner, budget)}](${href})` : convertHtml(inner, budget);
 			})
-			.replace(/<(strong|b)>((?:(?!<\1>)[\s\S])*?)<\/\1>/gi, "**$2**")
-			.replace(/<(em|i)>((?:(?!<\1>)[\s\S])*?)<\/\1>/gi, "_$2_")
-			.replace(/<(s|strike|del)\b[^<>]*>((?:(?!<\1\b)[\s\S])*?)<\/\1>/gi, "~~$2~~")
+			.replace(/<(strong|b)>((?:(?!<\1>)[\s\S])*?)<\/\1>/gi, wrapIn("**"))
+			.replace(/<(em|i)>((?:(?!<\1>)[\s\S])*?)<\/\1>/gi, wrapIn("_"))
+			.replace(/<(s|strike|del)\b[^<>]*>((?:(?!<\1\b)[\s\S])*?)<\/\1>/gi, wrapIn("~~"))
 			.replace(/<u\b[^<>]*>((?:(?!<u\b)[\s\S])*?)<\/u>/gi, "<u>$1</u>")
 			.replace(/<li\b[^<>]*>((?:(?!<li\b)[\s\S])*?)<\/li>/gi, (_m, inner) => `- ${convertHtml(inner, budget).trim()}\n`)
 			.replace(/<br\s*\/?>/gi, "\n")
