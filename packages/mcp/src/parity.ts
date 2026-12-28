@@ -431,7 +431,9 @@ export function registerParityTools(
 					const record = input as Record<string, unknown>;
 					const field = path === "agent.attachments.create" ? "data" : "file";
 					const file = await readMcpFile(record[field], userId, maxBytes);
-					input = { ...record, [field]: Buffer.from(await file.arrayBuffer()).toString("base64") };
+					const data = Buffer.from(await file.arrayBuffer()).toString("base64");
+					input =
+						path === "agent.attachments.create" ? { ...record, data } : { ...record, file: { name: file.name, data } };
 				}
 				context.resHeaders.delete("set-cookie");
 				let result: unknown;
