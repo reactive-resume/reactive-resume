@@ -111,6 +111,11 @@ function renderList(
 	return { ...view, update: (rows: Application[]) => view.rerender(tree(rows)) };
 }
 
+const rowIds = (container: HTMLElement) =>
+	Array.from(container.querySelectorAll("tbody [data-application-id]"), (row) =>
+		row.getAttribute("data-application-id"),
+	);
+
 const header = (container: HTMLElement, label: string) =>
 	Array.from(container.querySelectorAll("thead th")).find((th) => th.textContent === label) as HTMLElement;
 /** Records every link the user follows, wherever it is in the page, instead of navigating. */
@@ -325,19 +330,34 @@ it("sorts by company with role as the tiebreak, and by soonest next step with no
 			followUpAt: new Date("2099-01-01T00:00:00.000Z"),
 		}),
 	]);
-	const ids = () =>
-		Array.from(container.querySelectorAll("tbody [data-application-id]"), (row) =>
-			row.getAttribute("data-application-id"),
-		);
 
 	fireEvent.click(screen.getByRole("button", { name: "Application" }));
-	expect(ids()).toEqual(["c", "b", "a"]);
+	expect(rowIds(container)).toEqual(["c", "b", "a"]);
 	expect(header(container, "Application").getAttribute("aria-sort")).toBe("ascending");
 
 	fireEvent.click(screen.getByRole("button", { name: "Next step" }));
-	expect(ids()).toEqual(["c", "b", "a"]);
+	expect(rowIds(container)).toEqual(["c", "b", "a"]);
 	fireEvent.click(screen.getByRole("button", { name: "Next step" }));
-	expect(ids()).toEqual(["a", "b", "c"]);
+	expect(rowIds(container)).toEqual(["a", "b", "c"]);
+});
+
+it("sorts companies and roles in the selected language", () => {
+	const { container } = renderList([
+		application({ id: "a", company: "Zebra", role: "Åkare" }),
+		application({ id: "b", company: "Zebra", role: "Zoolog" }),
+		application({ id: "c", company: "Åland", role: "Analyst" }),
+	]);
+
+	fireEvent.click(screen.getByRole("button", { name: "Application" }));
+	expect(rowIds(container)).toEqual(["c", "a", "b"]);
+
+	// Swedish sorts Å after Z, both in the company name and in the role tiebreaker.
+	try {
+		act(() => i18n.loadAndActivate({ locale: "sv-SE", messages: {} }));
+		expect(rowIds(container)).toEqual(["b", "a", "c"]);
+	} finally {
+		act(() => i18n.activate("en"));
+	}
 });
 
 it("moves and closes the checked rows with Undo instead of writing at once (J2-18)", async () => {

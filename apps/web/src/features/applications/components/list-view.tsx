@@ -3,7 +3,6 @@ import type { OfferHint } from "../next-step";
 import type { ApplicationSummary } from "../types";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import type { ReactNode } from "react";
-import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
@@ -77,9 +76,16 @@ const sortValue: Record<
 	updated: (application) => new Date(application.updatedAt).getTime(),
 };
 
-const compareValues = (a: SortValue, b: SortValue, aId: string, bId: string, direction: Sort["direction"]) => {
+const compareValues = (
+	a: SortValue,
+	b: SortValue,
+	aId: string,
+	bId: string,
+	direction: Sort["direction"],
+	collator: Intl.Collator,
+) => {
 	const sign = direction === "asc" ? 1 : -1;
-	if (typeof a === "string" && typeof b === "string") return sign * a.localeCompare(b);
+	if (typeof a === "string" && typeof b === "string") return sign * collator.compare(a, b);
 	if (typeof a === "object" && typeof b === "object") return compareNextStepSortKeys(a, b, aId, bId, direction);
 	return sign * (Number(a) - Number(b));
 };
@@ -113,6 +119,8 @@ type ListViewProps = {
  * closing and Trash, and a row is a link to the application's page. Phones get two-line rows.
  */
 export function ApplicationList({ applications, showClosed, showSalary = false, onTagSelect, footer }: ListViewProps) {
+	const { i18n } = useLingui();
+	const collator = useMemo(() => new Intl.Collator(i18n.locale), [i18n.locale]);
 	const breakpoint = useBreakpoint();
 	const { timeZone, relative } = useCareerTime();
 	const phone = breakpoint === "mobile";
@@ -138,15 +146,15 @@ export function ApplicationList({ applications, showClosed, showSalary = false, 
 		const key = (application: ApplicationSummary) => keys.get(application.id) ?? 0;
 		const sorted = applications.toSorted(
 			(a, b) =>
-				compareValues(key(a), key(b), a.id, b.id, sort.direction) ||
-				(sort.key === "company" ? sign * a.role.localeCompare(b.role) : 0) ||
+				compareValues(key(a), key(b), a.id, b.id, sort.direction, collator) ||
+				(sort.key === "company" ? sign * collator.compare(a.role, b.role) : 0) ||
 				a.id.localeCompare(b.id),
 		);
 		return {
 			open: sorted.filter((application) => application.status !== "closed"),
 			closed: showClosed ? sorted.filter((application) => application.status === "closed") : [],
 		};
-	}, [applications, showClosed, sort, timeZone, now, hints]);
+	}, [applications, showClosed, sort, timeZone, now, hints, collator]);
 
 	// Selections only cover what's on screen.
 	const ordered = [...open, ...closed];
