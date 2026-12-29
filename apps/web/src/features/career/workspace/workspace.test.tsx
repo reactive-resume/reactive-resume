@@ -107,7 +107,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouter: () => ({ state: { location: { pathname: "/messages" } } }),
 	useSearch: () => ({}),
 	useRouteContext: () => ({ session: { user: { id: api.userId, timezone: api.timeZone } } }),
-	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
+	Link: ({ children, to }: { children: ReactNode; to?: string }) => <a href={to ?? "#test-link"}>{children}</a>,
 }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({
@@ -476,6 +476,23 @@ it("lists only resume options when Fit has no evidence", async () => {
 	mount(<FitTab {...props} />);
 	expect(await screen.findByRole("option", { name: "My CV" })).toBeVisible();
 	expect(screen.queryByRole("option", { name: "My letter" })).toBeNull();
+});
+
+it("links the requirements note on a saved Fit check to the preferences page", async () => {
+	api.data.savedItems = [
+		item("Saved check", {
+			kind: "fit",
+			summary: "A good match",
+			requirements: [],
+			checks: [{ label: "Remote", met: null, text: "The posting doesn't say" }],
+			ask: null,
+		} as unknown as SavedItem["data"]),
+	];
+	mount(<FitTab {...props} />);
+	expect(await screen.findByRole("link", { name: "Preferences" })).toHaveAttribute(
+		"href",
+		"/dashboard/career/knowledge/preferences",
+	);
 });
 
 it("saves Fit evidence without crypto.randomUUID (HTTP LAN origins)", async () => {
