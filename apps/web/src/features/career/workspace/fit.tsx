@@ -473,7 +473,7 @@ function EvidenceFit({
 								<p className="pt-2 text-[13px]/[18px] text-ink-3">
 									<Trans>
 										From{" "}
-										<Link to="/dashboard/career/preferences" className="font-medium text-ink-2">
+										<Link to="/dashboard/career/knowledge/preferences" className="font-medium text-ink-2">
 											Preferences
 										</Link>
 										. A question mark means the posting doesn't say.
