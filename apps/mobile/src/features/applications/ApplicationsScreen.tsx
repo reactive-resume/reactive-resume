@@ -210,6 +210,7 @@ function ListView({
 	const importCsv = useCsvImport();
 	const settings = useSettings();
 	const showSalary = settings.data?.showApplicationSalary ?? false;
+	const showLocation = settings.data?.showApplicationLocation ?? true;
 	const grouped = useMemo(() => {
 		const result = groupByStage(rows, context);
 		if (storyboard) for (const group of result.groups) group.rows.sort((a, b) => order(a.id) - order(b.id));
@@ -387,7 +388,11 @@ function ListView({
 
 	const renderRow = (app: ApplicationRow, last: boolean) => {
 		const next = nextStage(app.status);
+		const location = showLocation ? app.location?.trim() : undefined;
 		const salary = showSalary ? app.salary?.trim() : undefined;
+		const accessibilityValue = [location ? `${t`Location`}, ${location}` : "", salary ? `${t`Salary`}, ${salary}` : ""]
+			.filter(Boolean)
+			.join(", ");
 		const row = (
 			<ListRow
 				title={titles.get(app.id) ?? app.company}
@@ -407,8 +412,13 @@ function ListView({
 				onPress={() => (selecting ? toggle(app.id) : void open(app, titles.get(app.id) ?? app.company))}
 				onLongPress={() => (selecting ? toggle(app.id) : setSheet({ kind: "actions", app }))}
 				testID={`application-row-${app.id}`}
-				{...(salary ? { accessibilityValue: `${t`Salary`}, ${salary}` } : {})}
+				{...(accessibilityValue ? { accessibilityValue } : {})}
 			>
+				{location ? (
+					<Text variant="ui" color="ink3" numberOfLines={1}>
+						{location}
+					</Text>
+				) : null}
 				{salary ? (
 					<Text variant="ui" color="ink3" numberOfLines={1}>
 						{salary}
@@ -484,6 +494,11 @@ function ListView({
 						<ToolLink label={t`Select`} icon="check-square" onPress={() => enterSelect()} />
 						<ToolLink label={t`Stages`} icon="kanban" onPress={onStages} />
 						<ToolLink label={t`Import`} icon="file-csv" onPress={() => void importCsv()} />
+						<ToolLink
+							label={showLocation ? t`Hide location` : t`Show location`}
+							icon={showLocation ? "eye-slash" : "eye"}
+							onPress={() => void settings.save({ showApplicationLocation: !showLocation })}
+						/>
 						<ToolLink
 							label={showSalary ? t`Hide salary` : t`Show salary`}
 							icon={showSalary ? "eye-slash" : "eye"}
