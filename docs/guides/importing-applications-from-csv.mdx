@@ -95,6 +95,42 @@ An imported stage with no date appears as **Imported · _stage_** and **Not reco
   />
 </Frame>
 
+## Save jobs from a feed
+
+You can also import openings you haven't applied to yet. Set **Stage** to `saved` and leave out **Application Date**.
+For example, this Python 3 script reads up to ten matching openings from the free daily US feed from The [Jobs API](https://thejobsapi.com/).
+It sends only the title and result limit. You don't need an API key or any Python packages.
+
+```python
+import csv
+import json
+import unicodedata
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+def cell(value):
+    text = (value or "").strip()
+    if unicodedata.normalize("NFKC", text).startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+query = urlencode({"title": "engineer", "limit": 10})
+with urlopen("https://api.thejobsapi.com/v1/demo/jobs?" + query, timeout=15) as response:
+    jobs = json.load(response)["jobs"]
+
+with open("openings.csv", "x", encoding="utf-8", newline="") as output:
+    writer = csv.writer(output, quoting=csv.QUOTE_ALL)
+    writer.writerow(["Company", "Role", "Stage", "URL", "Source"])
+    for job in jobs:
+        if job.get("organization") and job.get("title"):
+            writer.writerow([cell(job["organization"]), cell(job["title"]), "saved",
+                             cell(job.get("url")), "The Jobs API"])
+```
+
+Change `engineer` to your search term, then run the script in a folder without an existing `openings.csv`.
+Review the file and remove any jobs you already track. Upload it using **Import CSV** and check the column matches
+before importing. If you only see the header, try a broader title in a new folder.
+
 ## Import large files
 
 Up to 500 applications import at a time. If your file has more, the summary says how many were left out. Split the file and import the rest separately.
