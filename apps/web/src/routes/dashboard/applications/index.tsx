@@ -710,12 +710,12 @@ function readShowSalary() {
 	}
 }
 
-// Location is already visible by default; keep that choice for existing users.
+// Locations stay hidden when storage is unavailable or no choice has been saved.
 function readShowLocation() {
 	try {
-		return window.localStorage.getItem(SHOW_LOCATION_KEY) !== "false";
+		return window.localStorage.getItem(SHOW_LOCATION_KEY) === "true";
 	} catch {
-		return true;
+		return false;
 	}
 }
 

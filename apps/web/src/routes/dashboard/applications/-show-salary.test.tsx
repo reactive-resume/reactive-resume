@@ -116,8 +116,17 @@ it("keeps salaries out of the list until Show salary is on, then remembers eithe
 	expect(screen.queryByText("€70k–€85k")).toBeNull();
 });
 
-it("keeps locations visible by default and remembers the Show location choice", async () => {
+it("keeps locations hidden by default and remembers the Show location choice", async () => {
 	const user = userEvent.setup();
+	await openPage();
+	expect(screen.getByText("Platform engineer")).toBeTruthy();
+	expect(screen.queryByText("Platform engineer · Copenhagen")).toBeNull();
+	const off = await openLocationMenu(user);
+	expect(off).not.toBeChecked();
+	await user.click(off);
+	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
+	cleanup();
+
 	await openPage();
 	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
 	const on = await openLocationMenu(user);
@@ -129,12 +138,4 @@ it("keeps locations visible by default and remembers the Show location choice", 
 
 	await openPage();
 	expect(screen.queryByText("Platform engineer · Copenhagen")).toBeNull();
-	const off = await openLocationMenu(user);
-	expect(off).not.toBeChecked();
-	await user.click(off);
-	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
-	cleanup();
-
-	await openPage();
-	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
 });

@@ -210,7 +210,7 @@ function ListView({
 	const importCsv = useCsvImport();
 	const settings = useSettings();
 	const showSalary = settings.data?.showApplicationSalary ?? false;
-	const showLocation = settings.data?.showApplicationLocation ?? true;
+	const showLocation = settings.data?.showApplicationLocation ?? false;
 	const grouped = useMemo(() => {
 		const result = groupByStage(rows, context);
 		if (storyboard) for (const group of result.groups) group.rows.sort((a, b) => order(a.id) - order(b.id));

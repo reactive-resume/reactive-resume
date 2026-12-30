@@ -79,13 +79,11 @@ beforeEach(() => resetFixtureStorage());
 test("salaries stay out of the list until asked for, then show and are read out only where there is one", async () => {
 	const view = await openTab();
 	expect(view.queryByText("€70k–€85k")).toBeNull();
-	expect(view.getByTestId("application-row-paid").props.accessibilityValue?.text).toBe("Location, Lisbon");
+	expect(view.getByTestId("application-row-paid").props.accessibilityValue?.text).toBeUndefined();
 
 	await fireEvent.press(await view.findByText("Show salary"));
 	expect((await view.findByText("€70k–€85k")).props.numberOfLines).toBe(1);
-	expect(view.getByTestId("application-row-paid").props.accessibilityValue.text).toBe(
-		"Location, Lisbon, Salary, €70k–€85k",
-	);
+	expect(view.getByTestId("application-row-paid").props.accessibilityValue.text).toBe("Salary, €70k–€85k");
 	for (const id of ["none", "blank"])
 		expect(view.getByTestId(`application-row-${id}`).props.accessibilityValue?.text).toBeUndefined();
 });
@@ -107,22 +105,24 @@ test("the salary choice survives reopening the app, on and off again", async () 
 	expect(third.queryByText("€70k–€85k")).toBeNull();
 });
 
-test("locations are visible by default, and the choice survives reopening the app", async () => {
+test("locations are hidden by default, and the choice survives reopening the app", async () => {
 	const first = await openTab();
+	expect(first.queryByText("Lisbon")).toBeNull();
+	expect(first.getByTestId("application-row-paid").props.accessibilityValue?.text).toBeUndefined();
+	await fireEvent.press(await first.findByText("Show location"));
 	expect(await first.findByText("Lisbon")).toBeTruthy();
 	expect(first.getByTestId("application-row-paid").props.accessibilityValue.text).toBe("Location, Lisbon");
-	await fireEvent.press(first.getByText("Hide location"));
-	await first.findByText("Show location");
-	expect(first.queryByText("Lisbon")).toBeNull();
 	await first.unmount();
 
 	const second = await openTab();
+	await second.findByText("Hide location");
+	expect(await second.findByText("Lisbon")).toBeTruthy();
+	await fireEvent.press(second.getByText("Hide location"));
 	await second.findByText("Show location");
 	expect(second.queryByText("Lisbon")).toBeNull();
-	await fireEvent.press(second.getByText("Show location"));
-	expect(await second.findByText("Lisbon")).toBeTruthy();
 	await second.unmount();
 
 	const third = await openTab();
-	expect(await third.findByText("Lisbon")).toBeTruthy();
+	await third.findByText("Show location");
+	expect(third.queryByText("Lisbon")).toBeNull();
 });

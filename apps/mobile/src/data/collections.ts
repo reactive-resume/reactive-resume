@@ -172,7 +172,7 @@ const defaults = (zone = timeZone()): Settings => ({
 	lastNotifiedTimeZone: null,
 	applicationView: "list",
 	showApplicationSalary: false,
-	showApplicationLocation: true,
+	showApplicationLocation: false,
 });
 export function useSettings() {
 	const { scope } = useDataBackend();
