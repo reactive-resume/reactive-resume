@@ -132,13 +132,14 @@ export async function readWeeklyAiUsage(userId: string, now = new Date(), includ
 	const [owner] = await db.select({ timezone: user.timezone }).from(user).where(eq(user.id, userId));
 	if (!owner) throw new ORPCError("NOT_FOUND");
 	const timezone = owner.timezone ?? "UTC";
-	// PostgreSQL calendar arithmetic preserves local Monday boundaries through DST changes.
-	const bounds = await db.execute<{ start: string | Date; end: string | Date }>(sql`select
-		date_trunc('week', ${now.toISOString()}::timestamptz at time zone ${timezone}) at time zone ${timezone} as start,
-		(date_trunc('week', ${now.toISOString()}::timestamptz at time zone ${timezone}) + interval '1 week') at time zone ${timezone} as end`);
-	const boundary = bounds.rows[0];
-	if (!boundary) throw new Error("AI_USAGE_WEEK_UNAVAILABLE");
-	const range = { start: new Date(boundary.start), end: new Date(boundary.end) };
+	// Resolve both Mondays in the runtime that validates account timezones. PostgreSQL
+	// can lack legacy aliases and interprets numeric offsets with the opposite sign.
+	const local = now.toTemporalInstant().toZonedDateTimeISO(timezone);
+	const monday = local.toPlainDate().subtract({ days: local.dayOfWeek - 1 });
+	const range = {
+		start: new Date(monday.toZonedDateTime(timezone).epochMilliseconds),
+		end: new Date(monday.add({ weeks: 1 }).toZonedDateTime(timezone).epochMilliseconds),
+	};
 	// Older clients have a closed action map; current clients opt into the distinct search action.
 	const action = includeWebSearch
 		? aiRequest.action

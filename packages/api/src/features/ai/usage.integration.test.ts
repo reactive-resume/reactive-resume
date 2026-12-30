@@ -1001,6 +1001,19 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 		}));
 
 	it.each([
+		{ timezone: "America/Louisville", start: "2026-03-02T05:00:00Z", end: "2026-03-09T04:00:00Z" },
+		{ timezone: "+05:30", start: "2026-03-08T18:30:00Z", end: "2026-03-15T18:30:00Z" },
+	])(
+		"uses the account's timezone for $timezone even when PostgreSQL interprets it differently",
+		({ timezone, start, end }) =>
+			run(async () => {
+				await pool.query('update "user" set timezone=$1 where id=$2', [timezone, user.id]);
+				const report = await readWeeklyAiUsage(user.id, new Date("2026-03-08T20:00:00Z"));
+				expect(report).toMatchObject({ timezone, start: new Date(start), end: new Date(end) });
+			}),
+	);
+
+	it.each([
 		{ now: "2026-03-29T12:00:00Z", start: "2026-03-22T23:00:00Z", end: "2026-03-29T22:00:00Z", hours: 167 },
 		{ now: "2026-10-25T12:00:00Z", start: "2026-10-18T22:00:00Z", end: "2026-10-25T23:00:00Z", hours: 169 },
 	])(
