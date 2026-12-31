@@ -195,6 +195,7 @@ function RouteComponent() {
 	const [exportLoading, setExportLoading] = useState(false);
 	const [managingLanes, setManagingLanes] = useState(false);
 	const [showSalary, setShowSalary] = useState(readShowSalary);
+	const [showLocation, setShowLocation] = useState(readShowLocation);
 	const lanes = useApplicationLanes();
 	// Views animate in only after a switch, never on the page's first render.
 	const [viewSwitched, setViewSwitched] = useState(false);
@@ -402,6 +403,16 @@ function RouteComponent() {
 										{/* Only List rows show it. */}
 										{shown === "list" && (
 											<>
+												<DropdownMenuCheckboxItem
+													checked={showLocation}
+													onCheckedChange={(on) => {
+														setShowLocation(on);
+														storeShowLocation(on);
+													}}
+												>
+													<Icon name="eye" />
+													<Trans>Show location</Trans>
+												</DropdownMenuCheckboxItem>
 												<DropdownMenuCheckboxItem
 													checked={showSalary}
 													onCheckedChange={(on) => {
@@ -628,6 +639,7 @@ function RouteComponent() {
 								<ApplicationList
 									applications={filtered}
 									showClosed={closed}
+									showLocation={showLocation}
 									showSalary={showSalary}
 									onTagSelect={filterByTag}
 									footer={closedLine}
@@ -687,6 +699,7 @@ function RouteComponent() {
 }
 
 const SHOW_SALARY_KEY = "applications-show-salary";
+const SHOW_LOCATION_KEY = "applications-show-location";
 
 // The choice made on this device; storage can be unavailable, and then salaries stay hidden.
 function readShowSalary() {
@@ -697,9 +710,26 @@ function readShowSalary() {
 	}
 }
 
+// Locations stay hidden when storage is unavailable or no choice has been saved.
+function readShowLocation() {
+	try {
+		return window.localStorage.getItem(SHOW_LOCATION_KEY) === "true";
+	} catch {
+		return false;
+	}
+}
+
 function storeShowSalary(show: boolean) {
 	try {
 		window.localStorage.setItem(SHOW_SALARY_KEY, String(show));
+	} catch {
+		// A convenience only.
+	}
+}
+
+function storeShowLocation(show: boolean) {
+	try {
+		window.localStorage.setItem(SHOW_LOCATION_KEY, String(show));
 	} catch {
 		// A convenience only.
 	}

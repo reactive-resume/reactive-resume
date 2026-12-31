@@ -99,6 +99,8 @@ const COLUMNS = {
 type ListViewProps = {
 	applications: ApplicationSummary[];
 	showClosed: boolean;
+	/** Include each saved location in the application line. */
+	showLocation?: boolean;
 	/** A line with the salary, in rows that have one. */
 	showSalary?: boolean;
 	/** A tag chip filters the page's existing search, rather than starting a second filter state. */
@@ -112,7 +114,14 @@ type ListViewProps = {
  * applications join under their own heading when shown. Headers sort, row checkboxes select for bulk moves, tags,
  * closing and Trash, and a row is a link to the application's page. Phones get two-line rows.
  */
-export function ApplicationList({ applications, showClosed, showSalary = false, onTagSelect, footer }: ListViewProps) {
+export function ApplicationList({
+	applications,
+	showClosed,
+	showLocation = true,
+	showSalary = false,
+	onTagSelect,
+	footer,
+}: ListViewProps) {
 	const breakpoint = useBreakpoint();
 	const { timeZone, relative } = useCareerTime();
 	const phone = breakpoint === "mobile";
@@ -228,6 +237,7 @@ export function ApplicationList({ applications, showClosed, showSalary = false, 
 			relative={relative}
 			phone={phone}
 			wide={breakpoint === "desktop" || breakpoint === "wide"}
+			showLocation={showLocation}
 			showSalary={showSalary}
 			checked={checked.has(application.id)}
 			onCheck={toggleRow}
@@ -393,6 +403,7 @@ type ApplicationRowProps = {
 	timeZone: string;
 	relative: ReturnType<typeof useCareerTime>["relative"];
 	phone: boolean;
+	showLocation: boolean;
 	/** Wide enough for the Sent and Updated columns. */
 	wide: boolean;
 	showSalary: boolean;
@@ -412,6 +423,7 @@ const ApplicationRow = memo(function ApplicationRow({
 	relative,
 	phone,
 	wide,
+	showLocation,
 	showSalary,
 	checked,
 	rowRef,
@@ -448,7 +460,7 @@ const ApplicationRow = memo(function ApplicationRow({
 			{application.company}
 		</Link>
 	);
-	const place = [application.role, application.location].filter(Boolean).join(" · ");
+	const place = [application.role, showLocation && application.location].filter(Boolean).join(" · ");
 	// Free text on a line of its own, so a long role can't push it out of sight. The label stays outside the value,
 	// which takes the direction of its own first letter.
 	const salary = showSalary && application.salary?.trim() && (
@@ -535,7 +547,7 @@ const ApplicationRow = memo(function ApplicationRow({
 					fit
 					// A tag the place line already says ("Remote" beside "· Remote") is not repeated.
 					tags={application.tags.filter(
-						(tag) => !application.location?.toLocaleLowerCase().includes(tag.toLocaleLowerCase()),
+						(tag) => !showLocation || !application.location?.toLocaleLowerCase().includes(tag.toLocaleLowerCase()),
 					)}
 					onSelect={onTagSelect}
 					className="relative z-10 ms-0 h-4 min-w-0 flex-1 overflow-hidden *:shrink-0"

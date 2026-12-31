@@ -14,6 +14,7 @@ const mockRow = (fields: Partial<ApplicationRow>) =>
 		role: "Designer",
 		status: "saved",
 		closedReason: null,
+		location: null,
 		salary: null,
 		activity: [],
 		contacts: [],
@@ -25,7 +26,7 @@ const mockRow = (fields: Partial<ApplicationRow>) =>
 		...fields,
 	}) as ApplicationRow;
 const mockRows = [
-	mockRow({ id: "paid", company: "Paid Co", salary: "€70k–€85k" }),
+	mockRow({ id: "paid", company: "Paid Co", location: "Lisbon", salary: "€70k–€85k" }),
 	mockRow({ id: "none", company: "None Co" }),
 	mockRow({ id: "blank", company: "Blank Co", salary: "  " }),
 ];
@@ -102,4 +103,26 @@ test("the salary choice survives reopening the app, on and off again", async () 
 	const third = await openTab();
 	await third.findByText("Show salary");
 	expect(third.queryByText("€70k–€85k")).toBeNull();
+});
+
+test("locations are hidden by default, and the choice survives reopening the app", async () => {
+	const first = await openTab();
+	expect(first.queryByText("Lisbon")).toBeNull();
+	expect(first.getByTestId("application-row-paid").props.accessibilityValue?.text).toBeUndefined();
+	await fireEvent.press(await first.findByText("Show location"));
+	expect(await first.findByText("Lisbon")).toBeTruthy();
+	expect(first.getByTestId("application-row-paid").props.accessibilityValue.text).toBe("Location, Lisbon");
+	await first.unmount();
+
+	const second = await openTab();
+	await second.findByText("Hide location");
+	expect(await second.findByText("Lisbon")).toBeTruthy();
+	await fireEvent.press(second.getByText("Hide location"));
+	await second.findByText("Show location");
+	expect(second.queryByText("Lisbon")).toBeNull();
+	await second.unmount();
+
+	const third = await openTab();
+	await third.findByText("Show location");
+	expect(third.queryByText("Lisbon")).toBeNull();
 });

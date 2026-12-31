@@ -15,7 +15,7 @@ const { application } = vi.hoisted(() => ({
 		status: "saved",
 		role: "Platform engineer",
 		company: "Fictional Cedar",
-		location: null,
+		location: "Copenhagen",
 		salary: "€70k–€85k",
 		appliedAt: new Date("2026-10-01T00:00:00.000Z"),
 		createdAt: new Date("2026-10-01T00:00:00.000Z"),
@@ -81,6 +81,11 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>) {
 	return screen.findByRole("menuitemcheckbox", { name: "Show salary" });
 }
 
+async function openLocationMenu(user: ReturnType<typeof userEvent.setup>) {
+	await user.click(screen.getByRole("button", { name: "More" }));
+	return screen.findByRole("menuitemcheckbox", { name: "Show location" });
+}
+
 beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en", messages: {} });
 	window.localStorage.clear();
@@ -109,4 +114,28 @@ it("keeps salaries out of the list until Show salary is on, then remembers eithe
 
 	await openPage();
 	expect(screen.queryByText("€70k–€85k")).toBeNull();
+});
+
+it("keeps locations hidden by default and remembers the Show location choice", async () => {
+	const user = userEvent.setup();
+	await openPage();
+	expect(screen.getByText("Platform engineer")).toBeTruthy();
+	expect(screen.queryByText("Platform engineer · Copenhagen")).toBeNull();
+	const off = await openLocationMenu(user);
+	expect(off).not.toBeChecked();
+	await user.click(off);
+	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
+	cleanup();
+
+	await openPage();
+	expect(screen.getByText("Platform engineer · Copenhagen")).toBeTruthy();
+	const on = await openLocationMenu(user);
+	expect(on).toBeChecked();
+	await user.click(on);
+	expect(screen.queryByText("Platform engineer · Copenhagen")).toBeNull();
+	expect(screen.getByText("Platform engineer")).toBeTruthy();
+	cleanup();
+
+	await openPage();
+	expect(screen.queryByText("Platform engineer · Copenhagen")).toBeNull();
 });
