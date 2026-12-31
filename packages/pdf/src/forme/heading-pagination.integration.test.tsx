@@ -97,6 +97,24 @@ it.each(
 	expect([...headingPages]).toEqual([0, 1]);
 });
 
+// Forme splits a text of four lines or more, so that at least two stay together on each page.
+it.each(["onyx", "rhyhorn"] as const)("keeps a heading of five lines whole above its entry in %s", async (template) => {
+	const headingPages = new Set<number>();
+	for (let lines = 26; lines <= 36; lines++) {
+		const data = resumeWith({ template, section: "awards", icons: false, lines });
+		data.sections.awards.title = `HEADING_START ${"Honors and Distinctions ".repeat(9)}HEADING_END`;
+		const { layout, warnings } = await act(() => renderResume(forme, { data }));
+		const start = find(layout.pages, "HEADING_START");
+		const end = find(layout.pages, "HEADING_END");
+		expect(end.page, `${lines} lines: heading`).toBe(start.page);
+		expect(end.top - start.top, `${lines} lines: height`).toBeGreaterThan(60);
+		expect(find(layout.pages, "FIRST_ENTRY").page, `${lines} lines: entry`).toBe(start.page);
+		expect(warnings).toEqual([]);
+		headingPages.add(start.page);
+	}
+	expect([...headingPages]).toEqual([0, 1]);
+});
+
 it("keeps headings placed out of the flow above their first entries on three layout pages at once", async () => {
 	const sections = ["awards", "languages", "projects"] as const;
 	for (let lines = 36; lines <= 44; lines++) {

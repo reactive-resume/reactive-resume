@@ -216,7 +216,11 @@ function entryPaginationRepairs(
 	>();
 	const bodies = new Map<string, { page: number; y: number; height: number; lineHeight: number }>();
 	// A section's heading and the box of its first entry, by section key.
-	const headings = new Map<string, { page: number; top: number; bottom: number; lineHeight: number }>();
+	// A long heading can split: `page` is its first page, `height` what earlier pages hold of it.
+	const headings = new Map<
+		string,
+		{ page: number; lastPage: number; top: number; bottom: number; height: number; lineHeight: number }
+	>();
 	const firstItems = new Map<string, { item: string; page: number; y: number; height: number }>();
 	const brokenSections = sectionsBrokenAfterHeading(document);
 	for (const [pageIndex, page] of layout.pages.entries()) {
@@ -231,10 +235,13 @@ function entryPaginationRepairs(
 						firstItems.set(section, { item, page: pageIndex, y: element.y, height: element.height });
 				} else if (element.kind === "Text" && parseResumeNodeKey(key)?.kind === "section" && !firstItems.has(section)) {
 					const heading = headings.get(section);
+					const continued = heading?.lastPage === pageIndex;
 					headings.set(section, {
-						page: pageIndex,
-						top: heading?.page === pageIndex ? Math.min(heading.top, element.y) : element.y,
+						page: heading?.page ?? pageIndex,
+						lastPage: pageIndex,
+						top: continued ? Math.min(heading.top, element.y) : element.y,
 						bottom: element.y + element.height,
+						height: heading ? heading.height + (continued ? 0 : heading.bottom - heading.top) : 0,
 						lineHeight: element.style.fontSize * element.style.lineHeight,
 					});
 				}
@@ -304,10 +311,10 @@ function entryPaginationRepairs(
 		const fragment = header
 			? header.height + header.bottom - header.top + (presenceAhead.get(`${first.item}/item-header`) ?? 0)
 			: (bodies.get(first.item)?.height ?? first.height);
-		const gap = first.page === heading.page ? Math.max(0, first.y - heading.bottom) : heading.lineHeight;
+		const gap = first.page === heading.lastPage ? Math.max(0, first.y - heading.bottom) : heading.lineHeight;
 		const ahead = fragment + gap;
 		const available = layout.pages[heading.page]?.contentHeight ?? 0;
-		if (heading.bottom - heading.top + ahead > available) continue;
+		if (heading.height + heading.bottom - heading.top + ahead > available) continue;
 		const headingKey = semanticNodeKeys.sectionHeading(section);
 		presenceAhead.set(headingKey, ahead);
 		if (first.page > heading.page) {
