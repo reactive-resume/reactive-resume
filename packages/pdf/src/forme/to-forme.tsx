@@ -466,8 +466,10 @@ function barAsBorder(spread: { style: FormeStyle; children: ReactNode[] }): {
 
 function convertChildren(children: HostNode[], context: Context): ReactNode[] {
 	let ahead = 0;
+	const elements = children.map((child, index) => convertNode(child, context, index));
+	const last = elements.findLastIndex(Boolean);
 	return children.map((child, index) => {
-		let element = convertNode(child, context, index);
+		let element = elements[index];
 		if (ahead && element) {
 			element = createElement(FormeView, { key: index, style: { marginTop: -ahead } }, element);
 			ahead = 0;
@@ -475,8 +477,14 @@ function convertChildren(children: HostNode[], context: Context): ReactNode[] {
 		const props = "props" in child ? child.props : {};
 		const key = props[RESUME_NODE_PROP] ?? props[HEADING_NODE_PROP];
 		const reserve = typeof key === "string" ? context.presenceAheadNodes.get(key) : undefined;
-		// Beside its content or placed out of the flow, a heading has nothing below it to reserve space for.
-		if (!reserve || !element || context.rowParent || flattenStyle(props.style as StyleProp).position === "absolute")
+		// Beside its content, placed out of the flow or last in its box, a heading has nothing below it to reserve for.
+		if (
+			!reserve ||
+			index >= last ||
+			!element ||
+			context.rowParent ||
+			flattenStyle(props.style as StyleProp).position === "absolute"
+		)
 			return element;
 		// Transparent reserved space participates in pagination, then the following content occupies it.
 		ahead = reserve;

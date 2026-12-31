@@ -96,3 +96,73 @@ it.each(
 	}
 	expect([...headingPages]).toEqual([0, 1]);
 });
+
+it("keeps headings placed out of the flow above their first entries on three layout pages at once", async () => {
+	const sections = ["awards", "languages", "projects"] as const;
+	for (let lines = 36; lines <= 44; lines++) {
+		const data = resumeWith({ template: "lapras", section: "awards", icons: false, lines });
+		// The first page has the header, so the same filler ends at the same height on the three others.
+		data.metadata.layout.pages = [
+			{ fullWidth: true, main: [], sidebar: [] },
+			...sections.map((section) => ({ fullWidth: true, main: [`filler-${section}`, section], sidebar: [] })),
+		];
+		data.customSections = sections.map((section) => ({
+			...data.summary,
+			id: `filler-${section}`,
+			type: "summary",
+			items: [{ id: `filler-item-${section}`, hidden: false, content: data.summary.content }],
+		}));
+		for (const section of sections) data.sections[section].title = `TITLE_${section}`;
+		for (const award of data.sections.awards.items) award.title = "ENTRY_awards";
+		for (const language of data.sections.languages.items) language.language = "ENTRY_languages";
+		for (const project of data.sections.projects.items) project.name = "ENTRY_projects";
+
+		const { layout, warnings } = await act(() => renderResume(forme, { data }));
+		expect(warnings, `${lines} lines`).toEqual([]);
+		for (const section of sections)
+			expect(find(layout.pages, `TITLE_${section}`).page, `${lines} lines: ${section}`).toBe(
+				find(layout.pages, `ENTRY_${section}`).page,
+			);
+	}
+});
+
+it("keeps the spacing of inline skills when another section's heading moves", async () => {
+	const spacings = new Set<string>();
+	for (let lines = 28; lines <= 44; lines++) {
+		const data = resumeWith({ template: "onyx", section: "languages", icons: false, lines });
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["summary", "languages", "skills"], sidebar: [] }];
+		data.sections.skills.layout = "inline";
+		data.sections.skills.items = Array.from({ length: 23 }, (_, index) => ({
+			id: `skill-${index}`,
+			hidden: false,
+			icon: "",
+			iconColor: "",
+			name: `SKILL_${index}_NAME`,
+			proficiency: "",
+			level: 0,
+			keywords: ["Keyword"],
+		}));
+		const { layout } = await act(() => renderResume(forme, { data }));
+		const previous = find(layout.pages, "SKILL_21_NAME");
+		const last = find(layout.pages, "SKILL_22_NAME");
+		if (previous.page === last.page) spacings.add((last.top - previous.top).toFixed(1));
+	}
+	expect(spacings.size).toBe(1);
+});
+
+// The long project splits over two pages, where the layout has no box for it or its container.
+it.each(
+	(["awards", "projects"] as const).flatMap((section) =>
+		["item", "section-items"].map((selector) => ({ section, selector })),
+	),
+)("leaves the $section heading in place when a stylesheet breaks before $selector", async ({ section, selector }) => {
+	const data = resumeWith({ template: "onyx", section, icons: false, lines: 6 });
+	data.metadata.stylesheet = {
+		mode: "semantic",
+		source: { languageVersion: 1, text: `@version 1; section[type="${section}"] ${selector} { break-before: page; }` },
+	};
+	const { layout, warnings } = await act(() => renderResume(forme, { data }));
+	expect(warnings).toEqual([]);
+	expect(find(layout.pages, "SECTION_TITLE").page).toBe(0);
+	expect(find(layout.pages, "FIRST_ENTRY").page).toBe(1);
+});

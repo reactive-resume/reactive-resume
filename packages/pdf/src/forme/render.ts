@@ -185,8 +185,29 @@ function unplacedBlocks(layout: RenderWithLayoutResult["layout"]): string[] {
 	return [...missing];
 }
 
+/** Sections with a page break of their own below the heading. The layout omits boxes that split, the document doesn't. */
+function sectionsBrokenAfterHeading(document: FormeDocument | undefined): Set<string> {
+	const headed = new Set<string>();
+	const entered = new Set<string>();
+	const broken = new Set<string>();
+	const visit = (node: FormeNode, parentFile = "") => {
+		const file = node.sourceLocation?.file ?? parentFile;
+		const key = file.replace(/^(rr-node:|rr-in:)/, "");
+		const section = key.replace(/\/section-items(\/.*)?$/, "");
+		if (node.style.breakBefore && headed.has(section) && !entered.has(section)) broken.add(section);
+		if (node.kind.type === "Text") (section === key ? headed : entered).add(section);
+		for (const child of node.children) visit(child, file);
+	};
+	for (const page of document?.children ?? []) visit(page);
+	return broken;
+}
+
 /** Measure stable keep-with-next space for section headings and entry headers; oversized descriptions still split. */
-function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitItems: ReadonlySet<number>) {
+function entryPaginationRepairs(
+	layout: RenderWithLayoutResult["layout"],
+	document: FormeDocument | undefined,
+	splitItems: ReadonlySet<number>,
+) {
 	// A header and its first line can only land on different pages in a multi-page layout.
 	if (layout.pages.length < 2) return { orphans: [], strandedSections: [], presenceAhead: new Map<string, number>() };
 	const headers = new Map<
@@ -197,6 +218,7 @@ function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitI
 	// A section's heading and the box of its first entry, by section key.
 	const headings = new Map<string, { page: number; top: number; bottom: number; lineHeight: number }>();
 	const firstItems = new Map<string, { item: string; page: number; y: number; height: number }>();
+	const brokenSections = sectionsBrokenAfterHeading(document);
 	for (const [pageIndex, page] of layout.pages.entries()) {
 		const visit = (element: ElementInfo, parentSource?: ElementInfo["sourceLocation"]) => {
 			const source = element.sourceLocation ?? parentSource;
@@ -276,7 +298,7 @@ function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitI
 	const strandedSections: string[] = [];
 	for (const [section, heading] of headings) {
 		const first = firstItems.get(section);
-		if (!first) continue;
+		if (!first || brokenSections.has(section)) continue;
 		const header = headers.get(first.item);
 		// What the entry keeps together itself: its header with the first line below it, or without a header, its first line.
 		const fragment = header
@@ -599,7 +621,7 @@ export async function renderResumeElement(
 	let keepNestedRowsWhole = misplacesABox(result);
 	if (keepNestedRowsWhole) ({ result, warnings } = await layOut(true));
 	let misplaced = keepNestedRowsWhole && misplacesABox(result);
-	let headers = entryPaginationRepairs(result.layout, splitListItems);
+	let headers = entryPaginationRepairs(result.layout, renderedDocument, splitListItems);
 	// shortcut: three repairs cap rendering cost until Forme supports keep-with-next and reliable nested pagination.
 	for (let pass = 0; pass < 3; pass++) {
 		// Only a misplaced box can result in an unplaced item or section. Finding which one
@@ -607,18 +629,22 @@ export async function renderResumeElement(
 		const unplaced = misplaced ? unplacedBlocks(result.layout).find((key) => !breakBeforeNodes.has(key)) : undefined;
 		const reserveHeaders = headers.orphans.length > 0 && presenceAheadNodes.size === 0;
 		// A heading placed out of the flow (Lapras) can't reserve space, so its section starts the next page instead.
-		const stranded = reserveHeaders
-			? undefined
-			: headers.strandedSections.find((section) => !breakBeforeNodes.has(section));
-		const first = unplaced ?? stranded;
-		if (!first && !reserveHeaders) break;
+		// A break moves what follows it on the same layout page only, so each of those pages gets its first one at once.
+		const breaks = new Map<string, string>();
+		if (unplaced) breaks.set("", unplaced);
+		else if (!reserveHeaders)
+			for (const section of headers.strandedSections) {
+				const layoutPage = section.slice(0, section.indexOf("/"));
+				if (!breakBeforeNodes.has(section) && !breaks.has(layoutPage)) breaks.set(layoutPage, section);
+			}
+		if (breaks.size === 0 && !reserveHeaders) break;
 		// Reserve all first fragments together: the constraint remains valid after earlier entries move.
 		if (reserveHeaders) for (const [key, height] of headers.presenceAhead) presenceAheadNodes.set(key, height);
-		if (first) breakBeforeNodes.add(first);
+		for (const key of breaks.values()) breakBeforeNodes.add(key);
 		keepNestedRowsWhole ||= misplaced;
 		({ result, warnings } = await layOut(keepNestedRowsWhole));
 		misplaced = misplacesABox(result);
-		headers = entryPaginationRepairs(result.layout, splitListItems);
+		headers = entryPaginationRepairs(result.layout, renderedDocument, splitListItems);
 	}
 	if (headers.orphans.length > 0) warnings.push("render defect: the engine couldn't keep a heading with its content");
 	if (misplaced) warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
