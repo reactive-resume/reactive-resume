@@ -17,7 +17,7 @@ import {
 } from "@formepdf/react";
 import { cloneElement, createElement, isValidElement } from "react";
 import { toSafeLink } from "@reactive-resume/utils/link";
-import { NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, RESUME_NODE_PROP } from "../page-map";
+import { HEADING_NODE_PROP, NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, RESUME_NODE_PROP } from "../page-map";
 import { HOST } from "./primitives";
 import { flattenAlpha, flattenStyle, toFormeStyle, toPoints, WHITE } from "./style";
 
@@ -472,9 +472,17 @@ function convertChildren(children: HostNode[], context: Context): ReactNode[] {
 			element = createElement(FormeView, { key: index, style: { marginTop: -ahead } }, element);
 			ahead = 0;
 		}
-		const key = "props" in child ? child.props[RESUME_NODE_PROP] : undefined;
-		if (typeof key === "string") ahead = context.presenceAheadNodes.get(key) ?? ahead;
-		return element;
+		const props = "props" in child ? child.props : {};
+		const key = props[RESUME_NODE_PROP] ?? props[HEADING_NODE_PROP];
+		const reserve = typeof key === "string" ? context.presenceAheadNodes.get(key) : undefined;
+		// Beside its content or placed out of the flow, a heading has nothing below it to reserve space for.
+		if (!reserve || !element || context.rowParent || flattenStyle(props.style as StyleProp).position === "absolute")
+			return element;
+		// Transparent reserved space participates in pagination, then the following content occupies it.
+		ahead = reserve;
+		const reserved = createElement(FormeView, { key: index, style: { wrap: false, paddingBottom: reserve } }, element);
+		tagNode(reserved, props, context);
+		return reserved;
 	});
 }
 
@@ -541,7 +549,7 @@ function convertNode(node: HostNode, parentContext: Context, key: number): React
 			)
 				viewStyle.wrap = false;
 			const bordered = insetBorder(viewStyle, children);
-			let element = createElement(
+			const element = createElement(
 				FormeView,
 				{
 					key,
@@ -554,12 +562,6 @@ function convertNode(node: HostNode, parentContext: Context, key: number): React
 				// Its content keeps its own tags; only the box itself is found by its group (place kept for list repairs).
 				const place = context.sourceMap.get(element) ?? { line: 1, column: 1 };
 				context.sourceMap.set(element, { ...place, file: `${FIT_WIDTH_PREFIX}${fitGroup}` });
-			}
-			const ahead = typeof nodeKey === "string" ? context.presenceAheadNodes.get(nodeKey) : undefined;
-			if (ahead) {
-				// Transparent reserved space participates in pagination, then the following content occupies it.
-				element = createElement(FormeView, { key, style: { wrap: false, paddingBottom: ahead } }, element);
-				tagNode(element, props, context);
 			}
 			if (props.fixed !== true)
 				return strutMinWidth(shrinkToFit(placePercentOffset(element, style, context), context), context);

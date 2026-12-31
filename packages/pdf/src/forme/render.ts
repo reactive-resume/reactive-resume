@@ -12,6 +12,7 @@ import { createElement } from "react";
 import { ResumeDocument } from "../document";
 import { resumeFonts } from "../hooks/use-register-fonts";
 import { extractPageMap, NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, parseResumeNodeKey } from "../page-map";
+import { semanticNodeKeys } from "../semantic/node-keys";
 import { repairEmbeddedFonts } from "./embedded-fonts";
 import { coversDocument, documentText, usedFaces } from "./font-usage";
 import { loadFonts } from "./fonts";
@@ -184,21 +185,37 @@ function unplacedBlocks(layout: RenderWithLayoutResult["layout"]): string[] {
 	return [...missing];
 }
 
-/** Measure stable keep-with-next space; oversized descriptions still split after their first line. */
+/** Measure stable keep-with-next space for section headings and entry headers; oversized descriptions still split. */
 function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitItems: ReadonlySet<number>) {
 	// A header and its first line can only land on different pages in a multi-page layout.
-	if (layout.pages.length < 2) return { orphans: [], presenceAhead: new Map<string, number>() };
+	if (layout.pages.length < 2) return { orphans: [], strandedSections: [], presenceAhead: new Map<string, number>() };
 	const headers = new Map<
 		string,
 		{ page: number; lastPage: number; top: number; bottom: number; height: number; available: number }
 	>();
 	const bodies = new Map<string, { page: number; y: number; height: number; lineHeight: number }>();
+	// A section's heading and the box of its first entry, by section key.
+	const headings = new Map<string, { page: number; top: number; bottom: number; lineHeight: number }>();
+	const firstItems = new Map<string, { item: string; page: number; y: number; height: number }>();
 	for (const [pageIndex, page] of layout.pages.entries()) {
 		const visit = (element: ElementInfo, parentSource?: ElementInfo["sourceLocation"]) => {
 			const source = element.sourceLocation ?? parentSource;
 			if (source && !offPage(element.y) && !offPage(element.height)) {
 				const key = source.file.replace(/^(rr-node:|rr-in:)/, "");
 				const item = key.match(/^(.+\/section-items\/item-[^/]+)/)?.[1];
+				const section = item?.slice(0, item.indexOf("/section-items/")) ?? key;
+				if (item) {
+					if (!firstItems.has(section))
+						firstItems.set(section, { item, page: pageIndex, y: element.y, height: element.height });
+				} else if (element.kind === "Text" && parseResumeNodeKey(key)?.kind === "section" && !firstItems.has(section)) {
+					const heading = headings.get(section);
+					headings.set(section, {
+						page: pageIndex,
+						top: heading?.page === pageIndex ? Math.min(heading.top, element.y) : element.y,
+						bottom: element.y + element.height,
+						lineHeight: element.style.fontSize * element.style.lineHeight,
+					});
+				}
 				if (item && element.kind === "Text" && key.startsWith(`${item}/item-header`)) {
 					const header = headers.get(item);
 					if (!header)
@@ -256,7 +273,27 @@ function entryPaginationRepairs(layout: RenderWithLayoutResult["layout"], splitI
 			if (body.page > header.page) orphans.push(headerKey);
 		}
 	}
-	return { orphans, presenceAhead };
+	const strandedSections: string[] = [];
+	for (const [section, heading] of headings) {
+		const first = firstItems.get(section);
+		if (!first) continue;
+		const header = headers.get(first.item);
+		// What the entry keeps together itself: its header with the first line below it, or without a header, its first line.
+		const fragment = header
+			? header.height + header.bottom - header.top + (presenceAhead.get(`${first.item}/item-header`) ?? 0)
+			: (bodies.get(first.item)?.height ?? first.height);
+		const gap = first.page === heading.page ? Math.max(0, first.y - heading.bottom) : heading.lineHeight;
+		const ahead = fragment + gap;
+		const available = layout.pages[heading.page]?.contentHeight ?? 0;
+		if (heading.bottom - heading.top + ahead > available) continue;
+		const headingKey = semanticNodeKeys.sectionHeading(section);
+		presenceAhead.set(headingKey, ahead);
+		if (first.page > heading.page) {
+			orphans.push(headingKey);
+			strandedSections.push(section);
+		}
+	}
+	return { orphans, strandedSections, presenceAhead };
 }
 
 const isFixed = (element: ElementInfo): boolean =>
@@ -567,8 +604,13 @@ export async function renderResumeElement(
 	for (let pass = 0; pass < 3; pass++) {
 		// Only a misplaced box can result in an unplaced item or section. Finding which one
 		// requires a full page map, so leave it off the ordinary rendering path.
-		const first = misplaced ? unplacedBlocks(result.layout).find((key) => !breakBeforeNodes.has(key)) : undefined;
+		const unplaced = misplaced ? unplacedBlocks(result.layout).find((key) => !breakBeforeNodes.has(key)) : undefined;
 		const reserveHeaders = headers.orphans.length > 0 && presenceAheadNodes.size === 0;
+		// A heading placed out of the flow (Lapras) can't reserve space, so its section starts the next page instead.
+		const stranded = reserveHeaders
+			? undefined
+			: headers.strandedSections.find((section) => !breakBeforeNodes.has(section));
+		const first = unplaced ?? stranded;
 		if (!first && !reserveHeaders) break;
 		// Reserve all first fragments together: the constraint remains valid after earlier entries move.
 		if (reserveHeaders) for (const [key, height] of headers.presenceAhead) presenceAheadNodes.set(key, height);
@@ -578,8 +620,7 @@ export async function renderResumeElement(
 		misplaced = misplacesABox(result);
 		headers = entryPaginationRepairs(result.layout, splitListItems);
 	}
-	if (headers.orphans.length > 0)
-		warnings.push("render defect: the engine couldn't keep an entry header with its content");
+	if (headers.orphans.length > 0) warnings.push("render defect: the engine couldn't keep a heading with its content");
 	if (misplaced) warnings.push("render defect: the engine couldn't place a box; a page may be laid out wrong");
 
 	const paintedPdf = renderedDocument ? await paintTextBackgrounds(engine, renderedDocument, result.pdf) : result.pdf;
