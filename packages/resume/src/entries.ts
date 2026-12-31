@@ -73,6 +73,28 @@ export function isDraftEntry(type: CustomSectionType, entry: object): boolean {
 	return typeof value !== "string" || !value.trim();
 }
 
-/** The entries every format prints: neither hidden nor drafts. */
-export const printedEntries = <T extends { hidden: boolean }>(type: CustomSectionType, items: T[]): T[] =>
-	items.filter((item) => !item.hidden && !isDraftEntry(type, item));
+const hasText = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+
+const hasPosition = (role: unknown): role is { position: string } =>
+	typeof role === "object" && role !== null && hasText((role as { position?: unknown }).position);
+
+/** An experience entry as it prints: only roles with a position, and its own position unless a printed role repeats it. */
+function printedExperience<T extends object>(entry: T): T {
+	const { position, roles } = entry as { position?: unknown; roles?: unknown };
+	if (!Array.isArray(roles)) return entry;
+
+	const printedRoles = roles.filter(hasPosition);
+	const hidesPosition =
+		typeof position === "string" &&
+		position !== "" &&
+		(!position.trim() || printedRoles.some((role) => role.position.trim() === position.trim()));
+	if (printedRoles.length === roles.length && !hidesPosition) return entry;
+
+	return { ...entry, roles: printedRoles, ...(hidesPosition ? { position: "" } : {}) };
+}
+
+/** The entries every format prints: neither hidden nor drafts, and experience entries without repeated positions. */
+export const printedEntries = <T extends { hidden: boolean }>(type: CustomSectionType, items: T[]): T[] => {
+	const printed = items.filter((item) => !item.hidden && !isDraftEntry(type, item));
+	return type === "experience" ? printed.map(printedExperience) : printed;
+};

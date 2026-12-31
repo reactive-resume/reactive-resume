@@ -97,6 +97,21 @@ describe("buildMarkdown", () => {
 	});
 
 	it.each([
+		["Software Engineer", "### Acme — Software Engineer (2018)\n\n_Team Lead_"],
+		[" Team Lead ", "### Acme (2018)\n\n_Team Lead_"],
+		["  ", "### Acme (2018)\n\n_Team Lead_"],
+	])("prints an entry's position %j above its roles unless a role repeats it", (position, expected) => {
+		const data = structuredClone(sampleResumeData);
+		const [item] = data.sections.experience.items;
+		if (!item) throw new Error("Missing experience fixture");
+		Object.assign(item, { company: "Acme", position, location: "", companyDescription: "", period: "2018" });
+		item.roles = [{ id: "role", position: "Team Lead", period: "", description: "" }];
+		data.customSections = [{ ...data.sections.experience, id: "custom", type: "experience", title: "Custom" }];
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["experience", "custom"], sidebar: [] }];
+		expect(buildMarkdown(data).split(expected)).toHaveLength(3);
+	});
+
+	it.each([
 		["", ""],
 		["<p>Reliable <strong>teammate</strong>.</p>", "\n\n  Reliable **teammate**."],
 		["<p>Reliable teammate.</p><p>Strong leader.</p>", "\n\n  Reliable teammate.\n\n  Strong leader."],
