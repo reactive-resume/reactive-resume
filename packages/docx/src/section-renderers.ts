@@ -172,23 +172,15 @@ export function renderSummary(summary: ResumeData["summary"], colorHex: string):
 
 const renderExperience = (section: Sections["experience"], colorHex: string) =>
 	renderEntries(section, colorHex, (item, baseRun) => {
-		const roles = item.roles.filter((role) => role.position.trim());
 		const companyDescription = item.companyDescription?.trim()
 			? [new Paragraph({ children: [new TextRun({ text: item.companyDescription.trim(), ...baseRun })] })]
 			: [];
-		if (roles.length === 0)
-			return [
-				titleAndSubtitle(...byLead(item.company, item.position), item.period),
-				...locationLine(item.location),
-				...companyDescription,
-				...itemTrailer(item),
-			];
 
 		return [
-			titleAndSubtitle(item.company, "", item.period),
+			titleAndSubtitle(...byLead(item.company, item.position), item.period),
 			...locationLine(item.location),
 			...companyDescription,
-			...roles.flatMap((role) => [
+			...item.roles.flatMap((role) => [
 				new Paragraph({
 					spacing: { before: 80 },
 					children: [

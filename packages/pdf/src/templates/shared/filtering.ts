@@ -30,34 +30,8 @@ const isSummarySection = (section: unknown): section is Summary => {
 	return typeof section === "object" && section !== null && "content" in section;
 };
 
-const hasText = (value: unknown): value is string => {
-	return typeof value === "string" && value.trim().length > 0;
-};
-
-const hasVisibleExperienceRole = (role: unknown): boolean => {
-	return typeof role === "object" && role !== null && hasText((role as { position?: unknown }).position);
-};
-
-const filterExperienceRoles = <T extends HiddenItem>(item: T, sectionType?: string): T => {
-	if (sectionType !== "experience") return item;
-
-	const roles = (item as { roles?: unknown }).roles;
-
-	if (!Array.isArray(roles)) return item;
-
-	const visibleRoles = roles.filter(hasVisibleExperienceRole);
-	const position = (item as { position?: unknown }).position;
-	const repeatsRole = hasText(position) && visibleRoles.some((role) => role.position.trim() === position.trim());
-
-	if (visibleRoles.length === roles.length && !repeatsRole) return item;
-
-	return { ...item, roles: visibleRoles, ...(repeatsRole ? { position: "" } : {}) } as T;
-};
-
 export const filterItems = <T extends HiddenItem>(items: T[], sectionType?: string): T[] => {
-	return printedEntries(sectionType as CustomSectionType, items).map((item) =>
-		filterExperienceRoles(item, sectionType),
-	);
+	return printedEntries(sectionType as CustomSectionType, items);
 };
 
 export const hasVisibleItems = (section: ItemSectionLike, sectionType?: string): boolean => {

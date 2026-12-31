@@ -42,19 +42,14 @@ const byLead = (lead: Lead, organization: string, role: string): [string, string
 
 /** Each built-in item type to its blocks, mirroring the DOCX and Markdown exports. */
 const renderItem: { [T in SectionType]: (item: ItemOf<T>, section: Sections[T], lead: Lead) => OdtBlock[] } = {
-	experience: (item, _section, lead) => {
-		const roles = item.roles.filter((role) => role.position.trim());
-		return [
-			roles.length > 0
-				? entryHeading(item.company, undefined, item.period)
-				: entryHeading(...byLead(lead, item.company, item.position), item.period),
-			...meta(item.location),
-			...(item.companyDescription?.trim() ? [paragraph([text(item.companyDescription.trim())])] : []),
-			...roles.flatMap((role) => [entryHeading(role.position, role.period), ...htmlToOdtBlocks(role.description)]),
-			...htmlToOdtBlocks(item.description),
-			...website(item.website),
-		];
-	},
+	experience: (item, _section, lead) => [
+		entryHeading(...byLead(lead, item.company, item.position), item.period),
+		...meta(item.location),
+		...(item.companyDescription?.trim() ? [paragraph([text(item.companyDescription.trim())])] : []),
+		...item.roles.flatMap((role) => [entryHeading(role.position, role.period), ...htmlToOdtBlocks(role.description)]),
+		...htmlToOdtBlocks(item.description),
+		...website(item.website),
+	],
 	education: (item, _section, lead) => [
 		entryHeading(...byLead(lead, item.school, [item.degree, item.area].filter(Boolean).join(", ")), item.period),
 		...meta(item.grade ? `Grade: ${item.grade}` : ""),

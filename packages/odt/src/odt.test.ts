@@ -105,6 +105,23 @@ describe("buildOdtFiles", () => {
 	});
 });
 
+describe("experience roles", () => {
+	it("prints the entry's position above its roles unless a role repeats it", () => {
+		const data = structuredClone(sampleResumeData);
+		const [item] = data.sections.experience.items;
+		if (!item) throw new Error("Missing experience fixture");
+		data.sections.experience.items = [item];
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["experience"], sidebar: [] }];
+		Object.assign(item, { company: "Acme", position: "Software Engineer", period: "2018" });
+		item.roles = [{ id: "role", position: "Team Lead", period: "2021", description: "" }];
+		expect(contentText(data)).toMatch(/Acme — Software Engineer2018\n[^]*Team Lead — 2021/);
+		data.metadata.design.entry = { layout: "stacked", lead: "role", accent: "none" };
+		expect(contentText(data)).toContain("Software Engineer — Acme2018");
+		item.position = "Team Lead";
+		expect(contentText(data).split("Team Lead")).toHaveLength(2);
+	});
+});
+
 describe("htmlToOdtBlocks", () => {
 	it("maps TipTap blocks and keeps only safe links", () => {
 		const blocks = htmlToOdtBlocks(

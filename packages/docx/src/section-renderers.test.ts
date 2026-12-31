@@ -123,6 +123,21 @@ describe("experience", () => {
 		item.companyDescription = "  ";
 		expect(text()).not.toContain('"  "');
 	});
+
+	it("prints the entry's position above its roles unless a role repeats it", () => {
+		const section = structuredClone(sampleResumeData.sections.experience);
+		const [item] = section.items;
+		if (!item) throw new Error("Missing experience fixture");
+		section.items = [item];
+		item.position = "Software Engineer";
+		item.roles = [{ id: "role", position: "Team Lead", period: "2024", description: "" }];
+		const text = () => JSON.stringify(renderBuiltInSection("experience", section, HEX));
+		expect(text()).toContain(" — Software Engineer");
+		expect(text().indexOf("Software Engineer")).toBeLessThan(text().indexOf("Team Lead"));
+		item.position = "Team Lead";
+		expect(text()).toContain("Team Lead");
+		expect(text()).not.toContain(" — Team Lead");
+	});
 });
 
 describe("draft entries", () => {
