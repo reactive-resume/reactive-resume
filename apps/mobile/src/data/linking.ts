@@ -115,16 +115,16 @@ export function setLinkPresenter(next?: LinkPresenter) {
 	presenter = next;
 }
 let queue: Promise<unknown> = Promise.resolve();
-/** Wire from app/+native-intent.tsx. Auth callbacks bypass the serial queue. */
+/** Wire from app/+native-intent.tsx. Auth callbacks bypass the serial queue and do not navigate. */
 export function redirectSystemPath({
 	path,
 	initial,
 }: {
 	path: string;
 	initial: boolean;
-}): Promise<string | null> | string {
+}): Promise<string | null> | string | null {
 	const immediate = parseDeepLink(path, getServer());
-	if (immediate?.kind === "callback") return path;
+	if (immediate?.kind === "callback") return null;
 	if (immediate?.kind === "root") return "/";
 	const result = queue
 		.then(async () => {
